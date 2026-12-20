@@ -1,0 +1,52 @@
+// Bundle local artwork and a ready-to-play build with the editable sources.
+// Only Node and ws are needed at run time. Never include a browser profile.
+import { execFileSync } from 'node:child_process'
+import { mkdtempSync, cpSync, rmSync, existsSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join, resolve } from 'node:path'
+
+const temp = mkdtempSync(join(tmpdir(), 'dark-dance-'))
+const game = join(temp, 'Dark Dance')
+try {
+  for (const entry of [
+    'Dockerfile',
+    'compose.yaml',
+    '.dockerignore',
+    'Caddyfile.example',
+    'package.json',
+    'package-lock.json',
+    'index.html',
+    'server.js',
+    'src',
+    'public',
+    'tools',
+    'mobile',
+    'LICENSE',
+    'PHILOSOPHY.md',
+    'THIRD_PARTY_NOTICES.md',
+    '.gitignore',
+    'previews/age-moon.jpg',
+    'tests',
+    'dist',
+    'vite.config.js',
+    'README.md',
+    'ARTWORK.md',
+    'Play Dark Dance.command',
+    'Host Co-op.command',
+    'Host Friends Online.command',
+    'node_modules/ws',
+  ]) {
+    cpSync(entry, join(game, entry), {
+      recursive: true,
+      filter: path => !/(^|\/)(\.DS_Store|xcuserdata|DerivedData|build|\.env(\..*)?|local\.properties|.*\.(jks|keystore|mobileprovision|p12|key|pem|mage\.json|dd-world\.json.*))$/.test(path),
+    })
+  }
+  for (const file of ['Dark-Dance-Android-debug.apk', 'Dark-Dance-iOS-Simulator.zip']) {
+    const entry = join('mobile-builds', file)
+    if (existsSync(entry)) cpSync(entry, join(game, entry))
+  }
+  execFileSync('/usr/bin/zip', ['-qr', join(temp, 'Dark-Dance.zip'), 'Dark Dance'], { cwd: temp })
+  cpSync(join(temp, 'Dark-Dance.zip'), resolve('Dark-Dance.zip'))
+} finally {
+  rmSync(temp, { recursive: true, force: true })
+}

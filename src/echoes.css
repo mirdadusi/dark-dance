@@ -1,0 +1,193 @@
+.riverTales {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 18px;
+  margin: 12px auto;
+}
+.riverTales article {
+  padding: 22px;
+  border: 1px solid #977b485e;
+  background:
+    radial-gradient(ellipse at top, color-mix(in srgb, var(--river) 11%, transparent), transparent 72%),
+    #050a0d73;
+}
+#panel .riverTales article > small,
+.riverHint {
+  color: var(--river);
+}
+#panel .riverTales article > h3 {
+  margin: 4px 0 0;
+  font: 600 22px var(--display);
+}
+.riverRange {
+  font-size: 15px;
+  opacity: 0.82;
+  margin-bottom: 12px;
+}
+.riverStep {
+  text-align: left;
+  padding: 10px 0;
+  border-top: 1px solid #b5986d55;
+}
+.riverStep > b {
+  font: 550 16px var(--display);
+  color: #bfbbad;
+}
+.riverStep.current b {
+  color: var(--gold);
+}
+.riverStep.recorded b {
+  color: #92d2bb;
+}
+#panel .riverStep p {
+  font-size: 18px;
+  margin: 6px 0;
+  line-height: 1.15;
+}
+#panel .riverStep small {
+  display: block;
+  color: #aab8c7;
+  font: 16px var(--body);
+  margin-top: 4px;
+}
+.riverHint {
+  margin: 10px auto;
+}
+#panel .rankLine {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin: 10px 0 18px;
+  width: 100%;
+  padding: 11px 16px;
+  background: #102633b3;
+  border: 1px solid #ae996c66;
+  color: var(--cream);
+}
+.rankLine:hover {
+  filter: brightness(1.4);
+}
+.rankLine b,
+.rankIntro {
+  color: var(--gold);
+  font: 580 17px var(--display);
+}
+.rankLine i {
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  height: 3px;
+  background: linear-gradient(90deg, #1d656e, #75e5ef);
+  box-shadow: 0 0 8px #2bade955;
+}
+#panel.ascent {
+  width: min(94vw, 720px);
+}
+#panel.ascent p {
+  line-height: 1.25;
+  font-size: 17px;
+}
+.rankStep {
+  display: grid;
+  align-items: center;
+  grid-template-columns: 1fr 1.25fr 1.25fr;
+  gap: 8px;
+  text-align: left;
+  border-top: 1px solid #ad8b563e;
+  padding: 9px 0;
+}
+.rankStep button,
+.rankStep b {
+  font: 550 16px var(--display);
+  color: var(--gold);
+}
+.rankStep b {
+  display: block;
+}
+.rankStep button {
+  padding: 9px 3px;
+  line-height: 1.2;
+  background: #977f4c10;
+  border: 1px solid #977f4c40;
+  color: #d9d3be;
+}
+#panel .rankStep small {
+  display: block;
+  font: 16px var(--body);
+  margin: 2px 0;
+  color: #a9c2ca;
+}
+.rankStep.eligible button {
+  border-color: #d6b2679c;
+  background: linear-gradient(180deg, #bd8d4526, #88663510);
+}
+.rankStep.eligible button:hover,
+.rankStep .picked:disabled {
+  background: #17656559;
+  border-color: #76dbd7;
+  color: #c5f6df;
+  opacity: 1;
+}
+.rankStep button:disabled:not(.picked) {
+  opacity: 0.7;
+}
+.rankStep.locked b {
+  color: #8e9ba8;
+}
+.ascentLinks {
+  display: flex;
+  justify-content: center;
+  gap: 12px;
+  margin: 14px auto 0;
+}
+#panel .ascentLinks button {
+  margin: 0;
+}
+#panel.map:has(.districtTabs) .route {
+  padding: 6px 5px;
+}
+#panel.map:has(.districtTabs) #travelNote {
+  margin-top: 4px;
+}
+@media (max-width: 740px) {
+  .riverTales {
+    grid-template-columns: 1fr;
+  }
+  .riverTales article {
+    padding: 16px;
+  }
+  #panel .districtTabs button {
+    font-size: 12px;
+    letter-spacing: 0;
+    padding: 5px;
+  }
+  #panel .rankStep b,
+  #panel .rankStep button {
+    font-size: 12px;
+    overflow-wrap: anywhere;
+  }
+  #panel .rankStep small {
+    font-size: 14px;
+  }
+  .rankStep {
+    gap: 4px;
+  }
+  #panel .ascentLinks button {
+    font-size: 13px;
+    width: auto;
+    flex: 1;
+  }
+}
+
+@media (max-width: 360px) {
+  .rankStep {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .rankStep > div {
+    grid-column: 1 / -1;
+    display: flex;
+    align-items: baseline;
+    gap: 8px;
+  }
+}

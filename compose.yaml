@@ -1,0 +1,19 @@
+services:
+  game:
+    build: .
+    ports:
+      - "127.0.0.1:${DARK_DANCE_PORT:-4179}:4177"
+    environment:
+      DARK_DANCE_PUBLIC_URL: "${DARK_DANCE_PUBLIC_URL:-}"
+      DARK_DANCE_HOST_KEY: "${DARK_DANCE_HOST_KEY:-}"
+    volumes:
+      - campaigns:/worlds
+    restart: unless-stopped
+    init: true
+    read_only: true
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+volumes:
+  campaigns:

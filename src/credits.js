@@ -1,0 +1,22 @@
+// Load the legal texts only when requested. Keep the player in the same game session.
+import license from '../LICENSE?raw'
+import philosophy from '../PHILOSOPHY.md?raw'
+import notices from '../THIRD_PARTY_NOTICES.md?raw'
+
+export function showCredits(target) {
+  target.replaceChildren()
+  for (const [label, text] of [
+    ['Dark Dance · MIT', license],
+    ['M.I.R.D.A.', philosophy],
+    ['Third-party notices', notices],
+  ]) {
+    const section = document.createElement('details')
+    const title = document.createElement('summary')
+    title.textContent = label
+    const content = document.createElement('pre')
+    content.tabIndex = 0
+    content.textContent = text
+    section.append(title, content)
+    target.append(section)
+  }
+}

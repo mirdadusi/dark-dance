@@ -1,0 +1,315 @@
+// Anatomy for close-up dialogue. All details are part of the one skinned
+// mesh, so an expression doesn't require a new set of materials or textures.
+const { abs, sin, cos, exp, PI, sqrt, pow, min, max } = Math
+const bell = (x) => exp(-x * x)
+const saturate = (x) => min(1, max(0, x))
+const soot = [0x261815, 0.03, -3]
+const pupil = [0x120e0d, 0.03]
+const glint = [0xfff8ee, 0.1, 0.79]
+const shadow = [0x311411, 0.04]
+const tau = PI * 2
+
+// Radii and centre of each profile ring. The head isn't a solid of
+// revolution: the jaw is set forward and narrows into the chin.
+const profile = [
+  [1.781, 0.018, 0.022, 0.054],
+  [1.799, 0.052, 0.065, 0.063],
+  [1.819, 0.079, 0.094, 0.056],
+  [1.843, 0.099, 0.113, 0.039],
+  [1.863, 0.109, 0.118, 0.037],
+  [1.89, 0.116, 0.124, 0.036],
+  [1.919, 0.123, 0.125, 0.032],
+  [1.949, 0.133, 0.137, 0.025],
+  [1.968, 0.139, 0.144, 0.02],
+  [1.99, 0.138, 0.145, 0.02],
+  [2.019, 0.138, 0.149, 0.02],
+  [2.055, 0.137, 0.151, 0.012],
+  [2.095, 0.128, 0.145, 0.002],
+  [2.126, 0.108, 0.122, -0.009],
+  [2.15, 0.079, 0.095, -0.007],
+  [2.166, 0.041, 0.046, -0.007],
+  [2.172, 0.003, 0.003, 0],
+]
+function ring(y) {
+  let i = 0
+  while (i < profile.length - 2 && profile[i + 1][0] < y) i++
+  const a = profile[i],
+    b = profile[i + 1]
+  const t = saturate((y - a[0]) / (b[0] - a[0]))
+  return [a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t, a[3] + (b[3] - a[3]) * t]
+}
+function cheeks({ jaw, age, brow, nose }, x, y) {
+  const r = abs(x)
+  // Eye sockets, cheek bones and nasolabial folds.
+  const orbit = bell((r - 0.055) / 0.038) * bell((y - 1.986) / 0.019)
+  const arch = bell((r - 0.046) / 0.057) * bell((y - 2.015 - r * 0.13) / 0.015)
+  const cheek = bell((r - 0.071) / 0.049) * bell((y - 1.949) / 0.031)
+  const saddle = bell((r - 0.042 + (y - 1.927) * 0.54) / 0.005) * bell((y - 1.915) / 0.03)
+  const crease = bell((r - 0.053) / 0.033) * bell((y - 1.964 + r * 0.065) / 0.005)
+  const lip = bell(r / 0.046) * bell((y - 1.892) / 0.017)
+  const chin = bell(r / 0.046) * bell((y - 1.839) / 0.02)
+  const forehead = bell(r / 0.074) * bell((y - 2.055) / 0.021) * cos(373 * y + cos(74 * r) * 0.35)
+  // The lower eyelid bulges above a shallow trough. Short creases gather
+  // near the root of the nose, continuing down from the forehead.
+  const senior = saturate((age - 0.54) * 1.76)
+  const pouch = bell((r - 0.055) / 0.029) * bell((y - 1.97 - 0.034 * r) / 0.006)
+  const frown = bell((r - 0.012 - 0.19 * (y - 2.027)) / 0.0035) * bell((y - 2.026) / 0.022)
+  const jowl = bell((r - 0.064 + 0.19 * (y - 1.888)) / 0.006) * bell((y - 1.885) / 0.027)
+  const hollow = bell((r - 0.087) / 0.028) * bell((y - 1.919) / 0.022)
+  // Bridge, bulb and wings of the nose form a continuous contour.
+  const ridge = bell(x / (0.0155 * nose)) * bell((y - 1.972) / 0.048)
+  const tip = bell(x / 0.018) * bell((y - 1.94) / 0.012)
+  const wings = bell((r - 0.02) / 0.011) * bell((y - 1.937) / 0.009)
+  const nostril = bell((r - 0.014) / 0.008) * bell((y - 1.932) / 0.004)
+  const maxilla = bell((r - 0.01) / 0.008) * bell((y - 1.915) / 0.014)
+  const z =
+    senior * (0.0047 * pouch - 0.003 * frown - 0.0038 * jowl - 0.008 * hollow) +
+    0.011 * cheek -
+    0.009 * orbit +
+    0.006 * brow * arch -
+    (0.002 + 0.006 * age) * saddle -
+    0.003 * crease * age -
+    0.00135 * age * forehead +
+    nose * (0.038 * ridge + 0.03 * tip + 0.022 * wings - 0.006 * nostril) +
+    0.005 * maxilla -
+    0.0034 * lip -
+    0.004 * bell((y - 1.865 - r * 0.2) / 0.008) * bell(r / 0.039) +
+    0.012 * chin * jaw
+  const light =
+    0.97 -
+    senior * (0.19 * frown + 0.19 * jowl + 0.105 * hollow - 0.073 * pouch + 0.078 * forehead) +
+    0.08 * cheek -
+    0.34 * orbit -
+    age * (0.17 * crease + 0.045 * forehead) -
+    0.13 * saddle -
+    0.64 * nostril -
+    0.36 * lip +
+    0.067 * arch
+  const blush = 0.12 * cheek + 0.135 * tip + 0.09 * wings + 0.21 * lip
+  return [z, [light, light * (1 - blush), light * (1 - blush * 0.61)]]
+}
+export function sculpt(g, p) {
+  const { skin: base, hair, iris, age, brow, jaw, nose } = p
+  const skin = [base, 0.03, -2]
+  const strand = [hair, 0.03, -3]
+  const profileWidth = (y) => 1 + (jaw - 1) * saturate((1.955 - y) * 8)
+  const at = (x, y) => {
+    const [rx, rz, z] = ring(y)
+    const q = x / (rx * profileWidth(y))
+    return z + rz * sqrt(max(0, 1 - q * q)) + cheeks(p, x, y)[0] * saturate(2 - 2 * q * q)
+  }
+  g.bone = 'head'
+  g.grid(
+    skin,
+    78,
+    89,
+    (u, v) => {
+      // Concentrate samples around the lips, eyes and nose.
+      const beta = (u - 0.5) * tau
+      const a = beta - 0.626 * sin(beta)
+      const y = 1.781 + 0.391 * v
+      const [rx, rz, z] = ring(y)
+      const x = rx * sin(a) * profileWidth(y)
+      const face = cos(a) > 0
+      const [shift, shade] = face ? cheeks(p, x, y) : [0, 0.74]
+      const weight = saturate((1.894 - y) / 0.034) * saturate((cos(a) + 0.11) * 1.5)
+      return [
+        x,
+        y,
+        z + rz * cos(a) + shift * saturate(2 * cos(a)) * saturate(cos(a)),
+        shade,
+        ['head', 'jaw', weight],
+      ]
+    },
+    true,
+  )
+  for (const s of [-1, 1]) {
+    // Ears with a raised helix and an inset concha.
+    g.oval(skin, s * 0.136, 1.965, 0.009, 0.021, 0.048, 0.024, 10, 7, -0.23 * s)
+    g.oval([0x763a30, 0.03, -2], s * 0.143, 1.965, 0.029, 0.012, 0.024, 0.004, 8, 5, -0.21 * s)
+    g.cord(
+      skin,
+      Array.from({ length: 15 }, (_, j) => {
+        const a = -0.76 * PI + (j / 14) * 1.71 * PI
+        return [
+          s * (0.14 + 0.017 * sin(a) + 0.009 * cos(a)),
+          1.965 + 0.039 * cos(a),
+          0.024 + 0.003 * sin(a),
+          0.006,
+        ]
+      }),
+      0.006,
+      5,
+    )
+    g.oval(
+      shadow,
+      s * 0.015,
+      1.932,
+      at(s * 0.015, 1.932) + 0.003,
+      0.006 * nose,
+      0.0027,
+      0.003,
+      8,
+      4,
+      -0.23 * s,
+    )
+
+    // The limbus, tear duct, iris and upper lash line close around the
+    // same eye axis. The brow is free to rise as the speaker gestures.
+    const eye = (u, v) => {
+      const x = 0.024 + 0.061 * u
+      const w = sin(u * PI)
+      return [
+        s * x,
+        1.9845 + 0.002 * u + w ** 0.92 * (v - 0.46) * 0.0176 * (1.11 - u * 0.23 - age * 0.087),
+        0.159 - 0.019 * u + 0.017 * w,
+        0.46 + w * 0.41 - 0.21 * v * v,
+      ]
+    }
+    g.bone = 'lids'
+    g.grid([0xa79983, 0.03], 16, 4, eye)
+    g.bone = 'pupils'
+    const x = 0.054 * s
+    g.oval(pupil, x, 1.986, 0.165, 0.0108, 0.0096, 0.003, 12, 6)
+    g.oval([iris, 0.1, 0.13], x, 1.986, 0.167, 0.0096, 0.009, 0.003, 12, 6)
+    g.oval(pupil, x, 1.986, 0.17, 0.005, 0.005, 0.002, 10, 4)
+    g.oval(glint, x - 0.0038, 1.991, 0.172, 0.0022, 0.0023, 0.001, 6, 3)
+    g.bone = 'lids'
+    for (let side of [0, 1]) {
+      g.grid(skin, 16, 6, (u, v) => {
+        const [x, y, z] = eye(u, side)
+        const spread = (0.002 + 0.0145 * sin(u * PI)) * (side ? 1 : -0.62)
+        const yy = y + spread * v
+        return [
+          x,
+          yy,
+          z + 0.004 + (at(x, yy) - z - 0.008) * v + 0.0007 * sin(v * PI),
+          0.62 + 0.32 * v - (0.13 + 0.15 * age) * bell((v - 0.67) * 7),
+          ['lids', 'head', v],
+        ]
+      })
+      g.cord(
+        side ? soot : [0x784c38, 0.03, -2],
+        Array.from({ length: 14 }, (_, j) => {
+          const [x, y, z] = eye(j / 13, side)
+          return [x, y, z + 0.004, (0.00045 + 0.0013 * sin((PI * j) / 13)) * (side ? 1 : 0.55)]
+        }),
+        0.0018,
+        4,
+      )
+    }
+    // A fan of tapered lashes follows the upper lid when blinking.
+    for (let i = 0; i < 11; i++) {
+      const u = 0.29 + 0.06 * i
+      const [x, y, z] = eye(u, 1)
+      const len = 0.003 + 0.004 * u + 0.001 * cos(7 * i)
+      g.cord(
+        soot,
+        [
+          [x, y, z + 0.004, 0.00064],
+          [x + s * 0.003 * u, y + 0.0003, z + 0.006, 0.00055],
+          [x + s * len * u, y + len * 0.48, z + 0.004 + len, 0.00008],
+        ],
+        0.0006,
+        3,
+      )
+    }
+    g.bone = 'brow'
+    for (let row = 0; row < 3; row++) {
+      g.cord(
+        strand,
+        Array.from({ length: 11 }, (_, j) => {
+          const t = j / 10,
+            x = s * (0.018 + t * 0.093 + row * 0.0023)
+          const y =
+            2.008 +
+            sin(t * PI * 0.84) * (0.011 + 0.002 * s) +
+            0.0028 * row -
+            0.007 * t * t * t +
+            0.0014 * sin(12 * t + row)
+          return [
+            x,
+            y,
+            at(x, y) + 0.0018,
+            0.00036 + 0.003 * brow * (1 - t * t) * (0.13 + 0.87 * sin(t * PI) ** 0.48),
+            0.47 + 0.14 * row,
+          ]
+        }),
+        0.004,
+        5,
+      )
+    }
+    g.bone = 'head'
+    if (p.elder) {
+      // Sparse age spots cluster over the cheekbone and vary by face.
+      for (let j = 0; j < 20; j++) {
+        const a = sin(54.9 * j + 23 * age + s),
+          b = cos(158.57 * j + s + age * 38)
+        const x = s * (0.084 + 0.028 * a),
+          y = 1.949 + 0.019 * b - 0.012 * a
+        const r = 0.00063 + 0.00155 * (0.5 + 0.5 * cos(j * 2.9))
+        g.oval([0x78462e, 0.03, -2], x, y, at(x, y) + 0.0001, r, r * 0.79, 0.00074, 4, 2)
+      }
+    }
+    if (age > 0.42) {
+      for (let i = 0; i < 3; i++) {
+        g.cord(
+          skin,
+          Array.from({ length: 7 }, (_, j) => {
+            const u = j / 6,
+              x = s * (0.083 + u * 0.026)
+            const y = 1.986 + u * 0.008 - (i + 1) * (0.012 * u + 0.0015)
+            return [x, y, at(x, y), 0.0004 + 0.0006 * sin(PI * u), 0.6]
+          }),
+          0.0012,
+          3,
+        )
+      }
+    }
+  }
+  // A small band of enamel stays tucked just inside the upper lip.
+  g.grid([0xc3ac86, 0.04, -4], 16, 2, (u, v) => {
+    const x = 2 * u - 1
+    return [
+      x * 0.034,
+      1.892 - 0.0032 * (1 - x * x) * v,
+      0.1632 - 0.013 * x * x,
+      0.58 - 0.042 * cos(u * PI * 12),
+    ]
+  })
+  // The lips part over a dark oral cavity. Weight both corners to the
+  // cheeks so speech opens at the centre, without stretching the corners.
+  const lipLine = (t) =>
+    1.892 + 0.00072 * t - 0.0011 * bell(t / 0.16) + 0.0013 * bell((abs(t) - 0.27) / 0.17) - 0.0015 * t * t
+  g.grid(shadow, 22, 4, (u, v) => {
+    const t = 2 * u - 1,
+      w = 1 - t * t
+    return [
+      t * 0.042,
+      lipLine(t) + 0.0015 - 0.004 * w * v,
+      0.1625 - 0.012 * t * t + 0.0014 * v,
+      0.58,
+      ['head', 'jaw', v * w],
+    ]
+  })
+  for (const upper of [true, false]) {
+    g.grid(upper ? [0x8d493c, 0.033, -2] : [0xb16357, 0.033, -2], 32, 6, (u, v) => {
+      const t = u * 2 - 1,
+        w = 1 - t * t
+      const x = 0.046 * t
+      const seam = lipLine(t)
+      const fullness = upper ? 0.0078 + 0.002 * bell((abs(t) - 0.27) / 0.17) : 0.0105
+      const y = seam + (upper ? 1 : -1) * w * (0.00085 + fullness * v)
+      const z = 0.168 - 0.018 * t * t
+      const jaw = upper ? 0 : w * (1 - 0.41 * v)
+      return [
+        x,
+        y,
+        z + (at(x, y) - z) * v + w * 0.0031 * sin(PI * v),
+        0.81 + 0.23 * sin(v * PI),
+        ['head', 'jaw', jaw],
+      ]
+    })
+  }
+  g.bone = 'head'
+}

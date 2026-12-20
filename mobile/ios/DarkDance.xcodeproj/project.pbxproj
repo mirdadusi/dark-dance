@@ -1,0 +1,121 @@
+// !$*UTF8*$!
+{
+    archiveVersion = 1;
+    classes = {};
+    objectVersion = 56;
+    objects = {
+        D00000000000000000000001 = {
+            isa = PBXProject;
+            buildConfigurationList = D00000000000000000000021;
+            compatibilityVersion = "Xcode 14.0";
+            developmentRegion = en;
+            hasScannedForEncodings = 0;
+            knownRegions = (en, Base);
+            mainGroup = D00000000000000000000002;
+            productRefGroup = D00000000000000000000003;
+            projectDirPath = "";
+            projectRoot = "";
+            targets = (D00000000000000000000004);
+        };
+        D00000000000000000000002 = {
+            isa = PBXGroup;
+            children = (D00000000000000000000005, D00000000000000000000006,
+                D00000000000000000000007, D00000000000000000000041,
+                D00000000000000000000042, D00000000000000000000043, D00000000000000000000003);
+            sourceTree = "<group>";
+        };
+        D00000000000000000000003 = {
+            isa = PBXGroup;
+            children = (D00000000000000000000008);
+            name = Products;
+            sourceTree = "<group>";
+        };
+        D00000000000000000000004 = {
+            isa = PBXNativeTarget;
+            buildConfigurationList = D00000000000000000000022;
+            buildPhases = (D00000000000000000000011, D00000000000000000000012, D00000000000000000000013);
+            buildRules = ();
+            dependencies = ();
+            name = DarkDance;
+            productName = DarkDance;
+            productReference = D00000000000000000000008;
+            productType = "com.apple.product-type.application";
+        };
+        D00000000000000000000005 = { isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DarkDance.swift; sourceTree = "<group>"; };
+        D00000000000000000000006 = { isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
+        D00000000000000000000007 = { isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
+        D00000000000000000000008 = { isa = PBXFileReference; explicitFileType = wrapper.application; path = DarkDance.app; sourceTree = BUILT_PRODUCTS_DIR; };
+        D00000000000000000000009 = { isa = PBXBuildFile; fileRef = D00000000000000000000005; };
+        D00000000000000000000010 = { isa = PBXBuildFile; fileRef = D00000000000000000000007; };
+        D00000000000000000000041 = { isa = PBXFileReference; lastKnownFileType = text; name = LICENSE; path = "../../LICENSE"; sourceTree = SOURCE_ROOT; };
+        D00000000000000000000042 = { isa = PBXFileReference; lastKnownFileType = net.daringfireball.markdown; name = PHILOSOPHY.md; path = "../../PHILOSOPHY.md"; sourceTree = SOURCE_ROOT; };
+        D00000000000000000000043 = { isa = PBXFileReference; lastKnownFileType = net.daringfireball.markdown; name = THIRD_PARTY_NOTICES.md; path = "../../THIRD_PARTY_NOTICES.md"; sourceTree = SOURCE_ROOT; };
+        D00000000000000000000044 = { isa = PBXBuildFile; fileRef = D00000000000000000000041; };
+        D00000000000000000000045 = { isa = PBXBuildFile; fileRef = D00000000000000000000042; };
+        D00000000000000000000046 = { isa = PBXBuildFile; fileRef = D00000000000000000000043; };
+        D00000000000000000000011 = { isa = PBXSourcesBuildPhase; buildActionMask = 2147483647; files = (D00000000000000000000009); runOnlyForDeploymentPostprocessing = 0; };
+        D00000000000000000000012 = { isa = PBXFrameworksBuildPhase; buildActionMask = 2147483647; files = (); runOnlyForDeploymentPostprocessing = 0; };
+        D00000000000000000000013 = {
+            isa = PBXResourcesBuildPhase;
+            buildActionMask = 2147483647;
+            files = (D00000000000000000000010, D00000000000000000000044,
+                D00000000000000000000045, D00000000000000000000046);
+            runOnlyForDeploymentPostprocessing = 0;
+        };
+        D00000000000000000000021 = {
+            isa = XCConfigurationList;
+            buildConfigurations = (D00000000000000000000031, D00000000000000000000032);
+            defaultConfigurationIsVisible = 0;
+            defaultConfigurationName = Release;
+        };
+        D00000000000000000000022 = {
+            isa = XCConfigurationList;
+            buildConfigurations = (D00000000000000000000033, D00000000000000000000034);
+            defaultConfigurationIsVisible = 0;
+            defaultConfigurationName = Release;
+        };
+        D00000000000000000000031 = {
+            isa = XCBuildConfiguration; name = Debug;
+            buildSettings = {
+                SDKROOT = iphoneos;
+                SWIFT_VERSION = 5.0;
+                SWIFT_OPTIMIZATION_LEVEL = "-Onone";
+                IPHONEOS_DEPLOYMENT_TARGET = 16.0;
+                CLANG_ENABLE_MODULES = YES;
+            };
+        };
+        D00000000000000000000032 = {
+            isa = XCBuildConfiguration; name = Release;
+            buildSettings = {
+                SDKROOT = iphoneos;
+                SWIFT_VERSION = 5.0;
+                SWIFT_OPTIMIZATION_LEVEL = "-O";
+                IPHONEOS_DEPLOYMENT_TARGET = 16.0;
+                CLANG_ENABLE_MODULES = YES;
+            };
+        };
+        D00000000000000000000033 = {
+            isa = XCBuildConfiguration; name = Debug;
+            buildSettings = {
+                PRODUCT_BUNDLE_IDENTIFIER = tech.inspaired.darkdance;
+                PRODUCT_NAME = DarkDance;
+                INFOPLIST_FILE = Info.plist;
+                TARGETED_DEVICE_FAMILY = "1,2";
+                CODE_SIGN_STYLE = Automatic;
+                ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+            };
+        };
+        D00000000000000000000034 = {
+            isa = XCBuildConfiguration; name = Release;
+            buildSettings = {
+                PRODUCT_BUNDLE_IDENTIFIER = tech.inspaired.darkdance;
+                PRODUCT_NAME = DarkDance;
+                INFOPLIST_FILE = Info.plist;
+                TARGETED_DEVICE_FAMILY = "1,2";
+                CODE_SIGN_STYLE = Automatic;
+                ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+            };
+        };
+    };
+    rootObject = D00000000000000000000001;
+}

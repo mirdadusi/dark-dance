@@ -1,0 +1,501 @@
+// One process hosts persistent worlds. The simulation only sees online mages.
+// The invitation code identifies a world. A private key identifies one mage.
+import { streamFrame } from './stream.js'
+import { isIP } from 'node:net'
+import { randomBytes } from 'node:crypto'
+import { trade, checkTrades } from './trade.js'
+import { WebSocket, WebSocketServer } from 'ws'
+import { market } from './market.js'
+import {
+  admitCitizens,
+  chat,
+  friendship,
+  hiddenFrom,
+  indexCitizens,
+  presence,
+  PUBLIC_CODE,
+  REALM_SIZE,
+  sendPeer,
+} from './citizens.js'
+import { advanceTime, step, validAction } from './sim.js'
+import { changeClan, depart, enterParty, partyStore } from './party-store.js'
+
+const ROOM_LIMIT = 24
+const PARTY_SIZE = 8
+const STEP_MS = 50
+const SAVE_MS = 3000
+const MAX_BUFFER = 256 * 1024
+const finite = (n) => (Number.isFinite(n) ? n : 0)
+
+function reject(ws, message, reason) {
+  if (ws.readyState === WebSocket.OPEN) {
+    ws.send(JSON.stringify({ type: 'error', message, reason }))
+    ws.close(1008, message)
+  }
+}
+
+function notice(ws, message) {
+  if (ws.readyState === WebSocket.OPEN && ws.bufferedAmount < MAX_BUFFER) {
+    ws.send(JSON.stringify({ type: 'notice', message }))
+  }
+}
+
+function acceptInput(peer, data) {
+  peer.input.x = finite(data.x)
+  peer.input.z = finite(data.z)
+  peer.lastInput = Date.now()
+  // Keep the aim from the actual press. A neutral packet can arrive between
+  // a quick tap at 30 Hz and the next simulation update at 20 Hz.
+  if (Number.isInteger(data.cast) && data.cast >= 0 && data.cast < 5) {
+    peer.input.cast = data.cast
+    peer.input.auto = data.auto === true || !Number.isFinite(data.ax) || !Number.isFinite(data.az)
+    peer.input.ax = finite(data.ax)
+    peer.input.az = finite(data.az)
+  }
+  // Keep fast successive menu choices in order between simulation ticks.
+  if (validAction(data.action) && peer.actions.length < 8) peer.actions.push(data.action)
+}
+
+// Encode the large battlefield once per tick. Clients merge their own
+// inventory and drops into the map. Only equipped gear is public.
+function battlefield(world) {
+  const players = Object.create(null)
+  for (const p of Object.values(world.players)) {
+    const {
+      id,
+      name,
+      x,
+      z,
+      yaw,
+      level,
+      hp,
+      maxHp,
+      combat,
+      weapon,
+      armor,
+      hurt,
+      safe,
+      clan,
+      rescue,
+      frozen,
+      respawn,
+      school,
+      echo,
+      forged,
+    } = p
+    players[id] = {
+      id,
+      name,
+      x,
+      z,
+      yaw,
+      level,
+      hp,
+      maxHp,
+      combat,
+      weapon,
+      armor,
+      hurt,
+      safe,
+      clan,
+      rescue,
+      frozen,
+      respawn,
+      school,
+      echo,
+      forged: { weapon: { [weapon]: forged.weapon[weapon] }, armor: { [armor]: forged.armor[armor] } },
+    }
+  }
+  // Patrol routes, home posts and AI decision timers stay on the server.
+  // Keep the full set of positions for the atlas and all attack telegraphs.
+  const enemies = world.enemies.map(({ home, patrol, post, cd, attacks, ...visible }) => visible)
+  return { ...world, players, enemies, drops: [], lootSeed: undefined }
+}
+const privateEvent = new Set([
+  'notice',
+  'purchase',
+  'upgrade',
+  'gold',
+  'xp',
+  'loot',
+  'quest',
+  'wing',
+  'dungeon',
+])
+
+function tick(room, now) {
+  const inputs = Object.create(null)
+  for (const peer of room.members) {
+    if (now - peer.lastInput > 300) {
+      peer.input = {}
+      peer.actions.length = 0
+    }
+    peer.input.action = peer.actions.shift()
+    inputs[peer.id] = peer.input
+  }
+  const events = step(room.world, inputs, STEP_MS / 1000)
+  checkTrades(room)
+  const shared = room.world.publicRealm
+  const view = shared && battlefield(room.world)
+  const frame = shared && streamFrame(view, room.priorRows)
+  if (shared) room.priorRows = frame.next
+  let packet = shared ? null : JSON.stringify({ type: 'state', world: room.world, events })
+  for (const peer of room.members) {
+    const { ws, input } = peer
+    delete input.action
+    input.cast = -1
+    // A suspended client must not build up minutes of outdated snapshots.
+    if (ws.readyState !== WebSocket.OPEN || ws.bufferedAmount >= MAX_BUFFER) {
+      peer.synced = false
+      continue
+    }
+    if (!shared) ws.send(packet)
+    else {
+      const personal = {
+        type: 'state',
+        hero: room.world.players[peer.id],
+        drops: room.world.drops.filter((d) => d.owner === peer.id),
+        events: events.filter((e) => !privateEvent.has(e.type) || e.id === peer.id),
+      }
+      const suffix =
+        peer.stream && peer.synced
+          ? ',"patch":' + frame.patch
+          : ',"world":' + (packet ??= JSON.stringify(view))
+      ws.send(JSON.stringify(personal).slice(0, -1) + suffix + '}')
+      peer.synced = true
+    }
+  }
+  return events
+}
+
+export function attachRooms(httpServer, { dataDir, hostKey, getOrigin, published, trustProxy = false } = {}) {
+  const store = partyStore(dataDir)
+  const rooms = new Map(),
+    attempts = new Map()
+  const createTimes = new Map()
+  const authenticate = admitCitizens()
+  const realmEnabled = !hostKey && (!!published || !trustProxy)
+  let realm
+  httpServer.realmStatus = () => ({
+    available: realmEnabled,
+    online: realm?.members.size || 0,
+    capacity: REALM_SIZE,
+  })
+  const server = new WebSocketServer({
+    server: httpServer,
+    path: '/party',
+    maxPayload: 4096,
+    // Context takeover compresses repeated snapshots without a custom delta protocol.
+    perMessageDeflate: { clientNoContextTakeover: true, zlibDeflateOptions: { level: 2 } },
+  })
+
+  // Keep unsaved rooms in memory for retries on transient disk failures.
+  function checkpoint(room) {
+    room.nextSave = Date.now() + SAVE_MS
+    if (!room.accounts.size) return false
+    try {
+      store.save(room)
+    } catch (error) {
+      if (!room.failed) {
+        console.error('Dark Dance could not save a party:', error.code || error.message)
+        for (const { ws } of room.members) notice(ws, 'Server save failed. Retrying shortly.')
+      }
+      room.failed = true
+      return false
+    }
+    if (room.failed) for (const { ws } of room.members) notice(ws, 'Server progress saved.')
+    room.failed = false
+    if (!room.members.size && !room.world.publicRealm) rooms.delete(room.code)
+    return true
+  }
+
+  async function enterRealm(peer, data) {
+    const { ws } = peer
+    if (!realmEnabled || !peer.safeOrigin) return reject(ws, 'Join the Ashen Vale on inspaired.tech.')
+    if (!realm) {
+      realm = store.realm()
+      realm.members = new Set()
+      indexCitizens(realm)
+      realm.nextSave = Date.now() + SAVE_MS
+      realm.at = Date.now()
+      rooms.set(PUBLIC_CODE, realm)
+    }
+    const result = await authenticate(realm, peer, data, checkpoint)
+    if (result.error) return reject(ws, result.error)
+    const { id, hash } = result
+    Object.assign(peer, { room: realm, id, hash, stream: data.stream === 1 })
+    realm.members.add(peer)
+    const world = battlefield(realm.world)
+    world.players[id] = realm.world.players[id]
+    world.drops = realm.world.drops.filter((d) => d.owner === id)
+    ws.send(JSON.stringify({ type: 'welcome', code: PUBLIC_CODE, id, world, capacity: REALM_SIZE }), {
+      compress: false,
+    })
+    presence(realm, id)
+  }
+
+  function enter(peer, data, budget) {
+    const { ws } = peer
+    if (typeof data.code !== 'string' && data.code != null) return reject(ws, 'Invalid party code.')
+    const code = (data.code || '').trim().toUpperCase()
+    if (code && !/^[A-Z]{5}$/.test(code)) return reject(ws, 'Party not found. Check the five-letter code.')
+    let room = rooms.get(code)
+    if (!room) {
+      if (rooms.size >= ROOM_LIMIT + Number(!!realm))
+        return reject(ws, 'All parties are busy. Try again later.')
+      if (!code && hostKey && data.hostKey !== hostKey)
+        return reject(ws, 'Only the host can create a world here. Open an invitation to join.')
+      if (!code && data.token != null) return reject(ws, 'A saved mage needs a party code.', 'invalidToken')
+      if (!code && published) {
+        const times = (createTimes.get(peer.ip) || []).filter((ts) => Date.now() - ts < 3600_000)
+        if (times.length >= 6 || (createTimes.size >= 4096 && !createTimes.has(peer.ip)))
+          return reject(ws, 'World creation limit reached. Resume a world or open a friend’s invitation.')
+        times.push(Date.now())
+        createTimes.set(peer.ip, times)
+      }
+      if (!code && ++budget.creates > 8) return reject(ws, 'Too many new parties. Try again later.')
+      try {
+        room = code ? store.read(code) : store.create()
+      } catch {
+        return reject(ws, 'This party save could not be opened. Contact the host.')
+      }
+      if (!room && code) return reject(ws, 'Party not found. Check the five-letter code.')
+      if (!room) return reject(ws, 'No room for new worlds. Ask the host for space.')
+      if (!code && (hostKey || peer.privateInvite)) room.invite = randomBytes(32).toString('base64url')
+      room.members = new Set()
+      room.nextSave = Date.now() + SAVE_MS
+    }
+
+    if (code && room.invite && data.token == null && data.invite !== room.invite)
+      return reject(ws, 'Open the full invitation link from a friend to join this private world.')
+    const result = enterParty(room, data, room.members.size >= PARTY_SIZE)
+    if (result.error) return reject(ws, result.error, result.reason)
+    const { id, hash, token } = result
+    // Do not hand out an identity that hasn't reached disk.
+    if (result.fresh && !checkpoint(room)) {
+      room.accounts.delete(hash)
+      delete room.world.players[id]
+      return reject(ws, 'The server could not save a new mage. Try again later.')
+    }
+    peer.room = room
+    peer.id = id
+    peer.hash = hash
+    room.members.add(peer)
+    rooms.set(room.code, room)
+    ws.send(
+      JSON.stringify({
+        type: 'welcome',
+        code: room.code,
+        id,
+        token,
+        world: room.world,
+        invite: room.invite,
+        publicOrigin: getOrigin?.(),
+        capacity: PARTY_SIZE,
+      }),
+      {
+        compress: false,
+      },
+    )
+  }
+
+  server.on('connection', (ws, request) => {
+    ws.on('error', () => ws.terminate())
+    if (server.clients.size > ROOM_LIMIT * PARTY_SIZE + REALM_SIZE + 12) return reject(ws, 'Server is busy.')
+    const { origin, host } = request.headers
+    if (
+      (published && origin !== published.origin) ||
+      (origin && origin !== 'http://' + host && origin !== 'https://' + host)
+    ) {
+      return reject(ws, 'Open the game from this server.')
+    }
+    // Only the loopback proxy explicitly configured to overwrite this header
+    // can supply the limiter address. Direct connections use the socket peer.
+    const remote = request.socket.remoteAddress
+    const ipHeader = request.headers['x-real-ip']
+    const ip =
+      trustProxy &&
+      (remote === '127.0.0.1' || remote === '::1') &&
+      typeof ipHeader === 'string' &&
+      isIP(ipHeader)
+        ? ipHeader
+        : remote
+    let budget = attempts.get(ip)
+    if (!budget || budget.until <= Date.now()) {
+      if (!budget && attempts.size >= 1024) return reject(ws, 'Server is busy.')
+      budget = { joins: 0, creates: 0, until: Date.now() + 30000 }
+      attempts.set(ip, budget)
+    }
+    if (++budget.joins > 60) return reject(ws, 'Too many connections. Try again later.')
+
+    const peer = {
+      ws,
+      ip,
+      safeOrigin:
+        !!published ||
+        (['::1', '127.0.0.1', '::ffff:127.0.0.1'].includes(remote) &&
+          /^http:\/\/(127\.0\.0\.1|localhost|\[::1\])(:\d+)?$/.test(origin)),
+      privateInvite: origin?.startsWith('https://'),
+      room: null,
+      input: {},
+      actions: [],
+      lastInput: 0,
+    }
+    const deadline = setTimeout(() => {
+      if (!peer.room) reject(ws, 'Join timed out.')
+    }, 8000).unref()
+    let windowStart = Date.now(),
+      packets = 0,
+      changes = 0
+    ws.alive = true
+    ws.on('pong', () => {
+      ws.alive = true
+    })
+    ws.on('message', (buffer, binary) => {
+      if (ws.readyState !== WebSocket.OPEN) return
+      if (Date.now() - windowStart >= 1000) {
+        windowStart = Date.now()
+        packets = changes = 0
+      }
+      if (++packets > 90) return reject(ws, 'Too many input messages.')
+      if (binary) return reject(ws, 'Expected JSON.')
+      let data
+      try {
+        data = JSON.parse(buffer.toString())
+      } catch {
+        return reject(ws, 'Invalid JSON.')
+      }
+      if (peer.authorizing) return reject(ws, 'Sign in once.')
+      if (data?.type === 'account' && !peer.room) {
+        peer.authorizing = true
+        enterRealm(peer, data)
+          .catch(() => reject(ws, 'The shared world could not be opened. Try again later.'))
+          .finally(() => {
+            peer.authorizing = false
+            clearTimeout(deadline)
+          })
+      } else if (data?.type === 'join' && !peer.room) {
+        clearTimeout(deadline)
+        enter(peer, data, budget)
+      } else if (data?.type === 'input' && peer.room) {
+        acceptInput(peer, data)
+      } else if (data?.type === 'market' && peer.room?.world.publicRealm) {
+        if (++changes > 12)
+          return sendPeer(peer, { type: 'market', message: 'Slow down before the next change.' })
+        market(peer.room, peer.id, data, checkpoint)
+      } else if (data?.type === 'friends' && peer.room?.world.publicRealm) {
+        if (++changes > 5)
+          return sendPeer(peer, { type: 'socialError', message: 'Wait before changing friends again.' })
+        friendship(peer, data, checkpoint)
+      } else if (data?.type === 'chat' && peer.room?.world.publicRealm) {
+        if (++changes > 8) return
+        chat(peer, data)
+      } else if (data?.type === 'trade' && peer.room) {
+        if (
+          data.action === 'invite' &&
+          peer.room.world.publicRealm &&
+          hiddenFrom(peer.room, peer.id, data.target)
+        )
+          return sendPeer(peer, { type: 'trade', message: 'Mage unavailable.' })
+        if (++changes > 12) return notice(ws, 'Slow down before the next trade change.')
+        trade(peer.room, peer.id, data, checkpoint)
+      } else if (data?.type === 'clan' && peer.room) {
+        if (++changes > 6) return notice(ws, 'Slow down before another clan change.')
+        const { world } = peer.room
+        const hero = world.players[peer.id],
+          before = hero.clan
+        const message = changeClan(world, hero, data)
+        if (hero.clan !== before) checkpoint(peer.room)
+        notice(ws, message)
+      } else reject(ws, 'Unexpected party message.')
+    })
+    ws.on('close', () => {
+      clearTimeout(deadline)
+      const room = peer.room
+      if (!room) return
+      room.members.delete(peer)
+      depart(room, peer.id, peer.hash)
+      if (room.world.publicRealm) presence(room, peer.id)
+      checkTrades(room)
+      checkpoint(room)
+    })
+  })
+
+  const timer = setInterval(() => {
+    const now = Date.now()
+    for (const room of rooms.values()) {
+      if (room === realm) {
+        if (!room.members.size && (!room.failed || !room.accounts.size)) {
+          if (now - room.at >= 1000) {
+            const seconds = (now - room.at) / 1000
+            advanceTime(room.world, seconds)
+            if (room.world.war?.phase === 'challenge') {
+              room.world.war.remaining -= seconds
+              if (room.world.war.remaining <= 0) room.world.war = null
+            }
+            room.at = now
+          }
+          continue
+        }
+        room.at = now
+      }
+      const events = room.members.size ? tick(room, now) : []
+      if (
+        now >= room.nextSave ||
+        events.some(
+          (e) =>
+            [
+              'claim',
+              'wing',
+              'spire',
+              'reborn',
+              'war',
+              'quest',
+              'seal',
+              'win',
+              'restart',
+              'purchase',
+              'upgrade',
+              'dungeon',
+              'hunt',
+              'hunted',
+            ].includes(e.type) ||
+            (e.type === 'travel' && e.scroll != null),
+        )
+      ) {
+        checkpoint(room)
+      }
+    }
+  }, STEP_MS).unref()
+  const heartbeat = setInterval(() => {
+    for (const [ip, budget] of attempts) if (budget.until <= Date.now()) attempts.delete(ip)
+    for (const [ip, times] of createTimes) if (Date.now() - times.at(-1) >= 3600_000) createTimes.delete(ip)
+    for (const ws of server.clients) {
+      if (!ws.alive) ws.terminate()
+      else if (ws.readyState === WebSocket.OPEN) {
+        ws.alive = false
+        ws.ping()
+      }
+    }
+  }, 15000).unref()
+
+  let stopped = false
+  function cleanup() {
+    if (stopped) return
+    stopped = true
+    clearInterval(timer)
+    clearInterval(heartbeat)
+    httpServer.off('close', cleanup)
+    for (const room of rooms.values()) {
+      // Snapshot online mages together. A delayed close callback must not
+      // overwrite a checkpoint restored by the next server process.
+      for (const peer of room.members) peer.room = null
+      if (room.accounts.size) checkpoint(room)
+    }
+    for (const ws of server.clients) ws.terminate()
+    server.close()
+    rooms.clear()
+  }
+  httpServer.once('close', cleanup)
+  return cleanup
+}

@@ -1,0 +1,328 @@
+# Dark Dance · Age of Darkness
+
+Dark Dance is a dark fantasy action RPG for the browser, Android and iOS. Explore the Vale as a mage, learn one of six schools of magic and defend the cities when the blood moon rises. Play solo, invite a private party or meet other players in one persistent world.
+
+**[Play online](https://relax.inspaired.tech/dark-dance/)** · [Download version 0.9.0](https://github.com/mirdadusi/dark-dance/releases/tag/v0.9.0) · [Controls](#controls) · [Hosting](#host-online) · [Licenses and credits](#licenses-and-credits)
+
+![A Pyromancer and a stag at Sanctuary under the blood moon](previews/age-moon.jpg)
+
+## Run locally
+
+Use Node.js 24 LTS or 26 and a browser with WebGL 2. For the ready-to-play **Dark-Dance.zip**, extract it, open the **Dark Dance** folder in a terminal and run `npm start`. For a Git checkout or GitHub's automatic source archives, use the following commands in the project directory.
+
+```sh
+npm ci
+npm run build
+npm start
+```
+
+Open [the local game](http://127.0.0.1:4177/) and keep the terminal running. Local accounts are separate from those on [The Ashen Vale](https://relax.inspaired.tech/dark-dance/).
+
+## Licenses and credits
+
+The original Dark Dance software is released under the [MIT License](LICENSE). [M.I.R.D.A.](PHILOSOPHY.md) explains the project's philosophy and adds no license conditions.
+
+The [third-party notices](THIRD_PARTY_NOTICES.md) list the shipped libraries, fonts, textures, development tools and platform dependencies. Included works keep their own terms. See [ARTWORK.md](ARTWORK.md) for asset provenance. You can also read the notices in the release build under **How to Play → Licenses & credits**.
+
+## Play on a phone
+
+Use the same Ashen Vale sign-in in a browser, on Android or on iPhone and iPad. Leave the game before switching devices. Your public mage, school, quests, equipment and friends travel with your account. Solo saves and private-party return keys are local to the app or browser.
+
+- [Open the game](https://relax.inspaired.tech/dark-dance/) on your phone. On an iPhone use Safari’s Share menu to [add the game to your Home Screen](https://support.apple.com/guide/iphone/open-as-web-app-iphea86e5236/27/ios/27). On Android use [Chrome’s Install option](https://support.google.com/chrome/answer/9658361?hl=en&co=GENIE.Platform%3DAndroid).
+- The [mobile build guide](mobile/README.md) covers the test APK and Xcode project. The Android and iOS apps display the live game through their system web views. Both need an internet connection and WebGL 2. The Apple simulator app is for Apple Silicon Macs. Installing a device build requires signing it with your team.
+
+## Choose a school
+
+Open **C → Schools of Magic** or press **Y** to preview all six robes on your own mage. At level 10 choose your first school free. At levels 14 and 20 choose one permanent gift from each pair. A change costs 500 gold at any outdoor waystone, outside combat. Learned gifts remain with their original school.
+
+Press **X** or tap the glowing sigil beside the spell bar to invoke your signature spell. It costs 45 mana, recharges in 22 seconds and is disabled in clan sieges. Blood magic also spends health.
+
+| School | Signature | Effect |
+| --- | --- | --- |
+| Pyromancer | Meteor Choir | Repeated explosions around nearby enemies |
+| Cryomancer | Winter Crown | A wide ring of ice that interrupts attacks |
+| Necromancer | Pale Host | Twin spirits that pursue enemies with waves of bolts |
+| Stormcaller | Forked Heaven | Chained lightning between visible enemies |
+| Blood Mage | Crimson Pact | Trade a share of your life to drain it from your enemies |
+| Chronomancer | Borrowed Hour | Halt foes, reset spell cooldowns and restore mana |
+
+## A day in the Vale
+
+Press **H** or tap the clock for weather, world events, directions and rumors of treasure. One day takes twelve minutes while playing. Rain, fog, snow, thunder and the blood moon follow the realm clock. Look for deer in the woods and ravens overhead.
+
+- **06:00–19:00** The Wayfarer sells potions and Passage scrolls west of Alderwick market. The wagon leaves at 11:30. Rescue it from an ambush between noon and 15:00 to bring it back early.
+- **18:00–22:00** Townsfolk gather in the Lantern Inn and Silk House before retiring. Look for them in the streets again at 05:30.
+- **21:00–midnight** The blood moon strengthens outdoor attacks by 20%. Rookhaven and Alderwick come under attack on alternate nights. Clear the gate before midnight. Nearby defenders earn extra gold, XP and a scroll if they have room.
+- Find three hidden caches near the wilderness waystones. Open each with **T**. The Hollow Road then connects the Lantern Inn and Silk House. Look for it on the indoor map.
+
+## Follow the river
+
+1. At Sanctuary, press **M** or tap the minimap. Choose **Veilfall** on the world map. Use **T** beside Elder Neris and accept *A River Without a Voice*. The first chapter is safe at level 1.
+2. Follow the directions to the pool at the foot of the waterfall. Use **T** to gather water and return to Neris. Choose **Claim & continue**. Press **J → Elder Tales** to see your next objective and its reward.
+3. At levels 5–7, enter **The Glass Hollow** beside the falls. Use the floor plan to find both mirrors. Turn them, dodge Istriel’s rings of shadow and ring the deep bell behind her throne. Leave by the southern entrance and return to Neris for **River’s Grace**, which restores an extra 1.5 mana per second.
+4. Travel to **Wyrmwater** to help Elder Thane. The enemies in **Cinderdeep** start at levels 14–16. Strike both anvils, evade the Cinder King’s double volleys and quench the first forge. Thane grants **Forgeheart**, a permanent 9 spell power.
+
+Guardians return after three minutes. During that truce, any mage who has awakened both side relics can use the northern shrine. Nearby allies share kill rewards, and each mage keeps their own quest record. The level ranges above apply to the first journey.
+
+## Path of the Mage
+
+Press **C** and select your rank to inspect all six mastery choices. At levels **4, 8, 12, 16, 20 and 25**, choose one of two permanent bonuses. Returning mages can choose any ranks they have already reached. Mastery is separate from the talent point earned at each level.
+
+The first three levels cost the same XP as before. After that, each level costs progressively more. Reaching level 25 takes 17,853 XP in total, up from 7,920. Normal enemies three or more levels below your mage award less experience. Higher enemy ranks pay more, and bosses retain their full value.
+
+## Your first city visit
+
+1. At Sanctuary, press **M** or tap the minimap. Choose **Rookhaven** at the top and select **Saint Orra’s Cathedral**. Your mage travels to the market for free and walks to a glowing diamond. Use **T** or the on-screen prompt to enter.
+2. Open **M** inside. Select **Sister Elian** to walk down the aisle. Talk with **T**. Ask about Saint Orra, then accept **A Light for the Lost**.
+3. Select either shrine or the high altar on the floor plan. Use **T** at each to light its candles. Return to Sister Elian for gold, experience and a potion. When your pack is full you get extra gold instead of the item.
+4. Choose **South exit** on the map, then use **T** to leave. Select **Alderwick** on the outdoor map and choose **Meridian Observatory**. Soren needs the star chart, prism and telescope in that order.
+5. Press **J** and choose **City stories** to review all six quests and the objectives you have finished. The original **Village oaths** still award legendary sets.
+
+| City | Door | Resident | Story |
+| --- | --- | --- | --- |
+| Rookhaven | Saint Orra’s Cathedral | Sister Elian | Light candles for the missing boats. |
+| Rookhaven | Lantern Inn | Calder | Carry a family recipe to his sister in Alderwick. |
+| Rookhaven | Rookhaven Scriptorium | Iona | Recover two seals from Hollowpine patrols. |
+| Alderwick | Meridian Observatory | Soren | Find a star missing from the chart. |
+| Alderwick | The Silk House | Linnet | Recover two names from Rookhaven’s records. |
+| Alderwick | Brass Workshop | Bram | Take rubbings from the two ward circles in Embervault. |
+
+Seven more people walk the streets. Speak to them as they pass to hear a local story and ask for directions. Only the six entrances with glowing diamond signs open in the two cities. You can also walk to each door yourself. Move, cast, open a menu or use **Stop walking** to cancel a guided walk. Between cities, the guide uses the free market waystones. In the wilderness, return to a waystone first. In a building, leave via the south door before heading to another address.
+
+Mages can meet inside the same hall. Each player accepts quests, uses the instruments and earns rewards independently. Nearby companions can share credit for the hunt in Hollowpine. Earlier saves begin with six available city stories and keep existing equipment, oaths, waystones, accounts and world progress.
+
+## Camera and combat
+
+Shared characters start in landscape view. Solo and private games start overhead. **P** and the mountain button switch cameras even mid-fight. This browser remembers the shared and local view choices separately. You can fight, loot, use the map, trade and chat in either view.
+
+- Drag with the right mouse button, middle mouse button or Shift + left button. Move horizontally for a full turn and vertically to tilt. In landscape view the arrow keys also turn and tilt the camera. **Home** or a click on the compass bearing faces north and resets the tilt.
+- Press **W** to move where you are looking. Aim at the body of a monster, click the left button for Arc Bolt or the right button for Fireball. Holding a spell repeats it. Hold **1** to auto-target nearby enemies. A red chevron warns of an attacking enemy outside the frame.
+- For a clear view of the scenery press **U** outside combat. Press it again or **Esc** to restore the controls. Combat brings them back automatically. Look north at the eclipse and south for the ruined citadel.
+- On touchscreens swipe on the world to rotate, move with the stick, tap an enemy or hold a spell for automatic targeting.
+
+## Join the public realm
+
+1. Open [The Ashen Vale](https://relax.inspaired.tech/dark-dance/). Choose **Create account**. Pick a unique public mage name of 3–16 characters, starting with A–Z. Use letters, digits, underscores or dashes. Use a unique password of 12–128 characters and keep it somewhere safe. No email is collected and there is no password reset.
+2. Share the same URL with friends. Everyone who signs in meets in one world, with up to 64 simultaneous players. No invitation code is needed. A new mage starts at level 1. Each account owns one mage and can play from one device at a time.
+3. You start at the Sanctuary. Press **O** for **Friends & Realm**. Find a mage by name even when they are offline, or choose **Realm** to see who is online. A friendship begins when the other player accepts. The panel shows levels, presence and current destination. You can remove friends or block chat, friend requests, new trade invitations and market listings from a player.
+4. Press **Enter** to type in chat. Select **World** for everyone online, or join a clan with **G** and choose **Clan**. Only current members receive clan messages. Clans have open enrollment. Chat is live and the server keeps no transcript. Keep personal information out of chat. Press **Esc** to stop typing. On a phone tap the speech bubble.
+5. Press **L** outside combat to open the marketplace. Browse or filter listings, select a lot, review the total gold price and confirm. To sell, choose **Sell**, select spare equipment, scrolls or potions, then enter a quantity and a total price. The market holds your goods for seven days. Up to six listings or returns are allowed per seller. Gear keeps its forge rank. Gold arrives even if you are offline. **My listings** shows your last three sales and lets you cancel or collect unsold goods. If a return would overflow your pack, it waits here. For immediate two-way trades, press **V**.
+6. Open **M** at the Sanctuary and select **Frostvein Pass**, **Hollowpine** or **Rimewatch** to see the new country. Near each stone you can travel again for free. The wilderness beyond the landing has high-level patrols. For a gentler first visit, choose **Rookhaven** and walk west to Cathedral Close.
+7. Use **Esc → Sign out**, then **Sign in** on any device to return to the same mage. Only the name is remembered by the game on that browser. Public accounts, private party keys and solo saves are separate.
+
+### A first expedition
+
+From the Sanctuary, open **M**, select **Ashen Crypt** and press **T** at the entrance. Meet at the crossroads and open **M** inside for a floor plan. You can head straight north or take down the ward keepers first. The west keeper reduces the lord’s attack damage by 30% when defeated. The east keeper makes the lord take 35% more damage. Each keeper pays nearby mages an extra 60 gold. Stay within 25 steps for public boss rewards. After defeating the lord, use **T** at the return rift or leave through the south entrance.
+
+| Dungeon | West keeper | East keeper | Final boss |
+| --- | --- | --- | --- |
+| Ashen Crypt | Sister Hush | The Bell Keeper | The Bone Prior |
+| Embervault | The Kiln Saint | Vorr the Smith | Lord of Cinders |
+
+Each dungeon has 3,432 square units of walkable floor, up from 1,248. The public realm repopulates dungeons two minutes after a lord falls. The Warden and seals begin a new cycle three minutes after his defeat. Players cannot reset everyone else’s world. The calendar continues when the realm is empty, with fights suspended until someone returns.
+
+## Create a private party on inspaired.tech
+
+Open [Dark Dance multiplayer](https://relax.inspaired.tech/dark-dance/?online=1). Choose a name and **Create Party**. Click the party code under your portrait and **Copy link**. Share that full invitation privately. A friend opens it and selects **Join**. Meet at the Sanctuary, then press **V** to trade or **G** to found clans.
+
+The game page is available to anyone with its address. New private worlds require an invitation or a private mage key to enter. You can play independently of the original creator. Each browser remembers its own mage. Use **Private Party → Resume** when you return, or choose **Save mage file** in the party panel before changing devices. Never share your mage file. The online host uses separate saves from solo play and the Mac launchers. It allows up to six new worlds per visitor address per hour.
+
+## Optional temporary host on a Mac
+
+1. On the host Mac, double-click **Host Friends Online.command**. This publishes the game through a [Cloudflare Quick Tunnel](https://developers.cloudflare.com/tunnel/get-started/quick-tunnels/) for a playtest. On first use the launcher offers to [install cloudflared using Homebrew](https://developers.cloudflare.com/cloudflare-one/networks/connectors/cloudflare-tunnel/downloads/). The host Mac must stay awake with the Terminal open. The game itself listens on loopback port 4180.
+2. Keep the host link in Terminal private. In the browser choose **Create Party** or resume a saved mage. Click the party code under the portrait and **Copy link**. Share that full link privately with trusted friends. The public address exposes the game client. Only the host can create worlds in this mode. Anyone with a complete invitation can join its world, subject to player limits.
+3. Friends open the invitation in a WebGL 2 browser. Each new player enters a name and clicks **Join**. Meet at the Sanctuary. Choose **V** to trade or **G** to create competing clans.
+4. **Each player should save a private mage file.** Click the party code and **Save mage file**. This file contains the key to your character. Anyone with it can control your mage. Keep it separate from invitations. Gear, gold and levels live on the server, so the file stays current without another download.
+5. Press Control-C in Terminal to stop sharing. When the host restarts this launcher, the server restores its saved worlds and receives a new address. The host chooses **Resume** and sends a fresh party link. Returning guests open that trusted link and choose **Restore mage file** before joining. The same browser at the same address also offers **Resume**. A mage can be connected only once.
+
+The temporary address lasts only for the current host session. For a stable address, use the inspaired.tech game above or see [Host online](#host-online). Each launcher has its own save directory. A world created on 4177 stays local.
+
+## Start on macOS
+
+Double-click **Play Dark Dance.command**. Leave its Terminal window open during play. The game runs at [127.0.0.1 on port 4177](http://127.0.0.1:4177). You can also run `npm start` in the project directory and open that link.
+
+Use Chrome with hardware acceleration for the tested experience. The game needs WebGL 2. Lower the graphics setting if frame rates drop on a high-resolution display. The audio starts with your first interaction. The release ZIP includes the built client and the WebSocket server dependency. Install Node.js separately.
+
+## Your first hunt
+
+Choose **Play solo** on the realm screen or close it and select **Begin Journey**. Your mage appears inside the glowing sanctuary. Hold **1** to send Arc Bolts toward nearby enemies. Follow a road and collect the first drops by walking over them. A better staff or mantle equips automatically. You can switch back to any item you own.
+
+Defeat every guardian at Thorn Abbey, the Drowned Choir and Cinder Hollow, in any order. The three gold diamonds on your map mark the seals. The first seal awards the Spire of Rime staff, the second Witchmail armor and the third the Nightfall staff.
+
+The Warden appears at the Black Spire in the north. Move out of red circles before they erupt. Use Blink to dodge volleys and save Frost Nova for the reinforcements. Victory awards the Shroud of Stars. In solo and private parties, **Next Journey** restores the enemies four levels stronger and keeps your mage and gear.
+
+At each level you can spend a point on Arcana for damage, Vitality for health, or Focus for mana and regeneration. Each path has eight ranks. Level 25 is the cap. Allocations are permanent for that profile. The default solo name is Vael. Rename your solo mage in Settings.
+
+## World Hunts
+
+Click the clock below the minimap or press **H**. Check each boss’s level and spawn time. The countdown gives minutes and seconds of play until the next appearance. The clock runs from dawn through daylight, dusk and night. A full day takes 12 minutes of simulation time. A new game starts at 06:45.
+
+| Time in the Vale | Boss | First journey | Hunting ground |
+| --- | --- | --- | --- |
+| 08:00 | Ashwing | Level 3 | Eastwatch |
+| 16:00 | Mire Queen | Level 6 | Mistfen |
+| 00:00 | Nightglass | Level 9 | Starfall Pass |
+
+A living boss stays on the map until slain. Defeated bosses return at their next daily time. At midnight, defeated outer patrols return to unoccupied posts away from players. The main Warden and dungeon lords retain their story triggers. World bosses never count toward the three seals.
+
+For a quick solo hunt, stand at the Sanctuary out of combat, press **H**, then choose **Rest until 08:00**. Rest heals your mage and advances time to the next available hunt. Press **Use Hunt scroll** when ready to fight. The boss can attack shortly after you arrive. Use **B → Recall** to escape. In co-op everyone shares the same clock, so time advances together and individual rest is disabled. Solo menus pause the clock. Online worlds catch up on daylight, hunts and patrols when someone returns. Combat and capture progress stay suspended while the world is empty.
+
+## Loot and upgrades
+
+Defeat enemies to earn gold automatically. Walk across your personal loot or press **R** nearby. A fresh mage’s first two ordinary kills guarantee starter gear. After that, each category rolls separately. A monster can leave several items at once.
+
+| Enemy rank | Potion | Equipment | Scroll |
+| --- | --- | --- | --- |
+| Normal | 28% | 18% | 10% |
+| Veteran | 40% | 30% | 18% |
+| Elite | 60% | 52% | 32% |
+| Boss | 100% | 100% | 75% |
+
+Veterans and elites have more health, hit harder and move faster. Each gold award varies with rank and level. Equipment rolls favor rarer items on stronger enemies, up to epic. When both pieces of the rolled tier are already owned or waiting on the ground, you get extra gold. Dungeon bosses also award their legendary sets. Your belt holds five healing potions. Extras stay where they fell.
+
+At either village, press **T → Forge & Training**. Pay gold to raise Spellcraft, Vigor or Attunement for permanent bonuses to spell power, health or mana. Hone your equipped staff or temper your armor. Each item keeps its own upgrade level when unequipped. Every upgrade track has five ranks.
+
+## Travel scrolls
+
+Press **B** or tap the scroll icon. Mages start with two Recall scrolls, one Passage and one Hunt. Monsters drop replacements. Either merchant sells them under **Scrolls**. Carry up to nine of each.
+
+| Scroll | Price | Destination |
+| --- | --- | --- |
+| Recall | 16 gold | Escape to the Sanctuary, even in combat. |
+| Passage | 24 gold | Reach a waystone from the wilderness or an interior when out of combat. |
+| Hunt | 36 gold | Travel from outdoors to a living world boss when out of combat. |
+
+## Where to go next
+
+Open **M** outdoors. Travel between waystones is free within five units of a waystone after five seconds out of combat. Elsewhere the map offers to spend a Passage scroll. You can also follow the roads on foot. Use **T** or the on-screen prompt at market stalls, gates, thrones and exits. Leave interiors through the south entrance.
+
+| Destination | What to do |
+| --- | --- |
+| Rookhaven | Find Mara at the market. Head west to Cathedral Close and south into Lantern Row. |
+| Alderwick | Visit Orin for higher-tier staves and armor. Head north to Weavers’ Walk or south to Star Court. |
+| Hollowpine | Explore the old western pine forest and its level 7–9 patrols. |
+| Frostvein Pass | Follow the high trails through snowy peaks and level 8–12 foes. |
+| Veilfall | Talk to Neris and enter the Glass Hollow. |
+| Wyrmwater | Meet Thane at the mouth of Cinderdeep. |
+| Rimewatch | Fight level 9–12 patrols along the eastern ridge. |
+| Castle Veyr and Sunspire Keep | Clear the guards. Stand at the throne and claim it for yourself in solo play or for your clan in co-op. |
+| Ashen Crypt | Defeat the Bone Prior to earn the Scepter of the Drowned and Pall of the Deep. |
+| Embervault | Defeat the Lord of Cinders to earn Cinderbrand and Obsidian Regalia. |
+
+Merchants and oath givers trade and offer quests at the original market stalls. In each city the **Market square** route on the map leads back to the merchant and waystone.
+
+Dungeon lords reward nearby mages in the Ashen Vale and everyone inside the dungeon in a private party. Try these encounters around level 7 with gear from the seals. Press **I** to see all eight weapons and eight armors. Rare and epic pieces glow blue and violet. The dungeon sets have spectral green or molten orange effects. Quest gear glows moon blue or gold. Auto-equip compares bonuses including forge ranks and keeps an active quest ability equipped. Use **I** to change it.
+
+In **K**, select a spell and try a color swatch. Every spell has its own saved color, animation and rune. Choose **Classic**, **Spiral** or **Shatter** for the original effect, coiling trails or flying crystal shards. Other players see your animation. The animation choice leaves damage unchanged. **Potency** strengthens damage or extends Blink at the cost of slower recovery and higher mana use. **Haste** shortens cooldowns, raises mana cost and reduces damage. **Unbound** restores the base statistics. Watch the preview and the cost and cooldown values as you choose.
+
+In solo and private parties after the Warden falls, **Keep Exploring** leaves the current world intact. **Next Journey** resets all encounters for the entire party. Clan banners and equipment carry over.
+
+## Village Oaths
+
+At the Sanctuary press **M** and travel to Rookhaven or Alderwick. Walk a few steps west of the main merchant and press **T** at the villager. Accept either or both oaths. Open **J** anywhere to see progress. Return to the same villager to claim the item and gold. Each quest pays once per mage, across journeys. If a trade gave you the reward first, collecting the quest pays 100 extra gold instead of a duplicate item.
+
+| Villager and quest | Objective | Legendary ability |
+| --- | --- | --- |
+| Ysra in Rookhaven · The Lost Verse | Visit all three seal sites. Previously cleared sites count when revisited. | Moonbranch adds two Arc Bolt shards at 40% power each. |
+| Ysra · Ink of the Fallen | Defeat a Hollow, Pale Hunter and Ash Knight. | Tideweave restores 15% of maximum health on Blink. |
+| Tovan in Alderwick · A Second Sunrise | Defeat two different scheduled world bosses. | Dawnspike sends eight extra bolts from your mage on Tempest, each at half power. |
+| Tovan · Marks of the Crown | Approach both castle thrones. Claiming is optional. | Sunward grants 1.5 seconds of protection when casting Frost Nova. |
+
+## Trading with other players
+
+Stay within six steps of another living mage and outside combat. Press **V**, choose a nearby player and send an invitation. The other mage opens **V** and accepts within 45 seconds. Both players choose gold, potions, scrolls or spare gear and click **Set offer**. Verify the items and the name on each side before **Confirm trade**. An empty side makes it a gift.
+
+The server checks the two inventories again and saves both changes together. An edit clears both confirmations. Closing the trade, moving away, entering combat, joining a siege, disconnecting, or two minutes of inactivity cancels the exchange. Forge ranks travel with equipment. Starter items, equipped items and items already owned or waiting for the recipient on the ground cannot be exchanged. A quest never replaces a relic you traded away.
+
+## Clan wars
+
+Open **G** in multiplayer and either found a clan or join an existing one. The last member leaving dissolves the clan and releases its castles. Defeat the guards and stand by an unclaimed throne to claim it peacefully. Only a siege can take a rival’s castle.
+
+1. Choose a castle beside an online rival’s name. It must be unclaimed or held by that rival. The defenders have 60 seconds to respond in **G**. The challenger and accepting mage must be out of combat and other visitors must leave the hall.
+2. **Accept & defend** moves the challenger and accepting mage into the castle. Other members opt in with **G → Join siege**. Only participating rivals inside that castle can hurt one another. Each world runs one challenge or siege at a time. Clan changes for both sides are locked until it ends.
+3. After four seconds of preparation, attackers have two minutes to hold the gate rune for four seconds and then the throne rune for five. Walk into the illuminated circle and stay there. Both sides inside means a contested capture. Defenders alone reverse progress. Defenders win when time runs out.
+4. Use **1–5** to auto-aim at rivals. Fallen mages return after eight seconds unless revived first. If one side disconnects, they have 25 seconds to reconnect or send a replacement. A completely empty world preserves an active siege for the next session. The winning clan takes the banner and earns a recorded win.
+
+## Controls
+
+| Key or gesture | Action |
+| --- | --- |
+| WASD | Move relative to the camera |
+| Right-drag, middle-drag or Shift-drag | Rotate and tilt |
+| Arrows | Turn and tilt in landscape, move in overhead view |
+| Home | Face north and reset tilt |
+| U | Toggle the HUD outside combat |
+| Hold left mouse | Arc Bolt toward the cursor |
+| Right click | Fireball |
+| Q | Frost Nova. Frozen enemies take double damage from the next Arc Bolt. |
+| Space | Blink in the direction of movement or toward the cursor |
+| E | Tempest at the cursor, unlocked at level 2 |
+| 1 through 5 | Trigger the five spells in order, with automatic targeting |
+| Y / X | Preview or learn a school / cast its signature spell |
+| F | Drink a healing potion |
+| R | Collect nearby drops |
+| C, I, K | Character, talents and mastery (C), equipment (I), spellbook (K) |
+| M | World map, city guides, waystones or interior floor plan |
+| T | Speak, use objects, trade, enter, leave or claim a throne |
+| G | Clans, rival challenges and castle sieges |
+| J | Elder Tales, City Stories, Village Oaths and legendary rewards |
+| V | Invite a nearby mage to trade or answer an invitation |
+| H | World clock, boss hunts, drop chances and solo rest |
+| B | Travel scrolls |
+| Enter | World or clan chat in the Ashen Vale |
+| O | Friends and online players in the Ashen Vale |
+| L | Player marketplace in the Ashen Vale |
+| P | Switch between landscape and overhead |
+| Mouse wheel or minus and equals | Zoom |
+| Esc | Close a panel or open the game menu |
+
+On a touchscreen, use the lower-left stick or tap ground to move. Hold a spell tile for repeated casting. Tap enemies to aim, the portrait to spend points, the minimap to see the region, and the menu icon for settings. Landscape orientation offers more room for combat.
+
+## Host a party on a local network
+
+1. On a trusted local network, double-click **Host Co-op.command** on one Mac, or run `npm run lan`. This intentionally listens on all network interfaces on port 4178. Keep the host running throughout the session.
+2. On the host, choose **Private Party → Create Party**. Click the party code under the portrait to see the invitation link and player list.
+3. Friends on the same network open that link, enter a mage name and choose **Join**. They can also open the host address printed in Terminal and type the five-letter code. Choose the address of the shared network if more than one appears.
+4. To rescue someone, remain within 2.7 units of their fallen mage with a clear path for 2.5 seconds. They can also return to the sanctuary with gear and XP intact.
+
+## Saves and reconnecting
+
+- Solo campaigns save in this browser on this address. Existing 0.1 through 0.5 solo saves upgrade on load. Earlier mages receive the starter scrolls with their first upgrade to this version. Menus pause solo play. Use **Save & Exit** before closing a tab.
+- Public accounts and new parties start at level 1. The server owns combat, equipment and rewards. Legacy co-op profiles stay in browser storage and do not transfer to the new worlds.
+- **Private Party → Resume** reconnects to a saved mage at the same server address. The private mage file also works on another device connected to that world. Clearing site data without a backup loses the return key. A mage file cannot recover a deleted server world.
+- The host saves every three seconds, at milestones, on disconnection and on normal shutdown. Co-op menus leave the world running. Offline mages cannot be attacked or receive rewards. The world calendar advances between logins. Unfinished trades are discarded.
+- Local saves on 4177 use `~/.dark-dance/worlds`. LAN saves on 4178 use `~/.dark-dance/lan-worlds`. Friends sessions on 4180 use `~/.dark-dance/friends-worlds`. Development uses `~/.dark-dance/dev-worlds`. Override with `DARK_DANCE_DATA_DIR`. Run one writer per directory. Back up the directory with the host stopped.
+
+## Host online
+
+For a stable address, run the included server on your own always-on machine. The public realm allows 64 simultaneous mages, 2,048 saved accounts and 64 clans. Each private world allows eight simultaneous mages, 64 saved characters and eight clans. A host allows 24 active and 256 saved private worlds.
+
+Set `DARK_DANCE_PUBLIC_URL` to your HTTPS URL ending in a slash and leave `DARK_DANCE_HOST_KEY` unset to enable public accounts behind a proxy. Only use `DARK_DANCE_TRUST_PROXY=1` when a loopback proxy overwrites `X-Real-IP`, as on inspaired.tech. For development the local loopback server also accepts accounts. Local accounts are separate. A host key limits the server to private parties.
+
+Public saves use `ashen-vale.dd-world.json` in the same private state directory as the party saves. This file includes account records, friends, blocks, characters, clan ownership and the market. Passwords are processed with [Node's asynchronous scrypt](https://nodejs.org/api/crypto.html#cryptoscryptpassword-salt-keylen-options-callback) with a per-account 16-byte salt, N = 32768, r = 8, p = 3, following the [OWASP scrypt parameters](https://cheatsheetseries.owasp.org/cheatsheets/Password_Storage_Cheat_Sheet.html#scrypt). Limiters allow six new accounts per address per hour and 12 account attempts per minute. Store backups privately. The server has no email, payments or chat moderation staff.
+
+1. Copy the extracted release folder to a machine with Docker Compose. The release includes the built client and WebSocket dependency. For a source checkout, first run `npm ci` and `npm run build`.
+2. To limit world creation, set `DARK_DANCE_HOST_KEY` to a long randomly generated URL-safe value in the host’s private environment. Keep the same setting when recreating the container. Run `docker compose up -d --build` in the game directory. Check `docker compose ps` and [the local game](http://127.0.0.1:4179/). The container publishes only to the host loopback address. The named volume `campaigns` stores game data at `/worlds`.
+3. Point your game domain at the host. Configure an HTTPS proxy on the host for both the website and `/party` WebSocket path. The included [Caddy example](Caddyfile.example) uses port 4179. Replace the example hostname with yours. Preserve the request Host and Origin. The game uses secure WebSockets automatically on HTTPS.
+4. If you set a host key, open `https://your-domain.example/#host=YOUR_PRIVATE_KEY` yourself and create a party. Keep that URL private. Without a host key, visitors can create their own worlds. New HTTPS worlds require a complete invite or a returning mage key to join. Share only the link from the party panel. Old short-code worlds retain their original admission rules. Restrict access on the proxy if you want to limit access to the game client.
+5. Update the release with `docker compose up -d --build` from the same directory. To stop it, use `docker compose down`. Adding `-v` deletes the campaign volume. Back up this volume separately from the program files.
+
+## Project and checks
+
+This project uses ES modules, Three.js, Vite, Web Audio, a Node server and WebSockets. The production client runs entirely from local assets. Development was tested with Node 26 and Chrome on macOS.
+
+- Run `npm ci` after cloning the sources. For development, run `npm run dev` with the production server stopped or choose a free port, for example `PORT=4181 npm run dev`.
+- Run `npm run build` after changing client sources. Then `npm start` serves the build in `dist/`.
+- Run `npm test` for simulation and room tests. These cover every seal order, castle and dungeon battles, replay, collision, migration, customized spells, trading, co-op revival, clan ownership and world persistence.
+- Run `npm run test:browser` for a production build and Playwright checks. Install Chromium through Playwright or have Chrome installed. The tests check the production build and the expanded development client on separate loopback ports. They use disposable browser profiles and worlds, with screenshots under `test-results/`.
+- Run `node tests/city-party.mjs` to check simultaneous cathedral entry, co-presence and individual quest progress over two WebSocket connections.
+- Run `node tests/account-scale.mjs` for 512 isolated account registrations, restored balances and sign-ins.
+- Run `node tests/realm-capacity.mjs` to exercise 64 connected WebSocket clients on a temporary local host, then verify registration limits and reload every mage.
+- After changing dependencies, fonts or textures, review their licenses, update the credits in `tools/` and run `npm run notices`. The build checks that the notices match the lockfile, license texts and assets.
+- Run `npm run package` on macOS to rebuild `Dark-Dance.zip`. The ZIP includes the server dependency and any [mobile test builds](mobile/README.md) you built in `mobile-builds/`. Install the development dependencies before rebuilding from the ZIP.
+
+See [ARTWORK.md](ARTWORK.md) for asset provenance, generation prompts, texture links and licenses.
+
+## Test scope
+
+Chrome checks use two independent browser sessions and touch emulation. The throne claim, final dungeon hit and multi-item loot demonstration use prepared solo checkpoints. The loot demonstration fixes the random seed for repeatability. Simulation tests play the complete fights. Multiplayer checks restart the server, reconnect both mages, and verify shared boss time, spell animations, scroll counts, gold and gear upgrades. The Docker smoke test recreated a local container with its original save volume. The Frontiers checks run two browsers through a castle siege, trade upgraded items, restore a mage file in a fresh browser, and simulate five days away. The local HTTPS proxy test uses two secure WebSocket clients and a temporary certificate. The optional Mac tunnel test substitutes a local stand-in for cloudflared. The shared realm tests also cover name races, sign-in, offline friends, chat boundaries, blocking, escrow, offline seller payments, load, landscape view and entering the crypt together. The landscape checks cover a full rotation, aimed damage, changing the camera in combat, all three new waystones, eastward movement, stored preferences and touch controls. The street conversation check places the mage on Perrin’s route at a known time. The city checks walk from Sanctuary to the cathedral and observatory, complete both stories and reload the saved heroes. Touch emulation covers a recipe delivery from the inn to the Silk House across a screen rotation. Physical phones still need a field test.

@@ -1,0 +1,1599 @@
+import { cartNear, threatened, roadTarget } from './vigil.js'
+import { academy, schoolLink, ultimateButton } from './grimoire.js'
+import { riteOf, rites } from './disciplines.js'
+import { climate, skyNames } from './climate.js'
+import { readFrame } from './stream.js'
+import { elderTalk, elderJournal, rankSummary, ascentPanel, riverside, riverGoal } from './echoes.js'
+import { elderAt } from './pilgrimage.js'
+import { caveAt, fallAt, elders, FALLS } from './caverns.js'
+import { masteryAvailable, milestones } from './ascent.js'
+import {
+  mapTabs,
+  cityPanel,
+  streetPanel,
+  nearTown,
+  journalTabs,
+  floorPanel,
+  destination,
+} from './districts.js'
+import { BUILDINGS } from './houses.js'
+import { walkGuide } from './paths.js'
+import { storyJournal, dialogue } from './story-ui.js'
+import { activeStory, speakers, speakerAt } from './stories.js'
+import { passerby, streetPeople } from './streets.js'
+import './base.css'
+import './hud.css'
+import './panels.css'
+import './expansion.css'
+import './chronicle.css'
+import './frontiers.css'
+import { createMarket } from './market-ui.js'
+import { gateway, mountGateway, community } from './community.js'
+import { invited, inviteKey, hostKey, isLocal, invitation, backupMage, restoreMage } from './online.js'
+import { questJournal } from './quest-ui.js'
+import { activeQuest, villagerAt } from './quests.js'
+import { createExchange } from './exchange.js'
+import { isFighter } from './siege.js'
+import { warPanel, updateWar } from './war-ui.js'
+import { dial, huntJournal, updateJournal, workshop, scrollCase, passage } from './chronicle.js'
+import { hunts } from './almanac.js'
+import { SCROLL_CAP, scrolls } from './rewards.js'
+import { esc, interaction, objective, equipment, trader, book, atlas, dominion } from './expansion.js'
+import { districtAt } from './plan.js'
+import { LIMIT, VILLAGES, INTERIORS, ROOMS, buildingAt, interiorAt, regionAt } from './places.js'
+import { hueColors } from './palette.js'
+import {
+  createElement,
+  Backpack,
+  BookOpen,
+  ArrowLeftRight,
+  BookMarked,
+  Sparkles,
+  Menu,
+  X,
+  Volume2,
+  VolumeX,
+  Maximize,
+  Users,
+  Mountain,
+  Waves,
+  Trees,
+  Send,
+  MessageSquare,
+  Store,
+  Castle,
+  Skull,
+  Shield,
+  ScrollText,
+  SunMoon,
+  Heart,
+  Droplet,
+} from 'lucide'
+import {
+  SPELLS,
+  atWaystone,
+  spellFor,
+  TALENTS,
+  MAX_LEVEL,
+  createWorld,
+  join,
+  saveWorld,
+  loadWorld,
+  step,
+  xpFor,
+} from './sim.js'
+import { drawMap } from './chart.js'
+import { SITES, river } from './land.js'
+import { controls, bindings } from './controls.js'
+import { audio } from './sound.js'
+
+const $ = (s) => document.querySelector(s)
+const show = (s, on) => ($(s).hidden = !on)
+const put = (s, v) => {
+  const el = $(s)
+  if (el.textContent !== String(v)) el.textContent = v
+}
+let townMap = -1,
+  passer = -1,
+  more = false
+let selected = 0
+let token = null
+const realms = () => read('realms') || {}
+const icons = {
+  Backpack,
+  BookOpen,
+  ArrowLeftRight,
+  BookMarked,
+  Sparkles,
+  Menu,
+  X,
+  Volume2,
+  VolumeX,
+  Maximize,
+  Users,
+  Mountain,
+  Waves,
+  Trees,
+  Send,
+  MessageSquare,
+  Store,
+  Castle,
+  Skull,
+  Shield,
+  ScrollText,
+  SunMoon,
+  Heart,
+  Droplet,
+}
+function decorate() {
+  for (const node of document.querySelectorAll('[data-icon]'))
+    node.replaceWith(createElement(icons[node.dataset.icon]))
+  for (const el of document.querySelectorAll('[data-tile]')) {
+    const i = +el.dataset.tile
+    const px = [0.125, 0.375, 0.625, 0.875][i % 4],
+      py = [0.117, 0.354, 0.592, 0.852][Math.floor(i / 4)]
+    el.style.backgroundPosition = ((px * 4.2 - 0.5) / 3.2) * 100 + '% ' + ((py * 4.2 - 0.5) / 3.2) * 100 + '%'
+    delete el.dataset.tile
+  }
+}
+function read(key) {
+  try {
+    return JSON.parse(localStorage.getItem('dd.' + key))
+  } catch {
+    return null
+  }
+}
+function save(key, data) {
+  try {
+    localStorage.setItem('dd.' + key, JSON.stringify(data))
+    return true
+  } catch {
+    return false
+  }
+}
+const prefs = { name: 'Vael', volume: 0.45, quality: 1.25, ...read('settings') }
+const state = { panel: '', world: null, me: 'me', code: '', loading: false, view: null }
+const self = () => state.world?.players[state.me]
+let socket = null,
+  queue = [],
+  saved = loadWorld(read('solo')),
+  frameTime = 0,
+  checkpoint = 0
+let preview = 0,
+  lastStroke = -1
+let backTo = '',
+  noticeTimer,
+  saveFailed = false,
+  oldPoints = null
+const online = () => Boolean(state.code)
+const allSkills = [
+  ...SPELLS,
+  {
+    name: 'Healing Potion',
+    cd: 5,
+    description: 'Recover 55% of your maximum health. Carry up to five potions.',
+    level: 1,
+  },
+]
+const tile = (i) => '<span class="tile" data-tile="' + i + '"></span>'
+const cmd = (id, label, style = 'menuBtn') =>
+  '<button class="' + style + '" data-do="' + id + '">' + label + '</button>'
+const row = (a, b) => '<div class="row"><b>' + a + '</b><span>' + b + '</span></div>'
+const lore = (s) => '<p class="lore">' + s + '</p>'
+const titleLabel = () => put('#enter', saved ? 'Continue Journey' : 'Begin Journey')
+function toast(title, desc = '', delay = 2900) {
+  clearTimeout(noticeTimer)
+  $('#toast').innerHTML = esc(title) + (desc ? '<small>' + esc(desc) + '</small>' : '')
+  show('#toast', true)
+  noticeTimer = setTimeout(() => show('#toast', false), delay)
+}
+function volume(n) {
+  prefs.volume = n
+  audio.volume(n)
+  $('#sound').replaceChildren(createElement(n ? Volume2 : VolumeX))
+  if ($('#volume')) $('#volume').value = n
+  save('settings', prefs)
+}
+for (let n = 0; n < 41; n++) {
+  const ember = document.createElement('i')
+  ember.style.cssText =
+    'left:' +
+    Math.random() * 106 +
+    '%;--drift:' +
+    (6 + Math.random() * 14) +
+    's;animation-delay:-' +
+    Math.random() * 21 +
+    's'
+  $('.ash').append(ember)
+}
+const actions = allSkills.map((s, i) => {
+  const el = document.createElement('button')
+  el.className = 'skill'
+  el.ariaLabel = s.name
+  el.innerHTML =
+    tile(i) + '<em></em><key>' + bindings[i] + '</key>' + (i === 5 ? '<span class="count"></span>' : '')
+  el.onpointerenter = (e) => {
+    if (e.pointerType === 'touch' || !self()) return
+    const skill = i === 5 ? s : spellFor(self(), i)
+    const cost = i === 5 ? self().potions + ' carried' : skill.cost + ' mana'
+    $('#tip').innerHTML =
+      '<b>' +
+      s.name +
+      '</b><small>' +
+      cost +
+      ' &nbsp;·&nbsp; ' +
+      skill.cd +
+      's cooldown</small>' +
+      s.description
+    show('#tip', true)
+  }
+  el.onpointerleave = () => show('#tip', false)
+  $('#actions').append(el)
+  return el
+})
+decorate()
+titleLabel()
+volume(prefs.volume)
+const exchange = createExchange(
+  state,
+  (data) => {
+    if (socket?.readyState === WebSocket.OPEN) socket.send(JSON.stringify(data))
+  },
+  toast,
+  decorate,
+)
+const control = controls(state, open, back)
+const send = (data) => {
+  if (socket?.readyState === WebSocket.OPEN) socket.send(JSON.stringify(data))
+}
+const market = createMarket(state, send, toast, decorate)
+const social = community(state, send, toast, control.reset)
+const shared = () => !!state.world?.publicRealm
+const gate = (key) => ['register', 'login'].includes(key)
+function vista(on, initial = false) {
+  if (!state.world || !state.view || state.panel) return
+  control.reset()
+  state.vista = state.view.vista(on, initial)
+  $('#play').classList.toggle('scenic', state.vista)
+  const button = $('#openVista')
+  button.setAttribute('aria-pressed', String(state.vista))
+  button.title =
+    (on ? 'Overhead view' : 'Landscape view') + ' (P) · Drag with the right mouse button to look around'
+  if (!initial) {
+    save(shared() ? 'realmLandscape' : 'localLandscape', state.vista)
+    toast(
+      on ? 'Landscape' : 'Overhead',
+      matchMedia('(pointer:coarse)').matches
+        ? 'Swipe to look around  ·  Tap a spell to aim'
+        : 'Right-drag to look  ·  Wheel to zoom  ·  Home faces north',
+      2600,
+    )
+  }
+}
+
+function settingsBody() {
+  return (
+    '<label>Mage name <input id="name" maxlength="16" spellcheck="false" value="' +
+    esc(prefs.name) +
+    '" ' +
+    (online() ? 'disabled' : '') +
+    '></label>' +
+    '<label>Volume <input type="range" min="0" max="1" step=".01" id="volume" value="' +
+    prefs.volume +
+    '"></label>' +
+    '<label>Graphics <select id="quality">' +
+    [
+      [0.75, 'Low'],
+      [1, 'Balanced'],
+      [1.25, 'High'],
+      [2, 'Ultra'],
+    ]
+      .map(
+        ([n, k]) =>
+          '<option value="' + n + '" ' + (n === prefs.quality ? 'selected' : '') + '>' + k + '</option>',
+      )
+      .join('') +
+    '</select></label>' +
+    cmd('full', 'Toggle Fullscreen', 'framed') +
+    '<br>' +
+    cmd('done', 'Done', 'primary')
+  )
+}
+function cleanName(value) {
+  return (
+    value
+      .replace(/[^\p{L}\p{M}\p{N} ’'_-]/gu, '')
+      .trim()
+      .slice(0, 16) || 'Vael'
+  )
+}
+function saveSettings() {
+  const el = $('#name')
+  if (!el) return
+  if (state.panel === 'coop') {
+    prefs.onlineName = cleanName(el.value)
+    save('settings', prefs)
+    return
+  }
+  prefs.name = cleanName(el.value)
+  if (saved && state.panel !== 'coop') saved.players.me.name = prefs.name
+  if (self() && !online()) self().name = prefs.name
+  save('settings', prefs)
+}
+function open(key, returnTo = '') {
+  if (key === 'schools' && state.panel !== 'schools') preview = riteOf(self())?.index ?? 0
+  if (key === 'hideHud') {
+    if (!self() || self().combat > 0 || isFighter(state.world, self())) return
+    return $('#play').classList.toggle('unframed')
+  }
+  $('#play').classList.remove('unframed')
+  if (key === 'vista') return vista(!state.vista)
+  if (key === 'chat') {
+    if (state.panel) open('')
+    return social.write()
+  }
+  if (state.chat) social.minimize()
+  if (key === 'realmGate') key = read('accountName') ? 'login' : 'register'
+  if (key === 'map' && state.panel !== 'map') townMap = fallAt(self()) >= 0 ? 2 : -1
+  if (key === 'elder' && elderAt(self()) < 0) key = ''
+  if (key === 'dialogue' && speakerAt(self()) < 0) key = ''
+  if (key === 'street' && state.panel !== 'street') {
+    passer = passerby(self(), state.world.time)
+    more = false
+    if (passer < 0) key = ''
+  }
+  if (shared() && key === 'party') key = 'friends'
+  if (state.panel === 'market' && key !== 'market') market.leave()
+  if (state.panel === 'trade' && key !== 'trade') exchange.leave()
+  if (state.panel === 'settings' || state.panel === 'coop') saveSettings()
+  if ((state.panel === 'coop' || gate(state.panel)) && !state.code && socket) disconnect()
+  state.panel = key
+  backTo = returnTo
+  control.reset()
+  show('#tip', false)
+  show('#veil', !!key)
+  $('#home').inert = !!key
+  $('#home').classList.toggle('realmFirst', gate(key))
+  const panel = $('#panel')
+  const entered = $('#accountName')?.value
+  panel.replaceChildren()
+  if (!key) {
+    document.activeElement?.blur()
+    return
+  }
+  let heading = '',
+    body = '',
+    mode = ''
+  const p = self(),
+    w = state.world
+  if (gate(key)) {
+    heading = 'The Ashen Vale'
+    mode = 'gate'
+    body = gateway(entered || read('accountName'), key === 'login', !!saved)
+  }
+  if (key === 'market') {
+    heading = 'Marketplace'
+    mode = 'market'
+    body = market.html()
+  }
+  if (key === 'friends') {
+    heading = 'Friends & Realm'
+    mode = 'company'
+    body = social.panel()
+  }
+  if (key === 'coop') {
+    heading = 'Private Party'
+    mode = 'onlineHall wide'
+    const recent = Object.entries(realms())
+      .filter(([code]) => /^[A-Z]{5}$/.test(code))
+      .sort((a, b) => b[1].at - a[1].at)
+    body =
+      '<div class="panorama"></div>' +
+      lore(
+        inviteKey && invited
+          ? 'You’re invited to the Vale · ' + invited
+          : 'A private party for up to eight mages.',
+      ) +
+      (!invited && !hostKey ? cmd('realmGate', 'Join the Ashen Vale', 'framed') : '') +
+      (recent.length
+        ? '<h3>Return to your worlds</h3><div class="recent">' +
+          recent
+            .map(
+              ([code, m]) =>
+                `<button class="row" data-do="resume:${code}"><b>${code} · ${esc(m.name)}</b><span>Level ${m.level} · Resume</span></button>`,
+            )
+            .join('') +
+          '</div>'
+        : '') +
+      '<label>Mage name <input id="name" value="' +
+      esc(prefs.onlineName || prefs.name) +
+      '" maxlength="16" spellcheck="false"></label>' +
+      (inviteKey && invited && !realms()[invited]
+        ? '<small>Joining creates a new mage. If you have played here before, restore your mage file below.</small><br>'
+        : '<small>Each new world starts you at level 1. This browser keeps your private return key.</small><br>') +
+      (inviteKey && invited ? '' : cmd('create', 'Create Party', 'primary')) +
+      '<h3>Join a party</h3><div class="joinRow"><input id="code" aria-label="Party code" maxlength="5" autocomplete="off" placeholder="CODE">' +
+      cmd('join', 'Join', 'framed') +
+      '</div>' +
+      '<div class="notice" role="status"></div>' +
+      '<div class="restore"><input type="file" id="mageFile" accept=".json" hidden><button class="framed" data-do="restoreKey">Restore mage file</button>' +
+      '<small>Returning on a new address or device? Only load your private file on a trusted host.</small></div>' +
+      (isLocal && !hostKey
+        ? '<small>These worlds stay on this computer.</small><a class="onlinePortal" href="https://relax.inspaired.tech/dark-dance/?online=1">Play online at inspaired.tech ↗</a>'
+        : '')
+  }
+  if (key === 'settings') {
+    heading = 'Settings'
+    body = settingsBody()
+  }
+  if (key === 'help') {
+    heading = 'How to Play'
+    body =
+      lore(
+        'The Warden binds the dead to three seals. Hunt their guardians, then face him at the Black Spire.',
+      ) +
+      '<p><small>Use the same Ashen Vale sign-in on your computer, Android or iPhone. Leave the realm before switching devices. Solo journeys stay on this device.</small></p>' +
+      row('W A S D', 'Move relative to camera') +
+      row('P', 'Landscape / Overhead') +
+      row('Right-drag or Shift-drag', 'Rotate and tilt in either view') +
+      row('Arrow keys', 'Look in landscape, move overhead') +
+      row('Home', 'Face north and reset tilt') +
+      row('Left / Right click', 'Arc Bolt / Fireball') +
+      row('Q &nbsp; / &nbsp; Space &nbsp; / &nbsp; E', 'Frost Nova / Blink / Tempest') +
+      row('1 – 5', 'Auto-aim spells in bar order') +
+      row('Y / X', 'Schools of Magic / signature spell') +
+      row('F &nbsp; / &nbsp; R', 'Drink potion / Collect loot') +
+      row('C &nbsp; / &nbsp; I &nbsp; / &nbsp; K', 'Talents / Gear / Spells') +
+      row('M &nbsp; / &nbsp; Wheel', 'Map & travel / Zoom') +
+      row('T &nbsp; / &nbsp; G', 'Trade, enter or claim / Clans') +
+      row('H &nbsp; / &nbsp; B', 'Clock & boss hunts / Scrolls') +
+      row('J &nbsp; / &nbsp; V', 'Quest journals / Player trade') +
+      row('M → Veilfall', 'Waterfall, elder and cave') +
+      row('C → Rank', 'Choose mastery') +
+      row('M → City name', 'Walk to a building') +
+      row('T', 'Open doors, talk or use objects') +
+      row('O &nbsp; / &nbsp; L &nbsp; / &nbsp; Enter', 'Friends / Marketplace / Chat') +
+      row('U', 'Hide or show HUD outside combat') +
+      row('Esc', 'Menu') +
+      '<p><small>Hold a spell to repeat it. Aim with the mouse. On touch, swipe the world to rotate, drag the stick to move and press a spell to auto-aim. Walk over loot to collect it. Stronger gear equips automatically. Waystone travel is free within five steps of a stone. Carry scrolls to teleport in the wilds. Spend gold on training and forging at either village. Customize spells in the spellbook.</small></p>' +
+      '<details id="licenses"><summary>Licenses &amp; credits</summary><div>Loading…</div></details>' +
+      cmd('done', 'Understood', 'framed')
+  }
+  if (key === 'pause') {
+    heading = shared() ? 'Realm Menu' : online() ? 'Party Menu' : 'Paused'
+    body =
+      (shared()
+        ? cmd('friends', 'Friends & Realm') + cmd('market', 'Marketplace') + cmd('chat', 'Chat')
+        : online()
+          ? '<p class="notice">The party keeps fighting while this menu is open.</p>' +
+            cmd('party', 'Party · ' + state.code)
+          : '') +
+      cmd('done', 'Resume', 'primary') +
+      cmd('map', 'World Map') +
+      cmd('hunts', 'World Hunts') +
+      cmd('scrolls', 'Travel Scrolls') +
+      cmd('quests', 'Village Quests') +
+      (online() ? cmd('trade', 'Player Trade') : '') +
+      cmd('clans', 'Clans & Castles') +
+      (w.completed && !shared() ? cmd('newCycle', 'Next Journey') : '') +
+      cmd('help', 'How to Play') +
+      cmd('settings', 'Settings') +
+      cmd('home', shared() ? 'Sign out' : online() ? 'Leave Party' : 'Save & Exit')
+  }
+  if (key === 'schools') {
+    heading = 'Schools of Magic'
+    mode = 'schools'
+    body = academy(p, preview)
+  }
+  if (key === 'ascent') {
+    heading = 'Path of the Mage'
+    mode = 'wide ascent'
+    body = ascentPanel(p)
+  }
+  if (key === 'pilgrims') {
+    heading = 'Elder Tales'
+    mode = 'questJournal'
+    body = journalTabs(2) + elderJournal(p, w)
+  }
+  if (key === 'elder') {
+    const i = elderAt(p)
+    mode = 'dialogue'
+    heading = elders[i].name
+    body = elderTalk(p, w, i)
+  }
+  if (key === 'hero') {
+    heading = esc(p.name)
+    mode = 'wide'
+    const stat = (n, k) => '<div><b>' + n + '</b><small>' + k + '</small></div>'
+    body =
+      '<div class="stats">' +
+      stat(p.level, 'Level') +
+      stat(p.power, 'Spell power') +
+      stat(p.defense, 'Armor') +
+      stat(p.maxHp, 'Health') +
+      stat(p.maxMp, 'Mana') +
+      '</div>' +
+      '<small>' +
+      p.kills +
+      ' slain &nbsp; · &nbsp; ' +
+      p.mpRegen +
+      ' mana per second</small>' +
+      rankSummary(p) +
+      schoolLink(p) +
+      '<h3>Talents &nbsp; · &nbsp; ' +
+      p.points +
+      ' point' +
+      (p.points === 1 ? '' : 's') +
+      ' available</h3>' +
+      TALENTS.map(
+        ({ name, description }, i) =>
+          '<div class="talent"><div><b>' +
+          name +
+          ' &nbsp; ' +
+          p.talents[i] +
+          ' / 8</b><br><small>' +
+          description +
+          '</small></div><button class="framed" aria-label="Raise ' +
+          name +
+          '" data-do="talent:' +
+          i +
+          '" ' +
+          (!p.points || p.talents[i] >= 8 ? 'disabled' : '') +
+          '>+</button></div>',
+      ).join('') +
+      '<p><small>Gain one permanent talent point each time you level up.</small></p>' +
+      '<p><small>Village training · Spellcraft ' +
+      p.training[0] +
+      ' · Vigor ' +
+      p.training[1] +
+      ' · Attunement ' +
+      p.training[2] +
+      '</small></p>' +
+      cmd('gear', 'Equipment', 'framed')
+    oldPoints = p.points
+  }
+  if (key === 'newCycle') {
+    heading = 'Next Journey'
+    body =
+      lore('Begin again with a stronger enemy host?') +
+      '<p>All encounters will reset for everyone. Mages keep their levels, spells, equipment and banners.</p>' +
+      cmd('restart', 'Begin Again', 'primary') +
+      cmd('back', 'Cancel')
+  }
+  if (key === 'quests') {
+    heading = 'Village Oaths'
+    mode = 'questJournal'
+    body = journalTabs(false) + questJournal(p)
+  }
+  if (key === 'stories') {
+    heading = 'City Stories'
+    mode = 'questJournal'
+    body = journalTabs(true) + storyJournal(p)
+  }
+  if (key === 'dialogue') {
+    heading = speakers[speakerAt(p)].name
+    mode = 'dialogue'
+    body = dialogue(p)
+  }
+  if (key === 'street') {
+    heading = streetPeople[passer].name
+    mode = 'street'
+    body = streetPanel(passer, more, buildingAt(p.x) >= 0)
+  }
+  if (key === 'trade') {
+    heading = 'Player Trade'
+    mode = 'exchange'
+    body = exchange.html()
+  }
+  if (key === 'gear') {
+    heading = 'Equipment'
+    mode = 'arsenal'
+    body = equipment(p)
+  }
+  if (key === 'wagon') {
+    heading = 'The Wayfarer'
+    body =
+      '<p>“A dry seat, a warm meal and a clear road. That’s all I ask of Alderwick.”</p><p>' +
+      p.gold +
+      ' gold · ' +
+      p.potions +
+      ' / 5 potions</p>' +
+      cmd('supply:0', 'Healing potion · 8 gold', 'framed') +
+      cmd('supply:1', 'Scroll of Passage · 18 gold', 'framed') +
+      '<small class="receipt" role="status"></small>' +
+      cmd('done', 'Farewell')
+  }
+  if (key === 'hunts') {
+    heading = 'World Hunts'
+    mode = 'huntPanel'
+    body = huntJournal(w, p, online())
+  }
+  if (key === 'scrolls') {
+    heading = 'Travel Scrolls'
+    mode = 'wide'
+    body = scrollCase(p)
+  }
+  if (key === 'passage') {
+    heading = atWaystone(p) ? 'Waystones' : 'Scroll of Passage'
+    mode = 'wide'
+    body = passage(p)
+  }
+  if (['shop', 'forge', 'scrollShop'].includes(key)) {
+    const v = trader(p)
+    if (v < 0) return open('')
+    heading = VILLAGES[v].trader + '’s Wares'
+    mode = 'wide'
+    body =
+      workshop(p, v, key) +
+      '<small class="receipt" role="status"></small>' +
+      '<button class="menuBtn" data-do="quests">Village quests · J</button>'
+  }
+  if (key === 'book') {
+    heading = 'Spellbook'
+    mode = 'arsenal'
+    body = book(p, selected) + schoolLink(p)
+  }
+  if (key === 'clans') {
+    heading = 'Clans & Castles'
+    mode = 'clanHall wide'
+    body =
+      (online() && p.clan ? warPanel(w, p) : '<div class="panorama siegeArt"></div>') +
+      dominion(w, p, online())
+  }
+  if (key === 'party') {
+    heading = 'Your Party'
+    mode = 'onlineHall wide'
+    const note =
+      isLocal && !state.publicOrigin
+        ? 'This address works on this computer. Use Host Friends Online for internet play.'
+        : state.invite
+          ? 'Send the full invitation link privately. Anyone with it can join.'
+          : 'Send this world invitation to trusted friends.'
+    body =
+      '<div class="panorama"></div><div class="code">' +
+      state.code +
+      '</div><small>' +
+      note +
+      '</small><div class="joinRow"><input id="invite" readonly aria-label="Party invite" value="' +
+      esc(invitation(state)) +
+      '">' +
+      cmd('copy', 'Copy link', 'framed') +
+      '</div><div id="roster"></div><div class="warActions">' +
+      cmd('trade', 'Player Trade', 'framed') +
+      cmd('clans', 'Clans & Castles', 'framed') +
+      '</div>' +
+      '<div class="restore">' +
+      cmd('backupKey', 'Save mage file', 'framed') +
+      '<small>Keep this file private. It restores your mage on another device or when the host’s address changes.</small></div>' +
+      cmd('home', 'Leave Party')
+  }
+  if (key === 'map') {
+    const room = interiorAt(p.x),
+      b = buildingAt(p.x)
+    heading = ROOMS[room]?.name || 'The Ashen Vale'
+    mode = 'map'
+    if (room >= 0 || (townMap === 2 && fallAt(p) < 0)) townMap = -1
+    body =
+      caveAt(p.x) >= 0
+        ? riverside(p, w)
+        : b >= 0
+          ? floorPanel(p, w, b)
+          : room >= 0
+            ? atlas(p, w)
+            : mapTabs(townMap, fallAt(p) >= 0) +
+              (townMap === 2 ? riverside(p, w) : townMap >= 0 ? cityPanel(p, townMap) : atlas(p, w))
+  }
+  if (key === 'death') {
+    heading = 'You have fallen'
+    body =
+      lore('The sanctuary still remembers your name.') +
+      (online() ? '<p id="reviveNote"></p>' : '') +
+      '<p>Return with your gear and experience intact.</p>' +
+      cmd('revive', 'Return to Life', 'primary') +
+      cmd('home', 'Main Menu')
+  }
+  if (key === 'victory') {
+    heading = 'The Vale is free'
+    body =
+      lore('The Warden falls. For the first time in a hundred winters, the dead are silent.') +
+      '<p>Level ' +
+      p.level +
+      ' &nbsp; · &nbsp; ' +
+      p.kills +
+      ' slain &nbsp; · &nbsp; ' +
+      (w.cycle + 1) +
+      ' journeys</p><p><small>Begin a harder journey with your current mage, talents and gear.' +
+      (online() ? ' This will restart the world for everyone.' : '') +
+      '</small></p>' +
+      cmd('continue', 'Keep Exploring', 'primary') +
+      cmd('restart', 'Next Journey') +
+      cmd('home', 'Main Menu')
+  }
+  panel.className = mode
+  panel.innerHTML =
+    (['death', 'victory'].includes(key)
+      ? ''
+      : '<button data-do="back" class="close" aria-label="Close"><i data-icon="X"></i></button>') +
+    '<h2 id="heading">' +
+    heading +
+    '</h2><div class="rule"></div>' +
+    body
+  decorate()
+  panel.scrollTop = 0
+  if (key === 'help') {
+    const credits = $('#licenses')
+    credits.ontoggle = async () => {
+      if (!credits.open) return
+      const target = credits.querySelector('div')
+      try {
+        const { showCredits } = await import('./credits.js')
+        showCredits(target)
+        credits.ontoggle = null
+      } catch {
+        target.textContent = 'Could not load the notices. Reconnect and reopen this section to try again.'
+      }
+    }
+  }
+  if (gate(key)) mountGateway(key === 'login', connect)
+  if (key === 'schools') state.view.portrait.show($('#speaker'), 'mage', { ...p, school: rites[preview].key })
+  if (key === 'dialogue' || key === 'street' || key === 'elder') {
+    const npc =
+      key === 'elder'
+        ? elders[elderAt(p)]
+        : key === 'dialogue'
+          ? speakers[speakerAt(p)]
+          : streetPeople[passer]
+    state.view.portrait.show($('#speaker'), npc.kind)
+  }
+  if (key === 'settings') {
+    $('#volume').oninput = (e) => volume(+e.target.value)
+    $('#quality').onchange = (e) => {
+      prefs.quality = +e.target.value
+      state.view?.resize()
+      save('settings', prefs)
+    }
+  }
+  if (key === 'coop') {
+    if (invited) $('#code').value = invited
+    $('#mageFile').onchange = async (e) => {
+      const file = e.target.files[0]
+      e.target.value = ''
+      if (!file) return
+      const key = await restoreMage(file).catch(() => null)
+      if (state.panel !== 'coop') return
+      if (!key || (invited && key.code !== invited))
+        return put('.notice', 'Choose a Dark Dance mage file for this world.')
+      if (realms()[key.code] && realms()[key.code].token !== key.token)
+        return put('.notice', 'This browser already remembers another mage here. Use a separate profile.')
+      $('#code').value = key.code
+      await connect(false, key.token)
+    }
+    $('#code').onkeydown = (e) => {
+      if (e.key === 'Enter') connect(false)
+    }
+  }
+  if (p) refreshPanel()
+}
+function refreshPanel() {
+  const w = state.world
+  if (state.panel === 'wagon' && !cartNear(w, self())) return open('')
+  if (state.panel === 'trade') exchange.refresh()
+  if (state.panel === 'market') market.refresh()
+  social.update()
+  updateWar(w, self())
+  if (state.panel === 'hunts') updateJournal(w, self())
+  if (state.panel === 'map') {
+    drawMap($('#chart'), w, state.me, true, state.view.yaw, townMap)
+    if (townMap >= 0 || buildingAt(self().x) >= 0 || caveAt(self().x) >= 0) {
+      put(
+        '#mapGoal',
+        townMap >= 0 && townMap < 2
+          ? 'Follow the street to the marked door. Use T to enter.'
+          : 'Choose a destination to walk there. Use T to interact.',
+      )
+      return
+    }
+    const inside = interiorAt(self().x) >= 0
+    put(
+      '#mapGoal',
+      inside
+        ? isFighter(w, self())
+          ? 'Gold marks the capture zone'
+          : '↓ Entrance  ·  Red marks enemies'
+        : w.completed
+          ? 'The Warden has fallen. Explore the Vale.'
+          : w.seals.every(Boolean)
+            ? 'Defeat the Warden at the Black Spire.'
+            : 'Break the three seals marked with gold diamonds.',
+    )
+    if (!inside) {
+      const free = atWaystone(self())
+      const lock = self().combat > 0 || (!free && !self().scrolls[1])
+      put(
+        '#travelNote',
+        self().combat > 0
+          ? 'Travel available after combat'
+          : free
+            ? 'Free travel from this waystone.'
+            : lock
+              ? 'No scrolls. Walk to a waystone.'
+              : 'Costs 1 Passage scroll · ' + self().scrolls[1] + ' held',
+      )
+      for (const b of document.querySelectorAll('.route')) b.disabled = lock
+    }
+  }
+  if (state.panel === 'death' && online()) {
+    const progress = self().rescue
+    put(
+      '#reviveNote',
+      progress
+        ? 'Ally reviving you · ' + Math.round(progress * 40) + '%'
+        : 'An ally can revive you here by staying close for 2.5 seconds.',
+    )
+  }
+  if (state.panel === 'party') {
+    $('#roster').innerHTML = Object.values(w.players)
+      .map((p) =>
+        row(
+          esc(p.name) + (p.clan ? ' · ' + esc(w.clans[p.clan].name) : ''),
+          'Level ' + p.level + ' · ' + Math.ceil(p.hp) + ' HP',
+        ),
+      )
+      .join('')
+  }
+}
+function back() {
+  if ($('#play').classList.contains('unframed')) return $('#play').classList.remove('unframed')
+  if (state.chat) return social.minimize()
+  if (['death', 'victory'].includes(state.panel)) return
+  if (state.panel) open(backTo)
+  else if (state.world) open('pause')
+}
+function persist() {
+  if (!self() || shared()) return
+  const ok = online()
+    ? save('realms', {
+        ...realms(),
+        [state.code]: { token, name: self().name, level: self().level, at: Date.now() },
+      })
+    : save('solo', saveWorld(state.world))
+  if (!ok && !saveFailed) {
+    saveFailed = true
+    toast('Saving unavailable', 'Browser storage is full or disabled.')
+  }
+}
+function disconnect() {
+  social.clear()
+  market.reset()
+  exchange.reset()
+  const ws = socket
+  socket = null
+  ws?.close()
+}
+function home(message = '') {
+  const menu = shared() ? 'login' : gate(state.panel) ? state.panel : 'coop'
+  const enteredName = $('#accountName')?.value
+  if (self()) {
+    persist()
+    if (!online()) saved = state.world
+  }
+  disconnect()
+  state.world = null
+  state.vista = false
+  state.code = ''
+  token = null
+  state.loading = false
+  state.view?.clearActors()
+  queue = []
+  audio.playing(false)
+  show('#play', false)
+  show('#home', true)
+  show('#toast', false)
+  show('#loading', false)
+  titleLabel()
+  open(message ? menu : '')
+  if (message && enteredName && $('#accountName')) $('#accountName').value = enteredName
+  if (message) put('.notice', message)
+}
+async function initialize() {
+  if (state.view) return
+  state.loading = true
+  show('#loading', true)
+  try {
+    const { createView, assets } = await import('./view.js')
+    const ready = new Promise((resolve) => {
+      assets.onLoad = resolve
+    })
+    state.view = createView($('#realm'), $('#labels'), prefs)
+    await ready
+    assets.onLoad = undefined
+  } catch (e) {
+    console.error(e)
+    home()
+    open('help')
+    put('#heading', 'Could not open the Vale')
+    $('#panel .lore').textContent =
+      'This game needs a WebGL 2 browser with graphics acceleration. Check your browser settings and reload.'
+    throw e
+  } finally {
+    state.loading = false
+    show('#loading', false)
+  }
+}
+async function solo() {
+  open('')
+  await initialize()
+  const w = saved ?? createWorld()
+  if (!saved) join(w, 'me', prefs.name)
+  w.players.me.name = prefs.name
+  play(w, 'me', '')
+}
+function play(w, me, code) {
+  state.world = w
+  state.me = me
+  state.code = code
+  frameTime = performance.now()
+  checkpoint = frameTime
+  open('')
+  show('#home', false)
+  show('#play', true)
+  show('#party', !!code)
+  show('#tradeTool', !!code)
+  show('#communityTools', shared())
+  $('#play').classList.toggle('citizen', shared())
+  if (shared()) {
+    save('accountName', self().name)
+    social.update()
+  }
+  audio.playing(true)
+  state.view.resize()
+  vista(read(shared() ? 'realmLandscape' : 'localLandscape') ?? shared(), true)
+  state.view.render(w, me, 0.016, [], null)
+  hud()
+  if (shared())
+    toast(
+      'Welcome, ' + self().name,
+      matchMedia('(pointer:coarse)').matches
+        ? 'Swipe to look around  ·  Tap the map to explore the cities'
+        : 'M → Veilfall for the new caves  ·  J quests  ·  C mastery',
+      4300,
+    )
+  else if (code)
+    toast(
+      'Party · ' + code,
+      state.invite
+        ? 'Open the party panel to invite friends or save your mage file.'
+        : 'Click the party code to invite friends.',
+      4700,
+    )
+  persist()
+}
+async function connect(create, importedToken, account) {
+  if (socket || state.loading) return
+  saveSettings()
+  const code = create || account ? '' : $('#code').value.trim().toUpperCase()
+  if (!account && !create && !/^[A-Z]{5}$/.test(code)) {
+    put('.notice', 'Enter the five-letter party code.')
+    return
+  }
+  await initialize()
+  put('.notice', 'Contacting the Vale…')
+  const url = new URL('party', location.href)
+  url.protocol = location.protocol === 'https:' ? 'wss:' : 'ws:'
+  const ws = (socket = new WebSocket(url))
+  const deadline = setTimeout(() => {
+    if (socket === ws && !state.code) home('No reply from the server. Try again.')
+  }, 8000)
+  ws.onopen = () => {
+    if (socket !== ws) return
+    ws.send(
+      JSON.stringify(
+        account
+          ? { ...account, stream: 1 }
+          : {
+              type: 'join',
+              name: prefs.onlineName || prefs.name,
+              code,
+              token: code ? importedToken || realms()[code]?.token : undefined,
+              hostKey: create ? hostKey : undefined,
+              invite: code && code === invited ? inviteKey : undefined,
+            },
+      ),
+    )
+    if (account) {
+      account.password = ''
+      ws.onopen = null
+    }
+  }
+  ws.onmessage = (e) => {
+    if (socket !== ws) return
+    const m = JSON.parse(e.data)
+    if (m.type === 'market') return market.receive(m)
+    if (['friends', 'chat', 'socialError'].includes(m.type)) return social.receive(m)
+    if (m.type === 'trade') return exchange.receive(m)
+    if (m.type === 'error') return home(m.message)
+    if (m.type === 'notice') {
+      if (state.panel === 'clans') put('.notice', m.message)
+      else toast(m.message)
+    }
+    if (m.type === 'welcome') {
+      clearTimeout(deadline)
+      token = m.token
+      state.invite = m.invite
+      state.publicOrigin = m.publicOrigin
+      state.capacity = m.capacity || 4
+      play(m.world, m.id, m.code)
+    }
+    if (m.type === 'state') {
+      const prev = self(),
+        before = state.world
+      if (m.patch) m.world = readFrame(before, m.patch)
+      if (m.hero) {
+        m.world.players[state.me] = m.hero
+        m.world.drops = m.drops
+      }
+      state.world = m.world
+      const now = self()
+      if (isFighter(m.world, now) && !isFighter(before, prev)) open('')
+      if (
+        state.panel === 'schools' &&
+        (prev.level !== now.level ||
+          prev.school !== now.school ||
+          String(prev.branches) !== String(now.branches) ||
+          !!prev.combat !== !!now.combat ||
+          !!prev.echo !== !!now.echo)
+      )
+        repaint()
+      if (state.panel === 'wagon' && prev.gold !== now.gold) repaint()
+      if (state.panel === 'elder' && elderAt(prev) !== elderAt(now)) open('')
+      if (
+        ['map', 'elder', 'pilgrims'].includes(state.panel) &&
+        (now.pilgrimage.some(
+          (q, i) => q.phase !== prev.pilgrimage[i].phase || q.mask !== prev.pilgrimage[i].mask,
+        ) ||
+          m.world.caveReturn.join() !== before.caveReturn.join())
+      )
+        repaint()
+      if (
+        ['ascent', 'hero'].includes(state.panel) &&
+        (prev.xp !== now.xp || prev.level !== now.level || prev.mastery.join() !== now.mastery.join())
+      )
+        repaint()
+      if (state.panel === 'dialogue' && speakerAt(now) !== speakerAt(prev)) open('')
+      if (['stories', 'dialogue', 'map'].includes(state.panel) && prev.stories.join() !== now.stories.join())
+        repaint()
+      if (state.panel === 'map' && townMap >= 0 && Boolean(prev.combat) !== Boolean(now.combat)) repaint()
+      if (
+        state.panel === 'quests' &&
+        (prev.quests.join() !== now.quests.join() || villagerAt(now) !== villagerAt(prev))
+      )
+        repaint()
+      queue.push(...m.events)
+      if (
+        state.panel === 'book' &&
+        (prev.hues.join() !== now.hues.join() ||
+          prev.runes.join() !== now.runes.join() ||
+          prev.styles.join() !== now.styles.join() ||
+          prev.level !== now.level)
+      )
+        repaint()
+      if (
+        ['shop', 'forge', 'scrollShop'].includes(state.panel) &&
+        (prev.gold !== now.gold || prev.potions !== now.potions || trader(now) < 0)
+      )
+        repaint()
+      if (
+        state.panel === 'clans' &&
+        (before.war?.id !== m.world.war?.id ||
+          before.war?.phase !== m.world.war?.phase ||
+          JSON.stringify(before.clans) !== JSON.stringify(m.world.clans) ||
+          JSON.stringify(before.crowns) !== JSON.stringify(m.world.crowns) ||
+          Object.keys(before.players).join() !== Object.keys(m.world.players).join())
+      )
+        repaint()
+      if (
+        state.panel === 'map' &&
+        (interiorAt(now.x) !== interiorAt(prev.x) ||
+          JSON.stringify(before.crowns) !== JSON.stringify(m.world.crowns) ||
+          before.dungeons.join() !== m.world.dungeons.join())
+      )
+        repaint()
+      if (
+        ['hunts', 'scrolls', 'passage'].includes(state.panel) &&
+        (prev.scrolls.join() !== now.scrolls.join() ||
+          interiorAt(prev.x) !== interiorAt(now.x) ||
+          before.cycle !== m.world.cycle ||
+          (state.panel === 'passage' && Boolean(prev.combat) !== Boolean(now.combat)))
+      )
+        repaint()
+      if (state.panel === 'hero' && now.points !== oldPoints) open('hero')
+      if (state.panel === 'gear' && (prev.weapon !== now.weapon || prev.armor !== now.armor)) open('gear')
+    }
+  }
+  ws.onclose = () => {
+    clearTimeout(deadline)
+    if (socket === ws)
+      home(
+        account
+          ? 'Connection lost. Sign back in to resume.'
+          : 'Party disconnected. Create a party or rejoin with its code.',
+      )
+  }
+}
+function repaint() {
+  const panel = $('#panel'),
+    scroll = panel.scrollTop
+  const name = $('#clanName')?.value,
+    color = $('#clanColor')?.value
+  open(state.panel, backTo)
+  if ($('#clanName') && name != null) {
+    $('#clanName').value = name
+    $('#clanColor').value = color
+  }
+  panel.scrollTop = scroll
+}
+function startWalk(goal) {
+  const p = self()
+  if (Math.hypot(p.x - goal.x, p.z - goal.z) <= goal.range)
+    return toast(goal.name, 'You are here · Use T to interact')
+  state.guide = walkGuide(p, goal, goal.range, goal.name)
+  if (!state.guide) toast('No clear path', 'Move to the street and try again.')
+}
+function guide(id) {
+  const p = self(),
+    goal =
+      id === 'vigil'
+        ? threatened(state.world)
+        : id === 'wagon'
+          ? roadTarget(state.world)
+          : id.startsWith('river')
+            ? riverGoal(p, id.slice(5))
+            : destination(p, id)
+  open('')
+  if (!goal) return toast('Return outside', 'Leave through the south entrance, then open the city map.')
+  if (p.combat > 0) return toast('Finish fighting before using a guide.')
+  if (Number.isInteger(goal.town) && !nearTown(p, goal.town)) {
+    if (!atWaystone(p)) {
+      const from = 1 - goal.town
+      if (!nearTown(p, from))
+        return toast('Find a waystone', 'Travel to ' + VILLAGES[goal.town].name + ' first.')
+      startWalk(destination(p, 'market' + from))
+      if (state.guide) state.guide.transfer = id
+      return
+    }
+    // Wait for the authoritative travel event before walking, including in
+    // multiplayer where the renderer may still be showing the old location.
+    act('travel:' + (goal.town + 1))
+    state.departure = { ...goal, until: performance.now() + 8000 }
+  } else startWalk(goal)
+}
+function act(action) {
+  if (online()) {
+    if (socket?.readyState === WebSocket.OPEN) socket.send(JSON.stringify({ type: 'input', action }))
+  } else {
+    const events = step(state.world, { me: { action } }, 1 / 120)
+    if (
+      [
+        'hero',
+        'ascent',
+        'schools',
+        'wagon',
+        'elder',
+        'pilgrims',
+        'gear',
+        'book',
+        'shop',
+        'forge',
+        'scrollShop',
+        'quests',
+        'dialogue',
+        'stories',
+      ].includes(state.panel) ||
+      action.startsWith('rest:')
+    )
+      repaint()
+    // Solo menus pause the frame loop. Give shop feedback immediately.
+    if ($('.receipt')) {
+      for (const event of events) {
+        if (['purchase', 'upgrade', 'notice'].includes(event.type)) feedback(event, events)
+        else if (event.type !== 'loot') queue.push(event)
+      }
+    } else queue.push(...events)
+    persist()
+  }
+  if (
+    ['revive', 'restart', 'continue', 'exit'].includes(action) ||
+    /^(travel|enter|scroll|door|grotto|hidden):/.test(action)
+  )
+    open('')
+}
+document.addEventListener('click', async (e) => {
+  const id = e.target.closest('[data-do]')?.dataset.do
+  if (!id || state.loading) return
+  audio.start()
+  audio.ui()
+  if (id.startsWith('atlas:')) {
+    townMap = Number(id.split(':')[1])
+    return repaint()
+  }
+  if (id.startsWith('guide:')) return guide(id.slice(6))
+  if (id === 'ask') {
+    more = true
+    return repaint()
+  }
+  if (id === 'north') return state.view.center()
+  if (id === 'enter') return solo()
+  if (id === 'back' || id === 'done') return back()
+  if (id === 'home') return home()
+  if (id === 'backupKey') return backupMage(state.code, token)
+  if (id === 'restoreKey') return $('#mageFile').click()
+  if (id === 'copy') {
+    const link = $('#invite')
+    link.select()
+    try {
+      if (navigator.clipboard) await navigator.clipboard.writeText(link.value)
+      else if (!document.execCommand('copy')) throw new Error('Manual copy needed')
+      put('[data-do="copy"]', 'Copied')
+    } catch {
+      put('[data-do="copy"]', 'Selected')
+    }
+    return
+  }
+  if (id === 'sound') return volume(prefs.volume ? 0 : 0.45)
+  if (id === 'full') {
+    try {
+      if (document.fullscreenElement) await document.exitFullscreen()
+      else await document.documentElement.requestFullscreen()
+    } catch {
+      $('[data-do=full]').title = 'Fullscreen unavailable in this browser'
+    }
+    return
+  }
+  if (id === 'join' || id === 'create') return connect(id === 'create')
+  if (id.startsWith('resume:')) {
+    $('#code').value = id.split(':')[1]
+    return connect(false)
+  }
+  if (id.startsWith('see:')) {
+    preview = Number(id.slice(4))
+    return repaint()
+  }
+  if (id === 'ultimate') return act(id)
+  if (id === 'schools') return open(id, state.panel)
+  if (id.startsWith('select:')) {
+    selected = Number(id.split(':')[1])
+    return repaint()
+  }
+  if (id === 'interact') {
+    if (state.guide || state.departure) {
+      control.reset()
+      return
+    }
+    const target = interaction(self(), state.world)?.[0]
+    if (!target) return
+    return ['wagon', 'shop', 'clans', 'quests', 'dialogue', 'street', 'elder', 'pilgrims'].includes(target)
+      ? open(target)
+      : act(target)
+  }
+  if (id === 'leaveClan') {
+    $('#panel [data-do="leaveClan"]').dataset.do = 'confirmLeave'
+    put('[data-do="confirmLeave"]', 'Confirm leave')
+    return
+  }
+  if (id === 'confirmLeave' || id === 'found' || id.startsWith('joinClan:')) {
+    const packet =
+      id === 'found'
+        ? { action: 'create', name: $('#clanName').value, color: $('#clanColor').value }
+        : id === 'confirmLeave'
+          ? { action: 'leave' }
+          : { action: 'join', id: id.split(':')[1] }
+    if (socket?.readyState === WebSocket.OPEN) socket.send(JSON.stringify({ type: 'clan', ...packet }))
+    return
+  }
+  if (['forge', 'shop', 'scrollShop'].includes(id)) return open(id)
+  if (id.includes(':') || ['revive', 'restart', 'continue', 'exit', 'claim'].includes(id)) return act(id)
+  open(id, ['pause', 'party', 'scrolls', 'hunts', 'map'].includes(state.panel) ? state.panel : '')
+})
+$('#veil').addEventListener('click', (e) => {
+  if (e.target === $('#veil')) back()
+})
+window.addEventListener('pagehide', persist)
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden && state.world) {
+    persist()
+    if (!online() && !state.panel) open('pause')
+    control.reset()
+  }
+})
+setInterval(() => {
+  if (online() && socket?.readyState === WebSocket.OPEN && socket.bufferedAmount < 64000) {
+    socket.send(JSON.stringify({ type: 'input', ...control.input() }))
+  }
+}, 1000 / 30)
+
+function feedback(e, events) {
+  const mine = e.id === state.me
+  const close = Math.hypot(e.x - self().x, e.z - self().z) < 23
+  if (mine && e.type === 'travel' && (buildingAt(e.x) >= 0 || buildingAt(e.fromX) >= 0))
+    audio.event({ type: 'door', room: buildingAt(e.x) })
+  else if (close || ['win', 'seal', 'hunt', 'hunted'].includes(e.type)) audio.event(e)
+  if (mine && $('.receipt') && ['purchase', 'upgrade', 'notice'].includes(e.type)) {
+    put('.receipt', e.message || e.name + ' · −' + e.value + ' gold')
+    return
+  }
+  if (mine && e.type === 'notice') {
+    if (state.panel === 'clans') put('.notice', e.message)
+    else toast(e.message)
+  }
+  if (mine && e.type === 'quest') toast(e.name, e.message)
+  if (e.type === 'war') {
+    if (state.panel === 'clans') put('.notice', e.message)
+    if (!['siege', 'challenge'].includes(e.stage))
+      toast(
+        e.stage === 'victory' ? 'Siege won by ' + state.world.clans[e.winner]?.name : 'Clan war',
+        e.message,
+        3500,
+      )
+  }
+  if (e.type === 'vigil') toast(e.name, e.message, 5200)
+  if (e.type === 'hunt') toast(e.name + ' has risen', hunts[e.hunt].place + ' · Open World Hunts [H]', 4400)
+  if (e.type === 'hunted') toast(e.name + ' defeated', 'Returns at the next scheduled hunt.', 3500)
+  if (mine && e.type === 'travel') {
+    state.guide = null
+    if (buildingAt(self().x) >= 0 || caveAt(self().x) >= 0 || fallAt(self()) >= 0) state.view.center()
+    else if (buildingAt(e.fromX) >= 0 && state.vista) {
+      state.view.center()
+      state.view.orbit(Math.PI - self().yaw, 0)
+    }
+    if (state.departure) {
+      const goal = state.departure
+      state.departure = null
+      if (nearTown(self(), goal.town)) startWalk(goal)
+    }
+    clearTimeout(noticeTimer)
+    show('#toast', false)
+    if (e.scroll != null)
+      toast(e.name, scrolls[e.scroll].name + ' · ' + self().scrolls[e.scroll] + ' left', 1600)
+  }
+  if (e.type === 'claim') toast(e.name, 'Claimed by ' + state.world.crowns[e.castle]?.name)
+  if (mine && e.type === 'dungeon') toast(e.name + ' cleared', 'Legendary equipment earned · I', 4600)
+  if (mine && e.type === 'wing') toast(e.name + ' defeated', e.blessing + ' · +' + e.gold + ' gold', 4200)
+  if (e.type === 'spire') toast('The Warden has fallen', 'The three seals return in three minutes.', 4300)
+  if (e.type === 'reborn') toast(e.name, 'The dead rise again.')
+  if (mine && e.type === 'level')
+    toast(
+      'Level ' + e.value,
+      e.value === 10
+        ? 'Schools of Magic unlocked · Choose a school [Y]'
+        : e.value === 14 || e.value === 20
+          ? 'Choose a new school gift [Y] · Spend talent points [C]'
+          : e.value === 2
+            ? 'Tempest unlocked · Spend your first talent point [C]'
+            : milestones.some((m) => m.level === e.value)
+              ? 'New mastery · Press C and open your rank'
+              : 'New talent point available [C]',
+    )
+  if (
+    mine &&
+    e.type === 'loot' &&
+    !events.some(
+      (o) => o.type === 'seal' || o.type === 'level' || o.type === 'purchase' || o.type === 'dungeon',
+    )
+  )
+    toast(
+      e.name,
+      e.slot === 'potion'
+        ? 'Added to your belt'
+        : e.slot === 'scroll'
+          ? 'Added to travel scrolls [B]'
+          : 'Added to your equipment [I]',
+      1900,
+    )
+  if (mine && e.type === 'hit') $('#hurt').animate([{ opacity: 1 }, { opacity: 0 }], { duration: 380 })
+  if (e.type === 'seal') {
+    const reward = events.find((o) => o.type === 'loot' && o.id === state.me && o.slot !== 'potion')
+    const next = state.world.seals.every(Boolean)
+      ? 'Face the Warden at the Black Spire.'
+      : 'A seal has been broken.'
+    toast(SITES[e.site].name + ' freed', (reward ? reward.name + ' · ' : '') + next, 4000)
+  }
+  if (e.type === 'summon' && close)
+    toast(
+      (state.world.enemies.find((a) => a.id === e.id)?.name || 'The lord') + ' calls the dead',
+      'Reinforcements approach from both sides.',
+      2200,
+    )
+  if (
+    e.type === 'death' &&
+    e.kind === 'mage' &&
+    !mine &&
+    online() &&
+    !isFighter(state.world, state.world.players[e.id])
+  )
+    toast(
+      (state.world.players[e.id]?.name || 'An ally') + ' fell',
+      'Stand near them for 2.5 seconds to revive.',
+    )
+  if (e.type === 'revive' && e.ally) toast((state.world.players[e.id]?.name || 'An ally') + ' rose again')
+  if (e.type === 'restart') {
+    open('')
+    toast('Journey ' + (state.world.cycle + 1), 'The Vale grows darker.')
+  }
+}
+let mapAt = 0
+function hud() {
+  const w = state.world,
+    p = self(),
+    me = state.me
+  const cap = (x) => Math.ceil(x)
+  const threshold = xpFor(p.level)
+  put('#level', p.level)
+  put('#coins', p.gold + ' gold')
+  put('#heroName', p.name)
+  put('#xpText', p.level === MAX_LEVEL ? 'Max level' : p.xp + ' / ' + threshold + ' XP')
+  $('#xp').style.width = (p.level === MAX_LEVEL ? 100 : (p.xp / threshold) * 100) + '%'
+  show('#credit', p.points > 0 || masteryAvailable(p))
+  put('#credit', p.points || '✦')
+  put('#hp', cap(p.hp) + '/' + p.maxHp)
+  put('#mp', cap(p.mp) + '/' + p.maxMp)
+  $('#health').style.clipPath = 'inset(' + (100 - (100 * p.hp) / p.maxHp) + '% 0 0)'
+  $('#mana').style.clipPath = 'inset(' + (100 - (100 * p.mp) / p.maxMp) + '% 0 0)'
+  put('.count', p.potions)
+  if (online())
+    put(
+      '#party',
+      shared()
+        ? Object.keys(w.players).length + ' online'
+        : state.code + '  ·  ' + Object.keys(w.players).length + '/' + state.capacity,
+    )
+  for (const [i, el] of actions.entries()) {
+    const s = i === 5 ? allSkills[i] : spellFor(p, i),
+      cd = i === 5 ? p.potionCd : p.cd[i]
+    el.style.setProperty('--ink', hueColors[s.hue] || 'transparent')
+    const lock = p.level < s.level
+    const em = el.querySelector('em')
+    el.classList.toggle('locked', lock || s.cost > p.mp || (i === 5 && !p.potions))
+    em.style.background = cd ? 'conic-gradient(#020716c9 ' + (cd / s.cd) * 100 + '%,transparent 0)' : ''
+    const label = lock ? 'Lv. ' + s.level : cd > 0.1 && i !== 0 ? cap(cd) : ''
+    if (em.textContent !== String(label)) em.textContent = label
+  }
+  const dist = (s) => Math.hypot(p.x - s.x, p.z - s.z)
+  const here = SITES.find((s) => dist(s) < 11)
+  if (p.combat > 0 || p.hurt > 0 || p.hp <= 0 || isFighter(w, p)) $('#play').classList.remove('unframed')
+  const room = interiorAt(p.x)
+  ultimateButton($('#ultimate'), p, isFighter(w, p))
+  const nearby = ROOMS[room] || [...VILLAGES, ...INTERIORS].find((s) => dist(s) < 11)
+  const boss = w.enemies.find((e) => e.kind === 'warden' && dist(e) < 18)
+  const extra = objective(w, p)
+  $('#quest').dataset.do =
+    buildingAt(p.x) >= 0 || caveAt(p.x) >= 0 || fallAt(p) >= 0
+      ? 'map'
+      : activeStory(p) && room < 0
+        ? 'stories'
+        : isFighter(w, p)
+          ? 'clans'
+          : room < 0 && !boss && (activeQuest(p) || extra?.[0] === 'Village Quests')
+            ? 'quests'
+            : 'map'
+  const zone =
+    hunts.find((h) => dist(h) < 13)?.place ??
+    FALLS[fallAt(p)]?.name ??
+    nearby?.name ??
+    districtAt(p.x, p.z) ??
+    here?.name ??
+    (regionAt(p.x, p.z) || null) ??
+    (Math.hypot(p.x, p.z) < 6
+      ? 'Sanctuary'
+      : Math.abs(p.x - river(p.z)) < 4
+        ? 'The Silver Run'
+        : p.z > 15
+          ? 'The Ashwoods'
+          : p.x < 0
+            ? 'Thornwood'
+            : 'The Marches')
+  show('#boss', !!boss)
+  show('#bossLevel', !!boss)
+  if (boss) put('#bossLevel', 'Lv. ' + boss.level)
+  if (boss) $('#bossHp').style.width = (boss.hp / boss.maxHp) * 100 + '%'
+  put('#zone', boss?.name || zone)
+  const seals = w.seals.filter(Boolean).length
+  put(
+    '#questTitle',
+    boss?.hunt != null ? 'World Hunt' : (extra?.[0] ?? (seals === 3 ? 'The Black Spire' : 'The Three Seals')),
+  )
+  const index = SITES.indexOf(here)
+  const guardians = w.enemies.filter((e) => e.site === index).length
+  put(
+    '#goal',
+    boss?.hunt != null
+      ? 'Slay ' + boss.name
+      : (extra?.[1] ??
+          (seals === 3
+            ? 'Slay the Warden'
+            : index >= 0 && index < 3 && guardians
+              ? guardians + ' guardians left'
+              : 'Break the seals  ·  ' + seals + ' / 3')),
+  )
+  const first = !p.kills && w.time < 18 && Math.hypot(p.x, p.z) < 5
+  const drop = w.drops.find((d) => d.owner === me && dist(d) < 3.5)
+  const edge = room < 0 && Math.max(Math.abs(p.x), Math.abs(p.z)) > LIMIT - 1
+  if (state.departure && performance.now() > state.departure.until) state.departure = null
+  const guide = state.guide || state.departure
+  const interact = guide ? ['stop', 'Stop walking · ' + guide.name] : interaction(p, w)
+  $('#interact').classList.toggle('walking', !!guide)
+  show('#interact', !!interact && $('#tip').hidden)
+  if (interact) put('#interact span', interact[1])
+  const tip = drop
+    ? drop.slot === 'potion' && p.potions === 5
+      ? 'Potion belt full'
+      : drop.slot === 'scroll' && p.scrolls[drop.tier] >= SCROLL_CAP
+        ? 'Scroll stack full'
+        : 'R   ·   Collect ' + drop.name
+    : edge
+      ? 'The mist blocks your way'
+      : first
+        ? 'WASD   Move     ·     Hold 1   Auto-cast     ·     M   Map'
+        : ''
+  put('#hint', tip)
+  show('#hint', !interact && !!tip && $('#tip').hidden)
+  if (performance.now() - mapAt > 75) {
+    const f = FALLS[fallAt(p)]
+    const wash =
+      room < 0 ? 0.22 * Math.max(0, 1 - Math.abs(p.x - river(p.z)) / 9) : caveAt(p.x) >= 0 ? 0.12 : 0
+    const air = climate(w, p)
+    if (room < 0 && air.kind === 'storm' && air.strike > 1 && air.strike < 2.2 && w.time - lastStroke > 5) {
+      lastStroke = w.time
+      audio.event({ type: 'thunder' })
+    }
+    const rain =
+      room < 0 && ['rain', 'storm'].includes(air.kind)
+        ? air.intensity * (air.kind === 'storm' ? 0.5 : 0.31)
+        : 0
+    audio.water(Math.max(rain, f ? Math.max(wash, 1 - Math.hypot(p.x - f.x + 6, p.z - f.z + 13) / 23) : wash))
+    const time = dial(w)
+    put(
+      '#timeLabel',
+      room < 0 && air.kind !== 'clear' ? time.clock.label + ' · ' + skyNames[air.kind] : time.label,
+    )
+    put('#huntCount', time.count)
+    show('#huntCount', !!time.count)
+    const compass = ((state.view.yaw * 180) / Math.PI + 360) % 360
+    const bearing = ['N', 'NE', 'E', 'SE', 'S', 'SW', 'W', 'NW'][Math.round(compass / 45) % 8]
+    show('#bearing', !boss && (state.vista || Math.abs(state.view.yaw) > 0.001))
+    put('#bearing', bearing + '  ·  ' + String(Math.round(compass) % 360).padStart(3, '0') + '°')
+    drawMap($('#mini'), w, me, false, state.view.yaw)
+    mapAt = performance.now()
+    refreshPanel()
+  }
+  if (w.won && state.panel !== 'victory') open('victory')
+  else if (!w.won && p.hp <= 0 && !isFighter(w, p) && state.panel !== 'death') open('death')
+  else if (p.hp > 0 && !w.won && ['death', 'victory'].includes(state.panel)) open('')
+}
+function frame(now) {
+  requestAnimationFrame(frame)
+  if (!state.world) return
+  const dt = Math.max(0.001, Math.min(0.1, (now - frameTime) * 0.001))
+  frameTime = now
+  if (now - checkpoint > 2500) {
+    persist()
+    checkpoint = now
+  }
+  if (['schools', 'dialogue', 'street', 'elder'].includes(state.panel)) state.view.portrait.update(now)
+  if (!online() && state.panel) return
+  // A cross-city route follows the road back to the local waystone.
+  // Never spend a scroll, skip combat or send a travel action from afar.
+  if (state.guide?.transfer && self().hp > 0 && self().combat <= 0 && atWaystone(self()))
+    guide(state.guide.transfer)
+  control.update(dt)
+  if (!online()) queue.push(...step(state.world, { me: control.input() }, dt))
+  const events = queue.splice(0)
+  for (const e of events) feedback(e, events)
+  state.view.render(state.world, state.me, dt, events, control.hover)
+  hud()
+}
+requestAnimationFrame(frame)
+if (import.meta.env.PROD && 'serviceWorker' in navigator && location.protocol === 'https:') {
+  navigator.serviceWorker.register('./vale-worker.js', { scope: './' }).catch(() => {})
+}
+if (invited || hostKey || new URLSearchParams(location.search).get('online') === '1') open('coop')
+else if (new URLSearchParams(location.search).get('menu') !== '1') open('realmGate')

@@ -1,0 +1,12 @@
+**
+!Dockerfile
+!package.json
+!server.js
+!src/
+!src/*.js
+!dist/
+!dist/**
+!node_modules/
+!node_modules/ws/
+!node_modules/ws/**
+**/*.dd-world.json*

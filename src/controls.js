@@ -1,0 +1,306 @@
+import { followGuide } from './paths.js'
+import { relative } from './camera.js'
+import { opponent } from './siege.js'
+// Canonical input for both the solo simulation and the co-op server.
+const hotkeys = { Digit1: 0, Digit2: 1, Digit3: 2, Digit4: 3, Digit5: 4, KeyQ: 2, Space: 3, KeyE: 4 }
+const menus = {
+  KeyY: 'schools',
+  KeyO: 'friends',
+  KeyL: 'market',
+  KeyJ: 'quests',
+  KeyV: 'trade',
+  KeyI: 'gear',
+  KeyK: 'book',
+  KeyC: 'hero',
+  KeyM: 'map',
+  KeyG: 'clans',
+  KeyB: 'scrolls',
+  KeyH: 'hunts',
+}
+export const bindings = ['LMB', 'RMB', 'Q', 'Space', 'E', 'F']
+export function controls(state, open, back) {
+  const keys = new Set(),
+    held = new Map()
+  const canvas = document.querySelector('#realm')
+  const stick = document.querySelector('#walk')
+  let gesture,
+    pointer,
+    cursor,
+    moveGoal,
+    stickId,
+    stickX = 0,
+    stickZ = 0,
+    pending = null,
+    action,
+    hover
+  const playing = () => state.world && !state.panel && !state.loading && !state.chat
+  function aimAt(e) {
+    cursor = { clientX: e.clientX, clientY: e.clientY }
+    const w = state.world
+    const enemies =
+      w.war?.phase === 'siege'
+        ? w.enemies.concat(
+            Object.values(w.players).filter((q) => q.hp > 0 && opponent(w, w.players[state.me], q)),
+          )
+        : w.enemies
+    const enemy = state.view.target(e.clientX, e.clientY, enemies, w.players[state.me])
+    hover = enemy?.id
+    pointer = enemy ? { x: enemy.x, z: enemy.z } : state.view.aim(e.clientX, e.clientY)
+  }
+  function forgetAim() {
+    cursor = pointer = hover = null
+  }
+  function rotate(dx, dy) {
+    if (state.guide) state.guide.steer = false
+    forgetAim()
+    state.view.orbit(dx, dy)
+  }
+  function update(dt) {
+    if (!playing() || !state.vista) return
+    const turn = Number(keys.has('ArrowRight')) - Number(keys.has('ArrowLeft'))
+    const tilt = Number(keys.has('ArrowDown')) - Number(keys.has('ArrowUp'))
+    if (turn || tilt) rotate(turn * 2.35 * dt, tilt * 1.25 * dt)
+    if (state.guide?.steer && state.guide.steps.length) {
+      const p = state.world.players[state.me],
+        stop = state.guide.steps.length === 1 ? state.guide.goal : state.guide.steps[0]
+      state.view.face(stop.x - p.x, stop.z - p.z, dt)
+    }
+  }
+  function releaseGesture() {
+    clearTimeout(gesture?.timer)
+    gesture = null
+    canvas.classList.remove('orbiting')
+  }
+  function press(id, cast, auto) {
+    state.guide = state.departure = null
+    if (cast === 5) {
+      action = 'potion'
+      return
+    }
+    const input = { cast, auto }
+    pending = input
+    held.set(id, input)
+  }
+  function reset() {
+    releaseGesture()
+    state.guide = state.departure = null
+    keys.clear()
+    held.clear()
+    pointer = cursor = pending = moveGoal = action = hover = stickId = null
+    stickX = stickZ = 0
+    stick.firstElementChild.style.transform = ''
+  }
+  function input() {
+    if (!playing()) return { cast: -1 }
+    const p = state.world.players[state.me]
+    if (cursor) aimAt(cursor)
+    const moves = (key, arrow) => Number(keys.has(key) || (!state.vista && keys.has(arrow)))
+    let x = stickX + moves('KeyD', 'ArrowRight') - moves('KeyA', 'ArrowLeft')
+    let z = stickZ + moves('KeyS', 'ArrowDown') - moves('KeyW', 'ArrowUp')
+    if (x || z) {
+      state.guide = state.departure = null
+      moveGoal = null
+      const dir = relative(x, z, state.view.yaw)
+      // Preserve diagonal direction through the server's per-axis clamp.
+      const speed = Math.max(1, Math.hypot(dir.x, dir.z))
+      x = dir.x / speed
+      z = dir.z / speed
+    }
+    if (moveGoal) state.guide = null
+    if (state.guide) {
+      const dir = followGuide(p, state.guide, performance.now())
+      if (dir) {
+        x = dir.x
+        z = dir.z
+      } else state.guide = null
+    }
+    if (moveGoal) {
+      const dx = moveGoal.x - p.x,
+        dz = moveGoal.z - p.z,
+        d = Math.hypot(dx, dz)
+      if (d > 0.32) {
+        x = dx / d
+        z = dz / d
+      } else moveGoal = null
+    }
+    const meta = pending ?? Array.from(held.values()).at(-1)
+    const cast = meta?.cast ?? -1
+    let target = meta?.auto ? null : pointer
+    if (cast === 3 && !target && state.vista) {
+      const ahead = relative(0, -10, state.view.yaw)
+      target = { x: p.x + ahead.x, z: p.z + ahead.z }
+    }
+    if (cast === 3 && (x || z)) {
+      const d = Math.hypot(x, z)
+      target = { x: p.x + (x * 10) / d, z: p.z + (z * 10) / d }
+    }
+    const data = { x, z, cast, action, auto: !target, ax: target?.x, az: target?.z }
+    action = pending = null
+    return data
+  }
+  window.addEventListener('keydown', (e) => {
+    if (state.loading || e.altKey || e.ctrlKey || e.metaKey) return
+    if (e.code === 'Escape') {
+      e.preventDefault()
+      if (!e.repeat) back()
+      return
+    }
+    if (e.target.matches('input,select')) return
+    if (!state.world || state.chat) return
+    if (e.code === 'KeyU' && playing() && !e.repeat) return open('hideHud')
+    if (e.code === 'KeyP' && playing() && !e.repeat) return open('vista')
+    if (e.code === 'Home' && playing()) {
+      e.preventDefault()
+      forgetAim()
+      state.view.center()
+      return
+    }
+    if (e.code === 'Enter' && playing() && state.world.publicRealm && !e.repeat) {
+      e.preventDefault()
+      return open('chat')
+    }
+    if (e.code === 'KeyJ' && ['stories', 'dialogue', 'pilgrims', 'elder'].includes(state.panel) && !e.repeat)
+      return open('')
+    if (e.code === 'KeyC' && state.panel === 'ascent' && !e.repeat) return open('')
+    if (e.code in menus && !e.repeat) {
+      const key = menus[e.code]
+      if (key === 'trade' && !state.code) return
+      if (['friends', 'market'].includes(key) && !state.world.publicRealm) return
+      if (playing() || state.panel === key) open(state.panel === key ? '' : key)
+      return
+    }
+    if (!playing()) return
+    if (e.code === 'Space' || e.code.startsWith('Arrow')) e.preventDefault()
+    if (e.repeat) return
+    keys.add(e.code)
+    if (e.code in hotkeys) press(e.code, hotkeys[e.code], e.code.startsWith('Digit'))
+    if (e.code === 'KeyT') document.querySelector('#interact:not([hidden])')?.click()
+    if (e.code === 'KeyX') action = 'ultimate'
+    if (e.code === 'KeyF') action = 'potion'
+    if (e.code === 'KeyR') action = 'pickup'
+    if (e.code === 'Minus' || e.code === 'Equal') state.view.zoom(e.code === 'Minus' ? 0.1 : -0.1)
+  })
+  window.addEventListener('keyup', (e) => {
+    keys.delete(e.code)
+    held.delete(e.code)
+  })
+  window.addEventListener('blur', reset)
+  canvas.addEventListener('contextmenu', (e) => e.preventDefault())
+  canvas.addEventListener(
+    'wheel',
+    (e) => {
+      if (playing()) {
+        e.preventDefault()
+        state.view.zoom(Math.sign(e.deltaY) * 0.075)
+      }
+    },
+    { passive: false },
+  )
+  // Click to cast, drag to orbit. Delay a held secondary spell briefly
+  // so beginning a turn never spends mana. Touch preserves tap-to-walk.
+  canvas.addEventListener('pointermove', (e) => {
+    if (!playing()) return
+    const g = gesture
+    if (g && g.id === e.pointerId && !g.firing) {
+      const dx = e.clientX - g.x,
+        dy = e.clientY - g.y
+      if (!g.drag && Math.hypot(dx, dy) < 6) return
+      clearTimeout(g.timer)
+      g.drag = true
+      canvas.classList.add('orbiting')
+      const scale = Math.PI / Math.min(780, Math.max(300, innerWidth * 0.58))
+      rotate(dx * scale, dy * scale * 0.61)
+      g.x = e.clientX
+      g.y = e.clientY
+    } else if (!g?.drag && e.pointerType !== 'touch') {
+      cursor = { clientX: e.clientX, clientY: e.clientY }
+    }
+  })
+  canvas.addEventListener('pointerdown', (e) => {
+    if (!playing() || gesture) return
+    canvas.setPointerCapture(e.pointerId)
+    const touch = e.pointerType === 'touch'
+    if (touch || e.button === 1 || e.button === 2 || e.shiftKey) {
+      e.preventDefault()
+      const g = (gesture = {
+        id: e.pointerId,
+        x: e.clientX,
+        y: e.clientY,
+        touch,
+        button: e.button,
+        shift: e.shiftKey,
+      })
+      if (e.button === 2 && !g.shift)
+        g.timer = setTimeout(() => {
+          if (gesture !== g || !playing() || g.drag) return
+          g.firing = true
+          aimAt(e)
+          press(e.pointerId, 1, false)
+        }, 230)
+      return
+    }
+    aimAt(e)
+    press(e.pointerId, 0, false)
+  })
+  canvas.addEventListener('lostpointercapture', (e) => {
+    if (gesture?.id === e.pointerId) releaseGesture()
+    held.delete(e.pointerId)
+  })
+  function updateStick(e) {
+    const box = stick.getBoundingClientRect()
+    const dx = e.clientX - box.x - box.width / 2,
+      dz = e.clientY - box.y - box.height / 2
+    const scale = Math.max(box.width * 0.34, Math.hypot(dx, dz))
+    stickX = dx / scale
+    stickZ = dz / scale
+    stick.firstElementChild.style.transform = 'translate(' + stickX * 70 + '%,' + stickZ * 70 + '%)'
+  }
+  stick.addEventListener('pointerdown', (e) => {
+    stickId = e.pointerId
+    stick.setPointerCapture(stickId)
+    updateStick(e)
+  })
+  stick.addEventListener('pointermove', (e) => {
+    if (e.pointerId === stickId) updateStick(e)
+  })
+  for (const name of ['pointerup', 'pointercancel'])
+    window.addEventListener(name, (e) => {
+      const g = gesture
+      if (g?.id === e.pointerId) {
+        releaseGesture()
+        if (name === 'pointerup' && playing() && !g.firing && !g.drag && !g.shift) {
+          aimAt(e)
+          if (g.button === 1 || (g.touch && !hover)) moveGoal = pointer
+          else press(e.pointerId, g.button === 2 ? 1 : 0, false)
+        }
+      }
+      held.delete(e.pointerId)
+      if (e.pointerId === stickId) {
+        stickX = stickZ = 0
+        stickId = null
+        stick.firstElementChild.style.transform = ''
+      }
+    })
+  for (const [i, b] of document.querySelectorAll('.skill').entries()) {
+    b.onpointerdown = (e) => {
+      if (!playing()) return
+      e.preventDefault()
+      b.setPointerCapture(e.pointerId)
+      press(e.pointerId, i, true)
+    }
+    b.onclick = (e) => {
+      if (!e.detail && playing()) {
+        press(-1, i, true)
+        held.delete(-1)
+      }
+    }
+  }
+  return {
+    input,
+    update,
+    reset,
+    get hover() {
+      return hover
+    },
+  }
+}

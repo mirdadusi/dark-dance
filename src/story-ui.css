@@ -1,0 +1,342 @@
+/* The portrait and quest stay visible together, even with no conversation selected. */
+#panel.dialogue {
+  width: min(94vw, 800px);
+  padding: 20px 26px 16px;
+}
+#panel.dialogue .rule {
+  margin-bottom: 16px;
+}
+.cityTalk {
+  display: grid;
+  grid-template-columns: minmax(168px, 30.5%) minmax(0, 1fr);
+  align-items: center;
+  gap: 24px;
+}
+.cityTalk section,
+.cityBook {
+  text-align: left;
+}
+.speakerPortrait {
+  position: relative;
+  border: 1px solid color-mix(in srgb, var(--story) 56%, #271e13);
+  outline: 1px solid #d5bf7d45;
+  outline-offset: 3px;
+  overflow: hidden;
+  background:
+    linear-gradient(transparent 65%, #060909c9),
+    radial-gradient(ellipse at 50% 42%, color-mix(in srgb, var(--story) 34%, transparent), #0b171edb 72%),
+    url(/assets/rock_wall_08_diff_1k.jpg) center/cover;
+}
+.speakerPortrait:after {
+  content: '';
+  position: absolute;
+  inset: 4px;
+  border: 1px solid #d5bf7d35;
+  pointer-events: none;
+}
+.speakerPortrait #speaker {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+#panel .cityTalk aside strong {
+  display: block;
+  font: 570 14px/1.26 var(--display);
+  color: var(--story);
+  margin: 16px 0 4px;
+}
+#panel .cityTalk aside small {
+  display: block;
+}
+.cityTalk q,
+.cityPage q {
+  display: block;
+  color: #f3e5cd;
+  font:
+    600 italic clamp(19px, 2.1vw, 22px)/1.18 'Cormorant Garamond',
+    Georgia,
+    serif;
+  quotes: '“' '”';
+  text-wrap: pretty;
+}
+.cityTopic {
+  margin: 10px 0 14px;
+  font-size: 16px;
+  color: var(--story);
+}
+.cityTopic summary {
+  cursor: pointer;
+  padding: 5px 0;
+}
+.cityTopic summary:hover {
+  color: var(--cream);
+}
+.cityTopic q,
+.cityPage q,
+.cityDelivery q {
+  margin-top: 5px;
+  font-size: 18px;
+}
+.cityContract,
+.cityPage {
+  padding: 14px;
+  border: 1px solid #bca66755;
+  background:
+    linear-gradient(130deg, color-mix(in srgb, var(--story) 8%, transparent), transparent 80%), #01070bbb;
+}
+.cityTitle,
+.cityFoot,
+.cityExit {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+.storySign {
+  flex: none;
+  width: 31px;
+  height: 31px;
+  color: var(--story);
+}
+#panel .cityTitle h3 {
+  flex: 1;
+  letter-spacing: 0.017em;
+  margin: 0;
+  color: var(--cream);
+  font-size: 16px;
+}
+.cityTitle > div {
+  flex: 1;
+}
+#panel .cityTitle small {
+  color: var(--story);
+  flex: none;
+  font-size: 14px;
+}
+.cityGoal {
+  margin-top: 10px;
+  font-size: 16px;
+  line-height: 1.22;
+  color: #e0e0d9;
+}
+.cityMarks {
+  display: flex;
+  flex-wrap: wrap;
+  padding: 0;
+  margin: 6px 0 0;
+  gap: 1px 14px;
+  font: 15px/1.2 var(--body);
+  list-style: none;
+  color: #acbdc7;
+}
+.cityMarks .recorded {
+  color: var(--story);
+}
+.cityFoot {
+  margin-top: 12px;
+  border-top: 1px solid #ad8d5552;
+  padding-top: 10px;
+}
+#panel .cityFoot small {
+  color: var(--gold);
+}
+#panel .cityTalk .framed,
+#panel .cityPage .framed {
+  flex: none;
+  text-align: center;
+  padding: 5px 12px;
+  min-height: 37px;
+  font-size: 14px;
+}
+#panel .cityTalk .framed {
+  background: linear-gradient(#67502bbf, #38250fb0);
+}
+.cityExit {
+  margin-top: 16px;
+  text-align: left;
+}
+.cityExit small {
+  margin-right: auto;
+}
+.cityExit button {
+  font-size: 16px;
+  flex: none;
+  color: var(--gold);
+  padding: 5px;
+}
+.cityDelivery {
+  margin-bottom: 14px;
+  border-bottom: 1px solid #ad8d5552;
+  padding-bottom: 14px;
+}
+#panel .cityDelivery strong {
+  display: block;
+  font: 550 14px var(--display);
+  margin-bottom: 5px;
+}
+.cityBook {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 15px;
+}
+#panel .cityBook section > h3 {
+  margin: 10px 0;
+  text-align: center;
+  font-size: 17px;
+}
+.cityPage {
+  display: flex;
+  flex-direction: column;
+  padding: 12px 14px;
+  margin-bottom: 9px;
+}
+.cityPage.active {
+  border-color: color-mix(in srgb, var(--story) 58%, #120d0c);
+}
+.cityPage .cityTitle span {
+  font-size: 15px;
+  line-height: 1.1;
+  display: block;
+  margin-top: 3px;
+  color: var(--story);
+}
+.cityPage .cityFoot {
+  margin-top: auto;
+  padding-top: 8px;
+  border-top: 0;
+}
+.cityPage .cityGoal {
+  margin-top: 7px;
+}
+#panel .cityPage .framed {
+  min-height: 32px;
+}
+@media (min-width: 826px) {
+  .cityBook section {
+    grid-row: span 4;
+    display: grid;
+    grid-template-rows: subgrid;
+    row-gap: 0;
+  }
+}
+@media (max-width: 825px) {
+  .cityBook {
+    grid-template-columns: 1fr;
+    gap: 4px;
+  }
+  .cityPage {
+    padding: 10px;
+  }
+  .cityTalk {
+    gap: 18px;
+  }
+}
+@media (max-width: 620px) {
+  #panel.dialogue {
+    padding: 14px 14px;
+  }
+  #panel.dialogue #heading {
+    font-size: 21px;
+  }
+  .cityTalk {
+    display: block;
+  }
+  .cityTalk aside {
+    display: flex;
+    align-items: center;
+    text-align: left;
+    gap: 16px;
+    margin: 12px 5px 14px;
+  }
+  #panel .cityTalk aside strong {
+    margin: 0 0 5px;
+    font-size: 15px;
+  }
+  .speakerPortrait {
+    width: min(28vw, 112px);
+    flex: none;
+  }
+  .cityContract {
+    padding: 10px;
+  }
+  .cityExit {
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 7px;
+    margin-top: 10px;
+  }
+  .cityExit small {
+    flex-basis: 100%;
+    text-align: center;
+  }
+  .cityTitle {
+    gap: 7px;
+  }
+  #panel .cityTitle h3 {
+    font-size: 14px;
+  }
+  .cityTopic {
+    margin: 4px 0 9px;
+  }
+  .storySign {
+    width: 23px;
+    height: 23px;
+  }
+  .cityTalk q {
+    font-size: 18px;
+  }
+  #panel .cityDelivery .framed {
+    white-space: normal;
+  }
+}
+@media (max-width: 390px) {
+  .cityFoot {
+    flex-wrap: wrap;
+    justify-content: center;
+    text-align: center;
+    gap: 7px;
+  }
+  .cityFoot .framed {
+    width: 100%;
+  }
+  .cityPage .cityTitle span {
+    font-size: 14px;
+  }
+}
+@media (min-width: 621px) and (max-height: 520px) {
+  #panel.dialogue {
+    padding: 10px 18px;
+  }
+  #panel.dialogue #heading {
+    margin: 0 0 7px;
+    font-size: 20px;
+  }
+  #panel.dialogue .rule {
+    display: none;
+  }
+  .cityTalk {
+    grid-template-columns: minmax(128px, 20%) minmax(0, 1fr);
+    gap: 16px;
+  }
+  .cityTalk q {
+    font-size: 18px;
+  }
+  .cityTopic {
+    margin: 2px 0 5px;
+  }
+  .cityContract {
+    padding: 7px 10px;
+  }
+  .cityContract .storySign {
+    width: 23px;
+    height: 23px;
+  }
+  .cityContract .cityGoal,
+  .cityContract .cityFoot,
+  .cityExit {
+    margin-top: 5px;
+  }
+  .cityContract .cityFoot {
+    padding-top: 5px;
+  }
+}

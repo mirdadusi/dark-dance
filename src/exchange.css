@@ -1,0 +1,230 @@
+body.tradePending #party,
+body.tradePending [data-do='trade'] {
+  color: #ffe3a1;
+  border-color: #e6c37c;
+  box-shadow:
+    inset 0 0 18px #986d3059,
+    0 0 13px #dca35f4f;
+}
+body.tradePending #party::before,
+body.tradePending #panel [data-do='trade']::before {
+  content: '✦ ';
+}
+body.tradePending #tradeTool::before {
+  content: '';
+  position: absolute;
+  top: -4px;
+  right: -4px;
+  width: 9px;
+  height: 9px;
+  background: #ffe3a1;
+  border-radius: 50%;
+  box-shadow: 0 0 9px #f4ba56;
+}
+#panel.exchange:has(.tradeWorkspace) {
+  width: min(94vw, 780px);
+}
+#exchange .tradeMages {
+  margin: 14px 0;
+}
+#exchange .tradeMages .row > span {
+  flex: 1;
+  overflow-wrap: anywhere;
+}
+#exchange .row > span > small {
+  display: block;
+}
+#exchange .tradeActions,
+#exchange .tradeFooter {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 20px;
+}
+#exchange .tradeActions {
+  padding: 18px 0 7px;
+}
+#exchange .tradeCancel {
+  font: 550 14px var(--display);
+  min-height: 36px;
+  color: #ffb799;
+}
+#exchange .tradeWorkspace {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 24px;
+}
+#exchange h3 {
+  margin: 0 0 10px;
+  overflow-wrap: anywhere;
+}
+#exchange b small,
+#exchange h3 small {
+  font: 500 14px var(--body);
+}
+#exchange fieldset {
+  margin: 0;
+  padding: 0;
+  min-width: 0;
+  border: 0;
+}
+#exchange fieldset:disabled {
+  opacity: 0.72;
+}
+#exchange .tradeStacks {
+  padding: 0 9px;
+  background: #02080d70;
+  border-block: 1px solid #ac925047;
+}
+#exchange label,
+#exchange .tradeLine,
+#exchange .tradePiece {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  margin: 0;
+  text-align: left;
+  min-height: 38px;
+}
+#exchange label {
+  padding-block: 5px;
+  border-bottom: 1px solid #ad8e492c;
+}
+#exchange label:last-child {
+  border: none;
+}
+#exchange .tradeLine b {
+  margin-left: auto;
+}
+#exchange .tradeStacks label small {
+  margin-left: 3px;
+  white-space: nowrap;
+}
+#exchange .huntArt,
+#exchange .tile,
+#exchange .tradeCoin {
+  width: 32px;
+  height: 32px;
+  flex: none;
+  border: 1px solid var(--shine, #997a49);
+  box-shadow: 0 0 8px -5px var(--shine, #997a49);
+}
+#exchange .tradeCoin {
+  display: grid;
+  place-items: center;
+  background: radial-gradient(circle, #a7752b 43%, #ffe39a 47%, #6d4119 54%, #030f17 61%);
+  color: #ffe7a7;
+  text-shadow: 0 1px 3px #442200;
+}
+#exchange input[type='number'] {
+  margin-left: auto;
+  height: 34px;
+  width: 76px;
+  padding: 3px 4px;
+  text-align: center;
+}
+#exchange #offerGold {
+  width: min(45%, 112px);
+}
+#exchange input:invalid {
+  border-color: #ff9883;
+}
+#exchange .tradeGear {
+  margin-top: 5px;
+}
+#panel #exchange .tradeGear label {
+  cursor: pointer;
+  padding-inline: 6px;
+  justify-content: flex-start;
+}
+#exchange .tradeGear label:has(:checked) {
+  background: #d7ad5930;
+}
+#exchange .tradeGear label:has(:disabled) {
+  opacity: 0.65;
+  cursor: default;
+}
+#exchange input[type='checkbox'] {
+  width: 18px;
+  height: 18px;
+  flex: none;
+  margin: 0 3px;
+}
+#exchange .tradePiece {
+  width: auto;
+  min-height: 38px;
+}
+#exchange .tradePiece b {
+  color: var(--shine);
+}
+#exchange .tradeWorkspace :is(div, fieldset) > small {
+  display: block;
+  margin: 9px 0;
+}
+#exchange .tradeSide {
+  min-height: 90px;
+  margin-bottom: 9px;
+  padding: 9px 12px;
+  border: 1px solid #937d554f;
+  background: #02080d70;
+}
+#exchange .tradeSide.sealed {
+  border-color: #75cfad85;
+  background: linear-gradient(135deg, #0e2e2f9c, #0b171c);
+}
+#exchange .tradeName {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 7px;
+  font: 550 14px var(--display);
+  color: var(--gold);
+}
+#exchange .tradeName span {
+  font: 500 15px var(--body);
+  color: #adbcc9;
+}
+#exchange .sealed .tradeName span,
+#exchange .tradeStatus.success {
+  color: #9fe0c6;
+}
+#exchange .primary {
+  margin-block: 0;
+}
+#exchange .tradeFooter {
+  justify-content: space-between;
+  margin-top: 12px;
+  border-top: 1px solid #ac92504a;
+}
+#exchange .tradeCaution,
+#exchange .tradeStatus {
+  color: #ffbd98;
+}
+#exchange .tradeStatus:not(:empty) {
+  margin-top: 8px;
+}
+#exchange .tradeReceipt {
+  font-size: 15px;
+}
+#exchange .tradeReceipt .row {
+  gap: 20px;
+  line-height: 1.25;
+}
+@media (max-width: 680px) {
+  #exchange .tradeWorkspace {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 20px;
+  }
+  #exchange .tradeMages .framed {
+    font-size: 13px;
+    padding-inline: 6px;
+  }
+}
+@media (max-height: 550px) and (min-width: 681px) {
+  #exchange .tradeStacks label {
+    padding-block: 2px;
+  }
+  #exchange .tradeWorkspace {
+    gap: 16px;
+  }
+}

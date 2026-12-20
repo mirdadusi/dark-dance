@@ -1,0 +1,189 @@
+import { caveAt } from './caverns.js'
+import * as T from 'three'
+import { SITES } from './land.js'
+import { interiorAt, INTERIORS } from './places.js'
+import { precipitation } from './squall.js'
+import { lightshafts } from './lightshafts.js'
+import { solarHour } from './almanac.js'
+
+// The forest, river, graveyard and windward pass share a continuous sky.
+// Light and shadows follow the shared world clock. The mist drifts on the
+// local animation clock so network updates never make it jump.
+export function atmosphere(scene, moon, sky, dust) {
+  const beams = lightshafts(scene)
+  const particles = precipitation(scene)
+  const umbra = new T.Color(0xff5634)
+  const bloodHaze = new T.Color(0xd26b62)
+  const cloudLight = new T.Color(0xbbd8ff)
+  const flash = new T.Color(0xd3ecff)
+  const night = new T.Color(0x86b2ff)
+  const sun = new T.Color(0xffefd8)
+  const lowSun = new T.Color(0xfac191)
+  const nightSky = new T.Color(0x12213c)
+  const highSky = new T.Color(0x5d849f)
+  const horizon = new T.Color(0xd98068)
+  const nightMist = new T.Color(0x233555)
+  const daylight = new T.Color(0xc0e1fc)
+  const ambient = new T.Color(0x98b7ef)
+  const skyMist = new T.Color()
+  const blue = new T.Color(0x739aff)
+  const fire = new T.Color(0xff9a5c)
+  const river = new T.Color(0x59efea)
+  const clouds = new T.Color(0x608498)
+  const ice = new T.Color(0x739bba)
+  const soot = new T.Color(0x573543)
+  const eerie = new T.Color(0x40746d)
+  const frost = new T.Color(0xcfe8ff)
+  const sparks = new T.Color(0xff7115)
+  const canvas = document.createElement('canvas')
+  canvas.width = 256
+  canvas.height = 96
+  const ctx = canvas.getContext('2d')
+  // Many overlapping Gaussian wisps make a mottled strip with soft edges.
+  for (let i = 0; i < 130; i++) {
+    const u = (i * 0.618033) % 1
+    const radius = 7 + 16 * ((i * 0.38203) % 1)
+    const x = 24 + 208 * u,
+      y = 45 + 13 * Math.cos(i * 13.47) + 7 * Math.cos(x * 0.089)
+    const g = ctx.createRadialGradient(x, y, 0, x, y, radius)
+    const a = 0.27 * Math.sin(Math.PI * u)
+    g.addColorStop(0, 'rgba(255,255,255,' + a + ')')
+    g.addColorStop(1, 'rgba(255,255,255,0)')
+    ctx.fillStyle = g
+    ctx.fillRect(x - radius, y - radius, 2 * radius, 2 * radius)
+  }
+  const map = new T.CanvasTexture(canvas)
+  const layers = Array.from({ length: 15 }, (_, i) => {
+    const o = new T.Sprite(
+      new T.SpriteMaterial({
+        map,
+        transparent: true,
+        opacity: 0.2,
+        depthWrite: false,
+        toneMapped: false,
+      }),
+    )
+    o.scale.set(10 + 5 * Math.sin(i) * 0.78, 2.1 + Math.cos(i) * 0.6, 1)
+    o.renderOrder = 1
+    scene.add(o)
+    return o
+  })
+  const wrap = (v, s) => v - s * Math.floor(v / s + 0.5)
+  return (x, z, t, world = { time: 0 }, vista = 0, quality = 1, ground = 0, air) => {
+    const room = interiorAt(x)
+    particles(x, z, t, ground, room < 0 ? air : { kind: 'clear', intensity: 0 }, quality)
+    dust.visible = room >= 0 || !['rain', 'storm', 'snow', 'blood'].includes(air.kind)
+    if (room >= 0) {
+      scene.environmentIntensity = 0.165
+      const building = room - INTERIORS.length
+      const cave = caveAt(x)
+      const civic = building >= 0 && cave < 0
+      moon.intensity = civic ? (building === 1 ? 2.06 : 1.79) : room < 2 ? 2.15 : 1.57
+      sky.intensity = civic ? 1.22 : room < 2 ? 1.31 : 1.32
+      scene.background.setHex(building === 1 ? 0x091427 : 0x080a10)
+      const hue =
+        cave >= 0
+          ? [0xa1e4ff, 0xd295ff][cave]
+          : civic
+            ? [0xffdea6, 0xb8deff, 0xffcb95, 0xffe6c1, 0xc0ebe4, 0xffbe86][building]
+            : [0xbba3ed, 0xffddb5, 0x82e0d1, 0xff7755][room]
+      scene.fog.color.setHex(
+        cave >= 0
+          ? [0x071c2c, 0x22142c][cave]
+          : civic
+            ? [0x31273d, 0x112f53, 0x39211b, 0x302724, 0x172b32, 0x3f261b][building]
+            : [0x2a233e, 0x392f2c, 0x0d2b2c, 0x31181b][room],
+      )
+      moon.color.setHex(hue)
+      sky.color.setHex(civic ? (building === 1 ? 0x909cef : 0x9d9ed6) : room < 2 ? 0xcad3ec : 0x8c9aaa)
+      dust.material.color.setHex(room === 3 ? 0xff7c1c : hue)
+      dust.material.size = room === 3 ? 0.154 : 0.126
+      for (const [i, o] of layers.entries()) {
+        const dx = wrap(i * 9.217 + t * 0.29 - x, 36)
+        const dz = wrap(i * 3.37 + Math.sin(t * 0.09 + i) - z, 24) - 4
+        const d = Math.hypot(dx, dz)
+        o.position.set(x + dx, 0.51 + 0.16 * Math.cos(i + t * 0.48), z + dz)
+        o.material.color.setHex(hue)
+        o.material.opacity = 0.153 * T.MathUtils.smoothstep(d, 3, 7) * (1 - T.MathUtils.smoothstep(d, 12, 17))
+        o.visible = room >= 2 && building <= 1 && o.material.opacity > 0.005
+      }
+      beams(x, z, t, room, moon, vista, quality)
+      return
+    }
+    // The light travels east to west from sunrise to sunset, and returns
+    // overnight as a dim, cold moon. Both arcs meet at the horizon.
+    const arc = ((solarHour(world) - 6) * Math.PI) / 12
+    const elevation = Math.sin(arc)
+    const day = T.MathUtils.smoothstep(elevation, -0.46, 0.45)
+    const twilight = 1 - T.MathUtils.smoothstep(Math.abs(elevation), 0.05, 0.51)
+    moon.position.set(
+      Math.round(x) + Math.cos(arc) * 21,
+      Math.round(ground) + 17 + Math.abs(elevation) * 14,
+      Math.round(z) - 15,
+    )
+    moon.intensity = 2.03 + day * 1.07 - twilight * 0.53
+    sky.intensity = 0.94 + day * 0.26
+    scene.background
+      .copy(nightSky)
+      .lerp(highSky, day)
+      .lerp(horizon, 0.36 * twilight)
+    skyMist
+      .copy(nightMist)
+      .lerp(clouds, day)
+      .lerp(horizon, 0.29 * twilight)
+    const weight = (i) => T.MathUtils.smoothstep(29 - Math.hypot(SITES[i].x - x, SITES[i].z - z), 0, 24)
+    const pass = Math.max(weight(3), T.MathUtils.smoothstep(ground, 4, 12)),
+      cinder = weight(2),
+      shore = Math.max(weight(1), T.MathUtils.smoothstep(Math.max(Math.abs(x), z), 106, 136) * 0.63)
+    scene.fog.color
+      .copy(skyMist)
+      .lerp(ice, pass * 0.68)
+      .lerp(soot, cinder)
+      .lerp(eerie, shore)
+    moon.color
+      .copy(night)
+      .lerp(sun, day)
+      .lerp(lowSun, twilight)
+      .lerp(blue, 0.55 * pass)
+      .lerp(fire, 0.68 * cinder)
+      .lerp(river, 0.41 * shore)
+    sky.color
+      .copy(ambient)
+      .lerp(daylight, day)
+      .lerp(blue, 0.58 * pass)
+      .lerp(soot, 0.25 * cinder)
+    const dusk = air.kind === 'blood' ? air.intensity : 0
+    const icefall = air.kind === 'snow' ? air.intensity : 0
+    const cloud = air.intensity * ({ storm: 1, rain: 0.72, snow: 0.33, fog: 0.19 }[air.kind] || 0)
+    moon.color
+      .lerp(umbra, dusk * 0.98)
+      .lerp(cloudLight, cloud)
+      .lerp(flash, air.flash)
+    moon.intensity = moon.intensity * (1 - cloud * 0.42 + dusk * 0.27) + air.flash * 4.3
+    sky.color.lerp(bloodHaze, dusk * 0.63).lerp(cloudLight, 0.31 * cloud)
+    sky.intensity += icefall * 0.15 + air.flash * 0.91
+    beams(x, z, t, room, moon, vista, quality)
+    scene.environmentIntensity = 0.18 + day * 0.09 + dusk * 0.02 + air.flash * 0.15
+    dust.material.color.copy(frost).lerp(lowSun, twilight).lerp(sparks, cinder)
+    dust.material.size = 0.13 + pass * 0.09 + cinder * 0.04
+    for (const [i, o] of layers.entries()) {
+      const dx = wrap(i * 9.17 + t * (0.24 + 0.14 * Math.sin(i * 18.6)) - x, 37)
+      const dz = wrap(i * 3.47 + Math.sin(t * 0.14 + i) - z, 29) - 5
+      const d = Math.hypot(dx, dz)
+      o.position.set(x + dx, ground + 0.89 + 0.36 * Math.sin(i * 2.35) + 0.14 * Math.sin(t * 0.7 + i), z + dz)
+      o.material.color
+        .copy(ice)
+        .lerp(skyMist, 0.53)
+        .lerp(fire, 0.65 * cinder)
+        .lerp(river, 0.49 * shore)
+        .lerp(bloodHaze, dusk * 0.83)
+        .lerp(cloudLight, 0.36 * cloud)
+      o.material.opacity =
+        (0.13 + pass * 0.17 + shore * 0.19 + (air.kind === 'fog' ? 0.33 * air.intensity : 0.05 * cloud)) *
+        (1.13 - day * 0.32 + twilight * 0.43) *
+        T.MathUtils.smoothstep(d, 4, 8) *
+        (1 - T.MathUtils.smoothstep(d, 11, 16))
+      o.visible = o.material.opacity > 0.005
+    }
+  }
+}

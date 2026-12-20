@@ -1,0 +1,95 @@
+// Generate a self-contained credits file so that the same notices travel with every client.
+import { readFileSync, writeFileSync, readdirSync } from 'node:fs'
+import { strict as assert } from 'node:assert'
+
+const root = new URL('../', import.meta.url)
+const read = file => readFileSync(new URL(file, root), 'utf8').replaceAll('\r\n', '\n').trimEnd()
+const { packages, version } = JSON.parse(read('package-lock.json'))
+const bundled = new Map([
+  ['three', '3D rendering'],
+  ['lucide', 'Interface icons, including Feather icons under MIT'],
+  ['vite', 'Client preload helpers and build tools'],
+  ['ws', 'Server WebSockets'],
+  ['@fontsource-variable/cinzel', 'Cinzel'],
+  ['@fontsource/cormorant-garamond', 'Cormorant Garamond'],
+  ['@fontsource/alegreya-sans', 'Alegreya Sans'],
+])
+const licenseText = text => '\n~~~text\n' + text + '\n~~~\n'
+const sections = [
+  '# Dark Dance ' + version + ' · Third-party notices',
+  'The project MIT license covers original Dark Dance software. The components below retain their own licenses and copyright notices. Keep these notices with redistributed copies.',
+  '## What ships with the game',
+  'The browser downloads the renderer, icons, fonts, textures and preload helpers. The game archive also includes the server and ws. Android and iOS use system web views to load the same web client.',
+]
+const rows = []
+const notices = []
+const devRows = []
+for (const [path, pkg] of Object.entries(packages)) {
+  if (!path) continue
+  const name = path.split('node_modules/').pop()
+  assert(pkg.license && pkg.version, 'Check missing license or version for ' + name)
+  const link = '[' + name + '](https://www.npmjs.com/package/' + name + '/v/' + pkg.version + ')'
+  const row = '| ' + link + ' | ' + pkg.version + ' | ' + pkg.license + ' |'
+  if (!bundled.has(name)) {
+    devRows.push(row)
+    continue
+  }
+  assert.equal(JSON.parse(read(path + '/package.json')).version, pkg.version, 'Run npm ci before generating notices')
+  const role = bundled.get(name)
+  rows.push(row + ' ' + role + ' |')
+  let text
+  if (name === 'vite') {
+    const core = read(path + '/LICENSE.md').split('# Licenses of bundled dependencies')
+    assert.equal(core.length, 2, 'Review the new Vite license file')
+    text = core[0].slice(core[0].indexOf('MIT License')).trimEnd()
+  } else {
+    text = read(path + '/LICENSE')
+  }
+  if (name.startsWith('@fontsource')) {
+    assert.equal(read('public/licenses/' + name.split('/')[1] + '.txt'), text, 'Update the bundled font license')
+  }
+  notices.push('### ' + name + ' ' + pkg.version + '\n' + licenseText(text))
+}
+assert.equal(rows.length, bundled.size, 'Review the bundled dependency list')
+sections.push(
+  ['| Package | Version | License | Use |', '| --- | --- | --- | --- |', ...rows].join('\n'),
+  '## Textures and illustrations',
+  'Poly Haven provides these 1K color and normal maps under [CC0 1.0](https://polyhaven.com/license).',
+)
+const textures = new Map([
+  ['clay_plaster', 'Clay Plaster'], ['cobblestone_floor_08', 'Cobblestone Floor 08'],
+  ['fabric_pattern_05', 'Fabric Pattern 05'], ['forest_ground_04', 'Forest Ground 04'],
+  ['grey_roof_tiles', 'Grey Roof Tiles'], ['marble_tiles', 'Marble Tiles'],
+  ['rock_wall_08', 'Rock Wall 08'], ['wood_planks', 'Wood Planks'],
+])
+const assets = readdirSync(new URL('public/assets/', root)).sort()
+const images = assets.filter(name => name.endsWith('.jpg'))
+assert.deepEqual([...new Set(images.map(name => name.replace(/_(diff|nor_gl)_1k.jpg$/, '')))], [...textures.keys()])
+sections.push(
+  [...textures].map(([slug, name]) =>
+    '- [' + name + '](https://polyhaven.com/a/' + slug + ') — ' + images.filter(f => f.startsWith(slug + '_')).join(', ')
+  ).join('\n'),
+  'The following illustrations were generated for Dark Dance using OpenAI image generation. ARTWORK.md records their provenance. The game synthesizes music and effects using Web Audio.',
+  assets.filter(name => name.endsWith('.webp')).join(', '),
+  '## Tools and platform dependencies',
+  'The table lists the rest of package-lock.json, including build tools, Playwright tests and optional binaries for other platforms. These packages are installed separately for development. They are excluded from the runtime archive. The links point to the exact versions, including their upstream license and notice files.',
+  ['| Package | Version | License |', '| --- | --- | --- |', ...devRows].join('\n'),
+  '- Node.js and npm run the server and build scripts. Browser testing uses Chromium, Chrome or WebKit.\n' +
+  '- Android uses the platform WebView and Android APIs. Its build uses JDK 17, Android SDK 35, AAPT2, D8, zipalign, apksigner, Python and ZIP. Xamarin.Android tools are an optional alternative.\n' +
+  '- The Apple client uses UIKit and WebKit. Xcode, the iOS SDK, Swift, Apple command-line tools and AppKit for icon generation run separately on the build Mac.\n' +
+  '- Optional hosting uses Docker Compose, the Node Alpine image, Caddy or Cloudflare Tunnel (cloudflared). The macOS launchers use zsh and can offer installation through Homebrew. These tools, system libraries and SDKs are supplied separately by their providers.',
+  '## License texts for distributed packages',
+  ...notices,
+  '## Additional WebSocket server credits',
+  'The ws concurrency limiter acknowledges [async-limiter](https://github.com/STRML/async-limiter). Its UTF-8 validator credits [Markus Kuhn’s 2005 routine](https://www.cl.cam.ac.uk/~mgk25/ucs/utf8_check.c), used under the CC0 option of his [short code license](https://www.cl.cam.ac.uk/~mgk25/short-license.html).',
+  '### async-limiter · MIT\n' + licenseText(read('tools/async-limiter-LICENSE.txt')),
+  read('tools/three-credits.md'),
+)
+const output = sections.map(section => section.trimEnd()).join('\n\n') + '\n'
+const file = 'THIRD_PARTY_NOTICES.md'
+if (process.argv.includes('--check')) {
+  if (read(file) !== output.trimEnd()) throw new Error('Review dependency changes and run npm run notices')
+} else {
+  writeFileSync(new URL(file, root), output)
+}
+console.log('Verified ' + rows.length + ' shipped packages, ' + devRows.length + ' tool packages and ' + images.length + ' texture maps.')

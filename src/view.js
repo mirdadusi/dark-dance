@@ -1,0 +1,1157 @@
+import { createWagon } from './wagon.js'
+import { troves, caravan, hiddenDoors } from './vigil.js'
+import { ritualFX } from './ritual-fx.js'
+import { springs, shrines } from './pilgrimage.js'
+import { createGrotto } from './grotto.js'
+import { CAVES, caveAt, fallAt, elders } from './caverns.js'
+import { conversation } from './conversation.js'
+import { BUILDINGS } from './houses.js'
+import { speakers, speakerLabel, storyProps, storyMask, storyProgress } from './stories.js'
+import { streetPosition, streetPeople, passerby } from './streets.js'
+import { villagers, questLabel } from './quests.js'
+import { isFighter, opponent, siegeTarget } from './siege.js'
+import * as T from 'three'
+import { hunts, ranks } from './almanac.js'
+import { scrolls } from './rewards.js'
+import { spellEffects, styleMissile } from './spell-effects.js'
+import { panorama } from './vista.js'
+import { climate } from './climate.js'
+import { fauna } from './fauna.js'
+import { film } from './film.js'
+import { atmosphere } from './weather.js'
+import { createActor, dungeonColor } from './actors.js'
+import { VILLAGES, INTERIORS, entrance, interiorAt, buildingAt, bossPoint } from './places.js'
+import { hueColors, gearColors } from './palette.js'
+import { height, clearShot } from './land.js'
+import { cameraRig, terrainAim, companionFade } from './camera.js'
+import { createRealm, halo, glowMap, glyph } from './realm.js'
+export const assets = T.DefaultLoadingManager
+const { cos, sin, PI, random, hypot } = Math
+const TAU = 2 * PI
+const at = (x, z, h = 0) => new T.Vector3(x, Math.max(-0.43, height(x, z)) + h, z)
+const circle = new T.RingGeometry(0.94, 1, 80).rotateX(-PI / 2)
+const gem = new T.OctahedronGeometry(0.25)
+function flat(geo, color, opacity = 1) {
+  return new T.Mesh(
+    geo,
+    new T.MeshBasicMaterial({
+      color,
+      toneMapped: false,
+      transparent: true,
+      opacity,
+      depthWrite: false,
+      blending: T.AdditiveBlending,
+    }),
+  )
+}
+const cork = new T.CylinderGeometry(0.062, 0.066, 0.094, 8)
+const flask = new T.LatheGeometry(
+  [
+    [0, -0.17],
+    [0.13, -0.14],
+    [0.18, -0.034],
+    [0.15, 0.082],
+    [0.067, 0.14],
+    [0.072, 0.219],
+    [0, 0.219],
+  ].map(([x, y]) => new T.Vector2(x, y)),
+  10,
+)
+const wrap = new T.CylinderGeometry(0.145, 0.145, 0.49, 9).rotateZ(-0.62)
+const seal = new T.CylinderGeometry(0.158, 0.158, 0.108, 10).rotateZ(-0.62)
+function dropMesh(slot, color) {
+  if (slot !== 'potion' && slot !== 'scroll') return flat(gem, color)
+  const potion = slot === 'potion'
+  const obj = new T.Mesh(
+    potion ? flask : wrap,
+    new T.MeshStandardMaterial({
+      color: potion ? 0xd31526 : 0xffdb9e,
+      roughness: potion ? 0.18 : 0.72,
+      emissive: potion ? 0xae0216 : 0x5b4123,
+    }),
+  )
+  const band = new T.Mesh(potion ? cork : seal, new T.MeshBasicMaterial({ color: potion ? 0xf9d277 : color }))
+  if (potion) band.position.y = 0.239
+  obj.add(band)
+  return obj
+}
+function destroy(scene, item) {
+  scene.remove(item)
+  item.traverse((o) => {
+    o.material?.dispose()
+    if (o.isInstancedMesh) o.dispose()
+    if (o.userData.ownGeometry) o.geometry.dispose()
+  })
+}
+function flashLine(points, color, width = 0.035) {
+  const g = new T.TubeGeometry(new T.CatmullRomCurve3(points), points.length * 2, width, 5)
+  const l = flat(g, color)
+  l.userData.ownGeometry = true
+  return l
+}
+const spellColors = [0x37dfff, 0xff621d, 0x68ecff, 0xa36eff, 0xd466ff]
+
+export function createView(canvas, labels, settings) {
+  const renderer = new T.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' })
+  renderer.toneMapping = T.ACESFilmicToneMapping
+  renderer.toneMappingExposure = 1.13
+  renderer.shadowMap.enabled = true
+  renderer.shadowMap.type = T.PCFShadowMap
+  const lens = film(renderer, settings)
+  const scene = new T.Scene()
+  const camera = new T.PerspectiveCamera(39, 1, 0.25, 92)
+  const moon = new T.DirectionalLight(0xb9dbff, 2.7)
+  const sky = new T.HemisphereLight(0xc2dcff, 0x664a41, 1.05)
+  const staff = new T.PointLight(0x5dcdff, 6, 5)
+  moon.castShadow = true
+  moon.shadow.mapSize.set(2048, 2048)
+  Object.assign(moon.shadow.camera, { left: -22, right: 22, bottom: -22, top: 22, near: 0.5, far: 88 })
+  moon.shadow.camera.updateProjectionMatrix()
+  moon.shadow.bias = -0.00022
+  moon.shadow.normalBias = 0.027
+  moon.shadow.radius = 2
+  scene.add(sky, moon, moon.target, staff)
+  const sparks = Array.from({ length: 3 }, () => new T.PointLight(0x87edff, 0, 8))
+  scene.add(...sparks)
+  scene.background = new T.Color(0x33485b)
+  scene.fog = new T.Fog(0x42596b, 20, 45)
+  const terrain = createRealm(scene, camera)
+  const grotto = createGrotto(scene, camera)
+  const skyView = panorama(scene)
+  const wildlife = fauna(scene)
+  const wagon = createWagon(scene)
+  const caches = troves.map(({ x, z }) => {
+    const buried = new T.Group()
+    const bronze = new T.MeshStandardMaterial({ color: 0xb48036, metalness: 0.65, roughness: 0.36 })
+    const wood = new T.MeshStandardMaterial({ color: 0x49240e, roughness: 0.86 })
+    const block = (mat, x, y, z, w, h, d) => {
+      const part = new T.Mesh(new T.BoxGeometry(w, h, d), mat)
+      part.position.set(x, y, z)
+      part.castShadow = true
+      buried.add(part)
+    }
+    block(wood, 0, 0.26, 0, 1.18, 0.48, 0.75)
+    block(wood, 0, 0.65, 0, 1.19, 0.25, 0.76)
+    for (const dx of [-0.47, 0.47]) block(bronze, dx, 0.42, 0, 0.087, 0.8, 0.785)
+    block(bronze, 0, 0.54, 0.39, 0.17, 0.22, 0.07)
+    block(bronze, 0, 0.52, 0, 1.21, 0.05, 0.79)
+    const glint = halo(0xffcb55, 1.35)
+    glint.position.set(0, 0.64, 0.41)
+    buried.add(glint)
+    const light = glyph(0xffc763, 1.88, 0.8)
+    light.position.y = 0.056
+    buried.add(light)
+    scene.add(buried)
+    buried.position.copy(at(x, z, 0.02))
+    return { buried, light, glint }
+  })
+  const rig = cameraRig()
+  let cinematic = false,
+    tilt = 0
+  let zoom = 1,
+    targetZoom = 0.96,
+    shake = 0,
+    t = 0
+  let panX = 0,
+    panZ = 0
+  let cx = 0,
+    cz = 0,
+    cy = 0.1
+  const ctx = labels.getContext('2d')
+  const actors = new Map(),
+    loot = new Map(),
+    shots = new Map(),
+    numbers = [],
+    effects = []
+  const ray = new T.Raycaster(),
+    aimPos = new T.Vector3()
+  function resize() {
+    camera.aspect = innerWidth / innerHeight
+    camera.updateProjectionMatrix()
+    renderer.setPixelRatio(Math.min(devicePixelRatio, settings.quality))
+    renderer.setSize(innerWidth, innerHeight, false)
+    renderer.shadowMap.enabled = settings.quality >= 1
+    lens.resize()
+    labels.width = innerWidth * devicePixelRatio
+    labels.height = innerHeight * devicePixelRatio
+    ctx.setTransform(devicePixelRatio, 0, 0, devicePixelRatio, 0, 0)
+  }
+  resize()
+  window.addEventListener('resize', resize)
+  function aim(mx, my) {
+    ray.setFromCamera({ x: (mx * 2) / innerWidth - 1, y: 1 - (my * 2) / innerHeight }, camera)
+    return terrainAim(ray.ray, height)
+  }
+  // Project the whole body into screen space. A ground ray alone passes
+  // over distant feet, especially when looking up a slope or from the side.
+  function target(mx, my, candidates, hero) {
+    let pick,
+      best = 1
+    for (const p of candidates) {
+      const actor = actors.get(p.id)
+      if (!actor || p.hp <= 0 || !actor.seen) continue
+      const here = actor.root.position
+      const large = p.kind === 'warden'
+      const [x0, y0] = project(aimPos.copy(here))
+      aimPos.copy(here)
+      aimPos.y += large ? 4.1 : 2.15
+      const [x1, y1] = project(aimPos)
+      if (!Number.isFinite(x0 + x1)) continue
+      const dx = x1 - x0,
+        dy = y1 - y0
+      const u = T.MathUtils.clamp(((mx - x0) * dx + (my - y0) * dy) / (dx * dx + dy * dy || 1), 0, 1)
+      const scale =
+        innerHeight / (2 * Math.tan((camera.fov * PI) / 360) * Math.max(1, camera.position.distanceTo(here)))
+      const radius = Math.max(13, scale * (large ? 1.14 : 0.76))
+      const score = hypot(x0 + u * dx - mx, y0 + u * dy - my) / radius
+      if (score < best && clearShot(hero, p)) {
+        best = score
+        pick = p
+      }
+    }
+    return pick
+  }
+  function project(v) {
+    v.project(camera)
+    if (v.z < -1 || v.z > 1) return [-Infinity, -Infinity]
+    return [((v.x + 1) * innerWidth) / 2, ((1 - v.y) * innerHeight) / 2]
+  }
+  function text(str, x, y, color, size = 14) {
+    if (!Number.isFinite(x + y)) return
+    ctx.font = '600 ' + size + 'px "Alegreya Sans", sans-serif'
+    ctx.textAlign = 'center'
+    ctx.fillStyle = color
+    ctx.shadowColor = '#030610'
+    ctx.shadowBlur = 4
+    ctx.fillText(str, x, y)
+    ctx.shadowBlur = 0
+  }
+  const plates = []
+  // Reserve each line before drawing. Stacks can share an exact world point,
+  // and a boss may be standing on its minions' loot.
+  function nameplate(str, x, y, color, size = 15) {
+    if (x < 0 || x > innerWidth || y < 0 || y > innerHeight) return
+    ctx.font = '600 ' + size + 'px "Alegreya Sans", sans-serif'
+    const half = ctx.measureText(str).width / 2 + 6
+    x = Math.max(half, Math.min(innerWidth - half, x))
+    for (let i = 0; i < 9; i++) {
+      const row = y - i * 20
+      if (row < 20) return
+      if (plates.some((p) => Math.abs(p.y - row) < 19 && Math.abs(p.x - x) < half + p.half + 1)) continue
+      plates.push({ x, y: row, half })
+      ctx.fillStyle = '#070b12c8'
+      ctx.fillRect(x - half, row - 14, half * 2, 18)
+      text(str, x, row, color, size)
+      return
+    }
+  }
+  // Crowded waystones can put 32 nameplates in a few square metres.
+  // Reserve the local marker first, then prioritise downed and injured
+  // allies. Healthy labels return as soon as the crowd spreads out.
+  const companions = []
+  function companionLabels(marker, player) {
+    if (!companions.length) return
+    const dense = companions.filter(({ p }) => hypot(p.x - player.x, p.z - player.z) < 5.5).length > 3
+    if (dense && marker && player.hp > 0) {
+      const [x, y] = project(marker.root.position.clone().add(new T.Vector3(0, 2.77, 0)))
+      plates.push({ x, y, half: 16 })
+      ctx.save()
+      ctx.shadowColor = '#080c11'
+      ctx.shadowBlur = 6
+      ctx.beginPath()
+      ctx.moveTo(x, y + 3)
+      ctx.lineTo(x - 8, y - 9)
+      ctx.lineTo(x, y - 6)
+      ctx.lineTo(x + 8, y - 9)
+      ctx.closePath()
+      ctx.fillStyle = '#ffda7c'
+      ctx.fill()
+      ctx.strokeStyle = '#65401c'
+      ctx.lineWidth = 1.5
+      ctx.stroke()
+      ctx.restore()
+    }
+    companions.sort((a, b) => a.priority - b.priority)
+    for (const { p, x, y, clan, rival, aimed } of companions) {
+      const down = p.hp <= 0
+      const color = rival ? '#ff8a7d' : '#ffefcc'
+      if (down) {
+        const status =
+          p.respawn > 0
+            ? 'Returns in ' + Math.ceil(p.respawn) + 's'
+            : p.rescue
+              ? 'Reviving ' + Math.min(100, Math.round(p.rescue * 40)) + '%'
+              : 'Stand nearby to revive'
+        nameplate(p.name + ' · ' + status, x, y, color, 15)
+        continue
+      }
+      const label = p.name + ' · ' + p.level
+      ctx.font = '600 14px "Alegreya Sans", sans-serif'
+      const half = Math.max(36, ctx.measureText(label).width * 0.5 + 6)
+      if (
+        dense &&
+        !aimed &&
+        !rival &&
+        p.hp >= p.maxHp &&
+        plates.some((q) => Math.abs(q.x - x) < q.half + half && Math.abs(q.y - y + 8) < 26)
+      )
+        continue
+      const before = plates.length
+      nameplate(label, x, y - 7, color, 14)
+      if (plates.length === before) continue
+      const placed = plates[before]
+      ctx.fillStyle = '#080604e6'
+      ctx.fillRect(placed.x - 34, placed.y + 4, 68, 6)
+      ctx.fillStyle = p.frozen ? '#65dcff' : rival ? '#d34234' : '#47ead5'
+      ctx.fillRect(placed.x - 32, placed.y + 5, (64 * p.hp) / p.maxHp, 3)
+      if (clan && (!dense || aimed)) nameplate(clan.name, placed.x, placed.y - 20, clan.color, 14)
+    }
+  }
+
+  function effect(obj, where, life, animate) {
+    scene.add(obj)
+    obj.position.copy(where)
+    effects.push({ obj, start: t, life, animate })
+    return obj
+  }
+  function spray(where, color, n, r, life = 0.58) {
+    const vel = Array.from({ length: n }, () => {
+      const a = random() * TAU,
+        d = 0.18 + random() * 0.82
+      return [cos(a) * r * d, 0.2 + random() * r, sin(a) * r * d]
+    })
+    const g = new T.BufferGeometry()
+    const pos = new T.Float32BufferAttribute(new Float32Array(3 * n), 3)
+    g.setAttribute('position', pos)
+    const p = new T.Points(
+      g,
+      new T.PointsMaterial({
+        color,
+        size: 0.185,
+        map: glowMap,
+        transparent: true,
+        toneMapped: false,
+        blending: T.AdditiveBlending,
+        depthWrite: false,
+      }),
+    )
+    p.frustumCulled = false
+    p.userData.ownGeometry = true
+    effect(p, where, life, (obj, f) => {
+      for (let j = 0; j < n; j++) {
+        const [u, h, v] = vel[j]
+        pos.setXYZ(j, u * f, h * f - 1.6 * f * f, v * f)
+      }
+      pos.needsUpdate = true
+      p.material.opacity = 1 - f
+    })
+  }
+  function pulse(pos, color, r) {
+    effect(halo(color, r * 2), pos, 0.39, (o, f) => {
+      o.material.opacity = (1 - f) ** 2
+    })
+    effect(flat(circle, color), pos, 0.56, (o, f) => {
+      o.scale.setScalar(r * (1 - (1 - f) ** 3))
+      o.material.opacity = (1 - f) * 0.94
+    })
+    effect(glyph(color, 2 * r), pos, 0.72, (o, f) => {
+      o.rotation.y = f * 0.52
+      o.material.opacity = 1 - f
+    })
+    spray(pos, color, 90, r, 0.8)
+  }
+  const styles = spellEffects(effect, settings)
+  const ritual = ritualFX({ effect, flashLine, flat, pulse, spray, at, halo })
+  function respond(e, me) {
+    const { id, x, z, type } = e,
+      a = actors.get(id)
+    const ground = at(x, z, 0.17),
+      mid = at(x, z, 1.12)
+    if (['signature', 'chain', 'meteor'].includes(type)) return ritual(e, a, t)
+    const tint = hueColors[e.hue]
+    if (type === 'travel' || type === 'claim' || type === 'dungeon' || type === 'wing') {
+      const color = scrolls[e.scroll]?.color ?? (type === 'travel' ? 0x81d0fa : 0xffc15d)
+      pulse(ground, color, 2.4)
+      spray(mid, color, 48, 2.1, 1.08)
+      if (e.scroll != null) styles.portal(ground, color)
+    }
+    if (type === 'hunt' || type === 'hunted') {
+      const color = hunts[e.hunt].color
+      styles.portal(ground, color)
+      pulse(ground, color, 3.8)
+    }
+    if (type === 'xp' && id === me) {
+      const last = numbers.find((n) => n.xp && t - n.start < 0.29)
+      if (last) {
+        last.xp += e.value
+        last.start = t
+      } else numbers.push({ p: at(x, z, 2.55), color: '#95f2ef', xp: e.value, start: t })
+    }
+    if (type === 'gold' && id === me) {
+      // An area spell can defeat a whole pack on one frame. Show one sum.
+      const last = numbers.find((n) => n.gold && t - n.start < 0.29)
+      if (last) {
+        last.gold += e.value
+        last.start = t
+      } else numbers.push({ p: at(x, z, 2.55), color: '#ffdc80', gold: e.value, start: t })
+    }
+    if (type === 'cast') {
+      if (a) {
+        a.cast = t
+        a.spell = e.spell
+        a.windup = [0.328, 0.451, 0.611, 0.299, 0.741][e.spell]
+        a.facing = e.yaw
+      }
+      // Face the launch before reading the staff's skinned tip.
+      if (a) a.root.rotation.y = e.yaw
+      const where = a ? a.tip.getWorldPosition(new T.Vector3()) : mid
+      const color = tint || spellColors[e.spell]
+      if (e.rune === 1) {
+        // A charged rune burns a seal into the ground under its caster.
+        effect(glyph(color, 3.8, 0.72), ground, 0.48, (o, f) => {
+          o.rotation.y = -0.64 * f
+          o.material.opacity = 0.8 * (1 - f)
+        })
+      } else if (e.rune === 2) {
+        // Paired streaks spin out of a hasted cast.
+        for (const sign of [-1, 1]) {
+          const path = Array.from({ length: 16 }, (_, i) => {
+            const r = 0.49 + i * 0.056
+            return new T.Vector3(sign * r * cos(i * 0.22), 0.2 + i * 0.064, sign * r * sin(i * 0.22))
+          })
+          effect(flashLine(path, color, 0.027), ground, 0.29, (o, f) => {
+            o.rotation.y = f * 3.4
+            o.material.opacity = 1 - f
+          })
+        }
+      }
+      if (a && e.spell !== 3 && settings.quality >= 1) styles.sweep(a, color, a.windup)
+      styles.cast(e.style, where, color)
+      effect(halo(color, 3.7), where, 0.34, (o, f) => {
+        o.material.opacity = 1 - f
+      })
+      spray(where, color, 12, 1, 0.3)
+    }
+    if (type === 'attack' && a) {
+      a.cast = t
+      a.windup = e.delay
+      a.facing = Math.atan2(e.tx - e.x, e.tz - e.z)
+      if (settings.quality >= 1 && (a.kind === 'knight' || a.kind === 'warden'))
+        styles.sweep(a, a.aura?.material.color || 0xff9629, e.delay + 0.22)
+    }
+    if (type === 'hit' || type === 'potion') {
+      const color = type === 'potion' ? 0x71ffa1 : id === me ? 0xff5422 : 0xffcb78
+      if (a && type === 'hit') a.hit = t
+      spray(mid, color, 13, 0.91, 0.39)
+      numbers.push({
+        p: at(x, z, 2.4),
+        color: '#' + color.toString(16),
+        str: (type === 'potion' ? '+' : '') + Math.ceil(e.value),
+        start: t,
+      })
+      if (id === me && type === 'hit') shake = 0.12
+    }
+    if (type === 'death') {
+      spray(mid, 0xff4d27, 64, 2.6, 0.89)
+      if (a) a.died = t
+    }
+    if (type === 'blink') {
+      const from = at(e.fromX, e.fromZ, 1)
+      pulse(from, tint || 0x8248ff, 1.5)
+      styles.blink(e.style, from, mid, tint || 0xb087ff)
+      pulse(ground, tint || 0xa370ff, 1.5)
+    }
+    if (['fire', 'storm', 'nova', 'level', 'slam', 'revive', 'seal', 'summon'].includes(type)) {
+      const color =
+        tint ||
+        {
+          fire: 0xff5d16,
+          storm: 0xd674ff,
+          nova: 0x4eedff,
+          level: 0xffd069,
+          slam: 0xff2411,
+          revive: 0x71eeff,
+          seal: 0xf8ce83,
+          summon: 0xff1343,
+        }[type]
+      pulse(ground, color, e.radius ?? 2.3)
+      styles.impact(e.style, type, ground, !e.style && type === 'nova' ? tint || 0xaeeeff : color, e.radius)
+      if (type === 'level' || type === 'seal') {
+        for (let i = 0; i < 6; i++) {
+          const path = [new T.Vector3()]
+          for (let j = 1; j <= 10; j++)
+            path.push(new T.Vector3((random() - 0.5) * 1.25, j * 1.35, (random() - 0.5) * 1.2))
+          const loc = ground.clone().add(new T.Vector3((random() - 0.5) * 4, 0, (random() - 0.5) * 4))
+          effect(flashLine(path, color), loc, 0.31 + random() * 0.28, (o, f) => {
+            o.material.opacity = (1 - f) * (0.54 + random())
+          })
+        }
+      }
+      if (type === 'fire' || type === 'storm') shake = 0.09
+    }
+  }
+
+  const dustGeometry = new T.BufferGeometry()
+  const dustPos = new T.Float32BufferAttribute(new Float32Array(3 * 480), 3)
+  dustGeometry.setAttribute('position', dustPos)
+  const dust = new T.Points(
+    dustGeometry,
+    new T.PointsMaterial({
+      color: 0xb1deff,
+      size: 0.113,
+      map: glowMap,
+      transparent: true,
+      blending: T.AdditiveBlending,
+      depthWrite: false,
+      opacity: 0.81,
+    }),
+  )
+  dust.frustumCulled = false
+  scene.add(dust)
+  const weather = atmosphere(scene, moon, sky, dust)
+  const shadowMat = new T.MeshBasicMaterial({
+    map: glowMap,
+    color: 0x000108,
+    transparent: true,
+    opacity: 0.93,
+    depthWrite: false,
+  })
+  const shadeGeo = new T.PlaneGeometry(3.1, 2.21).rotateX(-PI / 2)
+  const targetRing = flat(circle, 0xff562e, 0.73)
+  scene.add(targetRing)
+
+  // Residents are skinned on demand. Distant buildings do not cause any
+  // extra draws or bone updates outdoors.
+  const indoorActors = new Map()
+  const doorLight = glyph(0x74ffce, 2.1, 0.82)
+  scene.add(doorLight)
+  const entrances = BUILDINGS.map((b) => {
+    const door = glyph(b.color, 1.55, 0.65)
+    door.position.copy(at(b.x, b.z, 0.08))
+    scene.add(door)
+    return door
+  })
+  function citizens(hero, world, dt) {
+    const index = buildingAt(hero.x)
+    const speaker = speakers[index]
+    const secret = hero.caches === 7 && hiddenDoors.find((d) => d.room === index)
+    doorLight.visible = !!secret
+    if (secret) {
+      doorLight.position.copy(at(secret.x, secret.z, 0.13))
+      doorLight.rotation.y = t * 0.66
+      const [x, y] = project(at(secret.x, secret.z, 1.53))
+      nameplate(secret.name, x, y, '#85ffce', 15)
+    }
+    for (const [id, actor] of indoorActors) actor.root.visible = id === index
+    for (const [i, b] of BUILDINGS.entries()) {
+      const portal = entrances[i]
+      const d = hypot(cx - b.x, cz - b.z)
+      portal.visible = d < 20
+      if (!portal.visible) continue
+      portal.rotation.y = t * 0.32
+      portal.material.opacity = 0.61 + 0.16 * Math.sin(t * 2.7 + i)
+      if (d < 14 && (d < 3 || clearShot(hero, b))) {
+        const [x, y] = project(at(b.x, b.z, 2.74))
+        nameplate(b.name, x, y, b.color, 16)
+      }
+    }
+    if (index < 0 || index === 2 || index === 4) {
+      const near = passerby(hero, world.time)
+      if (near >= 0) {
+        const p = streetPosition(near, world.time)
+        const [x, y] = project(at(p.x, p.z, 2.48))
+        nameplate(streetPeople[near].name, x, y, '#b3dacc', 15)
+      }
+      if (index < 0) return
+    }
+    let actor = indoorActors.get(index)
+    if (!actor) {
+      actor = createActor(speaker.kind)
+      actor.root.position.copy(at(speaker.x, speaker.z))
+      const shade = new T.Mesh(shadeGeo, shadowMat)
+      shade.position.y = 0.065
+      actor.root.add(shade)
+      indoorActors.set(index, actor)
+      scene.add(actor.root)
+    }
+    const distance = hypot(hero.x - speaker.x, hero.z - speaker.z)
+    const angle = Math.atan2(hero.x - speaker.x, hero.z - speaker.z)
+    const diff = (distance < 10 ? angle : 0) - actor.root.rotation.y
+    actor.root.rotation.y += Math.atan2(sin(diff), cos(diff)) * Math.min(1, dt * 5.6)
+    const fade = tilt > 0.6 ? companionFade(cx, cz, camera.position, actor.root.position) : 0
+    actor.animate(t, dt, { talking: distance < 3.4, fade })
+    if (fade < 3) {
+      const [x, y] = project(at(speaker.x, speaker.z, 2.76))
+      nameplate(speakerLabel(hero, index), x, y, speaker.color, 16)
+    }
+    const status = storyProgress(hero, index)
+    if (status.taken && !status.ready) {
+      const mask = storyMask(hero, index)
+      for (const prop of storyProps) {
+        if (prop.building !== index || mask & (1 << prop.index) || hypot(prop.x - cx, prop.z - cz) > 18)
+          continue
+        const [x, y] = project(at(prop.x, prop.z, 2.26))
+        nameplate(prop.name, x, y, '#ffdea4', 14)
+      }
+    }
+  }
+  const residents = [...VILLAGES, ...villagers]
+  const merchants = residents.map((v, i) => {
+    const a = createActor(v.trader ? (i ? 'orin' : 'mara') : v.name.toLowerCase())
+    a.root.position.copy(at(v.x, v.z))
+    const shade = new T.Mesh(shadeGeo, shadowMat)
+    shade.position.y = 0.065
+    a.root.add(shade)
+    scene.add(a.root)
+    return a
+  })
+  const gateway = glyph(0xffcc88, 2.5, 0.7)
+  scene.add(gateway)
+  // One persistent capture rune. Its perimeter is the actual server capture radius.
+  const goal = new T.Group()
+  const magic = glyph(0xffc36a, 2.12, 0.94)
+  const rim = flat(circle, 0xffc46a, 0.82)
+  const flames = Array.from({ length: 16 }, (_, i) => {
+    const a = (i / 16) * TAU
+    const light = halo(0xffb536, 0.24, 0.9)
+    light.position.set(cos(a), 0, sin(a))
+    goal.add(light)
+    return light
+  })
+  goal.add(magic, rim)
+  scene.add(goal)
+  const mentors = new Map()
+  const collection = glyph(0xacffff, 2.1, 0.85)
+  scene.add(collection)
+  function riverSigns(hero, dt, world) {
+    const i = fallAt(hero),
+      c = caveAt(hero.x)
+    collection.visible = false
+    for (const [j, a] of mentors) a.root.visible = j === i
+    if (i >= 0) {
+      const n = elders[i],
+        gate = CAVES[i],
+        s = springs[i],
+        q = hero.pilgrimage[i]
+      let actor = mentors.get(i)
+      if (!actor) {
+        actor = createActor(n.kind)
+        actor.root.position.copy(at(n.x, n.z))
+        const shade = new T.Mesh(shadeGeo, shadowMat)
+        shade.position.y = 0.065
+        actor.root.add(shade)
+        mentors.set(i, actor)
+        scene.add(actor.root)
+      }
+      const dx = hero.x - n.x,
+        dz = hero.z - n.z,
+        dist = hypot(dx, dz)
+      const diff = (dist < 9 ? Math.atan2(dx, dz) : -0.72) - actor.root.rotation.y
+      actor.root.rotation.y += Math.atan2(sin(diff), cos(diff)) * Math.min(1, dt * 6.4)
+      const fade = tilt > 0.6 ? companionFade(cx, cz, camera.position, actor.root.position) : 0
+      actor.animate(t, dt, { talking: dist <= 3.8, fade })
+      if (dist < 15 && fade < 3)
+        nameplate(
+          n.name + (q.phase === 0 ? ' · Quest' : q.phase === 2 || q.phase === 5 ? ' · Reward' : ''),
+          ...project(at(n.x, n.z, 2.68)),
+          n.color,
+          16,
+        )
+      if (hypot(gate.x - cx, gate.z - cz) < 18)
+        nameplate(
+          gate.name + ' · Lv. ' + (gate.level + 4 * world.cycle),
+          ...project(at(gate.x, gate.z, 3.55)),
+          n.color,
+          16,
+        )
+      if (q.phase === 1) {
+        collection.visible = true
+        collection.position.set(s.x, -0.32, s.z)
+        collection.rotation.y = t * 0.58
+        nameplate('Gather water', ...project(at(s.x, s.z, 1.52)), '#bcf7ff', 16)
+      }
+    } else if (c >= 0) {
+      const q = hero.pilgrimage[c]
+      for (const [j, o] of shrines[c].entries()) {
+        if (hypot(o.x - cx, o.z - cz) > 16 || q.mask & (1 << j)) continue
+        nameplate(o.name, ...project(at(o.x, o.z, 2.62)), CAVES[c].color, 15)
+      }
+    }
+  }
+  function landmarks(hero, dt, world) {
+    riverSigns(hero, dt, world)
+    citizens(hero, world, dt)
+    merchants.forEach((a, i) => {
+      const v = residents[i]
+      a.root.visible = hypot(cx - v.x, cz - v.z) < 22
+      if (!a.root.visible) return
+      a.animate(t, dt, {})
+      a.root.rotation.y = T.MathUtils.clamp(
+        Math.atan2(hero.x - v.x, Math.max(0.5, hero.z - v.z)),
+        -0.65,
+        0.65,
+      )
+      const [x, y] = project(at(v.x, v.z, 2.7))
+      text(
+        v.trader ? v.trader + '  ·  Merchant' : questLabel(hero, i - VILLAGES.length),
+        x,
+        y,
+        v.trader ? '#ffe0a2' : v.color,
+        16,
+      )
+    })
+    const i = interiorAt(hero.x)
+    const exit = i >= 2 && i < INTERIORS.length && world.dungeons[i - 2] ? bossPoint(i - 2) : null
+    const returnRift = exit && hypot(exit.x - cx, exit.z - cz) < 18
+    const door =
+      i < 0 ? INTERIORS.find((g) => hypot(g.x - cx, g.z - cz) < 18) : returnRift ? exit : entrance(i)
+    goal.visible = isFighter(world, hero)
+    if (goal.visible) {
+      const o = siegeTarget(world.war)
+      goal.position.copy(at(o.x, o.z, 0.12))
+      goal.scale.setScalar(o.radius)
+      const tint = world.war.contested ? 0xff5642 : world.war.breached ? 0x7adfff : 0xffc259
+      magic.material.color.set(tint)
+      magic.rotation.y = t * 0.27
+      rim.material.color.set(tint)
+      rim.material.opacity = 0.67 + 0.19 * sin(t * 4)
+      flames.forEach((f, j) => {
+        f.material.color.set(tint)
+        f.position.y = 0.12 + 0.1 * sin(t * 2.7 + j * 2)
+      })
+    }
+    gateway.visible = !!door && !goal.visible
+    if (gateway.visible) {
+      gateway.material.color.setHex(returnRift ? 0x55ffdc : 0xffcc88)
+      gateway.position.copy(at(door.x, door.z, 0.09))
+      gateway.rotation.y = t * 0.27
+      gateway.material.opacity = 0.58 + 0.2 * sin(t * 2)
+      if (hypot(door.x - cx, door.z - cz) > 4) {
+        const [x, y] = project(at(door.x, door.z, 1))
+        text(i < 0 ? 'Entrance' : 'Exit', x, y, '#ffe6b7', 16)
+      }
+    }
+  }
+  function updateActor(p, me, dt, hover, clan, rival) {
+    const hunt = hunts[p.hunt]
+    const rank = ranks[p.rank || 0]
+    const regent = p.kind === 'warden' && (p.dungeon != null || p.cave != null)
+    const accent = regent
+      ? (CAVES[p.cave]?.color ?? dungeonColor(p.dungeon, p.wing))
+      : rival
+        ? '#ff8a7d'
+        : hunt?.color || (p.rank > 0 ? rank.color : undefined)
+    let a = actors.get(p.id)
+    if (!a) {
+      a = createActor(p.kind || 'mage', p.hunt, accent, p.dungeon, p.wing, p.cave)
+      const shadow = new T.Mesh(shadeGeo, shadowMat)
+      const warning = glyph(0xff351f, 1, 0.8)
+      const frozen = halo(0x4eceff, 3.8, 0.66)
+      a.root.add(shadow, frozen)
+      shadow.position.y = 0.065
+      frozen.position.y = 1
+      a.root.position.copy(at(p.x, p.z))
+      a.root.rotation.y = p.yaw
+      scene.add(a.root, warning)
+      Object.assign(a, { hit: -8, cast: -8, warning, frozen, kind: p.kind })
+      if (!p.kind) {
+        a.aura = halo(0xffffff, 2, 0)
+        a.aura.position.y = 1.44
+        a.root.add(a.aura)
+        a.flare = halo(0xffffff, 1, 0)
+        a.tip.add(a.flare)
+      }
+      if (accent && p.kind) {
+        a.aura = halo(accent, hunt ? 5.3 : 2.55)
+        a.aura.position.y = hunt ? 2.45 : 1.55
+        a.root.add(a.aura)
+        if (hunt || regent || p.rank === 2) {
+          a.crest = glyph(accent, hunt || regent ? 3.7 : 2.3, 0.46)
+          a.crest.position.y = 0.095
+          a.root.add(a.crest)
+        }
+      }
+      actors.set(p.id, a)
+    }
+    a.seen = true
+    a.root.visible = true
+    a.died = null
+    const here = a.root.position,
+      dest = at(p.x, p.z)
+    if (!p.kind) dest.y = Math.max(-0.73, height(p.x, p.z))
+    const d = here.distanceTo(dest)
+    const movingAngle = Math.atan2(dest.x - here.x, dest.z - here.z)
+    const moveFraction = d > 3 ? 1 : 1 - Math.exp(-dt * 21)
+    here.lerp(dest, moveFraction)
+    const turn = (t - a.cast < 0.2 ? a.facing : p.yaw) - a.root.rotation.y
+    a.root.rotation.y += Math.atan2(sin(turn), cos(turn)) * Math.min(1, dt * 19)
+    const action = Math.max(0, 1 - (t - a.cast) / (a.windup || 0.357))
+    const remote = !p.kind && p.id !== me
+    const fade = remote && !rival && p.hp > 0 && tilt > 0.6 ? companionFade(cx, cz, camera.position, here) : 0
+    a.animate(t, dt, {
+      fade,
+      yaw: p.yaw,
+      movingAngle,
+      moving: d > 0.008 && d <= 3,
+      velocity: (d * moveFraction) / Math.max(0.001, dt),
+      spell: a.spell,
+      cast: p.frozen > 0 ? 0 : action,
+      hit: Math.max(0, 1 - (t - a.hit) * 6),
+      dead: p.hp <= 0,
+      weapon: p.weapon,
+      armor: p.armor,
+      school: p.school,
+      remote,
+    })
+    if (accent && p.kind) {
+      a.aura.material.opacity = (hunt ? 0.63 : p.rank * 0.092) * (0.88 + 0.12 * sin(t * 4.2))
+      if (a.crest) a.crest.rotation.y = t * 0.66 - a.root.rotation.y
+      if ((hunt || regent) && t > (a.scatter || 0)) {
+        const angle = t * 5.4
+        a.scatter = t + 0.17
+        spray(
+          here.clone().add(new T.Vector3(cos(angle) * 0.86, 1.82, sin(angle) * 0.8)),
+          accent,
+          9,
+          1.68,
+          0.78,
+        )
+      }
+    }
+    if (!p.kind) {
+      const temper = p.forged?.armor?.[p.armor] || 0
+      const honing = p.forged?.weapon?.[p.weapon] || 0
+      a.aura.material.color.set(gearColors[p.armor])
+      a.aura.material.opacity =
+        p.hp > 0 ? (Math.max(0, p.armor - 1) + 0.52 * temper) * (0.113 + 0.024 * sin(t * 4)) : 0
+      a.flare.material.color.set(gearColors[p.weapon])
+      a.flare.scale.setScalar(1.05 + p.weapon * 0.22 + 0.075 * honing)
+      a.flare.material.opacity = p.hp > 0 ? 0.14 * p.weapon + 0.074 * honing : 0
+      a.aura.visible = !fade && a.aura.material.opacity > 0
+      a.flare.visible = !fade && a.flare.material.opacity > 0
+      if (!fade && (p.armor >= 4 || temper >= 3) && p.hp > 0 && t > (a.scatter || 0)) {
+        a.scatter = t + 0.32
+        spray(
+          here.clone().add(new T.Vector3((random() - 0.5) * 0.81, 1.36, 0)),
+          gearColors[p.armor],
+          5,
+          0.78,
+          0.72,
+        )
+      }
+    }
+    if (p.id === me) {
+      a.tip.getWorldPosition(staff.position)
+      staff.intensity = 7 + p.weapon * 1.25 + sin(t * 3) * 2
+      staff.color.set(p.weapon >= 2 ? gearColors[p.weapon] : 0x5dcdff)
+      if (action && a.spell != null) {
+        staff.color.lerp(new T.Color(hueColors[p.hues?.[a.spell]] || spellColors[a.spell]), action)
+        staff.intensity += 15 * action
+      }
+    }
+    a.frozen.visible = p.frozen > 0
+    a.warning.visible = p.windup > 0 && p.radius > 0
+    if (a.warning.visible) {
+      a.warning.position.copy(at(p.tx, p.tz, 0.13))
+      a.warning.scale.setScalar(p.radius * 2.08)
+      a.warning.rotation.y = t * 1.61
+    }
+    if (p.id === me || fade >= 3) return
+    const [sx, sy] = project(
+      here.clone().add(new T.Vector3(0, hunt || regent ? 4.92 : p.kind === 'warden' ? 4.3 : 2.55, 0)),
+    )
+    if (cinematic && p.kind && p.aggro && (sx < 0 || sx > innerWidth || sy > innerHeight || sy < -30)) {
+      // Show the bearing of a pursuing enemy, including threats behind you.
+      const angle = Math.atan2(p.x - cx, cz - p.z) - rig.yaw
+      const radius = Math.min(innerWidth, innerHeight) * 0.292
+      ctx.save()
+      ctx.translate(innerWidth * 0.5 + radius * sin(angle), innerHeight * 0.5 - radius * cos(angle))
+      ctx.rotate(angle)
+      ctx.fillStyle = p.windup > 0 ? '#ffbe6b' : '#f15641'
+      ctx.shadowBlur = 4
+      ctx.shadowColor = '#280905'
+      ctx.beginPath()
+      ctx.moveTo(0, -8)
+      ctx.lineTo(-8, 5)
+      ctx.lineTo(0, 2)
+      ctx.lineTo(8, 5)
+      ctx.closePath()
+      ctx.fill()
+      ctx.restore()
+    }
+    if (!Number.isFinite(sx)) return
+    const aimed = p.id === hover
+    if (aimed) {
+      targetRing.visible = true
+      targetRing.position.copy(here)
+      targetRing.position.y += 0.087
+    }
+    if (
+      p.kind === 'warden' &&
+      sy < innerHeight * 0.15 &&
+      Math.abs(sx - innerWidth / 2) < 315 &&
+      innerWidth > 600
+    )
+      return
+    if (!p.kind) {
+      companions.push({
+        p,
+        x: sx,
+        y: sy,
+        clan,
+        rival,
+        aimed,
+        priority: aimed ? -3 : p.hp <= 0 ? -2 : rival ? -1 : p.hp / p.maxHp,
+      })
+      return
+    }
+    const w = p.kind === 'warden' ? 125 : 43
+    if (p.aggro || p.hp < p.maxHp || aimed || (accent && (!cinematic || clearShot({ x: cx, z: cz }, p)))) {
+      ctx.fillStyle = '#080604e6'
+      ctx.fillRect(sx - w / 2 - 2, sy - 2, w + 4, 7)
+      ctx.fillStyle = p.frozen ? '#65dcff' : '#d34234'
+      ctx.fillRect(sx - w / 2, sy, (w * p.hp) / p.maxHp, 3)
+      if (aimed || accent) {
+        const desc = aimed || p.kind === 'warden' ? p.name + ' · ' + rank.name : rank.name
+        nameplate(desc + ' · ' + p.level, sx, sy - 7, accent || '#ffefcc', 14)
+      }
+    }
+  }
+  function discardActor(a) {
+    scene.remove(a.root)
+    destroy(scene, a.warning)
+    for (const obj of [a.aura, a.flare, a.frozen, a.crest]) obj?.material.dispose()
+    a.dispose()
+  }
+  function clearActors() {
+    for (const a of actors.values()) discardActor(a)
+    actors.clear()
+    for (const m of [shots, loot]) {
+      for (const o of m.values()) destroy(scene, o)
+      m.clear()
+    }
+    for (const e of effects) destroy(scene, e.obj)
+    effects.length = numbers.length = 0
+    panX = panZ = 0
+    cinematic = false
+    tilt = 0
+    rig.reset()
+  }
+  const pile = new Map()
+  function render(world, me, dt, events, hover) {
+    const hero = world.players[me]
+    t += dt
+    for (const e of events) if (hypot(e.x - hero.x, e.z - hero.z) < 31) respond(e, me)
+    const follow = (v, d) => (Math.abs(v - d) > 6 ? d : T.MathUtils.damp(v, d, 14, dt))
+    cx = follow(cx, hero.x)
+    cz = follow(cz, hero.z)
+    cy = follow(cy, height(cx, cz))
+    zoom = T.MathUtils.damp(zoom, targetZoom, 9, dt)
+    const q = zoom * (camera.aspect < 1 ? 1.13 : 1)
+    // Pull a distant hunt into frame without shifting the terrain's fade
+    // center away from the mage. Ease back as the two close for combat.
+    const hunt = world.enemies.find((e) => e.hunt != null && hypot(e.x - hero.x, e.z - hero.z) < 18)
+    const dx = hunt ? hunt.x - hero.x : 0,
+      dz = hunt ? hunt.z - hero.z : 0
+    const distance = hypot(dx, dz)
+    const bias =
+      0.35 * T.MathUtils.smoothstep(distance, 5, 10) * (1 - T.MathUtils.smoothstep(distance, 11, 18))
+    const maxPan = 3.1 * q * camera.aspect
+    panX = T.MathUtils.clamp(T.MathUtils.damp(panX, dx * bias, 8, dt), -maxPan, maxPan)
+    panZ = T.MathUtils.damp(panZ, dz * bias, 8, dt)
+    const room = interiorAt(cx)
+    tilt = T.MathUtils.clamp(tilt + (cinematic ? 1.28 : -2.94) * dt, 0, 1)
+    const low = T.MathUtils.smoothstep(tilt, 0, 1)
+    const blend = (from, to) => T.MathUtils.lerp(from, to, low)
+    if (camera.fov !== blend(39, 55)) {
+      camera.fov = blend(39, 55)
+      camera.updateProjectionMatrix()
+    }
+    const pose = rig.pose(cx, cy, cz, q, camera.aspect, low, panX, panZ, height, room >= 0)
+    camera.position.set(pose.eyeX + shake * (random() - 0.5), pose.eyeY, pose.eyeZ + shake * (random() - 0.5))
+    camera.lookAt(pose.fx, pose.fy, pose.fz)
+    camera.updateMatrixWorld()
+    const roomId = room - INTERIORS.length
+    scene.fog.near = caveAt(cx) >= 0 ? 11 : roomId >= 0 ? ([20, 16][roomId] ?? 12) : blend(21 * q, 8)
+    scene.fog.far =
+      caveAt(cx) >= 0
+        ? 51
+        : roomId >= 0
+          ? ([60, 55][roomId] ?? 38)
+          : blend(21 * q + 22, room === -1 ? 35 : 42)
+    shake *= Math.exp(-dt * 12)
+    moon.position.set(Math.round(cx) - 16, 26, Math.round(cz) - 15)
+    moon.target.position.set(Math.round(cx), Math.round(cy), Math.round(cz))
+    const air = climate(world, hero)
+    terrain(cx, cz, t, world, hunt, hero, air)
+    grotto(cx, cz, t, world, hero)
+    weather(cx, cz, t, world, low, settings.quality, cy, air)
+    skyView(camera, low, room, t, world, air)
+    wildlife(hero, world, t, room, air)
+    plates.length = companions.length = 0
+    ctx.clearRect(0, 0, innerWidth, innerHeight)
+    targetRing.visible = false
+    const cart = caravan(world)
+    const byCart = hypot(cart.x - cx, cart.z - cz)
+    wagon(
+      cart.x,
+      height(cart.x, cart.z),
+      cart.z,
+      cart.angle,
+      world.time,
+      cart.speed,
+      cart.visible && byCart < 36,
+    )
+    if (cart.visible && byCart < 16) {
+      const [x, y] = project(at(cart.x, cart.z, 3.04))
+      nameplate('The Wayfarer', x, y, '#f8da9c', 16)
+    }
+    for (const [i, { buried, light, glint }] of caches.entries()) {
+      buried.visible = !(hero.caches & (1 << i)) && hypot(cx - buried.position.x, cz - buried.position.z) < 13
+      if (!buried.visible) continue
+      light.rotation.y = t * 0.38
+      glint.material.opacity = 0.58 + 0.25 * sin(t * 3)
+    }
+    landmarks(hero, dt, world)
+    for (const a of actors.values()) a.seen = false
+    const near = (p) => hypot(p.x - cx, p.z - cz) < 27
+    for (const p of [...Object.values(world.players), ...world.enemies])
+      if (near(p)) updateActor(p, me, dt, hover, world.clans[p.clan], !p.kind && opponent(world, hero, p))
+    companionLabels(actors.get(me), hero)
+    for (const [id, a] of actors) {
+      if (a.seen) continue
+      a.warning.visible = false
+      if (a.died != null && t - a.died < 1.6) {
+        if (a.crest) a.crest.visible = false
+        if (a.aura) a.aura.visible = false
+        a.animate(t, dt, { dead: true })
+        a.root.position.y -= dt * Math.max(0, (t - a.died - 0.6) * 2.5)
+      } else {
+        discardActor(a)
+        actors.delete(id)
+      }
+    }
+    for (const m of [shots, loot]) for (const obj of m.values()) obj.visible = false
+    let j = 0
+    for (const l of sparks) l.intensity = 0
+    for (const b of world.bolts) {
+      if (!near(b)) continue
+      const color =
+        hueColors[b.hue] || { fire: 0xff6017, arcane: 0x36cfff, shadow: 0xff2b76, arrow: 0xff522d }[b.kind]
+      let obj = shots.get(b.id)
+      if (!obj) {
+        obj = new T.Group()
+        styleMissile(obj, b, color)
+        scene.add(obj)
+        shots.set(b.id, obj)
+      }
+      obj.visible = true
+      obj.position.copy(at(b.x, b.z, 1.12))
+      obj.userData.animate?.(t)
+      if (j < sparks.length) {
+        const l = sparks[j++]
+        l.position.copy(obj.position)
+        l.intensity = 21
+        l.color.set(color)
+      }
+    }
+    pile.clear()
+    for (const d of world.drops) {
+      if (d.owner !== me || !near(d)) continue
+      let obj = loot.get(d.id)
+      const key = d.x + ':' + d.z
+      const index = pile.get(key) || 0
+      pile.set(key, index + 1)
+      const dx = (index % 2 ? -1 : 1) * Math.ceil(index * 0.5) * 0.51
+      const color =
+        d.slot === 'potion'
+          ? '#ff676e'
+          : d.slot === 'scroll'
+            ? scrolls[d.tier].color
+            : gearColors[d.tier] || '#ffc054'
+      if (!obj) {
+        obj = dropMesh(d.slot, color)
+        const beam = halo(color, 2)
+        beam.scale.set(0.76, 3.5, 1)
+        beam.position.y = 0.65
+        obj.add(beam)
+        scene.add(obj)
+        loot.set(d.id, obj)
+      }
+      obj.visible = true
+      obj.position.copy(at(d.x + dx, d.z, 0.45 + 0.09 * sin(t * 3 + index)))
+      obj.rotation.y = d.slot === 'scroll' ? sin(t) * 0.5 : t
+      const [x, y] = project(at(d.x, d.z, 1.26))
+      nameplate(d.name, x, y, color)
+    }
+    for (const m of [shots, loot])
+      for (const [id, obj] of m)
+        if (!obj.visible) {
+          if (m === shots && hypot(obj.position.x - cx, obj.position.z - cz) < 25) styles.arcHit(obj)
+          destroy(scene, obj)
+          m.delete(id)
+        }
+    for (let k = effects.length - 1; k >= 0; k--) {
+      const e = effects[k],
+        f = (t - e.start) / e.life
+      if (f >= 1) {
+        destroy(scene, e.obj)
+        effects.splice(k, 1)
+      } else e.animate(e.obj, f)
+    }
+    for (let k = numbers.length - 1; k >= 0; k--) {
+      const n = numbers[k],
+        f = t - n.start
+      if (f > 0.9) {
+        numbers.splice(k, 1)
+        continue
+      }
+      const [x, y] = project(n.p.clone())
+      ctx.globalAlpha = Math.min(1, 2 - 2 * f)
+      if (n.xp) nameplate('+' + n.xp + ' XP', x, y - 30 - f * 34, n.color, 16)
+      else if (n.gold) nameplate('+' + n.gold + ' gold', x, y - 6 - f * 34, n.color, 16)
+      else text(n.str, x + sin(n.start * 8) * 11, y - 13 - f * 39, n.color, 21)
+    }
+    ctx.globalAlpha = 1
+    for (let i = 0; i < dustPos.count; i++) {
+      const wrap = (v, span) => v - span * Math.floor(v / span + 0.5)
+      dustPos.setXYZ(
+        i,
+        cx + wrap(i * 29.57 + 0.22 * t + sin(t * 0.4 + i) - cx, 38),
+        cy + 4 + wrap(i * 13.7 - t * (room === 3 ? -1.36 : 0.27), 9),
+        cz + wrap(i * 1.73 + 0.15 * t - cz, 30),
+      )
+    }
+    dustPos.needsUpdate = true
+    lens.render(scene, camera)
+  }
+  return {
+    portrait: conversation(),
+    render,
+    aim,
+    target,
+    get yaw() {
+      return rig.yaw
+    },
+    orbit(dx, dy) {
+      rig.orbit(dx, dy, cinematic)
+    },
+    face(dx, dz, dt) {
+      const diff = Math.atan2(dx, -dz) - rig.yaw
+      rig.orbit(Math.atan2(sin(diff), cos(diff)) * (1 - Math.exp(-dt * 5)), 0, cinematic)
+    },
+    center() {
+      rig.reset()
+    },
+    resize,
+    clearActors,
+    vista(enabled, instant = false) {
+      cinematic = Boolean(enabled)
+      if (instant) tilt = Number(cinematic)
+      return cinematic
+    },
+    zoom(delta) {
+      targetZoom = T.MathUtils.clamp(targetZoom + delta, 0.52, 1.24)
+    },
+  }
+}

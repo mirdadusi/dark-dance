@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="tech.inspaired.darkdance"
+    android:versionCode="900" android:versionName="0.9.0">
+    <uses-sdk android:minSdkVersion="26" android:targetSdkVersion="35"/>
+    <uses-permission android:name="android.permission.INTERNET"/>
+    <uses-feature android:glEsVersion="0x00030000" android:required="true"/>
+    <application android:label="Dark Dance" android:icon="@drawable/crest"
+        android:usesCleartextTraffic="false" android:hardwareAccelerated="true"
+        android:allowBackup="false" android:theme="@style/GameTheme"
+        android:enableOnBackInvokedCallback="true">
+        <activity android:name=".GameActivity" android:exported="true"
+            android:configChanges="orientation|screenSize|smallestScreenSize|keyboard|keyboardHidden|screenLayout|uiMode"
+            android:windowSoftInputMode="adjustResize">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN"/>
+                <category android:name="android.intent.category.LAUNCHER"/>
+            </intent-filter>
+        </activity>
+    </application>
+</manifest>
