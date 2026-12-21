@@ -1,3 +1,4 @@
+import { abyssMotion } from '../motion/abyss-motion.js'
 import { lunarMotion } from '../motion/lunar-motion.js'
 import { hueColors, spellColors, castLight } from '../palette.js'
 import { sunSuit, sunMantle, solarMotion } from './solar-regalia.js'
@@ -1201,6 +1202,30 @@ function limbs(g, s, cloth, trim, plate, gem, mage, ghost, armored, boss, tier, 
 
 // The archivist's crescent and smith's eight-point sun appear on both
 // the weapon finials and breastplates. Positions are relative to the grip.
+function amberSetting(g,x,y,z,r){
+  // Separate octants keep a crisp facet normal. Repeat the crown cut
+  // on the back of the staff, the side seen from the walking camera.
+  const amber=[0xc06422,0.07,0.61]
+  const bands=[
+    [0,-0.304,0],[0.223,-0.304,0],[0.424,-0.123,0.167],[0.461,-0.042,0],
+    [0.461,0.042,0],[0.424,0.123,0.167],[0.223,0.304,0],[0,0.304,0],
+  ]
+  for(let i=0;i<8;i++){
+    const facet=(u,v,j,k)=>{
+      const [radius,depth,twist]=bands[k]
+      const a=(i+u-0.5)*PI/4+twist
+      const inclusion=0.78+0.18*cos(i*3.6+k*2.7)+0.13*sin(3*k)
+      return [x+r*radius*sin(a),y+r*radius*cos(a),z+r*depth,inclusion]
+    }
+    g.grid(amber,1,7,facet)
+  }
+  g.grid(brass,16,3,(u,v)=>{
+    const a=tau*u
+    const radius=r*(0.44+0.059*sin(PI*v))
+    return [x+radius*sin(a),y+radius*cos(a),z+r*(v-0.5)*0.239,0.72+0.22*sin(v*PI)]
+  },true)
+}
+
 function oathCrest(g, x, y, z, lunar, r) {
   function arc(mat, path, n = 6) {
     g.cord(
@@ -1239,10 +1264,9 @@ function oathCrest(g, x, y, z, lunar, r) {
       const a = (j * PI) / 4
       const ray = (u, w, d) => [u * sin(a), u * cos(a), w, d]
       arc(gold, [ray(0.39, 0.09, 0.064), ray(0.64, 0.073, 0.156), ray(j % 2 ? 0.98 : 1.24, 0.03, 0.003)], 4)
-      arc(dawn, [ray(0.41, 0.16, 0.025), ray(0.66, 0.218, 0.04), ray(0.91, 0.115, 0.001)], 4)
+      arc([0xfac168,0.16,0.67], [ray(0.41, 0.16, 0.025), ray(0.66, 0.218, 0.04), ray(0.91, 0.115, 0.001)], 4)
     }
-    g.oval(dawn, x, y, z, r * 0.494, r * 0.494, r * 0.38, 12, 8)
-    g.oval([0xffeaae, 0.02, 2.4], x, y, z + r * 0.19, r * 0.27, r * 0.32, r * 0.253, 8, 6)
+    amberSetting(g,x,y,z,r)
   }
 }
 
@@ -2488,6 +2512,7 @@ export function createActor(kind, hunt, accent, dungeon, wing, cave, rift, abyss
   const tide = bride && bridalMotion(b, veil, magic, gaze, haloMaterial(0x54fbd9), haloMaterial(0xffbf55))
   const sunlight = solar && solarMotion(b, azra)
   const eclipse = solar && lunarMotion(b, azra)
+  const courtStrike = abyss != null && abyssMotion(b, abyss)
   const song = choir && cantorMotion(b)
   const foundry = (choir || abyss === 4) && foundryMotion(b, choir)
   const gestureTrack = mage && castPhrase(b)
@@ -2709,11 +2734,18 @@ export function createActor(kind, hunt, accent, dungeon, wing, cave, rift, abyss
     }
     let gesture = 0
     if (emote) {
-      const f = emote(time, dt, params.talking && !dead, params.gaze)
+      const f = emote(time, dt, params.talking && !dead, params.gaze, params.alert || attack > 0.2)
       gesture = f.gesture
-      b.lids.scale.y = dead ? 0.025 : 1 - 0.975 * f.blink
+      // A blink travels mainly from the upper lid. Let its meeting
+      // point fall with the eye, preserving the round iris during a
+      // normal fixation and concealing it as the lids meet.
+      const relaxed = mage || azra ? f.rest : 0
+      b.lids.scale.y = dead ? 0.025 : (1 - 0.975 * f.blink) * (1 - relaxed)
+      b.lids.position.y = 0.171 - (dead ? 0.0036 : 0.0032 * f.blink + 0.0043 * relaxed)
+      b.pupils.scale.y = 1 + relaxed + 0.58 * f.blink * (1 - f.blink)
       b.pupils.position.x = f.shift
-      b.brow.position.y = 0.21 + f.brow - 0.003 * attack
+      b.pupils.position.y = f.drop + 0.0014 * relaxed
+      b.brow.position.y = 0.21 + f.brow - 0.003 * attack - 0.013 * relaxed
       b.jaw.rotation.x = 0.114 * f.jaw
       if (trader) {
         b.head.rotation.x = 0.023 * breath + f.nod + 0.014 * sin(3.12 * time + phase)
@@ -2737,8 +2769,13 @@ export function createActor(kind, hunt, accent, dungeon, wing, cave, rift, abyss
       }
       b.jaw.rotation.z = 0.024 * breeze
     }
-    magic.scale.setScalar((mage ? 1.073 : 0.61) * (0.94 + 0.1 * sin(time * 6 + phase) + attack * 0.7))
-    magic.visible = gaze.visible = !dead && !params.fade
+    // The stone carries its own emission. Only a live spell should
+    // expand the mage's additive halo beyond the metal setting.
+    gaze.visible = !dead && !params.fade
+    magic.visible = gaze.visible && (!mage || cast > 0)
+    magic.scale.setScalar(
+      mage ? 0.21 + 1.38 * attack : 0.61 * (0.94 + 0.1 * sin(time * 6 + phase) + attack * 0.7),
+    )
 
     if (archer) {
       archerPose(b, attack, step, pose)
@@ -2854,6 +2891,7 @@ export function createActor(kind, hunt, accent, dungeon, wing, cave, rift, abyss
     const lungeStep = combat ? combat(time, dt, params, speed, fall, stagger, flinch, pose) : 0
     if (ready) ready(b, dt, params.alert, attack, fall, stagger)
     let stance = footwork && footwork(cast, spell, pose, speed, fall)
+    if (courtStrike) stance = courtStrike(pose, dt, speed, fall)
     if (shoulders) shoulders(dt, attack, wind, swing, spell, step, stagger, fall)
     if (sunlight) {
       sunlight(time, dt, params, pose, fall, impact)

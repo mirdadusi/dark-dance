@@ -1,8 +1,24 @@
-# Dark Dance · An Hour Without Stars
+# Dark Dance · The Moving Heavens
 
 Dark Dance is a dark fantasy action RPG for the browser, Android and iOS. Explore the Vale as a mage, learn one of six schools of magic and defend the cities when the blood moon rises. Play solo, invite a private party or meet other players in one persistent world.
 
 **[Play online](https://relax.inspaired.tech/dark-dance/)** · [Download version 0.10.0](https://github.com/mirdadusi/dark-dance/releases/tag/v0.10.0) · [Controls](#controls) · [Hosting](#host-online) · [Licenses and credits](#licenses-and-credits)
+
+## The Moving Heavens · 0.24.0
+
+![The moon above Stillglass](previews/heavens-night.jpg)
+
+The [sky changes with realm time](previews/heavens-sky.mp4). From the same stretch of shore, watch [dawn over the mountains](previews/heavens-dawn.jpg), [a cloud cross the sun](previews/heavens-clouds.jpg) and [the eclipse](previews/heavens-eclipse.jpg). Moving clouds soften the direct light on the ground and water. At [sunset in the Vale](previews/heavens-vale.jpg), face west to see the last light through the city towers.
+
+In the Vale open **World Map → Atlas → New Horizons**. Choose a numbered pin and select **Rehearse** at either dungeon. In **Solo**, play every cue. In **Duo · simulated**, your partner takes the answering cues and you land the strike. You can practise at any level. The [three crossings and rewards](vault/design/moving-heavens.md) are proposals. Lethra remains the last open continent.
+
+| Chart | Cities | Dungeon rehearsals |
+| --- | --- | --- |
+| [Avara · 44–49](previews/heavens-avara.jpg) | Kestrel Rise and Tarnholt | The Sky Gaol and Basilica of Sails |
+| Mireth · 50–55 | Iverfen and Yewbridge | The Inverted Grove and The Royal Nursery |
+| Othrys · 56–61 | Chalkhaven and Redwatch | The Falling Forge and The Broken Axis |
+
+[Existing mage portraits](previews/heavens-cast.jpg) · [Armor materials](previews/heavens-armor.jpg) · [Returning enemies](previews/heavens-combat.jpg) · [Combat study](previews/heavens-motion.mp4) · [Trace one cloud](vault/design/moving-sky.md) · [Checks and limits](vault/evidence/moving-heavens.md)
 
 ## An Hour Without Stars · 0.23.0
 
@@ -572,7 +588,7 @@ See [ARTWORK.md](ARTWORK.md) for asset provenance, generation prompts, texture l
 
 ### The Brine Bride
 
-Open the [Vaultbench project](vault/projects/dark-dance.md). Run `npm run check:vault` and `npm run test:bdd` for the 12 requirements and 21 scenarios. Run `node --test tests/eirn.test.js tests/eirn-network.test.js tests/ascent.test.js` for solo, staged two-client and progression checks. After building, run `node tests/eirn-browser.mjs` and `node tests/ascent-browser.mjs`. See [verification scope](vault/evidence/brine-bride.md). Public admission stays at 200.
+Open the [Vaultbench project](vault/projects/dark-dance.md). Run `npm run check:vault` and `npm run test:bdd` for the 36 requirements and 78 scenarios. Run `node --test tests/eirn.test.js tests/eirn-network.test.js tests/ascent.test.js` for solo, staged two-client and progression checks. After building, run `node tests/eirn-browser.mjs` and `node tests/ascent-browser.mjs`. See [verification scope](vault/evidence/brine-bride.md). Public admission stays at 200.
 
 ### Drowned Horizon · 0.16
 

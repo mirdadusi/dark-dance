@@ -12,12 +12,23 @@ import { interiorAt, INTERIORS } from '../world/places.js'
 import { floorAt } from '../expeditions/abyss/abyss-plan.js'
 import { precipitation } from './world/squall.js'
 import { lightshafts } from './lightshafts.js'
-import { solarHour } from '../core/almanac.js'
+import { skyCycle } from './sky-cycle.js'
+
+// Keep the shadow target snapped to the same point as the renderer.
+// The key sits halfway down the shadow frustum along the visible
+// celestial direction, including when that direction is horizontal.
+export function orientKey(scene, key, light) {
+  const { x, y, z, day, night, direct } = light
+  key.position.set(x, y, z).multiplyScalar(key.shadow.camera.far * 0.5).add(key.target.position)
+  key.intensity = direct * (night ? 1.16 : 2.64 + day * 0.61)
+  // The broad skylight in the prefiltered probe faces local north.
+  scene.environmentRotation.y = Math.atan2(-x, -z)
+}
 
 // The forest, river, graveyard and windward pass share a continuous sky.
 // Light and shadows follow the shared world clock. The mist drifts on the
 // local animation clock so network updates never make it jump.
-export function atmosphere(scene, moon, sky, dust) {
+export function atmosphere(scene, key, sky, dust) {
   const amberMist = new T.Color(0x98633e),
     emberMist = new T.Color(0x8c4438),
     peat = new T.Color(0x356760)
@@ -84,7 +95,7 @@ export function atmosphere(scene, moon, sky, dust) {
     return o
   })
   const wrap = (v, s) => v - s * Math.floor(v / s + 0.5)
-  return (x, z, t, world = { time: 0 }, vista = 0, quality = 1, ground = 0, air) => {
+  return (x, z, t, world = { time: 0 }, _vista = 0, quality = 1, ground = 0, air) => {
     const desert = orsavaZone(x)
     const north = northZone(x)
     const riverZone = selkaZone(x)
@@ -92,9 +103,7 @@ export function atmosphere(scene, moon, sky, dust) {
     const plateau = lethraZone(x)
     const room = plateau === 0 || gorge === 0 || riverZone === 0 || north === 0 || onEirn(x) || desert === 0 ? -1 : interiorAt(x)
     particles(x, z, t, ground, room < 0 ? air : { kind: 'clear', intensity: 0 }, quality)
-    // Suppress additive dust glints at totality. They are in front of the
-    // moon but read as fixed stars through the opaque lunar disc.
-    dust.material.opacity = 0.81 * (1 - (air.eclipse ?? 0))
+    beams(x, z, t, room, quality)
     dust.visible = room >= 0 || !['rain', 'storm', 'snow', 'blood'].includes(air.kind)
     if (room >= 0) {
       scene.environmentIntensity = plateau > 0 || gorge > 0 || riverZone > 0 || north > 0 || desert > 0 ? 0.29 : 0.165
@@ -103,7 +112,7 @@ export function atmosphere(scene, moon, sky, dust) {
       const building = room - INTERIORS.length
       const cave = caveAt(x)
       const civic = building >= 0 && cave < 0
-      moon.intensity = civic ? (building === 1 ? 2.06 : 1.79) : room < 2 ? 2.15 : 1.57
+      key.intensity = civic ? (building === 1 ? 2.06 : 1.79) : room < 2 ? 2.15 : 1.57
       sky.intensity = civic ? 1.22 : room < 2 ? 1.31 : 1.32
       scene.background.setHex(building === 1 ? 0x091427 : 0x080a10)
       const deep = floorAt(x)
@@ -126,8 +135,9 @@ export function atmosphere(scene, moon, sky, dust) {
             ? [0x31273d, 0x112f53, 0x39211b, 0x302724, 0x172b32, 0x3f261b][building]
             : [0x2a233e, 0x392f2c, 0x0d2b2c, 0x31181b][room],
       )
-      moon.color.setHex(hue)
+      key.color.setHex(hue)
       sky.color.setHex(civic ? (building === 1 ? 0x909cef : 0x9d9ed6) : room < 2 ? 0xcad3ec : 0x8c9aaa)
+      dust.material.opacity = 0.81
       dust.material.color.setHex(room === 3 ? 0xff7c1c : hue)
       dust.material.size = room === 3 ? 0.154 : 0.126
       for (const [i, o] of layers.entries()) {
@@ -139,22 +149,14 @@ export function atmosphere(scene, moon, sky, dust) {
         o.material.opacity = 0.153 * T.MathUtils.smoothstep(d, 3, 7) * (1 - T.MathUtils.smoothstep(d, 12, 17))
         o.visible = room >= 2 && (deep || building <= 1) && o.material.opacity > 0.005
       }
-      beams(x, z, t, room, moon, vista, quality)
       return
     }
-    // The light travels east to west from sunrise to sunset, and returns
-    // overnight as a dim, cold moon. Both arcs meet at the horizon.
-    const arc = ((solarHour(world) - 6) * Math.PI) / 12
-    const elevation = Math.sin(arc)
-    const day = T.MathUtils.smoothstep(elevation, -0.46, 0.45)
-    const twilight = 1 - T.MathUtils.smoothstep(Math.abs(elevation), 0.05, 0.51)
-    moon.position.set(
-      Math.round(x) + Math.cos(arc) * 23,
-      Math.round(ground) + 10 + Math.abs(elevation) * 22,
-      Math.round(z) - 15,
-    )
-    moon.intensity = 1.86 + day * 1.39 - twilight * 0.23
-    sky.intensity = 0.96 + day * 0.31
+    const light = air.sky ?? skyCycle(world, air)
+    const { day, twilight, eclipse, direct, cover: cloud } = light
+    const sunWarmth = light.night ? 0 : twilight
+    orientKey(scene, key, light)
+    // Let diffuse skylight fill the shaded side as direct sunlight fades.
+    sky.intensity = 0.96 + day * 0.31 + (1 - direct) * 0.39
     scene.background
       .copy(nightSky)
       .lerp(highSky, day)
@@ -172,10 +174,10 @@ export function atmosphere(scene, moon, sky, dust) {
       .lerp(ice, pass * 0.68)
       .lerp(soot, cinder)
       .lerp(eerie, shore)
-    moon.color
+    key.color
       .copy(night)
       .lerp(sun, day)
-      .lerp(lowSun, twilight)
+      .lerp(lowSun, sunWarmth)
       .lerp(blue, 0.21 * pass)
       .lerp(fire, 0.68 * cinder)
       .lerp(river, 0.19 * shore)
@@ -194,22 +196,16 @@ export function atmosphere(scene, moon, sky, dust) {
       .lerp(lowSun, zone.warmth * 0.29)
       .lerp(fire, zone.rust * 0.19)
       .lerp(river, zone.marsh * 0.25)
-    moon.color
+    key.color
       .lerp(lowSun, zone.warmth * 0.45)
       .lerp(fire, zone.rust * 0.44)
       .lerp(blue, zone.ice * 0.22)
     const dusk = air.kind === 'blood' ? air.intensity : 0
     const icefall = air.kind === 'snow' ? air.intensity : 0
-    const cloud = air.intensity * ({ storm: 1, rain: 0.72, snow: 0.33, fog: 0.19 }[air.kind] || 0)
-    moon.color
-      .lerp(umbra, dusk * 0.98)
-      .lerp(cloudLight, cloud)
-      .lerp(flash, air.flash)
-    moon.intensity = moon.intensity * (1 - cloud * 0.63 + dusk * 0.27) + air.flash * 4.3
     sky.color.lerp(bloodHaze, dusk * 0.63).lerp(cloudLight, 0.31 * cloud)
     // Direct light diffuses through overcast. Let the underside of armour
     // pick up warm soil, cool snow, or the olive of the fen as the hero moves.
-    sky.intensity += cloud * 0.49 + icefall * 0.11 + air.flash * 0.91
+    sky.intensity += cloud * 0.32 + icefall * 0.11 + air.flash * 2.75
     const snowfield = Math.max(zone.ice, pass * 0.74, icefall * 0.69)
     sky.groundColor
       .copy(duskSoil)
@@ -218,34 +214,27 @@ export function atmosphere(scene, moon, sky, dust) {
       .lerp(lowSun, 0.14 * twilight + 0.29 * zone.rust)
       .lerp(snowBounce, snowfield)
       .lerp(bloodHaze, 0.29 * dusk)
-    // Attenuate the direct beam before sampling its volumetric shafts.
-    moon.intensity *= 1 - (air.eclipse ?? 0) * 0.91
-    beams(x, z, t, room, moon, vista, quality)
-    // Rotate the existing prefiltered probe with the light instead of
-    // rebaking an HDR map as the clock advances.
-    scene.environmentRotation.y = Math.atan2(-23 * Math.cos(arc), 15) - 0.99
     scene.environmentIntensity = 0.21 + day * 0.13 + snowfield * 0.066 - cloud * 0.045 + air.flash * 0.15
     if (north === 0) {
       scene.fog.color.copy(nightMist).lerp(ice, 0.17 + day * 0.53).lerp(horizon, 0.08 * twilight)
       sky.groundColor.copy(snowBounce).lerp(nightMist, 0.68 - day * 0.36)
       sky.color.copy(ambient).lerp(frost, day * 0.77)
-      moon.color.copy(night).lerp(frost, 0.38 + day * 0.57).lerp(lowSun, twilight * 0.27)
+      key.color.copy(night).lerp(frost, 0.38 + day * 0.57).lerp(lowSun, sunWarmth * 0.27)
       scene.environmentIntensity += 0.055
     }
     if (plateau === 0) {
-      const darkness = air.eclipse ?? 0
-      moon.color.copy(night).lerp(sun, day).lerp(lowSun, twilight * 0.54).lerp(blue, darkness)
-      scene.fog.color.copy(skyMist).lerp(frost, 0.16).lerp(nightSky, darkness * 0.88)
-      sky.color.copy(ambient).lerp(daylight, 0.69 * day).lerp(blue, darkness * 0.66)
-      sky.groundColor.copy(snowBounce).lerp(nightMist, 0.84 - day * 0.43 + darkness * 0.13)
-      scene.environmentIntensity += 0.08 - darkness * 0.095
+      key.color.copy(night).lerp(sun, day).lerp(lowSun, sunWarmth * 0.54).lerp(blue, eclipse)
+      scene.fog.color.copy(skyMist).lerp(frost, 0.16).lerp(nightSky, eclipse * 0.88)
+      sky.color.copy(ambient).lerp(daylight, 0.69 * day).lerp(blue, eclipse * 0.66)
+      sky.groundColor.copy(snowBounce).lerp(nightMist, 0.84 - day * 0.43 + eclipse * 0.13)
+      scene.environmentIntensity += 0.08 - eclipse * 0.095
     }
     if (gorge === 0) {
       // Ember bounce from the ravine, cooler shafts through the rain.
       scene.fog.color.copy(skyMist).lerp(emberMist, 0.39 + twilight * 0.14).lerp(cloudLight, cloud * 0.42)
       sky.groundColor.copy(duskSoil).lerp(fire, 0.24 + 0.11 * twilight)
       sky.color.lerp(daylight, 0.14)
-      moon.color.lerp(lowSun, 0.3 * (1 - cloud))
+      key.color.lerp(lowSun, 0.3 * day * (1 - cloud))
       scene.environmentIntensity += 0.064
     }
     if (riverZone === 0) {
@@ -253,7 +242,7 @@ export function atmosphere(scene, moon, sky, dust) {
       scene.fog.color.copy(skyMist).lerp(peat, 0.23 + 0.14 * day).lerp(horizon, 0.14 * twilight)
       sky.groundColor.copy(canopy).lerp(duskSoil, 0.5 - day * 0.24)
       sky.color.lerp(daylight, 0.15 * day)
-      moon.color.lerp(lowSun, twilight * 0.22)
+      key.color.lerp(lowSun, sunWarmth * 0.22)
       scene.environmentIntensity += 0.035
     }
     if (desert === 0) {
@@ -261,11 +250,18 @@ export function atmosphere(scene, moon, sky, dust) {
       scene.fog.color.copy(skyMist).lerp(amberMist, 0.56 + 0.2 * day).lerp(lowSun, 0.12 * day + 0.15 * twilight)
       sky.groundColor.copy(duskSoil).lerp(lowSun, 0.19 + 0.18 * day)
       sky.color.copy(ambient).lerp(daylight, 0.36 + day * 0.6)
-      moon.color.copy(night).lerp(sun, day).lerp(lowSun, 0.25 + 0.24 * twilight)
+      key.color.copy(night).lerp(sun, day).lerp(lowSun, 0.25 + 0.24 * twilight)
       scene.environmentIntensity += 0.075
     }
+    key.color
+      .lerp(umbra, dusk * 0.98)
+      .lerp(cloudLight, cloud)
+      .lerp(flash, air.flash)
     dust.material.color.copy(frost).lerp(lowSun, twilight).lerp(sparks, cinder)
-    dust.material.size = 0.13 + pass * 0.09 + cinder * 0.04
+    // Tiny airborne flecks must not resemble a second luminous disc near
+    // the eye. Extinguish the foreground glints altogether at totality.
+    dust.material.opacity = (0.18 + cinder * 0.21) * (1 - eclipse)
+    dust.material.size = 0.063 + pass * 0.019 + cinder * 0.035
     for (const [i, o] of layers.entries()) {
       const dx = wrap(i * 9.17 + t * (0.24 + 0.14 * Math.sin(i * 18.6)) - x, 37)
       const dz = wrap(i * 3.47 + Math.sin(t * 0.14 + i) - z, 29) - 5

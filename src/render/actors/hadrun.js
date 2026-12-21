@@ -188,6 +188,22 @@ function skull(g) {
           s * -0.34,
         )
     }
+    // Short, wind-combed guard hairs soften the edge of the muzzle.
+    for (let j = 0; j < 12; j++) {
+      const u = j / 11
+      const x = s * (0.117 + 0.046 * u)
+      const z = 1.268 - 0.163 * u
+      g.cord(
+        [j % 2 ? 0xa38d70 : 0x706369, 0.03, -12],
+        [
+          [x, 1.216, z, 0.0037],
+          [x + s * 0.017, 1.212 - 0.014 * sin(j), z + 0.018, 0.0031],
+          [x + s * 0.033, 1.188 - 0.024 * sin(j), z + 0.009, 0.0002],
+        ],
+        0.0025,
+        3,
+      )
+    }
     // Heavy canine sabres, pack teeth, and whisker follicles.
     g.cord(
       enamel,
@@ -538,7 +554,7 @@ function motion(b, mesh) {
     howl = damp(howl, phase === 'wake' ? 1 : 0, 4.7, dt)
     under =
       phase === 'dive' && Number.isFinite(seconds)
-        ? submersion(seconds,state.duration)
+        ? submersion(seconds, state.duration)
         : damp(under, phase === 'dive' ? 1 : 0, 5.6, dt)
     // An intake of breath just before each two-second lane pulse gives
     // both the current party and joining clients the same warning.

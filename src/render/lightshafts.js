@@ -1,10 +1,9 @@
 import * as T from 'three'
 import { INTERIORS, wingPoint, bossPoint } from '../world/places.js'
-import { height } from '../world/land.js'
 
 // The haze in each shaft is a fan of translucent strips in world space.
-// They follow the day's light direction in the forest and rake down through
-// high windows underground. All visible shafts share one dynamic buffer.
+// Only windows and doorways have a fixed source. Outside the sky shader
+// supplies the shafts, so they cannot cut across the sun or the horizon.
 const shader = {
   transparent: true,
   depthWrite: false,
@@ -84,64 +83,32 @@ export function lightshafts(scene) {
       }
     }
   }
-  const sin = Math.sin
-  return (x, z, t, room, moon, vista, quality) => {
-    group.visible = quality >= 1 && room < INTERIORS.length
+  return (x, z, t, room, quality) => {
+    group.visible = quality >= 1 && room >= 0 && room < INTERIORS.length
     if (!group.visible) return
     count = 0
-    const scale = 1 - 0.5 * vista
-    if (room === -1) {
-      tint.copy(moon.color).convertLinearToSRGB()
-      const rise = moon.position.y - moon.target.position.y
-      const xSlope = (moon.position.x - moon.target.position.x) / rise
-      const zSlope = (moon.position.z - moon.target.position.z) / rise
-      const transmission = T.MathUtils.smoothstep(moon.intensity, 0.4, 3.2)
-      const spacing = 11
-      for (let i = Math.floor(x / spacing) - 2; i < Math.floor(x / spacing) + 3; i++) {
-        for (let j = Math.floor(z / spacing) - 2; j < Math.floor(z / spacing) + 2; j++) {
-          const px = i * spacing + 2.4 + sin(i * 31.7 + j * 3) * 3
-          const pz = j * spacing - 2.1 + sin(j * 12.7 - i * 17) * 2.8
-          const dist = Math.hypot(x - px, z - pz)
-          if (dist > 23 || pz > z + 10) continue
-          const gain = 1 - T.MathUtils.smoothstep(dist, 10, 23)
-          const strength = (0.12 + 0.043 * sin(i * 1.77 + j * 1.37)) * scale
-          beam(
-            px,
-            height(px, pz) - 0.19,
-            pz,
-            xSlope * 10,
-            10,
-            zSlope * 10,
-            3.8 + 1.15 * sin(i * 3.35 + j),
-            strength * gain * transmission,
-            t,
-          )
-        }
+    tint.setHex([0xc3a3ff, 0xffdf8d, 0x68c8d8, 0xff8840][room]).convertLinearToSRGB()
+    const opening = (center, z0, h, span) => {
+      if (Math.hypot(center - x, z - z0) > 30) return
+      for (const side of [-1, 1]) {
+        beam(center + side * span, 0.09, z0 + 4, side * 2.7, h, -10.6, 4.2, 0.193, t)
+        beam(center + side * (span + 4), 0.09, z0 + 2, side * 1.9, h, -8.8, 2.7, 0.122, t)
       }
-    } else {
-      tint.setHex([0xc3a3ff, 0xffdf8d, 0x68c8d8, 0xff8840][room]).convertLinearToSRGB()
-      const opening = (center, z0, h, span) => {
-        if (Math.hypot(center - x, z - z0) > 30) return
-        for (const side of [-1, 1]) {
-          beam(center + side * span, 0.09, z0 + 4, side * 2.7, h, -10.6, 4.2, 0.193, t)
-          beam(center + side * (span + 4), 0.09, z0 + 2, side * 1.9, h, -8.8, 2.7, 0.122, t)
-        }
+    }
+    if (room < 2) opening(INTERIORS[room].cx, -4, 9, 2.2)
+    else {
+      const d = room - 2,
+        cx = INTERIORS[room].cx
+      const throne = bossPoint(d)
+      opening(cx, throne.z, 9.3, 4.5)
+      for (let k = 0; k < 2; k++) {
+        const wing = wingPoint(d, k)
+        opening(wing.x, wing.z, 6.65, 2.54)
       }
-      if (room < 2) opening(INTERIORS[room].cx, -4, 9, 2.2)
-      else {
-        const d = room - 2,
-          cx = INTERIORS[room].cx
-        const throne = bossPoint(d)
-        opening(cx, throne.z, 9.3, 4.5)
-        for (let k = 0; k < 2; k++) {
-          const wing = wingPoint(d, k)
-          opening(wing.x, wing.z, 6.65, 2.54)
-        }
-        for (const pz of [-38, -18, -3, 14, 24]) {
-          const side = pz % 3 ? -1 : 1
-          if (Math.hypot(cx - x, z - pz) < 23)
-            beam(cx + side * 1.8, 0.07, pz, side * 5.2, 9.4, -5.2, 3.66, 0.196, t)
-        }
+      for (const pz of [-38, -18, -3, 14, 24]) {
+        const side = pz % 3 ? -1 : 1
+        if (Math.hypot(cx - x, z - pz) < 23)
+          beam(cx + side * 1.8, 0.07, pz, side * 5.2, 9.4, -5.2, 3.66, 0.196, t)
       }
     }
     mesh.setDrawRange(0, count * 6)

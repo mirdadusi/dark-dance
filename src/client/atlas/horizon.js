@@ -58,7 +58,7 @@ export function horizonPanel() {
           .join('')}
         <div class="seaPins"></div>
       </div>
-      <div class="seaKey"><span>Open crossings</span><button data-future>The Far Shores ↗</button></div>
+      <div class="seaKey"><span>Open crossings</span><button data-future>The Far Shores ↗</button><button data-surveys>New Horizons ↗</button></div>
     </div>
     <div class="seaBook"></div>
     <div class="seaFoot"></div>

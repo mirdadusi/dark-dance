@@ -77,8 +77,8 @@ function waymarks(zone, root) {
   }
 }
 
-function exterior(root, piece, surface) {
-  const sky = fjord(root, piece, surface)
+function exterior(root, piece, surface, sky) {
+  const updateFjord = fjord(root, piece, surface, sky)
   const towns = ports(piece)
   const planes = new T.Frustum(),
     projection = new T.Matrix4()
@@ -99,7 +99,7 @@ function exterior(root, piece, surface) {
       projection.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse),
     )
     for (const lot of lots) lot.group.visible = planes.intersectsBox(lot.bounds)
-    sky(world.time, hero)
+    updateFjord(world.time, hero)
   }
 }
 
@@ -158,7 +158,7 @@ export function norrveilArt(scene, sky, shade) {
     height: fjordHeight,
     stops: beacons,
     roster,
-    exterior,
+    exterior: (root, piece, surface) => exterior(root, piece, surface, sky),
     interior,
     waymarks,
   })

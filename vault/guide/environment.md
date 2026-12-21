@@ -119,7 +119,7 @@ The gorge blends cobblestone with rock using the same weight for colour and norm
 
 In [view.js](../../src/render/view.js), a perspective camera makes distant objects appear smaller. Its near and far planes set the visible depth range. Fog starts 20 m from the camera on Dhoram's surface and reaches its full colour at 160 m. The 205 m far plane leaves space to fade distant towers before they vanish. The dungeon setting shortens the fog range to 12–80 m.
 
-[Weather](../../src/render/weather.js) moves the main directional light with the sun. Its variable name is `moon` even during the day. The hemisphere light blends illumination from above with a ground colour from below. In the gorge that lower colour picks up amber from the ravine. An environment texture contributes reflections. At the end, tone mapping compresses a broad range of light intensities into the range the display can show. Check a surface under daylight, thunder and dungeon lighting before changing its base colour.
+[Weather](../../src/render/weather.js) reads the [sky cycle](../../src/render/sky-cycle.js). The sun or moon direction determines where to place the main light relative to its target. When a cloud crosses the source, only the direct part of the light needs to fade sharply. [Trace one cloud](../design/moving-sky.md) to see how this works. The hemisphere light blends illumination from above with a ground colour from below. In the gorge that lower colour picks up amber from the ravine. An environment texture contributes reflections. At the end, tone mapping compresses a broad range of light intensities into the range the display can show. Check a surface under daylight, thunder and dungeon lighting before changing its base colour.
 
 ## Decide what moves and what hurts
 

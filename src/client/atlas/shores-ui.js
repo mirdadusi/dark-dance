@@ -1,3 +1,5 @@
+import { horizons } from './new-horizons.js'
+import { surveyPage, paintSurvey } from './horizon-charts.js'
 import { shores, shoreStop } from './far-shores.js'
 import { continents } from './crossings.js'
 import { rehearsal } from './rehearsal.js'
@@ -36,7 +38,9 @@ export function shorePage(i, j) {
       site.boss
         ? `<button class="framed" data-rehearse>Rehearse encounter</button>`
         : land.live && j === 0
-        ? `<button class="framed" data-via-${land.via.toLowerCase()}>Find the ${land.passage} to ${land.via} →</button>`
+        ? `<button class="framed" data-via-${land.via.toLowerCase()}>Find the ${land.passage} to ${
+            land.via
+          } →</button>`
         : `<button class="framed" data-way="${j + 1}">Next · ${land.stops[j + 1].name} →</button>`
     }
   </div>
@@ -80,7 +84,7 @@ export function bossPose(fight, run, time) {
   const pose = { portrait: true, alert: true, cast: charge && beat > 0 ? Math.max(0, 1 - beat / 0.82) : 0 }
   // A repeated bell or vent is a different pose on the third beat.
   // Read the score index rather than the action button number.
-  const registers = fight.rig.variant === 'cantor' ? choir : fight.rig.abyss === 4 ? crucible : null
+  const registers = fight.rig.variant === 'cantor' ? choir : fight.score === 'crucible' ? crucible : null
   if (registers) {
     if (active) pose.foundry = { phase: registers[run.index], remaining: run.remaining }
     pose.cast = 0
@@ -131,13 +135,7 @@ function mountLesson(root, fight, studio, leave) {
       : 'Follow the highlighted actions before the bar runs out. Take both roles.'
     if (active)
       label =
-        run.index +
-        1 +
-        ' / ' +
-        fight.cues.length +
-        ' · ' +
-        (run.assist ? 'Partner · ' : '') +
-        run.cue.text
+        run.index + 1 + ' / ' + fight.cues.length + ' · ' + (run.assist ? 'Partner · ' : '') + run.cue.text
     if (run.phase === 'missed') label = run.reason + ' · Try the sequence again.'
     if (run.phase === 'complete') label = 'Opening mastered · The final strike landed.'
     status.textContent = label
@@ -165,7 +163,7 @@ function mountLesson(root, fight, studio, leave) {
     study,
     rig: fight.rig,
     yaw: fight.rig.variant === 'hadrun' ? -0.82 : -0.29,
-    light: fight.rig.abyss ? 'forge' : 'studio',
+    light: fight.rig.abyss != null ? 'forge' : 'studio',
   }
   turnModel(find('.farBoss'), () => gear)
   studio.show(find('canvas'), 'warden', gear)
@@ -201,31 +199,55 @@ export function mountShores(panel, studio) {
     page = panel.querySelector('.farAtlas')
   const title = panel.querySelector('#heading')
   const home = panel.querySelector('[data-future]')
+  const survey = panel.querySelector('[data-surveys]')
   const host = page.querySelector('.farContent')
-  const links = page.querySelectorAll('[data-shore]')
+  let links,
+    planned = false
+  const bookmarks = [
+    [0, 0],
+    [0, 0],
+  ]
   let land = 0,
     stop = 0
   function open(i, j, focus) {
-    const text = shorePage(i, j)
+    const text = planned ? surveyPage(i, j) : shorePage(i, j)
     if (!text) return
     land = i
     stop = j
-    page.style.setProperty('--tint', shores[i].color)
+    bookmarks[Number(planned)] = [i, j]
+    const entry = (planned ? horizons : shores)[i]
+    page.style.setProperty('--tint', entry.color)
     links.forEach((b, k) => b.setAttribute('aria-pressed', String(k === i)))
-    page.querySelector('.farCaption').textContent = shores[i].live
-      ? `Open · ${shores[i].via} → ${shores[i].origin} → ${shores[i].name}`
-      : 'Expedition plans · Travel unavailable'
+    page.querySelector('.farCaption').textContent = planned
+      ? `${entry.quest} · ${entry.passage} from ${entry.origin} · ${entry.cycle}s cycle · Travel unavailable`
+      : `Open · ${entry.via} → ${entry.origin} → ${entry.name}`
     host.innerHTML = text
+    if (planned) paintSurvey(host.querySelector('canvas'), i)
     if (focus) host.querySelector(focus)?.focus({ preventScroll: true })
     panel.scrollTop = 0
   }
-  home.onclick = () => {
+  function browse(proposals) {
+    planned = proposals
+    const entries = planned ? horizons : shores
+    page.querySelector('.farPages').innerHTML =
+      '<button data-live>← Live routes</button>' +
+      entries
+        .map(
+          (s, i) =>
+            `<button data-shore="${i}">${s.name}<small>Lv. ${s.stops[0].level}–${
+              s.stops.at(-1).level
+            }</small></button>`,
+        )
+        .join('')
+    links = page.querySelectorAll('[data-shore]')
     plate.hidden = true
     page.hidden = false
-    title.textContent = 'The Far Shores'
-    open(land, stop)
+    title.textContent = planned ? 'New Horizons' : 'The Far Shores'
+    open(...bookmarks[Number(planned)])
     links[land].focus({ preventScroll: true })
   }
+  home.onclick = () => browse(false)
+  survey.onclick = () => browse(true)
   page.onclick = (e) => {
     const button = e.target.closest('button')
     if (!button) return
@@ -236,7 +258,7 @@ export function mountShores(panel, studio) {
       page.hidden = true
       plate.hidden = false
       title.textContent = 'Drowned Horizon'
-      home.focus({ preventScroll: true })
+      ;(planned ? survey : home).focus({ preventScroll: true })
       if (via >= 0) {
         plate.querySelector('[data-land="' + via + '"]').click()
         plate.querySelector('.seaOrigin')?.focus()
@@ -245,7 +267,9 @@ export function mountShores(panel, studio) {
     } else if (data.shore != null) open(Number(data.shore), 0)
     else if (data.way != null) open(land, Number(data.way), '.farRoute [aria-pressed=true]')
     else if (data.rehearse != null) {
-      mountLesson(host, shoreStop(land, stop), studio, () => open(land, stop, '[data-rehearse]'))
+      mountLesson(host, planned ? horizons[land].stops[stop] : shoreStop(land, stop), studio, () =>
+        open(land, stop, '[data-rehearse]'),
+      )
       host.querySelector('[data-start]').focus({ preventScroll: true })
       panel.scrollTop = 0
     }
@@ -253,16 +277,7 @@ export function mountShores(panel, studio) {
 }
 export function shorePanel() {
   return `<section class="farAtlas" hidden>
-    <div class="farPages" role="group" aria-label="Atlas pages"><button data-live>← Live routes</button>
-      ${shores
-        .map(
-          (s, i) =>
-            `<button data-shore="${i}">${s.name}<small>Lv. ${s.stops[0].level}–${
-              s.stops.at(-1).level
-            }</small></button>`,
-        )
-        .join('')}
-    </div>
+    <div class="farPages" role="group" aria-label="Atlas pages"></div>
     <div class="farContent"></div>
     <div class="farCaption">Expedition plans · Travel unavailable</div>
   </section>`

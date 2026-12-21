@@ -26,8 +26,8 @@ const roster = [
   ['elderCoal', null, -5, -636],
   ['astronomer', null, 9, -670],
 ]
-function exterior(root, piece, surface) {
-  const ground = reach(root, piece, surface)
+function exterior(root, piece, surface, sky) {
+  const ground = reach(root, piece, surface, sky)
   const groups = [...ground.groups, ...cities(piece)]
   const heliocentre = piece((b) => armillary(b, 0, 0, 0, 6.9), 0, -319)
   heliocentre.position.y = lethraHeight(lethraCenters[0], -319) + 19
@@ -57,14 +57,14 @@ function exterior(root, piece, surface) {
     ground.update(w.time)
   }
 }
-export function lethraArt(scene, _sky, shade) {
+export function lethraArt(scene, sky, shade) {
   return expeditionArt(scene, shade, {
     zoneAt: lethraZone,
     centers: lethraCenters,
     height: lethraHeight,
     stops: dials,
     roster,
-    exterior,
+    exterior: (root, piece, surface) => exterior(root, piece, surface, sky),
     interior: hall,
     waymarks: expeditionWaymarks,
     action: lethraAction,

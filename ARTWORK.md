@@ -1,5 +1,11 @@
 # Dark Dance artwork
 
+## The Moving Heavens
+
+The [Avara chart](previews/heavens-avara.jpg) is an in-game screenshot. All three [charts](src/client/atlas/horizon-charts.js) use original procedural relief, ink contours, rivers, hills and route marks. The game draws the [sky](src/render/sky-shader.js) from the current light direction, time, weather and reusable [noise texture](src/render/patina.js). The older painted panoramas are no longer used for the outdoor sky or its reflections.
+
+The [sky timelapse](previews/heavens-sky.mp4), [daylight](previews/heavens-dawn.jpg), [cloud cover](previews/heavens-clouds.jpg), [eclipse](previews/heavens-eclipse.jpg), [moon](previews/heavens-night.jpg) and [Vale sunset](previews/heavens-vale.jpg) use the game renderer with chosen viewpoints, staged times and the HUD hidden. The film accelerates the realm clock. The [motion study](previews/heavens-motion.mp4), [faces](previews/heavens-cast.jpg), [armor](previews/heavens-armor.jpg) and [enemies](previews/heavens-combat.jpg) show the existing rigs in staged lighting. These captures reuse the credited game assets and introduce no third-party model, animation clip, texture pack or library.
+
 ## An Hour Without Stars
 
 The [Stillglass waterfront](previews/lethra-stillglass.jpg), [Halion](previews/lethra-halion.jpg), [eclipse](previews/lethra-eclipse.jpg), [Vault of Parallax](previews/lethra-parallax.jpg) and [Crown of Night](previews/lethra-crown.jpg) are staged views of Lethra rendered with the game engine. The architecture, instruments, eclipse and wardrobes are generated in the project.

@@ -9,7 +9,9 @@ tags: [dark-dance, sdd, bdd, tdd]
 
 Open the repository root in VS Code. In **Vaultbench → Projects → Dark Dance**, expand a requirement to follow its design, implementation and verification. Use **Connections** on a source file to trace a change back to its requirements.
 
-**An Hour Without Stars · 0.23.0** has 71 executable examples across 32 requirements. See the [release checks](../evidence/hour-without-stars.md). To run one, open its Markdown file and choose **Terminal → Run Task → Dark Dance · Run open requirement**.
+**The Moving Heavens · 0.24.0** has 78 executable examples across 36 requirements. See the [release checks](../evidence/moving-heavens.md). To run one, open its Markdown file and choose **Terminal → Run Task → Dark Dance · Run open requirement**.
+
+Open [The Moving Heavens](../design/moving-heavens.md) for the next three continents, six cities, six dungeons and twelve quests. Preview them in the Vale under **World Map → Atlas → New Horizons**. The charts and boss rehearsals are available now. Lethra remains the last open crossing. [Trace one cloud](../design/moving-sky.md) from the realm clock through the sky, shadows and water.
 
 **New to 3D development?** Open [Your first 3D game](../guide/start.md), [turn the meridian needle](../guide/lethra.md), [architecture and code review](../guide/architecture.md) or the [source map](../guide/source-map.md). The [interactive lab](../../tools/learning-lab.html) runs under the development server.
 
@@ -51,5 +53,9 @@ The ferry to Eirn, barge to Orsava and icebreaker to Norrveil are open. Find all
 | Can I read the charts outside an eclipse? | [DD-030 · The missing hour](../requirements/DD-030-eclipse.md) |
 | Who closes the west shutter? | [DD-031 · Totality](../requirements/DD-031-totality.md) |
 | What changes in faces, equipment and motion? | [DD-032 · Lunar cast](../requirements/DD-032-lunar-cast.md) |
+| Which voyages follow Lethra? | [DD-033 · New Horizons](../requirements/DD-033-new-horizons.md) |
+| How can I practise either role? | [DD-034 · Sky trials](../requirements/DD-034-sky-trials.md) |
+| Why does a passing cloud soften my shadow? | [DD-035 · Moving sky](../requirements/DD-035-moving-sky.md) |
+| How does Inara return in a second encounter? | [DD-036 · Returning guard](../requirements/DD-036-returning-guard.md) |
 
 Use the [development guide](../workflow.md) for a change, the [architecture](../design/architecture.md) for boundaries and the [test record](../evidence/hour-without-stars.md) for release decisions.

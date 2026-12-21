@@ -11,6 +11,8 @@ Start with the [3D development course](guide/start.md) for your first change. Th
 
 Open the folder containing `package.json` in VS Code. Select **Vaultbench → Projects → Dark Dance**. The project record puts new requirements under `vault/requirements` with prefix `DD`. The source, tests and vault live in the same workspace. Use **Connections** on a source file to find requirements affected by a change.
 
+For a worked graphics example, follow [DD-035](requirements/DD-035-moving-sky.md) through [the light calculation](design/moving-sky.md), [its executable steps](../tests/heavens-steps.js) and [the GPU comparison](../tests/sky-light-browser.mjs). For an example of a proposed world with working practice controls, use [DD-034](requirements/DD-034-sky-trials.md) and [The Moving Heavens](design/moving-heavens.md).
+
 ## 1. Specify the behavior
 
 Use **New requirement** in a category. Keep its generated ID and project reference. Start with one observable outcome and a concrete exception. Describe ownership, timing and what must survive reconnection where relevant. Check the [architecture](design/architecture.md) and attach an existing design decision or create a new one. Use the [authoring guide](templates/change.md) and the [control example](requirements/DD-003-controls.md).

@@ -1,5 +1,5 @@
 import * as T from 'three'
-import { solarHour } from '../../core/almanac.js'
+import { reflectSky } from '../../render/world/water-sky.js'
 import { stream } from '../../world/grove.js'
 import { patina } from '../../render/patina.js'
 import { bridgeCenters, lethraLots, lethraWidth, pools, sides } from './lethra-obstacles.js'
@@ -105,13 +105,14 @@ function paving(surface, phase) {
   }
   return mat
 }
-// Reflect a fixed star field and the low moon instead of taking a second
+// Reflect the shared sky along the wave normal, without a second
 // camera pass over both cities. The normal comes from three crossing swells.
-function lake(root, phase) {
+function lake(root, sky) {
   const clock = { value: 0 }
   const mat = new T.MeshBasicMaterial({ map: patina() })
   mat.onBeforeCompile = (s) => {
-    Object.assign(s.uniforms, { clock, phase })
+    s.uniforms.clock = clock
+    reflectSky(s, sky)
     s.vertexShader =
       'varying vec3 channel;\n' +
       s.vertexShader.replace(
@@ -119,7 +120,7 @@ function lake(root, phase) {
         '#include <begin_vertex>\n channel=(modelMatrix*vec4(position,1.)).xyz;',
       )
     s.fragmentShader =
-      'varying vec3 channel;uniform float clock,phase;\n' +
+      'varying vec3 channel;uniform float clock;\n' +
       s.fragmentShader.replace(
         '#include <map_fragment>',
         `
@@ -131,14 +132,11 @@ function lake(root, phase) {
  vec3 ray=normalize(channel-cameraPosition);
  vec3 reflected=reflect(ray,normalize(vec3(wave.x,1.,wave.y)));
  float fresnel=pow(max(0.,1.+ray.y),3.);
- vec2 cells=reflected.xz/(1.+abs(reflected.y))*116.;
- float star=texture2D(map,(floor(cells)+.5)/256.).b;
- vec2 dx=fract(cells)-.5;
- float glint=exp(-19.*dot(dx,dx))*smoothstep(.89,.99,star);
- float moon=length(reflected-normalize(vec3(.145,.28,-1.)));
- float limb=exp(-41.*abs(moon-.163));
- vec3 base=mix(vec3(.003,.051,.073),vec3(.139,.225,.31),fresnel);
- diffuseColor.rgb=(base*(.56+.61*n.r)+vec3(.43,.74,1.)*(glint+limb*1.8))*(1.-.52*sin(phase*3.14159));
+ vec3 base=vec3(.003,.051,.073)*(.56+.61*n.r)*(.41+.59*waterDay);
+ vec3 mirror=skyOnWater(reflected);
+ float alignment=clamp(dot(reflected,waterLight),0.,1.);
+ mirror+=mix(vec3(.33,.56,.94),vec3(1.,.89,.63),waterDay)*waterDirect*pow(alignment,256.);
+ diffuseColor.rgb=mix(base,mirror,.16+.79*fresnel);
  `,
       )
   }
@@ -212,13 +210,15 @@ function cliffs(from, to, side) {
 
 // Fog banks collect in the saddles, leaving the summit faces legible.
 // Project the stone in all three planes so steep walls retain their grain.
-function mountainStone(surface, phase) {
+function mountainStone(surface, sky) {
   return new T.ShaderMaterial({
     uniforms: {
       grain: { value: patina() },
       rock: { value: surface('rock_wall_08') },
-      phase,
-      day: { value: 1 },
+      lightDir: sky.lightDir,
+      direct: sky.direct,
+      day: sky.daylight,
+      eclipse: sky.eclipse,
     },
     vertexShader: `
   varying vec3 place, slope;
@@ -235,7 +235,8 @@ function mountainStone(surface, phase) {
   varying vec3 place, slope;
   varying float distanceToEye;
   uniform sampler2D rock,grain;
-  uniform float phase,day;
+  uniform vec3 lightDir;
+  uniform float direct,day,eclipse;
   void main(){
    vec3 facet=normalize(cross(dFdx(place),dFdy(place)));
    vec3 N=normalize(mix(slope,facet,.46));
@@ -248,14 +249,14 @@ function mountainStone(surface, phase) {
    float fleck=(veins.g-.5)*.84+(chips.r-.5)*.64;
    float altitude=place.y+16.*fleck+5.*(chips.g-.5);
    float ice=smoothstep(8.,39.,altitude)*smoothstep(.19,.62,N.y+fleck);
-   float sun=clamp(dot(N,normalize(vec3(.36,.53,-.77)))+.42*fleck,0.,1.);
+   float sun=direct*clamp(dot(N,lightDir)+.42*fleck,0.,1.);
    float sky=clamp(.24+.54*N.y+.29*veins.r,.14,1.);
-   float shadow=max(.78*(1.-day),smoothstep(0.,.125,phase)*(1.-smoothstep(.875,1.,phase)));
+   float shadow=max(.78*(1.-day),eclipse);
    vec3 snow=vec3(.62,.79,.97)*(.49+.51*chips.g+.35*veins.r);
    vec3 dark=vec3(.022,.032,.048)+stone*vec3(.29,.44,.61);
    vec3 albedo=mix(dark,snow,ice);
    vec3 light=mix(vec3(1.,.79,.54),vec3(.47,.67,1.),shadow);
-   vec3 color=albedo*(vec3(.20,.29,.48)*sky+sun*light*(.67+.5*chips.r))*(1.-shadow*.37);
+   vec3 color=albedo*(vec3(.24,.33,.51)*sky+sun*light*(.67+.5*chips.r))*(1.-shadow*.32);
    float low=1.-smoothstep(-2.,29.,altitude);
    float far=smoothstep(68.,313.,distanceToEye);
    vec3 haze=mix(vec3(.122,.173,.241),vec3(.018,.040,.072),shadow);
@@ -277,13 +278,13 @@ function landscape(b, z, rand) {
     b.drum('glow', ice, x, 25, z, 0.19, 0.68, 2, 8)
   }
 }
-export function reach(root, piece, surface) {
+export function reach(root, piece, surface, sky = {}) {
   const phase = { value: 0 },
-    water = lake(root, phase),
+    water = lake(root, sky),
     mat = paving(surface, phase),
     rand = stream(19084)
   const groups = []
-  const basalt = mountainStone(surface, phase)
+  const basalt = mountainStone(surface, sky)
   for (let z = -700; z < 700; z += 70) {
     const bed = new T.Mesh(shoreGeometry(z, z + 70), mat)
     bed.receiveShadow = true
@@ -327,8 +328,6 @@ export function reach(root, piece, surface) {
     update(time) {
       water(time)
       phase.value = eclipseAt(time).progress
-      const angle = ((solarHour({ time }) - 6) * Math.PI) / 12
-      basalt.uniforms.day.value = ramp(sin(angle), -0.46, 0.45)
     },
   }
 }

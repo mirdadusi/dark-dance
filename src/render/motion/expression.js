@@ -56,12 +56,13 @@ export function expression(phase) {
     phrase = 0,
     jaw = 0,
     gesture = 0
-  let focus = 0,
+  let attention = 0,
+    focus = 0,
     look = 0,
     velocity = 0
   const tempo = 1 + 0.075 * sin(phase)
 
-  return (time, dt, talking, gaze = 0) => {
+  return (time, dt, talking, gaze = 0, alert = false) => {
     // The eyes acquire a target before the neck turns. Exact critically
     // damped motion keeps the turn consistent in the 30 Hz portrait.
     const target = clamp(gaze, -0.71, 0.71)
@@ -104,6 +105,12 @@ export function expression(phase) {
       -0.0031,
       0.0031,
     )
-    return { blink, speech, jaw, nod, brow, shift, gesture, look }
+    // A held fixation is quiet, apart from tiny drifts between
+    // saccades. Alertness and speech raise the lids independently of
+    // the blink clock, so a new target cannot interrupt a blink.
+    attention = damp(attention, alert || talking ? 1 : 0, 9.5, dt)
+    const drop = (0.00026 * sin(1.13 * t) - 0.00064 * Math.abs(check)) * (1 - close)
+    const lidRest = 0.121 + 0.019 * cos(1.02 * t) - 0.068 * attention
+    return { blink, speech, jaw, nod, brow, shift, drop, rest: lidRest, gesture, look }
   }
 }

@@ -157,6 +157,19 @@ export function castingMotion(b) {
     b.jaw.rotation.x += 0.063 * recoil * free
     b.head.rotation.y -= 0.056 * direction * (brace - 0.45 * rebound * free)
 
+    // Take a breath before the cast. Open the sternum as the staff
+    // rises, then compress on exhalation. A shorter stance absorbs
+    // more of the recovery at the knees than at the shoulder girdle.
+    const inhale = smoothstep(t, 0.016, 0.158) * (1 - smoothstep(t, 0.158, 0.344))
+    const exhale = smoothstep(t, 0.44, 0.61) * (1 - smoothstep(t, 0.61, 0.91))
+    const chest = (0.079 * inhale - 0.047 * exhale) * (params.dwarf ? 0.68 : 1) * free
+    b.spine.rotation.x -= chest
+    b.head.rotation.x += 0.78 * chest
+    b.hips.position.y -= (params.dwarf ? 0.036 : 0.018) * exhale * shift
+    b.hips.rotation.y += 0.049 * (inhale - exhale) * shift
+    b.head.rotation.y -= 0.046 * (inhale - exhale) * shift
+    b.jaw.rotation.x += 0.042 * exhale * free
+
     // The staff has farther to travel than the open hand. Unwind the
     // torso, then roll the loaded wrist back over the weapon's axis.
     // These arcs begin after contact, keeping the projectile origin fixed.

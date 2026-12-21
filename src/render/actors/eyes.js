@@ -8,7 +8,7 @@ const pupil = [0x0d0b0a, 0.03, -6]
 const glint = [0xfff1d8, 0.1, 1.16]
 const soot = [0x261815, 0.03, -3]
 const axis = 0.051
-const center = 1.9859
+const center = 1.98548
 
 // A curved sclera sits inside the orbital rim. Let the corners follow the
 // individual skull, leaving the central dome free to track the gaze.
@@ -19,25 +19,31 @@ const lidMargin = (width) => 0.00055 + 0.00307 * width ** 0.62
 
 function mageEye(g, side, p, distant, at) {
   const high = p.mage === 'woman'
-  const half = p.darkElf ? 0.0303 : 0.028
-  const irisRadius = p.darkElf ? 0.01235 : 0.01168
+  const half = p.darkElf ? 0.0299 : 0.0279
+  const irisRadius = p.darkElf ? 0.01272 : 0.01203
   const aperture = (high ? 0.01786 : 0.01722) + (p.darkElf ? 0.00072 : 0)
   const eye = (u, v) => {
     const dx = (2 * u - 1) * half
     const x = side * (axis + dx)
     const width = sin(u * PI)
-    const tilt = p.darkElf ? 0.0061 : high ? 0.0039 : 0.0028
+    const tilt = p.darkElf ? 0.0058 : high ? 0.0035 : 0.0022
     // A rounder lower lid falls gently below the inner corner and rises
     // to the lateral canthus. The upper arc peaks closer to the nose.
-    const line = 1.98495 + tilt * (u - 0.5) + 0.00028 * side * width - 0.00082 * bell((u - 0.135) / 0.103)
-    const upper = 0.501 * (1.23 - 0.46 * u) * width ** 0.85
-    const lower = 0.499 * (0.79 + 0.42 * u) * width ** 0.92
+    const inner = bell((u - 0.109) / 0.092)
+    const hood = bell((u - 0.847) / 0.119)
+    const line = 1.98461 + tilt * (u - 0.5) + 0.00025 * side * width - 0.00075 * inner
+    // The lid wraps around a globe. Round both canthi instead of
+    // joining two straight lines at a point. The overhanging outer
+    // fold is a little heavier on the dwarf's broader brow.
+    const upper =
+      0.481 * (1.106 - 0.212 * u - 0.31 * inner - (p.dwarf ? 0.236 : 0.131) * hood) * width ** 0.58
+    const lower = 0.519 * (0.828 + 0.344 * u - 0.42 * inner) * width ** 0.68
     const y = line + aperture * (upper * v - lower * (1 - v))
     const z = max(dome(dx, y - center), at(x, y) + 0.00043)
     // The upper lid occludes skylight. Keep some warm light in the sclera
     // and tint the corner beside the tear duct separately.
-    const shade = (0.127 + 0.393 * width) * (1 - 0.82 * v ** 1.77)
-    const pink = 0.37 * bell((u - 0.055) / 0.199) + 0.134 * bell((u - 1) / 0.215)
+    const shade = (0.072 + 0.343 * width) * (1 - 0.83 * v ** 1.26) * (1 - 0.31 * hood)
+    const pink = 0.39 * bell((u - 0.055) / 0.218) + 0.189 * bell((u - 1) / 0.215)
     return [x, y, z, [shade * (1 + pink), shade * (1 - pink), shade * (1 - 0.51 * pink)]]
   }
   g.bone = 'lids'
@@ -66,11 +72,11 @@ function mageEye(g, side, p, distant, at) {
     const bands = 0.054 * sin(13 * a) + 0.027 * cos(9 * a + 3 * r)
     const glow = bell((r - 0.526 + bands) / 0.125)
     const streak = 0.115 * sin(19 * a + 0.43 * cos(3 * r)) + 0.09 * cos(11 * a - 2 * r) + 0.061 * sin(6 * a)
-    const mask = Math.min(1, max(0, (r - 0.362) * 14)) * (1 - 0.98 * r ** 7)
+    const mask = Math.min(1, max(0, (r - 0.375) * 16)) * (1 - 0.98 * r ** 7)
     const shade =
       (p.darkElf ? 0.869 : 0.958) *
-      (0.009 + mask * (0.535 + streak - 0.263 * cos(a))) *
-      (1 - 0.53 * max(0, cos(a)))
+      (0.009 + mask * (0.457 + streak - 0.213 * cos(a))) *
+      (1 - 0.58 * max(0, cos(a)))
     return [
       side * axis + dx,
       center + dy,
@@ -83,11 +89,11 @@ function mageEye(g, side, p, distant, at) {
   // Stay below the 0.9 school dye threshold to keep reflected light neutral.
   if (!distant) {
     for (const [dx, dy, rad] of [
-      [-0.0031, 0.0028, 0.00116],
-      [-0.0052, 0.0021, 0.00048],
+      [-0.0031, 0.0024, 0.00087],
+      [-0.0052, 0.0019, 0.00033],
     ]) {
       g.oval(
-        [0xeaf3ff, 0.087, 0.87],
+        [0xf3ebd5, 0.087, 0.39],
         side * axis + dx,
         center + dy,
         dome(dx * side, dy) + 0.00273,
@@ -136,17 +142,21 @@ export function paintEyes(g, s, p, skin, distant, at, profile) {
       const yy = y + spread * v
       // Ease into the surrounding skin at both margins. Follow the
       // globe through the tarsal plate, then dip into the orbital fold.
-      const crease = bell((v - (upper ? 0.49 + 0.09 * u : 0.7 + 0.082 * u)) * 8.6) * width
+      const crease = bell((v - (upper ? 0.417 + 0.195 * u : 0.57 + 0.22 * u)) * 8.9) * width
       const surface = at(x, yy)
       const curvature = 1 - v * v * (3 - 2 * v)
-      const creaseDepth = p.mage ? (upper ? 0.00142 : 0.00017) : upper ? 0.0015 : 0.00031
+      const creaseDepth = p.mage ? (upper ? 0.00127 : 0.00011) : upper ? 0.0015 : 0.00031
+      const cushion = p.mage
+        ? width * (upper ? 0.00183 * bell((v - 0.66) / 0.194) : 0.00057 * bell((v - 0.35) / 0.24))
+        : 0
       const depth = p.mage
         ? surface +
-          (z + lidMargin(width) - surface) * (1 - v) ** (upper ? 1.32 : 2.61) * (1 + 0.77 * v) -
-          0.00048 * v
+          (z + lidMargin(width) - surface) * (1 - v) ** (upper ? 1.49 : 2.28) * (1 + 0.77 * v) -
+          0.00048 * v +
+          cushion
         : surface + (z + 0.0025 - at(x, y)) * curvature - 0.00067 * v + 0.00069 * width * sin(PI * v)
       const shade = p.mage
-        ? max(0.19, (upper ? 0.435 : 0.647) + 0.257 * v - (0.243 + 0.124 * p.age) * crease)
+        ? max(0.19, (upper ? 0.411 : 0.71) + 0.257 * v - (0.243 + 0.124 * p.age) * crease)
         : (upper ? 0.32 : 0.84) + 0.21 * v - (0.08 + 0.12 * p.age) * crease
       // Fade the tarsal plate back into the real orbital pigmentation
       // at its attachment instead of leaving a sharp ring on the face.

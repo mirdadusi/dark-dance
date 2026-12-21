@@ -5,9 +5,9 @@ import { floors } from '../../expeditions/abyss/abyss-plan.js'
 
 const bossAt = (continent, slot) => continents[continent].areas[slot].boss
 const city = (name, level, place, task) => ({ name, level, place, task })
-function dungeon(name, level, place, task, boss, rig, actions, plan) {
+function dungeon(name, level, place, task, boss, rig, actions, plan, score) {
   const cues = plan.map(([slot, seconds, text]) => ({ slot, seconds, text }))
-  return { name, level, place, task, boss, rig, actions, cues }
+  return { name, level, place, task, boss, rig, actions, cues, score }
 }
 
 export const shores = [
@@ -117,6 +117,7 @@ export const shores = [
           [1, 3, 'Steam gathers. Vent again.'],
           [2, 5, 'The shell splits. Strike.'],
         ],
+        'crucible',
       ),
     ],
   },

@@ -151,10 +151,10 @@ function mountains(root, surface, random) {
   )
 }
 
-export function fjord(root, piece, surface) {
+export function fjord(root, piece, surface, sky) {
   const clock = { value: 0 },
     random = stream(87845)
-  const restored = nightSky(root, clock)
+  const restored = nightSky(root, clock, false, sky)
   mountains(root, surface, random)
   const needles = forest(root, floor)
   snowfield(root, surface, clock)

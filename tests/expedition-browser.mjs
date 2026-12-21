@@ -8,7 +8,7 @@ import { chromium, webkit } from 'playwright'
 import { saveWorld } from '../src/core/sim.js'
 
 // Each expedition runs in its own server, save directory and browser contexts.
-export async function testExpedition({ key, release, guide, ports }, journey) {
+export async function testExpedition({ key, release, guide, ports, atlas = '[data-future]' }, journey) {
   const safari = process.env.WEBKIT_BIN
   const prefix = release + '-' + key + (safari ? '-safari' : '')
   const data = mkdtempSync(join(tmpdir(), 'dark-dance-' + key + '-'))
@@ -84,7 +84,7 @@ export async function testExpedition({ key, release, guide, ports }, journey) {
     assert.ok((await snap()).p.darkElf)
     await go('#radar')
     await click('horizon')
-    await go('[data-future]')
+    await go(atlas)
 
     const rehearse = async () => {
       // A rehearsal creates the reusable WebGL canvas without a speaker ID.

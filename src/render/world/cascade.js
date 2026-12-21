@@ -1,4 +1,5 @@
 import * as T from 'three'
+import { reflectSky } from './water-sky.js'
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
 import { basins } from '../../world/fallbanks.js'
 import { stream } from '../../world/grove.js'
@@ -21,13 +22,7 @@ export function surfaceCurrent(soil, wind, age, sky) {
   const wake = { value: steps }
   let pulse = 0
   mat.onBeforeCompile = (s) => {
-    // Reuse the already loaded skies and lighting state. Reflection needs
-    // neither a second scene render nor an extra full-frame render target.
-    s.uniforms.northWater = sky.horizon
-    s.uniforms.southWater = sky.meridian
-    s.uniforms.skyTint = sky.shade
-    s.uniforms.skyFront = sky.front
-    s.uniforms.skyReady = sky.ready
+    reflectSky(s, sky)
     s.uniforms.wake = wake
     s.uniforms.clockWater = wind
     s.uniforms.cloudWater = age
@@ -43,7 +38,6 @@ export function surfaceCurrent(soil, wind, age, sky) {
         transformed.y+=.019*sin(position.x*3.7+position.z*5.2-clockWater*6.)+.012*cos(position.x*2.7-position.z*2.43+clockWater*2.2);`,
       )
     s.fragmentShader =
-      'uniform sampler2D northWater,southWater;uniform vec3 skyTint;uniform vec4 skyFront;uniform float skyReady;\n' +
       'uniform float clockWater; uniform sampler2D cloudWater; varying vec2 streamData; uniform vec2 impactA,impactB;uniform vec3 wake[5];\n' +
       s.fragmentShader
         .replace(
@@ -72,7 +66,7 @@ export function surfaceCurrent(soil, wind, age, sky) {
         splash+=crest*(1.-smoothstep(.0,1.82,age));
       }
       vec2 ripples=chop*vec2(.31,.44)+grain*.37+n*.16;
-      ripples*=1.+skyFront.x*.64;
+      ripples*=1.+front.x*.64;
       normal=normalize(tbn*vec3(ripples+eddy*ring*.096+splash*.48,1.));
     `,
         )
@@ -83,24 +77,7 @@ export function surfaceCurrent(soil, wind, age, sky) {
       vec3 reflected=reflect(-incidence,normal);
       vec3 skyRay=inverseTransformDirection(reflected,viewMatrix);
       float fresnel=.025+.975*pow(clamp(1.-dot(normal,incidence),0.,1.),4.);
-      vec3 reflection=vec3(.052,.098,.127);
-      #ifdef USE_FOG
-        reflection=mix(reflection,fogColor,.83);
-      #endif
-      if(skyReady>.5){
-        float north=atan(skyRay.x,-skyRay.z);
-        float south=atan(-skyRay.x,skyRay.z);
-        float h=.13+asin(clamp(skyRay.y,0.,1.))/1.13;
-        vec3 a=texture2D(northWater,vec2(.5+north/3.39,h),1.2).rgb;
-        vec3 b=texture2D(southWater,vec2(.5+south/3.39,h),1.2).rgb;
-        vec3 sky=mix(a,b,smoothstep(1.452,1.691,abs(north)))*skyTint;
-        sky=mix(sky,vec3(1.71,.15,.06)*dot(sky,vec3(.39,.49,.12)),skyFront.z);
-        reflection=mix(reflection,sky,(1.-skyFront.x*.83)*smoothstep(.0,.13,skyRay.y));
-      }
-      #if NUM_DIR_LIGHTS > 0
-        float glint=max(0.,dot(reflected,directionalLights[0].direction));
-        reflection+=directionalLights[0].color*(.055*pow(glint,8.)+.7*pow(glint,212.));
-      #endif
+      vec3 reflection=skyOnWater(skyRay)+reflectedLight.directSpecular;
       float foam=smoothstep(.22,.37,grain.y+.72*chop.x+.49*n.x);
       float shore=1.-smoothstep(.0,.083,dep+.074*grain.y+.035*chop.y);
       shore*=.08+.91*smoothstep(-.30,.42,grain.y+.74*chop.x);

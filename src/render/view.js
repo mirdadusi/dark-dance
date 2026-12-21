@@ -31,6 +31,7 @@ import * as T from 'three'
 import { hunts, ranks } from '../core/almanac.js'
 import { scrolls } from '../core/rewards.js'
 import { spellEffects, styleMissile } from './spells/spell-effects.js'
+import { skyCycle } from './sky-cycle.js'
 import { panorama } from './vista.js'
 import { climate } from '../world/climate.js'
 import { fauna } from './world/fauna.js'
@@ -138,6 +139,7 @@ export function createView(canvas, labels, settings) {
   scene.background = new T.Color(0x33485b)
   scene.fog = new T.Fog(0x42596b, 20, 45)
   const skyView = panorama(scene, moon)
+  const lightState = {}
   const terrain = createRealm(scene, camera, skyView.uniforms)
   const grotto = createGrotto(scene, camera)
   const wildlife = fauna(scene)
@@ -919,6 +921,7 @@ export function createView(canvas, labels, settings) {
         )
       }
     }
+    const glow = !p.kind && p.hp > 0 && !p.frozen && a.spell != null ? castLight(a.spell, action) : 0
     if (!p.kind) {
       const temper = p.forged?.armor?.[p.armor] || 0
       const honing = p.forged?.weapon?.[p.weapon] || 0
@@ -926,8 +929,8 @@ export function createView(canvas, labels, settings) {
       a.aura.material.opacity =
         p.hp > 0 ? (Math.max(0, p.armor - 1) + 0.52 * temper) * (0.113 + 0.024 * sin(t * 4)) : 0
       a.flare.material.color.set(gearColors[p.weapon])
-      a.flare.scale.setScalar(1.05 + p.weapon * 0.22 + 0.075 * honing)
-      a.flare.material.opacity = p.hp > 0 ? 0.14 * p.weapon + 0.074 * honing : 0
+      a.flare.scale.setScalar(0.52 + p.weapon * 0.093 + 0.031 * honing)
+      a.flare.material.opacity = glow * Math.min(0.64, 0.071 * p.weapon + 0.034 * honing)
       a.aura.visible = !fade && a.aura.material.opacity > 0
       a.flare.visible = !fade && a.flare.material.opacity > 0
       if (!fade && (p.armor >= 4 || temper >= 3) && p.hp > 0 && t > (a.scatter || 0)) {
@@ -943,10 +946,9 @@ export function createView(canvas, labels, settings) {
     }
     if (p.id === me) {
       a.tip.getWorldPosition(staff.position)
-      staff.intensity = 7 + p.weapon * 1.25 + sin(t * 3) * 2
+      staff.intensity = p.weapon * 0.28
       staff.color.set(p.weapon >= 2 ? gearColors[p.weapon] : 0x5dcdff)
-      if (action && a.spell != null && !p.frozen) {
-        const glow = castLight(a.spell, action)
+      if (glow > 0) {
         staff.color.lerp(staffTint.set(hueColors[p.hues?.[a.spell]] || spellColors[a.spell]), glow)
         staff.intensity += 18 * glow
       }
@@ -1137,10 +1139,11 @@ export function createView(canvas, labels, settings) {
     moon.position.set(Math.round(cx) - 16, 26, Math.round(cz) - 15)
     moon.target.position.set(Math.round(cx), Math.round(cy), Math.round(cz))
     const air = climate(world, hero)
+    if (room < 0) air.sky = skyCycle(world, air, lightState)
     riverLight(water,air)
     grotto(cx, cz, t, world, hero)
     weather(cx, cz, t, world, low, settings.quality, cy, air)
-    skyView.update(camera, low, north >= 0 ? interiorAt(cx) : room, t, world, air)
+    skyView.update(camera, low, room, t, world, air)
     wildlife(hero, world, t, north >= 0 ? interiorAt(cx) : room, air)
     plates.length = companions.length = 0
     ctx.clearRect(0, 0, innerWidth, innerHeight)

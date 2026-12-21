@@ -8,7 +8,7 @@ const basalt = [0x142229, 0.49],
   mirror = [0xadcfcf, 0.54]
 const braze = [0xb57744, 0.46],
   teeth = [0xe3caa3, 0.04, -4]
-const eye = [0x70ded1, 0.15, 1.82],
+const eye = [0x70ded1, 0.15, 1.14],
   onyx = [0x090609, 0.24]
 const mane = [0x291e1a, 0x574338, 0x382620]
 const trace = (n, f) => Array.from({ length: n + 1 }, (_, i) => f(i / n))
@@ -107,7 +107,35 @@ function body(g, legs) {
   g.bone = 'head'
   g.oval(basalt, 0, 1.28, 0.94, 0.201, 0.19, 0.246, 16, 10)
   g.oval(basalt, 0, 1.207, 1.161, 0.126, 0.101, 0.24, 16, 8)
-  g.oval(onyx, 0, 1.232, 1.368, 0.087, 0.063, 0.056, 10, 6)
+  g.oval([0x302124, 0.038, -1], 0, 1.232, 1.368, 0.087, 0.063, 0.056, 12, 6)
+  // Recessed nares follow the sloping tip of the muzzle.
+  for (const s of sides) {
+    g.oval([0x050407], s * 0.042, 1.228, 1.414, 0.023, 0.015, 0.007, 8, 4, 0.61 * s)
+    g.cord(
+      [0x342827, 0.04, -1],
+      trace(6, (u) => [
+        s * (0.012 + 0.062 * u),
+        1.226 + 0.028 * u + 0.011 * sin(PI * u),
+        1.424 - 0.017 * u * u,
+        0.002 + 0.005 * sin(PI * u),
+      ]),
+      0.004,
+      4,
+    )
+    for (let i = 0; i < 3; i++) {
+      const z = 1.233 + i * 0.037
+      g.cord(
+        onyx,
+        [
+          [s * 0.089, 1.185, z, 0.004],
+          [s * 0.151, 1.172, z + 0.018, 0.002],
+          [s * 0.207, 1.144, z + 0.016, 0.0004],
+        ],
+        0.002,
+        3,
+      )
+    }
+  }
   g.cord(
     teal,
     [

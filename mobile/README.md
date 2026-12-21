@@ -8,6 +8,8 @@ Sign out before switching devices, then sign in with the same public mage name a
 
 The clients support portrait and landscape, safe areas and a retry screen for failed loads. A broken game socket returns the player to the game's sign-in flow. The clients do not collect credentials or request storage, camera, contact or location permissions. The Android back action opens the pause menu or backs out of the active panel.
 
+In **0.24.0 · The Moving Heavens**, open **World Map → Atlas → New Horizons**. Choose a chart, tap a numbered stop and rehearse any dungeon on your own or with a simulated partner. The three voyages are plans. Outdoors, swipe up in landscape view to watch the sky.
+
 In **0.23.0 · An Hour Without Stars**, take the icebreaker to Norrveil, choose Lethra on the map and board the ice skiff in Skallvik. Tap the belfry numerals and meridian controls in the Lunar Charts.
 
 In **0.22.0 · The Unstruck Bell**, travel to Orsava via the Red Scar, then choose Dhoram on the map in Veyra. Both dungeons use the same timed interactions on tap and keyboard.

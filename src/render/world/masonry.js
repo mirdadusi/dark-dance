@@ -10,8 +10,7 @@ const round = new T.SphereGeometry(1, 10, 7)
 const drums = new Map()
 const up = new T.Vector3(0, 1, 0)
 const maxPlots = 128
-const cutout = `
-  #include <clipping_planes_fragment>
+const coverAt = `
   vec3 focusVS = (viewMatrix * vec4(hero,1.)).xyz;
   vec3 d = vViewPosition + focusVS;
   float floorY = (vec4(-vViewPosition,0.) * viewMatrix).y + cameraPosition.y - hero.y + 1.08;
@@ -52,11 +51,43 @@ const cutout = `
       if (d.z<0. && floorY>.2) cover*=smoothstep(1.38,2.2,radius);
     }
   }
+`
+const cutout = `
+  #include <clipping_planes_fragment>
+  ${coverAt}
   if (cover < .999) {
     float speckle = fract(52.982 * fract(dot(gl_FragCoord.xy, vec2(.06711056,.00583715))));
     if (cover <= speckle) discard;
   }
 `
+
+// Evaluate the same cutaway at the lamp centre before expanding its sprite.
+// Otherwise the post recedes but its halo hangs in front of the sky.
+function shelterHalo(sprite, hero, inHouse, plotted) {
+  sprite.material.onBeforeCompile = (shader) => {
+    Object.assign(shader.uniforms, { hero, inHouse, plotOpacity: { value: plotted ? 1 : -1 } })
+    shader.vertexShader =
+      'uniform vec3 hero;uniform float inHouse,plotOpacity;varying float lampAlpha;\n' +
+      shader.vertexShader.replace(
+        '#include <uv_vertex>',
+        `
+        #include <uv_vertex>
+        vec3 vViewPosition=-modelViewMatrix[3].xyz;
+        ${coverAt}
+        lampAlpha=cover*smoothstep(.75,2.7,vViewPosition.z);
+        if(lampAlpha<.001){gl_Position=vec4(0.,0.,2.,1.);return;}
+      `,
+      )
+    shader.fragmentShader =
+      'varying float lampAlpha;\n' +
+      shader.fragmentShader.replace(
+        '#include <map_fragment>',
+        '#include <map_fragment>\n diffuseColor.a*=lampAlpha;',
+      )
+  }
+  sprite.material.customProgramCacheKey = () => 'masonry-lamp'
+}
+
 const maps = {
   stone: ['rock_wall_08', 3.35, 0.84],
   wood: ['wood_planks', 2.67, 0.76],
@@ -290,6 +321,7 @@ export function masonryKit(surface, halo) {
       }
       function light(x, y, z, color = 0xff952d, power = 20, size = 2.1, fire = false) {
         const glow = halo(color, size, fire ? 0.53 : 0.42)
+        if (glow.isSprite) shelterHalo(glow, focus, inHouse, plot)
         glow.position.set(x, y + 0.14, z)
         group.add(glow)
         let flame

@@ -1,4 +1,5 @@
 import * as T from 'three'
+import { reflectSky } from '../../render/world/water-sky.js'
 import { patina } from '../../render/patina.js'
 import { stream } from '../../world/grove.js'
 
@@ -28,7 +29,7 @@ export function floodMesh(terrain) {
   return g
 }
 
-// Sample the existing sky textures along the reflected ray. Both the
+// Reflect the shared sky only above the exposed floodplain. The
 // interior cistern and the open valley use the same material and wakes.
 export function waterMaterial(surface, sky, stage, clock, wakes, indoor = false) {
   const mat = new T.MeshStandardMaterial({
@@ -45,11 +46,8 @@ export function waterMaterial(surface, sky, stage, clock, wakes, indoor = false)
       wakes,
       indoor: { value: Number(indoor) },
       noiseMap: { value: patina() },
-      canopy: sky.horizon,
-      counterSky: sky.meridian,
-      atmos: sky.shade,
-      ready: sky.ready,
     })
+    reflectSky(s, sky)
     s.vertexShader =
       `attribute float bed;uniform float clock,stage;varying vec3 streamPoint;\n` +
       s.vertexShader.replace(
@@ -63,7 +61,7 @@ export function waterMaterial(surface, sky, stage, clock, wakes, indoor = false)
    `,
       )
     s.fragmentShader =
-      `varying vec3 streamPoint;uniform float clock,ready,stage,indoor;uniform vec3 atmos,wakes[4];uniform sampler2D noiseMap,canopy,counterSky;\n` +
+      `varying vec3 streamPoint;uniform float clock,stage,indoor;uniform vec3 wakes[4];uniform sampler2D noiseMap;\n` +
       s.fragmentShader
         .replace(
           '#include <normal_fragment_maps>',
@@ -98,17 +96,8 @@ export function waterMaterial(surface, sky, stage, clock, wakes, indoor = false)
     #ifdef USE_FOG
       mirror=fogColor;
     #endif
-    if(ready>.5&&indoor<.5){
-     float a=atan(reflected.x,-reflected.z),b=atan(-reflected.x,reflected.z);
-     float h=.13+asin(clamp(reflected.y,0.,1.))/1.13;
-     vec3 north=texture2D(canopy,vec2(.5+a/3.39,h),1.39).rgb;
-     vec3 south=texture2D(counterSky,vec2(.5+b/3.39,h),1.39).rgb;
-     mirror=mix(mirror,atmos*mix(north,south,smoothstep(1.452,1.68,abs(a))),smoothstep(.0,.32,reflected.y));
-    }
-    #if NUM_DIR_LIGHTS > 0
-     float sun=clamp(dot(outgoing,directionalLights[0].direction),0.,1.);
-     mirror+=directionalLights[0].color*(.069*pow(sun,9.)+.91*pow(sun,141.));
-    #endif
+    if(indoor<.5) mirror=skyOnWater(reflected);
+    mirror+=reflectedLight.directSpecular;
     float edge=1.-smoothstep(.0,.24,streamPoint.z+.19*wash.x+.22*ripple.y);
     float foam=clamp(.65*wave+(1.-indoor*.96)*(.71*edge*smoothstep(-.21,.35,wash.y+ripple.x)+.31*smoothstep(.35,.47,ripple.y+wash.x)),0.,1.);
     float deep=smoothstep(.0,1.05,streamPoint.z);

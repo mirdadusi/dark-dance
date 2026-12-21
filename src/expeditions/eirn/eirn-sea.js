@@ -1,4 +1,5 @@
 import * as T from 'three'
+import { reflectSky } from '../../render/world/water-sky.js'
 import { patina } from '../../render/patina.js'
 import { EIRN, shoreHeight, shoreWidth, tideLevel } from './eirn-plan.js'
 
@@ -14,13 +15,8 @@ function breakers(surface, sky, uniforms) {
     depthWrite: false,
   })
   material.onBeforeCompile = (s) => {
-    Object.assign(s.uniforms, uniforms, {
-      skyNorth: sky.horizon,
-      skySouth: sky.meridian,
-      skies: sky.ready,
-      cloud: sky.front,
-      tint: sky.shade,
-    })
+    Object.assign(s.uniforms, uniforms)
+    reflectSky(s, sky)
     s.vertexShader =
       'varying vec4 surf; uniform float sea, seconds;\n' +
       s.vertexShader.replace(
@@ -39,23 +35,23 @@ function breakers(surface, sky, uniforms) {
       `,
       )
     s.fragmentShader =
-      `varying vec4 surf; uniform sampler2D grain, skyNorth, skySouth;
-       uniform vec3 tint; uniform float seconds, skies; uniform vec4 cloud; uniform vec2 mage;\n` +
+      `varying vec4 surf; uniform sampler2D grain;
+       uniform float seconds; uniform vec2 mage;\n` +
       s.fragmentShader
         .replace(
           '#include <normal_fragment_maps>',
           `
         vec2 st=surf.xy;
-        vec2 drift=vec2(-.037,.096)*seconds;
-        vec2 foamUV=st*vec2(.109,.21)+drift;
+        vec2 foamDrift=vec2(-.037,.096)*seconds;
+        vec2 foamUV=st*vec2(.109,.21)+foamDrift;
         vec2 chop=texture2D(grain,foamUV).rg-.5;
-        vec3 fizz=texture2D(grain,mat2(.8,.6,-.6,.8)*st*.34-drift*.71+.092*chop).rgb-.5;
-        vec2 ripple=texture2D(normalMap,.31*st+chop*.08+drift*.51).xy-.5;
+        vec3 fizz=texture2D(grain,mat2(.8,.6,-.6,.8)*st*.34-foamDrift*.71+.092*chop).rgb-.5;
+        vec2 ripple=texture2D(normalMap,.31*st+chop*.08+foamDrift*.51).xy-.5;
         vec2 wake=st-mage;
         float radius=length(wake);
         float rings=sin(radius*16.-seconds*8.6+fizz.x*1.5)*(1.-smoothstep(.2,1.56,radius));
         vec2 slope=.37*chop+.26*fizz.rg+.19*ripple+.04*surf.w;
-        slope=slope*(1.+.47*cloud.x)+.16*rings*wake;
+        slope=slope*(1.+.47*front.x)+.16*rings*wake;
         normal=normalize(tbn*vec3(slope,1.));
       `,
         )
@@ -68,20 +64,7 @@ function breakers(surface, sky, uniforms) {
         vec3 bounce=reflect(-lightRay,normal);
         vec3 ray=inverseTransformDirection(bounce,viewMatrix);
         float fresnel=pow(1.-clamp(dot(normal,lightRay),0.,1.),4.);
-        vec3 reflection=fogColor;
-        if(skies>.5){
-          float n=atan(ray.x,-ray.z), s=atan(-ray.x,ray.z);
-          float h=.13+asin(clamp(ray.y,0.,1.))/1.13;
-          vec3 a=texture2D(skyNorth,vec2(.5+n/3.39,h),1.4).rgb;
-          vec3 b=texture2D(skySouth,vec2(.5+s/3.39,h),1.4).rgb;
-          vec3 sky=mix(a,b,smoothstep(1.452,1.691,abs(n)))*tint;
-          sky=mix(sky,vec3(1.66,.19,.09)*dot(sky,vec3(.39,.49,.12)),cloud.z);
-          reflection=mix(reflection,sky,(1.-cloud.x*.74)*smoothstep(.0,.13,ray.y));
-        }
-        #if NUM_DIR_LIGHTS > 0
-          float glint=max(0.,dot(bounce,directionalLights[0].direction));
-          reflection+=directionalLights[0].color*(.045*pow(glint,13.)+.92*pow(glint,202.));
-        #endif
+        vec3 reflection=skyOnWater(ray)+reflectedLight.directSpecular;
         vec3 tideColor=outgoingLight*(.86-.65*deep)+vec3(.003,.026,.043);
         outgoingLight=mix(tideColor,reflection,.18+.72*fresnel);
         float lace=chop.y+fizz.x*.67+fizz.z*.12;

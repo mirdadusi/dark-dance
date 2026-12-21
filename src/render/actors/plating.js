@@ -483,6 +483,63 @@ function vambrace(g, s, rank) {
   }
 }
 
+// A besagew covers the exposed front of the armpit as the caster
+// lifts an arm. The boss, shallow flutes and lip share a curved profile.
+function shoulderDisc(g, s, rank) {
+  g.bone = 'arm' + s
+  const mount = (a, r, d = 0) => {
+    const x = 0.105 * r * sin(a)
+    const y = 0.103 * r * cos(a)
+    const fluting = sin(PI * r) ** 2 * cos(a * 12)
+    return [
+      s * (0.296 + x),
+      1.523 + y,
+      0.235 - 0.037 * r * r + 0.009 * fluting + 0.279 * y + d,
+      0.72 + 0.18 * fluting + 0.1 * cos(a * 12),
+    ]
+  }
+  g.oval(black, 0.296 * s, 1.525, 0.157, 0.104, 0.116, 0.072, 12, 6)
+  g.grid(black, 48, 8, (u, v) => mount(tau * u, v), true)
+  g.grid(bronze, 48, 4, (u, v) => mount(tau * u, 0.79 + 0.219 * v, 0.005 * sin(v * PI)), true)
+  for (const band of [0.29, 0.804, 0.971]) {
+    g.grid(gold, 48, 2, (u, v) => mount(tau * u, band + v * 0.034, 0.004 + 0.003 * sin(PI * v)), true)
+  }
+  for (let i = 0; i < 12; i++) {
+    const a = (i * PI) / 6
+    g.grid(
+      i % 3 ? steel : gold,
+      2,
+      6,
+      (u, v) => mount(a + 0.125 * (u - 0.5) * sin(v * PI), 0.283 + 0.51 * v, 0.004),
+      false,
+    )
+    g.oval(gold, ...mount(a, 0.91, 0.006).slice(0, 3), 0.0047, 0.0047, 0.0047, 5, 3)
+  }
+  g.oval(gold, ...mount(0, 0).slice(0, 3), 0.03, 0.03, 0.021, 12, 5)
+  if (rank >= 4) g.oval([0x954313, 0.08, 0.57], 0.296 * s, 1.523, 0.254, 0.019, 0.02, 0.01, 8, 3)
+}
+
+// Retain the palm and individually posed fingers under overlapping
+// metal scales. These stop above the knuckles on the open casting hand.
+function gauntlet(g, s) {
+  g.bone = 'hand' + s
+  for (let i = 0; i < 3; i++) {
+    const edge = (u, v, d = 0) => {
+      const a = (u - 0.42) * 2.647
+      const r = 0.076 + 0.006 * sin(v * PI) - 0.002 * i + d
+      return [
+        s * (0.346 + r * cos(a)),
+        1.035 - 0.034 * i - 0.041 * v + 0.011 * cos(a * 2),
+        0.084 + r * sin(a),
+        0.49 + 0.37 * v + 0.14 * cos(4 * a),
+      ]
+    }
+    g.grid(i % 2 ? black : bronze, 14, 4, (u, v) => edge(u, v))
+    g.grid(gold, 14, 2, (u, v) => edge(u, 0.76 + 0.16 * v, 0.004))
+    g.oval(steel, ...edge(0.653, 0.42, 0.003).slice(0, 3), 0.007, 0.006, 0.007, 5, 3)
+  }
+}
+
 // Upgrade components are one shared mesh per rank pair. This avoids
 // caching the entire outfit again each time a player visits the smith.
 export function forgeInlay(g, armor, weapon) {
@@ -530,7 +587,11 @@ export function forgeInlay(g, armor, weapon) {
   }
   if (armor) {
     brooch(g, armor)
-    for (const s of [-1, 1]) vambrace(g, s, armor)
+    for (const s of [-1, 1]) {
+      vambrace(g, s, armor)
+      if (armor >= 3) shoulderDisc(g, s, armor)
+      if (armor >= 4) gauntlet(g, s)
+    }
   }
 }
 

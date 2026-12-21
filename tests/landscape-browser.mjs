@@ -63,10 +63,10 @@ async function start(mobile = false) {
   await see('#heroName', 'Vael')
   await page.click('#openVista')
   await page.waitForSelector('#play.scenic #bar')
-  await page.waitForFunction(() =>
-    performance.getEntriesByType('resource').some((r) => r.name.endsWith('meridian.webp')),
-  )
   await wait(1400)
+  assert.equal(await page.evaluate(() =>
+    performance.getEntriesByType('resource').some((r) => r.name.endsWith('meridian.webp')),
+  ), false, 'Landscape sky must render without a panorama download')
 }
 async function travel(n) {
   await press('m')

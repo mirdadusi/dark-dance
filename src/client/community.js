@@ -13,10 +13,10 @@ const entry = (id, label, who) =>
 const serverURL = 'https://relax.inspaired.tech/dark-dance/?realm=1'
 
 export function gateway(last, login, saved, appearance, accepted, lineage) {
-  return `<aside class="gateArt" data-lineage-art="${lineage}" data-mage="${appearance==='woman'?'woman':'man'}"><strong>Dark Dance</strong><span>An Hour Without Stars</span></aside>
+  return `<aside class="gateArt" data-lineage-art="${lineage}" data-mage="${appearance==='woman'?'woman':'man'}"><strong>Dark Dance</strong><span>The Moving Heavens</span></aside>
   <div class="gateway">
     <div class="census" role="status">Connecting to the Vale…</div>
-    <p class="gateLore">Take the skiff from Skallvik. Find the missing hour in Lethra before the last dome falls into shadow.</p>
+    <p class="gateLore">Follow the stars beyond Lethra. Chart three future voyages and rehearse six battles in the Atlas.</p>
     <div class="socialTabs">
       <button data-do="register" aria-pressed="${!login}">Create account</button>
       <button data-do="login" aria-pressed="${login}">Sign in</button>

@@ -22,6 +22,121 @@ export const underCourt = [
   gem: [gem, 0.09, 2.85],
 }))
 
+// The socket, cheek plates and hinge share a skull, but not a single
+// rigid jaw. Skin the soft edge to both bones so the mouth stays lined
+// when the mandible drops all the way during a roar.
+function maxilla(g, s, fire, { trim, plate, gem }) {
+  const ivory = fire ? plate : bone
+  const side = (x, y, z) => [x * s, y, z]
+  const eye = (u, v, d = 0) => {
+    const x = 0.024 + u * 0.117
+    const width = sin(u * PI) ** 0.65
+    return [
+      ...side(
+        x,
+        1.968 + 0.036 * u + (v - 0.5) * width * 0.054,
+        0.241 - 0.049 * u * u + d + 0.009 * width * sin(v * PI),
+      ),
+      0.62 + 0.38 * v,
+    ]
+  }
+  g.grid(recess, 16, 6, (u, v) => eye(u, v))
+  // A translucent limbus around the emissive slit leaves a dark
+  // recess below the brow. The iris faces the intended victim.
+  g.grid([gem[0], 0.06, 0.74], 20, 8, (u, v) => {
+    const q = eye(0.067 + 0.86 * u, 0.227 + 0.481 * v, 0.003)
+    const w = sin(PI * u) * sin(PI * v)
+    q[2] += 0.003 * w
+    q[3] = 0.057 + w * (0.66 + 0.127 * cos(u * 63))
+    return q
+  })
+  g.oval(recess, ...side(0.076, 1.983, 0.246), 0.0058, 0.012, 0.005, 6, 4)
+  g.oval(gem, ...side(0.073, 1.988, 0.251), 0.003, 0.0025, 0.002, 6, 3)
+  for (const k of [0, 1]) {
+    g.cord(
+      k ? ivory : trim,
+      points(15, (t) => [...eye(t, k, 0.004).slice(0, 3), 0.001 + 0.006 * sin(t * PI)]),
+      0.006,
+      5,
+    )
+  }
+  const cheek = (u, v, d = 0) => {
+    const a = 0.591 + 1.056 * u
+    const r = 0.182 - 0.044 * (1 - v) + 0.029 * sin(v * PI) + 0.009 * sin(3 * PI * u) * sin(v * PI) + d
+    return [
+      ...side(r * sin(a), 1.81 + 0.149 * v + 0.059 * u, 0.063 + 0.155 * cos(a) + 0.012 * sin(v * PI) + d),
+      0.54 + 0.29 * v + 0.18 * cos(u * PI * 6),
+    ]
+  }
+  g.grid(ivory, 12, 8, (u, v) => cheek(u, v))
+  for (let i = 0; i < 4; i++) {
+    const curve = (u, v) => cheek(0.021 + 0.198 * i + 0.132 * v + 0.093 * u, 0.061 + 0.762 * v, 0.006)
+    g.grid(i % 2 ? recess : trim, 2, 7, curve)
+  }
+  g.oval(trim, ...side(0.179, 1.927, 0.091), 0.023, 0.037, 0.038, 10, 5)
+  g.oval(plate, ...side(0.199, 1.927, 0.091), 0.012, 0.021, 0.022, 8, 4)
+  // Connect the canines to a recessed gum line rather than letting
+  // tooth roots float over the dark cavity.
+  g.grid([fire ? 0x5b1c14 : 0x43222c, 0.04, -7], 9, 7, (u, v) => [
+    ...side(
+      0.101 + 0.012 * sin(u * PI) + 0.006 * v,
+      1.918 - 0.091 * v + 0.011 * cos(PI * u),
+      0.127 + 0.073 * u,
+    ),
+    0.31 + 0.41 * u,
+    ['head', 'jaw', v],
+  ])
+  g.bone = 'jaw'
+  g.cord(
+    ivory,
+    [
+      [...side(0.176, 1.91, 0.105), 0.027],
+      [...side(0.148, 1.82, 0.141), 0.042],
+      [...side(0.083, 1.791, 0.211), 0.037],
+      [...side(0.02, 1.791, 0.267), 0.016],
+    ],
+    0.026,
+    7,
+  )
+  for (let j = 0; j < 3; j++) {
+    const x = 0.021 + j * 0.029
+    const z = 0.298 - j * 0.009
+    g.cord(
+      j === 0 ? trim : ivory,
+      [
+        [s * x, 1.833, z - 0.048, 0.015],
+        [s * x, 1.79, z, 0.019],
+        [s * x * 0.71, 1.732 + j * 0.011, z - 0.012, 0.002],
+      ],
+      0.016,
+      6,
+    )
+  }
+  g.bone = 'head'
+}
+
+function ribbedHorn(g, path, material, trim) {
+  // Concentric growth rings interrupt long specular streaks along
+  // the curve. Wrap the collars around that same changing section.
+  const ridge = (t) => {
+    const [x, y, z, r, shade] = path(t)
+    const fold = cos(t * 122 - 12 * t * t)
+    return [x, y, z, r * (1 + 0.055 * fold), shade + 0.123 * fold]
+  }
+  g.cord(material, points(53, ridge), 0.08, 13)
+  for (const j of [0.105, 0.15, 0.211, 0.479, 0.512, 0.748]) {
+    g.cord(
+      trim,
+      points(4, (v) => {
+        const [x, y, z, r] = ridge(j + 0.022 * v)
+        return [x, y, z, r + 0.003 + 0.005 * sin(v * PI)]
+      }),
+      0.025,
+      10,
+    )
+  }
+}
+
 function mask(g, rank, fire, { trim, plate, gem }) {
   g.bone = 'head'
   const hide = fire ? charcoal : bone
@@ -42,7 +157,7 @@ function mask(g, rank, fire, { trim, plate, gem }) {
   )
   for (const s of [-1, 1]) {
     // Brow ridges sweep across recessed slits into the ram's horns.
-    g.oval(gem, s * 0.074, 1.983, 0.215, 0.046, 0.012, 0.01, 12, 4, s * 0.28)
+    maxilla(g, s, fire, { trim, plate, gem })
     g.cord(
       hide,
       [
@@ -78,18 +193,7 @@ function mask(g, rank, fire, { trim, plate, gem }) {
         0.84 + 0.14 * cos(t * 18 * PI),
       ]
     }
-    g.cord(fire ? plate : hide, points(27, horn), 0.08, 8)
-    for (const j of [0.13, 0.21, 0.48]) {
-      g.cord(
-        trim,
-        points(3, (v) => {
-          const [x, y, z, r] = horn(j + 0.041 * v)
-          return [x, y, z, r + 0.004 + 0.008 * sin(v * PI)]
-        }),
-        0.03,
-        8,
-      )
-    }
+    ribbedHorn(g, horn, fire ? plate : hide, trim)
     if (rank === 0)
       for (const j of [0.28, 0.47, 0.69]) {
         const [x, y, z] = horn(j)
@@ -106,7 +210,23 @@ function mask(g, rank, fire, { trim, plate, gem }) {
     [0, 1.932, 0.253, 0.028],
     [0, 1.891, 0.27, 0.002],
   ])
-  g.oval(trim, 0, 2.116, 0.209, 0.055, 0.104, 0.031, 6, 3)
+  for (const side of [-1, 1]) {
+    for (let i = 0; i < 3; i++) {
+      const flare = 0.039 * i
+      g.cord(
+        i === 1 ? trim : plate,
+        points(10, (t) => [
+          side * (0.012 + t * 0.179),
+          2.019 + flare + (0.067 - 0.017 * i) * sin(t * PI * 0.87),
+          0.235 - 0.062 * flare - 0.132 * t * t,
+          0.003 + 0.008 * sin(t * PI),
+        ]),
+        0.006,
+        5,
+      )
+    }
+  }
+  g.oval(trim, 0, 2.116, 0.209, 0.055, 0.104, 0.031, 10, 5)
   g.oval(gem, 0, 2.116, 0.238, 0.024, 0.061, 0.013, 5, 3)
   if (rank === 2) {
     for (let i = 0; i < 13; i++) {
@@ -128,6 +248,16 @@ function mask(g, rank, fire, { trim, plate, gem }) {
   for (const jaw of [false, true]) {
     g.bone = jaw ? 'jaw' : 'head'
     if (jaw) g.oval(plate, 0, 1.797, 0.192, 0.111, 0.058, 0.105, 13, 6)
+    const gum = [fire ? 0x592620 : 0x473035, 0.05, -7]
+    g.cord(
+      gum,
+      points(23, (t) => {
+        const x = 2 * t - 1
+        return [x * 0.096, jaw ? 1.82 : 1.923, 0.235 - 0.052 * x * x, 0.021 + 0.004 * cos(t * PI * 18)]
+      }),
+      0.014,
+      7,
+    )
     for (let i = -5; i <= 5; i++) {
       const sign = jaw ? 1 : -1
       const x = 0.016 * i,
@@ -137,7 +267,8 @@ function mask(g, rank, fire, { trim, plate, gem }) {
         bone,
         [
           [x, y, z, 0.011],
-          [x, y + sign * 0.021, z + 0.006, 0.009],
+          [x, y + sign * 0.011, z + 0.01, 0.012],
+          [x, y + sign * 0.024, z + 0.012, 0.008],
           [x * 0.89, y + sign * (abs(i) === 4 ? 0.081 : 0.045 + 0.01 * cos(i * 3)), z, 0.001],
         ],
         0.01,
@@ -282,6 +413,91 @@ function polearm(g, rank, fire, { trim, plate, gem }) {
   }
 }
 
+// Keep the elbow lining inside the overlapping pauldron. A turned
+// rim, a recessed channel and a set of raised bosses hold at distance.
+function plateSleeve(g, s, { plate, trim, cloth }) {
+  g.bone = 'arm' + s
+  const cuff = (u, v, d = 0) => {
+    const a = tau * u
+    const r = 0.093 + v * 0.038 + 0.026 * sin(PI * v) + d + 0.007 * cos(a * 12)
+    return [
+      s * 0.318 + r * sin(a),
+      1.305 + 0.249 * v + 0.017 * sin(a * 3 + v),
+      r * 1.11 * cos(a),
+      0.67 + 0.16 * cos(a * 12) + 0.13 * v,
+    ]
+  }
+  g.grid(cloth, 24, 8, (u, v) => cuff(u, v), true)
+  g.grid(plate, 24, 4, (u, v) => cuff(u, 0.046 + 0.341 * v, 0.008), true)
+  for (const h of [0.061, 0.342])
+    g.grid(trim, 24, 2, (u, v) => cuff(u, h + 0.043 * v, 0.012 + 0.003 * sin(v * PI)), true)
+  for (let i = 0; i < 8; i++) {
+    g.oval(trim, ...cuff(i / 8, 0.204, 0.009).slice(0, 3), 0.011, 0.012, 0.011, 5, 3)
+  }
+  g.bone = 'elbow' + s
+  g.shell(
+    plate,
+    s * 0.327,
+    0,
+    [
+      [1.231, 0.096, 0.114, 0, 0.017],
+      [1.271, 0.111, 0.117, 0, 0.009],
+      [1.327, 0.102, 0.109],
+      [1.36, 0.086],
+    ],
+    18,
+  )
+  g.bone = 'hand' + s
+  for (let j = 0; j < 4; j++) {
+    const band = (u, v, d = 0) => {
+      const a = 3.246 * u - 0.523
+      const r = 0.071 + (1 - v) * 0.004 + 0.006 * sin(PI * v) + d - 0.002 * j
+      return [
+        s * (0.346 + r * cos(a)),
+        1.015 - 0.033 * (j + v) + 0.008 * sin(PI * u),
+        0.095 + r * sin(a),
+        0.59 + 0.34 * v,
+      ]
+    }
+    g.grid(plate, 11, 3, (u, v) => band(u, v))
+    g.grid(trim, 11, 1, (u, v) => band(u, 0.18 * v, 0.004))
+  }
+}
+
+// A captive luminous core. The claws and recessed bezel are part of
+// the breastplate rather than another emissive draw.
+function relicClasp(g, rank, { plate, trim }) {
+  const edge = (t, r, d = 0) => [0.089 * r * sin(t), 1.485 + 0.156 * r * cos(t), 0.354 - 0.025 * r * r + d]
+  for (const [m, r, w] of [
+    [plate, 1.24, 0.012],
+    [trim, 1.09, 0.007],
+    [trim, 0.85, 0.006],
+  ]) {
+    g.cord(
+      m,
+      points(28, (t) => edge(t * tau, r)),
+      w,
+      5,
+    )
+  }
+  const count = 8 + 2 * rank
+  for (let j = 0; j < count; j++) {
+    const a = (j * tau) / count
+    g.cord(
+      j % 2 ? trim : plate,
+      [
+        [...edge(a, 1.32, -0.009), 0.008],
+        [...edge(a, 1.097, 0.007), 0.021],
+        [...edge(a + 0.155, 0.716, 0.023), 0.011],
+        [...edge(a + 0.212, 0.39, 0.027), 0.001],
+      ],
+      0.007,
+      5,
+    )
+    g.oval(trim, ...edge(a, 1.12, 0.027), 0.007, 0.008, 0.009, 5, 3)
+  }
+}
+
 export function abyssSuit(g, index) {
   const palette = underCourt[index],
     { plate, trim, gem } = palette
@@ -291,6 +507,7 @@ export function abyssSuit(g, index) {
   polearm(g, rank, fire, palette)
   for (const s of [-1, 1]) {
     sail(g, s, rank, fire, palette)
+    plateSleeve(g, s, palette)
     g.bone = 'spine'
     for (let i = 0; i < 5; i++) {
       const lo = 1.272 + 0.058 * i
@@ -326,7 +543,8 @@ export function abyssSuit(g, index) {
   g.bone = 'spine'
   g.oval(trim, 0, 1.485, 0.243, 0.132, 0.224, 0.091, 10, 5)
   g.oval(charcoal, 0, 1.485, 0.289, 0.109, 0.187, 0.066, 10, 5)
-  g.oval(gem, 0, 1.485, 0.328, 0.055, 0.135, 0.046, 8, 5)
+  g.oval([gem[0], 0.13, 0.86], 0, 1.485, 0.328, 0.055, 0.135, 0.046, 12, 7)
+  if (index !== 4) relicClasp(g, rank, palette)
   g.bone = 'hand-1'
   for (let i = -2; i <= 2; i++) {
     g.cord(
