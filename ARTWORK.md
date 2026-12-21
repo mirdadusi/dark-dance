@@ -1,5 +1,11 @@
 # Dark Dance artwork
 
+## Reign of the Underking
+
+Original procedural models and animation in `src/under-court.js`, `src/plating.js`, `src/motion.js` and the existing character builders use the game’s skinned mesh system. The six underworld floors, flowing water and lava, clockwork gates and cinematic framing are defined in the abyss modules. The city residents, shattering props, debris simulation and impact sounds are original extensions to the existing game. The environment uses the materials and texture sources credited below.
+
+`previews/underking.jpg` shows Kharon’s in-game introduction from a prepared character at the dais. `previews/vesper.jpg` shows the second phase of a browser playthrough of the Pearl Ossuary.
+
 ## Rifts of the Vale
 
 The three rift gateways, animated vortex, danger circles, shards, ice and thorns are procedural geometry and shaders in `src/rift-art.js`. The bosses use original equipment meshes in `src/rift-regalia.js`. The stone and metalwork use the game’s existing materials and credited textures. The spell marks use inline vector paths in `src/rift-ui.js`. The sounds are synthesized in `src/rift-sound.js`.

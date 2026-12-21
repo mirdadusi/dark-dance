@@ -1,5 +1,7 @@
 import * as T from 'three'
 import { riftMantles, riftRegalia } from './rift-regalia.js'
+import { abyssSuit, underCourt } from './under-court.js'
+import { marchingMage, warMantle, tailored, sabaton, villageStaff, forgeInlay } from './plating.js'
 import { fittings } from './armorer.js'
 import { vestures, heraldry } from './heraldry.js'
 import { deepCourt, courts } from './deep-court.js'
@@ -10,6 +12,7 @@ import { people, craftsman } from './people.js'
 export { npcEyes } from './people.js'
 import {
   drapery,
+  combatMotion,
   footfall,
   locomotion,
   reaction,
@@ -107,7 +110,7 @@ const tide = [0x51ffc2, 0.09, 1.9],
   obsidian = [0x252731, 0.52]
 const moon = [0x74e6ff, 0.1, 1.65],
   dawn = [0xffc247, 0.1, 1.85]
-const jewels = [cool, cool, cool, cool, tide, cinder, moon, dawn]
+const jewels = [cool, cinder, moon, [0xb98dff, 0.12, 1.92], tide, cinder, moon, dawn]
 
 // A parametric patch shares normals between its rows. Vertices can blend
 // up to three bone transforms, keeping embroidery attached to the cape.
@@ -365,10 +368,10 @@ function surface(hit, remote, fade = 0, school = '') {
           vec3 grain = texture2D(weave,vSurface.zw*4.8).rgb-.5;
           float pores = grain.x*.37 + grain.y*.28;
           if(hair>.5){
-            float along = vPattern.x * 64. + .17*sin(vPattern.y*17.);
+            float along = vPattern.x * 93. + .17*sin(vPattern.y*17.);
             hairLine = (.46*sin(along) + .37*cos(along*2.35) + .17*cos(along*3.2-vPattern.y*6.))
                        *(1.-smoothstep(.2,2.4,fwidth(along)));
-            diffuseColor.rgb*=1.+hairLine*.74;
+            diffuseColor.rgb*=1.+hairLine*.84;
           }
           if (abs(vSurface.y + 2.14) < .02) {
             // Small-scale complexion detail in portrait view, mipmapped
@@ -376,7 +379,9 @@ function surface(hit, remote, fade = 0, school = '') {
             vec2 poresMap = texture2D(weave,vSurface.zw*2.35).rg-.5;
             float spots = smoothstep(.18,.33,poresMap.x+.19*poresMap.y);
             diffuseColor.rgb *= 1. - vec3(.145,.26,.29)*spots;
-            diffuseColor.rgb *= 1. + poresMap.y*.13;
+            diffuseColor.rgb *= 1. + poresMap.y*.16;
+            // Uneven warmth across capillaries and sun-darkened skin.
+            diffuseColor.rgb *= 1. + vec3(.034,.12,.17) * (poresMap.x + fibers.z);
           }
           float veins = smoothstep(.19,.35,fibers.x);
           diffuseColor.rgb *= 1. + hide*(pores*.72-.24*veins) + skin*(.16*pores-.075*fibers.x)
@@ -409,17 +414,17 @@ function surface(hit, remote, fade = 0, school = '') {
         vec3 embers = vec3(.68,.35,.15)*pow(max(0.,1.-abs(reflective.y+.27)),15.);
         vec3 rim = vec3(.63,.76,.98)*edge;
         float polish = .84 - roughnessFactor;
-        totalEmissiveRadiance += diffuseColor.rgb * (max(0.,vSurface.y) + .057 + edge*.27)
-          + skin*diffuseColor.rgb*vec3(.19,.132,.11)*(.31+.86*edge)
-          + orderLight*herald.g*.81 + rim * (.035+.19*metal+.082*hair)
-          + (upper+embers)*metal*polish*(.12+diffuseColor.rgb);`,
+        totalEmissiveRadiance += diffuseColor.rgb * (max(0.,vSurface.y) + .057 + edge*.18)
+          + skin*diffuseColor.rgb*vec3(.23,.135,.11)*(.32+.81*edge)
+          + orderLight*herald.g*.81 + rim * (.024+.14*metal+.056*hair)
+          + (upper+embers)*metal*polish*(.068+diffuseColor.rgb);`,
         )
   }
   materials.set(key, m)
   return m
 }
 
-function cloak(g, cloth, trim, mage, ghost, archer, boss, gem, tier, town = false) {
+function cloak(g, cloth, trim, mage, ghost, archer, boss, gem, tier, town = false, distant = false) {
   const ragged = !mage,
     short = archer || (!mage && !ghost && !boss)
   const span = short ? 0.97 : 1.56
@@ -456,10 +461,11 @@ function cloak(g, cloth, trim, mage, ghost, archer, boss, gem, tier, town = fals
   }
   g.grid(
     mage && !town ? [cloth[0], 0, 0, 'heraldry'] : cloth,
-    town ? 36 : mage ? 60 : 44,
-    town ? 14 : mage ? 24 : 16,
+    distant ? 15 : town ? 36 : mage ? 60 : 44,
+    distant ? 8 : town ? 14 : mage ? 24 : 16,
     (u, v) => panel(u * 2 - 1, v),
   )
+  if (distant) return
   for (const s of [-1, 1]) {
     g.grid(trim, 1, 16, (u, v) => panel(s * (0.966 + 0.034 * u), v, 0.005))
     if (mage) g.grid(brass, 1, 16, (u, v) => panel(s * (0.9 + 0.012 * u), v, 0.009))
@@ -921,7 +927,8 @@ function torso(g, cloth, trim, plate, gem, mage, ghost, armored, boss, tier, civ
           0.026 * sin(a + i * 0.79) +
           0.051 * sin(a) ** 2 -
           back -
-          0.019 * cos(a * 3 + 0.12 * i) - (mage ? 0.037 * max(cos(a),0) : 0),
+          0.019 * cos(a * 3 + 0.12 * i) -
+          (mage ? 0.037 * max(cos(a), 0) : 0),
         cos(a) * (r * 0.87 + back),
         0.43 + 0.58 * sin(0.55 * v * PI),
       ]
@@ -1069,18 +1076,7 @@ function limbs(g, s, cloth, trim, plate, gem, mage, ghost, armored, boss, tier, 
       g.oval(plate, x, 0.389, 0.072, 0.097, 0.117, 0.052, 8, 4)
     }
     g.bone = 'foot' + s
-    g.oval(leather, x, 0.093, 0.045, 0.099, 0.097, 0.171, 10, 6)
-    g.oval(armored ? plate : leather, x, 0.067, 0.142, 0.1, 0.076, 0.129, 10, 6)
-    g.shell(
-      recess,
-      x,
-      0.094,
-      [
-        [0.005, 0.109, 0.19],
-        [0.04, 0.111, 0.192],
-      ],
-      12,
-    )
+    sabaton(g, s, plate, trim, armored || (mage && tier > 1))
   }
   g.bone = 'arm' + s
   const arm = s * 0.318
@@ -1196,7 +1192,7 @@ function limbs(g, s, cloth, trim, plate, gem, mage, ghost, armored, boss, tier, 
         )
       }
     }
-    if (armored || tier > 0 || ghost) {
+    if (armored || tier >= 4 || ghost) {
       const length = boss ? 0.248 : ghost ? 0.163 : 0.084 + 0.029 * tier
       for (const z of [-0.082, 0.054]) {
         g.cord(
@@ -1607,54 +1603,9 @@ function staff(g, tier) {
     ],
     10,
   )
+  if (tier < 4) return villageStaff(g, x, z, tier, metal)
   if (tier >= 6) return oathStaff(g, x, z, tier)
-  if (tier >= 4) return relic(g, x, z, tier)
-  for (let i = 0; i < 4; i++) {
-    const a = (i * PI) / 2 + PI * 0.18
-    g.cord(
-      metal,
-      [
-        [0.049, 1.803, 0.04],
-        [0.123, 1.922, 0.033],
-        [0.159, 2.048, 0.025],
-        [0.136, 2.213, 0.016],
-        [0.071, 2.31, 0.001],
-      ].map(([r, y, w]) => [x + sin(a) * r, y, z + cos(a) * r, w]),
-      0.03,
-      7,
-    )
-  }
-  g.oval(cool, x, 2.104, z, 0.092, 0.204, 0.098, 6, 2)
-  g.oval(spark, x, 2.105, z, 0.099, 0.107, 0.102, 5, 2)
-  if (tier)
-    for (const s of [-1, 1]) {
-      g.cord(metal, [
-        [x + s * 0.119, 1.966, z, 0.026],
-        [x + s * 0.236, 2.05, z, 0.032],
-        [x + s * 0.266, 2.204, z, 0.016],
-        [x + s * 0.233, 2.384, z, 0.001],
-      ])
-      g.oval(tier === 1 ? ember : cool, x + s * 0.234, 2.084, z, 0.038, 0.071, 0.036, 5, 2)
-      if (tier > 1)
-        g.cord(metal, [
-          [x, 1.643, z, 0.017],
-          [x + 0.157 * s, 1.833, z, 0.02],
-          [x + s * 0.327, 1.936, z, 0.013],
-          [x + s * 0.361, 2.039, z, 0.001],
-        ])
-    }
-  if (tier === 3) {
-    g.cord(
-      gold,
-      Array.from({ length: 33 }, (_, i) => [
-        x + 0.289 * sin((i * PI) / 16),
-        2.1 + 0.326 * cos((i * PI) / 16),
-        z - 0.04,
-      ]),
-      0.012,
-    )
-    g.oval(spark, x, 2.43, z - 0.04, 0.042, 0.085, 0.042, 6, 2)
-  }
+  relic(g, x, z, tier)
 }
 
 function warGear(g, boss, edge = ember) {
@@ -2463,6 +2414,17 @@ function regent(g, dungeon, wing, trim, plate, gem) {
   }
 }
 
+function distantOutfit(lady, weapon, armor) {
+  const key = 'march-' + Number(lady) + armor + weapon
+  if (patterns.has(key)) return patterns.get(key)
+  const g = new Suit()
+  cloak(g, fabrics[armor], brass, true, false, false, false, jewels[armor], armor, false, true)
+  marchingMage(g, lady, armor, weapon, fabrics[armor], jewels[armor], jewels[weapon])
+  const geometry = g.geometry()
+  patterns.set(key, geometry)
+  return geometry
+}
+
 function headGeometry(lady, close) {
   const key = 'mageHead-' + Number(lady) + '-' + Number(close)
   if (patterns.has(key)) return patterns.get(key)
@@ -2473,7 +2435,7 @@ function headGeometry(lady, close) {
   return geometry
 }
 
-function outfit(kind, weapon, armor, hunt, accent, dungeon, wing, cave, rift) {
+function outfit(kind, weapon, armor, hunt, accent, dungeon, wing, cave, rift, abyss) {
   const key =
     kind +
     '-' +
@@ -2489,7 +2451,9 @@ function outfit(kind, weapon, armor, hunt, accent, dungeon, wing, cave, rift) {
     '-' +
     (cave ?? '') +
     '-' +
-    (rift ?? '')
+    (rift ?? '') +
+    '-' +
+    (abyss ?? '')
   if (patterns.has(key)) return patterns.get(key)
   const g = new Suit()
   if (Object.hasOwn(residents, kind)) {
@@ -2504,9 +2468,9 @@ function outfit(kind, weapon, armor, hunt, accent, dungeon, wing, cave, rift) {
   const boss = kind === 'warden',
     armored = boss || kind === 'knight'
   const crypt = dungeon === 0
-  const royal = boss && dungeon != null
+  const royal = boss && dungeon != null && abyss == null
   const court = courts[cave]
-  const palette = court ?? riftMantles[rift]
+  const palette = underCourt[abyss] ?? court ?? riftMantles[rift]
   const cloth = palette
     ? palette.cloth
     : royal
@@ -2561,23 +2525,29 @@ function outfit(kind, weapon, armor, hunt, accent, dungeon, wing, cave, rift) {
           : boss
             ? fire
             : ember
+  const facing = mage && armor === 0 ? leather : plate
   cloak(g, cloth, trim, mage, ghost, archer, boss, gem, armor)
-  torso(g, cloth, trim, plate, gem, mage, ghost, armored, boss, armor)
-  for (const s of [-1, 1]) limbs(g, s, cloth, trim, plate, gem, mage, ghost, armored, boss, armor)
-  if (!boss) fittings(g, kind, trim, plate, gem)
-  if (court && boss) deepCourt(g, kind, cave)
+  torso(g, cloth, trim, facing, gem, mage, ghost, armored, boss, armor)
+  for (const s of [-1, 1]) limbs(g, s, cloth, trim, facing, gem, mage, ghost, armored, boss, armor)
+  if (!boss) fittings(g, kind, trim, facing, gem, armor)
+  if (mage) tailored(g, armor, plate, trim, gem)
+  if (abyss != null) abyssSuit(g, abyss)
+  else if (court && boss) deepCourt(g, kind, cave)
   else if (royal && wing === 0) hood(g, cloth, trim, gem, false, false)
-  else if (armored) helmet(g, trim, gem, boss, royal ? 1 : hunt ?? rift)
+  else if (armored) helmet(g, trim, gem, boss, royal ? 1 : (hunt ?? rift))
   else if (!mage) hood(g, cloth, trim, gem, ghost, archer)
+  if (!mage && !boss && !court && hunt == null) warMantle(g, kind, plate, trim, gem)
   if (ghost) specter(g, gem)
-  if (armored && !(court && boss) && wing !== 0) helmDetail(g, trim, gem, boss, royal ? 1 : hunt ?? rift)
+  if (armored && abyss == null && !(court && boss) && wing !== 0)
+    helmDetail(g, trim, gem, boss, royal ? 1 : (hunt ?? rift))
   if (mage) vestments(g, cloth, trim, plate, gem)
   if (royal) regent(g, dungeon, wing, trim, plate, gem)
   if (mage && armor >= 4) regalia(g, armor, plate, trim, gem)
   if (mage) staff(g, weapon)
   if (archer) bow(g, gem)
   if (royal && wing === 0) staff(g, crypt ? 6 : 7)
-  else if (armored && !(court && boss)) warGear(g, boss, hunt != null || royal || palette ? gem : ember)
+  else if (armored && abyss == null && !(court && boss))
+    warGear(g, boss, hunt != null || royal || palette ? gem : ember)
   if (court && !boss) deepCourt(g, kind, cave)
   if (hunt != null) huntRegalia(g, hunt, trim, gem)
   if (rift != null) riftRegalia(g, rift)
@@ -2626,10 +2596,12 @@ export function dungeonColor(dungeon, wing) {
 
 /** Facing along +Z with feet on the origin. Animation values use seconds.
  * Each actor owns only its bone texture. Geometry and materials are shared. */
-export function createActor(kind, hunt, accent, dungeon, wing, cave, rift) {
+export function createActor(kind, hunt, accent, dungeon, wing, cave, rift, abyss) {
+  if (kind !== 'warden') abyss = undefined
   const court = courts[cave]
   const elder = people[kind]?.elder
   if (court) accent = court.gem[0]
+  if (abyss != null) accent = underCourt[abyss].gem[0]
   const mage = kind === 'mage',
     trader = Object.hasOwn(residents, kind),
     ghost = kind === 'wraith',
@@ -2637,7 +2609,10 @@ export function createActor(kind, hunt, accent, dungeon, wing, cave, rift) {
     boss = kind === 'warden'
   const root = new T.Group(),
     b = skeleton(mage)
-  const model = new T.SkinnedMesh(outfit(kind, 0, 0, hunt, accent, dungeon, wing, cave, rift), surface(0, false))
+  const model = new T.SkinnedMesh(
+    outfit(kind, 0, 0, hunt, accent, dungeon, wing, cave, rift, abyss),
+    surface(0, false),
+  )
   const bones = new T.Skeleton(boneNames.map((name) => b[name]))
   model.add(b.hips)
   model.bind(bones)
@@ -2646,7 +2621,7 @@ export function createActor(kind, hunt, accent, dungeon, wing, cave, rift) {
   root.add(model)
   // Face meshes are shared across robes and weapons. The portrait uses a
   // denser sculpt than the moving player, with the same expression bones.
-  let visage
+  let visage, inlay
   if (mage) {
     visage = new T.SkinnedMesh(headGeometry(false, false), model.material)
     visage.name = 'mageHead'
@@ -2658,7 +2633,8 @@ export function createActor(kind, hunt, accent, dungeon, wing, cave, rift) {
   // Scale the head about the neck socket, after saving the inverse bind
   // matrices. Helm, crown, eyes and cowl then articulate as a single piece.
   if (!boss) b.head.scale.setScalar(people[kind] ? 0.96 : trader ? 0.88 : 0.84)
-  if (hunt === 0) model.scale.set(1.66, 1.53, 1.55)
+  if (abyss != null) model.scale.setScalar(1.38 + 0.115 * (abyss % 3))
+  else if (hunt === 0) model.scale.set(1.66, 1.53, 1.55)
   else if (hunt === 1) model.scale.set(1.54, 1.66, 1.54)
   else if (hunt === 2) model.scale.set(1.94, 1.77, 1.85)
   else if (wing === 0) model.scale.set(1.24, 1.36, 1.24)
@@ -2698,6 +2674,7 @@ export function createActor(kind, hunt, accent, dungeon, wing, cave, rift) {
   const plant = footPlant()
   const emote = mage || trader ? expression(phase) : null
   const recoil = reaction()
+  const combat = (mage || ghost || boss || kind === 'knight') && combatMotion(b, kind, abyss)
   const advance = locomotion(phase, model.scale.y, boss)
   const follow = followThrough(boss || kind === 'knight')
   let fall = 0,
@@ -2708,26 +2685,50 @@ export function createActor(kind, hunt, accent, dungeon, wing, cave, rift) {
 
   function animate(time, dt, params = {}) {
     const { moving, velocity, cast = 0, hit = 0, dead, weapon, armor, remote, spell } = params
+    const lady = mage && params.appearance === 'woman'
+    const distant = mage && remote && params.distant && !params.portrait
     if (mage) {
-      const next = tier(weapon) + jewels.length * tier(armor)
+      const next = tier(weapon) + jewels.length * tier(armor) + (distant ? (lady ? 128 : 64) : 0)
       const order = Object.hasOwn(vestures, params.school) ? params.school : ''
       if (next !== equipped || order !== tailored) {
         tailored = order
-        model.geometry = outfit(kind, tier(weapon), tier(armor))
+        model.geometry = distant
+          ? distantOutfit(lady, tier(weapon), tier(armor))
+          : outfit(kind, tier(weapon), tier(armor))
         magic.material = haloMaterial(order ? vestures[order][1] : jewels[tier(weapon)][0])
         gaze.material = haloMaterial(order ? vestures[order][1] : jewels[tier(armor)][0])
         equipped = next
       }
     }
     model.material = surface(hit, remote, params.fade, tailored)
-    const lady = mage && params.appearance === 'woman'
     if (mage) {
-      visage.geometry = headGeometry(lady, params.portrait === true)
+      visage.visible = !distant
+      if (!distant) visage.geometry = headGeometry(lady, params.portrait === true)
       visage.material = model.material
+      const temper = Math.min(5, tier(params.forged?.armor?.[armor]))
+      const hone = Math.min(5, tier(params.forged?.weapon?.[weapon]))
+      if (!distant && (temper || hone)) {
+        const key = 'smith-' + temper + '-' + hone
+        if (!patterns.has(key)) {
+          const g = new Suit()
+          forgeInlay(g, temper, hone)
+          patterns.set(key, g.geometry())
+        }
+        if (!inlay) {
+          inlay = new T.SkinnedMesh(patterns.get(key), model.material)
+          inlay.name = 'forgeInlay'
+          model.add(inlay)
+          inlay.bind(bones, model.bindMatrix)
+          inlay.boundingSphere = model.boundingSphere
+        }
+        inlay.geometry = patterns.get(key)
+        inlay.material = model.material
+        inlay.visible = true
+      } else if (inlay) inlay.visible = false
       // Fit the robes around the same rig and weapon sockets. Keeping the
       // collider and movement identical makes appearance purely cosmetic.
-      model.scale.set(lady ? 0.815 : 0.932, lady ? 0.977 : 1, lady ? 0.915 : 0.986)
-      b.head.scale.set(lady ? 1.046 : 0.96, lady ? 0.894 : 0.902, lady ? 0.973 : 0.916)
+      model.scale.set(lady ? 0.814 : 0.912, lady ? 0.977 : 1, lady ? 0.915 : 0.986)
+      b.head.scale.set(lady ? 0.986 : 0.916, lady ? 0.818 : 0.836, lady ? 0.891 : 0.846)
     }
     const heading = params.yaw ?? root.rotation.y
     const bearing = (params.movingAngle ?? heading) - heading
@@ -2743,7 +2744,7 @@ export function createActor(kind, hunt, accent, dungeon, wing, cave, rift) {
       breeze = sin(time * 3.1 + phase)
     const gait = -sin(stride - 0.79) * speed * ahead,
       step = sin(2 * stride - 0.28) * speed
-    const chopping = (boss || kind === 'knight') && wing !== 0
+    const chopping = (boss || kind === 'knight') && (abyss != null || wing !== 0)
     const wind = chopping
       ? T.MathUtils.smoothstep(1 - cast, 0, 0.39) * T.MathUtils.smoothstep(cast, 0.055, 0.35)
       : 0
@@ -2873,7 +2874,6 @@ export function createActor(kind, hunt, accent, dungeon, wing, cave, rift) {
     if (archer) archerPose(b, attack, step)
     if (!ghost && !trader) plant(b, speed, dt, stagger, fall, gait, attack)
     for (const s of [-1, 1]) {
-      if (!ghost) footfall(b, s, stride, speed, fall, distance, brace, across, ahead)
       if (archer) continue
       const curl = ghost
         ? 0.37 + 0.21 * sin(time * 2.7 + phase + s) - 0.49 * attack - 0.36 * load
@@ -2960,7 +2960,7 @@ export function createActor(kind, hunt, accent, dungeon, wing, cave, rift) {
           0.68 * tempest + 0.51 * nova,
           -0.14 * breath - 0.64 * attack,
         )
-      } else if (wing === 0 && s === 1) {
+      } else if (abyss == null && wing === 0 && s === 1) {
         armX = -0.31 - 0.74 * attack
         armZ = 0.49 + 0.14 * attack
         elbowX = -0.39 - 0.66 * attack
@@ -2985,8 +2985,13 @@ export function createActor(kind, hunt, accent, dungeon, wing, cave, rift) {
       }
     }
     if (mage && tailored && tempest) schoolPose(b, tailored, tempest, load)
+    const lungeStep = combat ? combat(time, dt, params, speed, fall, stagger, flinch, wind, swing) : 0
+    if (!ghost)
+      for (const side of [-1, 1])
+        footfall(b, side, stride, speed, fall, distance, brace, across, ahead, lungeStep)
     if (lady) {
-      const sway = b.fin1.rotation, end = b['fin-1'].rotation
+      const sway = b.fin1.rotation,
+        end = b['fin-1'].rotation
       // The trailing half settles after the root when the mage changes
       // bearing. Counter the neck so the braid clears the moving mantle.
       const dip = 0.022 + 0.33 * speed + 0.15 * attack - b.head.rotation.x

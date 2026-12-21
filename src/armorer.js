@@ -24,20 +24,6 @@ function tassets(g, s, trim, plate, knight) {
     g.grid(i % 2 ? plate : dark, 9, 3, flap)
     g.grid(trim, 9, 1, (u, v) => flap(u, 0.053 + 0.124 * v))
   }
-  g.bone = 'foot' + s
-  for (let i = 0; i < 3; i++) {
-    const z = 0.106 + 0.053 * i
-    g.grid(knight ? plate : leather, 10, 3, (u, v) => {
-      const a = (u - 0.5) * PI
-      return [
-        s * 0.15 + 0.103 * sin(a),
-        0.042 + (0.137 - 0.009 * i) * cos(a) * (1 - 0.13 * v),
-        z + 0.07 * v + 0.019 * cos(a),
-        0.97 - 0.32 * v,
-      ]
-    })
-  }
-  g.oval(knight ? plate : leather, s * 0.15, 0.078, 0.216, 0.103, 0.08, 0.092, 13, 7)
   g.bone = 'elbow' + s
   for (const back of [-1, 1]) {
     for (let j = 0; j < 3; j++) {
@@ -331,12 +317,12 @@ function shroud(g, s, gem) {
   }
 }
 
-export function fittings(g, kind, trim, plate, gem) {
+export function fittings(g, kind, trim, plate, gem, tier) {
   const knight = kind === 'knight'
   for (const s of [-1, 1]) {
     if (kind === 'mage' || knight) {
       tassets(g, s, trim, plate, knight)
-      if (!knight) mantle(g, s, plate, trim, gem)
+      if (!knight && tier >= 3) mantle(g, s, plate, trim, gem)
     }
     if (kind === 'wraith') shroud(g, s, gem)
   }

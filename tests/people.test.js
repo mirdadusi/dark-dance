@@ -94,5 +94,6 @@ test('street conversations use the walking villager’s own face, clothes and pr
     assert.ok(speech > 0.07, kind)
     actor.dispose()
   }
-  assert.equal(geometry.size, 7)
+  assert.ok(streetPeople.length >= 21)
+  assert.equal(geometry.size, streetPeople.length)
 })

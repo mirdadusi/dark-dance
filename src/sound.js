@@ -236,6 +236,20 @@ function event(e) {
     })
   }
   switch (type) {
+    case 'shatter':
+      if (e.kind === 'mana' || e.kind === 'urn') {
+        air(3900, 760, 0.21, 0.14, 0.002)
+        for (const i of [0, 1, 2, 3, 4]) {
+          const hz = random(860, 2780)
+          tone(hz, hz * 0.95, 0.21, 0.048, 'sine', 0.002, i * 0.054)
+        }
+        if (e.mana) tone(523, 1046, 0.42, 0.046, 'sine', 0.028, 0.09)
+      } else {
+        air(2200, 175, 0.32, 0.18, 0.002)
+        tone(155, 48, 0.19, 0.19, 'triangle', 0.002)
+        for (const i of [0, 1, 2]) air(940, 177, 0.083, 0.102, 0.002, 0.11 + 0.07 * i)
+      }
+      break
     case 'thunder':
       air(145, 52, 2.4, 0.42, 0.015)
       tone(68, 31, 2, 0.19, 'sine', 0.04)
@@ -274,6 +288,19 @@ function event(e) {
     case 'hunt':
       tone(110, 73.42, 1.66, 0.08, 'bow', 0.25)
       chime([45, 52, 57], 0.13, 0.043)
+      break
+    case 'summon':
+      if (e.abyss == null) break
+      if (!e.act) {
+        const key = e.abyss < 3 ? 38 : 36
+        tone(note(key), note(key-12), 3.78, 0.16, 'bow', 0.94)
+        tone(note(key+7), note(key+7)*0.989, 3.45, 0.095, 'bow', 0.86, 0.32)
+        air(140, 1800, 3.55, 0.31, 1.33)
+        chime([key+24, key+19, key+12], 0.64, 0.048)
+      } else {
+        air(130, 910, 1.14, 0.21, 0.38)
+        tone(155, 48, 0.88, 0.17, 'bow', 0.09)
+      }
       break
     case 'upgrade':
       tone(197, 102, 0.28, 0.085, 'triangle')

@@ -26,7 +26,7 @@ function roster(w, p) {
   const others = Object.values(w.players).filter((other) => other.id !== p.id)
   if (!others.length)
     return w.publicRealm
-      ? '<p class="lore">You’re the only mage online.</p><button class="framed" data-do="market">Browse marketplace</button>'
+      ? '<p class="lore">No other mages are nearby.</p><button class="framed" data-do="market">Browse marketplace</button>'
       : `<p class="lore">No other mages are here yet.</p><p>Invite a friend to join you at the Sanctuary.</p>
     <button class="framed" data-do="party">Your party</button>`
   return `<small>Trade gold, supplies and spare gear within six steps of another mage.</small>

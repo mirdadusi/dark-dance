@@ -42,7 +42,7 @@ export function warPanel(w, p) {
   const contenders = Object.values(clans).filter((c) => c.id !== p.clan)
   const challengers = contenders
     .map((c) => {
-      const online = c.members.filter((id) => w.players[id]).length
+      const online = c.members.filter((id) => (w.clanRoster ?? w.players)[id]).length
       const choices = CASTLES.map((castle, i) => {
         const holder = w.crowns[i]?.clan
         return online && (!holder || holder === c.id) ? btn('challenge:' + i + ':' + c.id, castle.name) : ''

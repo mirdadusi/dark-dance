@@ -1,12 +1,37 @@
-# Dark Dance · Rifts of the Vale
+# Dark Dance · Reign of the Underking
 
 Dark Dance is a dark fantasy action RPG for the browser, Android and iOS. Explore the Vale as a mage, learn one of six schools of magic and defend the cities when the blood moon rises. Play solo, invite a private party or meet other players in one persistent world.
 
 **[Play online](https://relax.inspaired.tech/dark-dance/)** · [Download version 0.10.0](https://github.com/mirdadusi/dark-dance/releases/tag/v0.10.0) · [Controls](#controls) · [Hosting](#host-online) · [Licenses and credits](#licenses-and-credits)
 
-![Orven raises his axe in the Lantern Scar](previews/rifts-lantern.jpg)
+![Kharon, the Underking, in the final chamber of Embervault](previews/underking.jpg)
+
+## Reign of the Underking · 0.13.0
+
+At the Sanctuary press **M** or tap the minimap. Travel to **Ashen Crypt**, reopen the map at the gate and choose **The Pearl Ossuary** under **Lower floors**. A new mage can enter immediately. Level 4 is recommended for the first descent. You can also take the stair beyond the original dungeon lord.
+
+| Dungeon | Lower floor | Suggested level | Lord |
+| --- | --- | --- | --- |
+| Ashen Crypt | I · The Pearl Ossuary | 4 | Vesper, Bell of Tides |
+| Ashen Crypt | II · The Mirror Reservoir | 6 | Liora of the Black Lake |
+| Ashen Crypt | III · The Sunken Court | 8 | Orren, the Drowned King |
+| Embervault | I · The Chain Foundry | 9 | Varro the Gaoler |
+| Embervault | II · The Blood Furnace | 11 | Inara, Heart of the Forge |
+| Embervault | III · Seat of the Underking | 14 | Kharon, the Underking |
+
+Choose an objective on the floor map to walk there. A fight interrupts the guide. Defeat the guards, then press **T** or tap the prompt at each of the two seals. The seals heal the group and replenish mana. Use the northern dais to awaken the lord. Watch for changing volleys at 68% and 34% health. The camera returns to you before combat begins. Reduced motion keeps the camera under your control.
+
+Stay alive within 26 steps of a defeated lord to earn your first-clear bonus. Each Ashen Crypt floor grants 5 maximum mana, each Embervault floor 2 spell power. The third floor also grants Tideweave armor or the Dawnspike staff respectively. Each victory unlocks a permanent shortcut from the gate. The encounter resets on a new visit after two minutes if the floor has emptied.
+
+![An armored mage duels Vesper during Blackwater](previews/vesper.jpg)
+
+**Life in the Vale.** Look for 14 new residents working shifts in Rookhaven and Alderwick. Talk to them near their stalls and workshops. Unleash Frost Nova near crates and casks or aim a spell at a dungeon urn. The blue urns restore up to 8 mana. Everyone sees the same objects break and return after two minutes.
+
+**Your mage.** Armor and staves change as you equip and temper them. Watch the shoulders, gauntlets and staff head. Combat now includes planted feet, weight shifts, casting follow-through and reactions to impacts.
 
 ## Rifts of the Vale · 0.12.0
+
+![Orven raises his axe in the Lantern Scar](previews/rifts-lantern.jpg)
 
 At Sanctuary, press **N** or tap **Rifts** below the minimap. Choose **Lantern Scar → Walk to the rift**. Combat or manual movement stops the guide. Follow the arrow or reopen the journal after the fight. At the gate use **T → Open rift**. On a controller, use **Menu → Rifts & Spell Marks** and **A** to interact.
 
@@ -160,7 +185,7 @@ Shared characters start in landscape view. Solo and private games start overhead
 ## Join the public realm
 
 1. Open [The Ashen Vale](https://relax.inspaired.tech/dark-dance/). Choose **Create account** and review the realm rules. Pick a unique public mage name of 3–16 characters, starting with A–Z. Use letters, digits, underscores or dashes. Use a unique password of 12–128 characters and keep it somewhere safe. No email is collected and there is no password reset.
-2. Share the same URL with friends. Everyone who signs in meets in one world, with up to 64 simultaneous players. No invitation code is needed. A new mage starts at level 1. Each account owns one mage and can play from one device at a time.
+2. Share the same URL with friends. Everyone who signs in meets in one world, with up to 1,000 simultaneous players. No invitation code is needed. A new mage starts at level 1. Each account owns one mage and can play from one device at a time.
 3. You start at the Sanctuary. Press **O** for **Friends & Realm**. Find a mage by name even when they are offline, or choose **Realm** to see who is online. A friendship begins when the other player accepts. The panel shows levels, presence and current destination. You can remove friends or block chat, friend requests, new trade invitations and market listings from a player.
 4. Press **Enter** to type in chat. Select **World** for everyone online, or join a clan with **G** and choose **Clan**. Only current members receive clan messages. Clans have open enrollment. Recent chat is held in memory. Reported messages can be kept for review for up to 30 days. Keep personal information out of chat. Press **Esc** to stop typing. On a phone tap the speech bubble.
 5. Press **L** outside combat to open the marketplace. Browse or filter listings, select a lot, review the total gold price and confirm. To sell, choose **Sell**, select spare equipment, scrolls or potions, then enter a quantity and a total price. The market holds your goods for seven days. Up to six listings or returns are allowed per seller. Gear keeps its forge rank. Gold arrives even if you are offline. **My listings** shows your last three sales and lets you cancel or collect unsold goods. If a return would overflow your pack, it waits here. For immediate two-way trades, press **V**.
@@ -357,7 +382,11 @@ On a touchscreen, use the lower-left stick or tap ground to move. Hold a spell t
 
 ## Host online
 
-For a stable address, run the included server on your own always-on machine. The public realm allows 64 simultaneous mages, 2,048 saved accounts and 64 clans. Each private world allows eight simultaneous mages, 64 saved characters and eight clans. A host allows 24 active and 256 saved private worlds.
+For a stable address, run the included server on your own always-on machine. The public realm admits up to 1,000 simultaneous mages, 2,048 saved accounts and 64 clans. Each private world allows eight simultaneous mages, 64 saved characters and eight clans. A host allows 24 active and 256 saved private worlds.
+
+The public realm simulates combat at 20 Hz. Above 128 players the host combines two ticks into each network update. Above 64, each client receives a local selection of up to 12 mages, plus nearby friends, active trade partners and siege participants. The online count, chat, clans, market and encounter progress stay global. Hostile projectiles and nearby enemies are independent of the player display limit. New clients use the version 2 stream. A client on the old protocol must refresh to join a busy realm.
+
+Allow enough file descriptors for active sockets, HTTP requests and private parties. The hosted service uses an 8,192 file descriptor limit and a 1 GiB memory ceiling. Measure CPU, memory and bandwidth on the target machine before planning an event. Client count alone does not determine server load.
 
 Set `DARK_DANCE_PUBLIC_URL` to your HTTPS URL ending in a slash and leave `DARK_DANCE_HOST_KEY` unset to enable public accounts behind a proxy. Only use `DARK_DANCE_TRUST_PROXY=1` when a loopback proxy overwrites `X-Real-IP`, as on inspaired.tech. For development the local loopback server also accepts accounts. Local accounts are separate. A host key limits the server to private parties.
 
@@ -379,13 +408,17 @@ This project uses ES modules, Three.js, Vite, Web Audio, a Node server and WebSo
 - Run `npm run test:browser` for a production build and Playwright checks. Install Chromium through Playwright or have Chrome installed. The tests check the production build and the expanded development client on separate loopback ports. They use disposable browser profiles and worlds, with screenshots under `test-results/`.
 - Run `node tests/city-party.mjs` to check simultaneous cathedral entry, co-presence and individual quest progress over two WebSocket connections.
 - Run `node tests/account-scale.mjs` for 512 isolated account registrations, restored balances and sign-ins.
-- Run `node tests/realm-capacity.mjs` to exercise 64 connected WebSocket clients on a temporary local host, then verify registration limits and reload every mage.
+- Run `npm run test:capacity` to register 1,000 WebSocket clients on a temporary loopback host, check the full-realm response, travel, cast spells, exchange world chat and reload the saved roster. For a sustained run use `node tests/realm-capacity.mjs 1000 60 30` for 60 seconds at a target of 30 input packets per player per second. This CPU-intensive test never contacts the live deployment. It measures the application without TLS, proxy load, mobile rendering or internet latency.
 - After changing dependencies, fonts or textures, review their licenses, update the credits in `tools/` and run `npm run notices`. The build checks that the notices match the lockfile, license texts and assets.
 - Run `npm run package` on macOS to rebuild `Dark-Dance.zip`. The ZIP includes the server dependency and any [mobile test builds](mobile/README.md) you built in `mobile-builds/`. Install the development dependencies before rebuilding from the ZIP.
 
 See [ARTWORK.md](ARTWORK.md) for asset provenance, generation prompts, texture links and licenses.
 
 ## Test scope
+
+In a local Node 26.15.1 run, 1,000 real WebSocket connections sent an average of 29.7 inputs per second each for one minute. The host delivered 594 updates to each client, advanced 59.4 simulation seconds, peaked at 377 MiB of resident memory and sent about 271 Mbps of application data. The 95th percentile gap between updates was 110.3 ms. All 1,000 mages moved, cast, received chat and reloaded from disk. Admission was gradual. This test distributed players across 12 travel destinations. It does not certify performance on the public host or with 1,000 players in one boss arena.
+
+`node tests/underking-browser.mjs` starts with a level 20 local mage, travels from Sanctuary, clears both seals in the Pearl Ossuary, defeats Vesper, descends to the Mirror Reservoir and reloads. Simulation tests exercise all six floors and persistent co-op bonuses.
 
 `node tests/rifts-browser.mjs` walks a new mage from Sanctuary and fights through all three waves at Lantern Scar. `node tests/rifts-touch.mjs` uses prepared level 16 solo saves to check travel, hazards, Blink and spell combinations at both later gates in touch profiles. The rift simulation tests also cover each minimum level, multiplayer participation, reconnection, old saves and repeat rewards.
 

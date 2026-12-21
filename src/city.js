@@ -1,3 +1,6 @@
+import { Group } from 'three'
+import { people } from './people.js'
+import { breakables, REPAIR_SECONDS } from './breakables.js'
 import { BUILDINGS } from './houses.js'
 import { lantern } from './village.js'
 import { createActor } from './actors.js'
@@ -189,7 +192,8 @@ function cathedral(b, [x, z, w, d]) {
     ])
     f.box('stone', pale, 0, 8, v, w - 0.1, 0.28, 0.58)
     box('roof', slate, x + s * (u + 0.5) * 0.5, 10.35, z, (u + 0.55) * 1.414, 0.27, d, 0, (-s * PI) / 4)
-    for (const a of [-1.23, 0, 1.23]) lancet(f, a, 8.41, v + 0.07, 0.96, 3.62 - Math.abs(a), a ? 0x26508d : 0x9c183b)
+    for (const a of [-1.23, 0, 1.23])
+      lancet(f, a, 8.41, v + 0.07, 0.96, 3.62 - Math.abs(a), a ? 0x26508d : 0x9c183b)
     for (const k of sides) {
       f.beam('stone', pale, [k * (u + 0.58), 7.64, v + 0.48], [0, 13.23, v + 0.48], 0.28)
       const X = x + k * (u - 0.19),
@@ -230,8 +234,9 @@ function cathedral(b, [x, z, w, d]) {
     }
     b.sphere('glow', 0xffc460, ...f.point(0, 6.31, v + 0.2), 0.29)
     const side = frontage(b, x, z, (s * PI) / 2)
-    for (const a of [-4.95, -1.65, 1.65, 4.95]) for (const k of sides)
-      lancet(side, a + k * 0.57, 1.44, u + 0.08, 0.98, 5.87, k > 0 ? 0x972d4a : 0x405eac)
+    for (const a of [-4.95, -1.65, 1.65, 4.95])
+      for (const k of sides)
+        lancet(side, a + k * 0.57, 1.44, u + 0.08, 0.98, 5.87, k > 0 ? 0x972d4a : 0x405eac)
   }
   beam('metal', brass, x, 13.15, z - v - 0.55, x, 13.15, z + v + 0.55, 0.18)
   drum('stone', pale, x, 11.44, z - 1.63, 2.65, 3.18, 5.6, 8)
@@ -464,8 +469,75 @@ export function cityZones(region) {
 export { walks } from './streets.js'
 import { streetPeople, streetPosition } from './streets.js'
 
+// Add occupation-specific actions over the shared walk and face rigs. The
+// underlying animation writes each joint anew, so motions never accumulate.
+function workingPose(actor, kind) {
+  const mesh = actor.root.children.find((child) => child.isSkinnedMesh)
+  const { tool } = people[kind]
+  const joint = (name) => mesh.skeleton.getBoneByName(name).rotation
+  const head = joint('head'),
+    spine = joint('spine'),
+    arm = joint('arm1'),
+    elbow = joint('elbow1')
+  const hand = joint('hand1'),
+    left = joint('arm-1'),
+    reach = joint('elbow-1')
+  return (time, work, startle, near) => {
+    mesh.castShadow = near
+    if (startle) {
+      // Shield the face when a nearby crate bursts, then inspect the damage.
+      left.x -= 0.96 * startle
+      reach.x -= 1.01 * startle
+      left.z += 0.34 * startle
+      head.x += 0.24 * startle
+      spine.x -= 0.19 * startle
+      return
+    }
+    if (!work) return
+    const sway = sin(time * 1.85)
+    const lift = work * (0.5 + 0.5 * sway)
+    if (tool === 'sister' || tool === 'astronomer') {
+      // Hold the lantern level while scanning the street.
+      arm.x -= lift * 0.57
+      elbow.x -= lift * 0.21
+      hand.x += lift * 0.78
+      head.y += work * 0.38 * sin(time * 1.1)
+    } else if (tool === 'armorer' || tool === 'bell') {
+      const beat = sin(time * (tool === 'armorer' ? 5.66 : 3.45)) * work
+      arm.x -= 0.17 * beat
+      elbow.x -= 0.32 * beat
+      hand.x += 0.07 * beat
+      spine.x += 0.071 * (work - beat)
+      head.x += 0.14 * work
+    } else if (tool === 'chronicler' || tool === 'weaver') {
+      elbow.x -= lift * 0.59
+      head.x += 0.29 * lift
+      head.y += 0.21 * lift
+      arm.y -= lift * 0.32
+      left.x -= lift * 0.59
+      left.y += lift * 0.63
+      reach.x -= lift * 0.65
+      hand.x += lift * 0.59
+    } else {
+      // Raise the basket without tipping its contents and offer the goods.
+      arm.x -= lift * 0.23
+      elbow.x -= lift * 0.08
+      hand.x += lift * 0.31
+      spine.x += work * 0.053
+      left.x -= lift * 0.86
+      left.z -= lift * 0.16
+      head.x += lift * 0.14
+    }
+  }
+}
+
 export function streetLife(scene) {
   const actors = []
+  // Keep the architecture cache independent of the staggered creation
+  // of residents. Hide the whole street in one operation below ground.
+  const residents = new Group()
+  residents.name = 'City residents'
+  scene.add(residents)
   let last = 0,
     time = 0
   return (x, z, t, world, eye) => {
@@ -474,6 +546,23 @@ export function streetLife(scene) {
     // Interpolate between network updates, but snap to a newly joined world.
     const delta = world.time - time
     time = Math.abs(delta) > 0.42 ? world.time : time + dt + delta * Math.min(1, dt * 4)
+    // Outdoor streets and the two evening meeting places are the only
+    // populated zones. Skip schedule evaluation during dungeon fights.
+    const outdoors = z > -32 && z < 66 && ((x > -82 && x < 5) || (x > 34 && x < 122))
+    if (!outdoors && Math.abs(x - BUILDINGS[2].cx) > 23 && Math.abs(x - BUILDINGS[4].cx) > 23) {
+      residents.visible = false
+      return
+    }
+    residents.visible = true
+    // Pace skin creation on arrival, especially after waystone travel.
+    let budget = 1
+    const impacts = []
+    for (const slot in world.broken) {
+      const prop = breakables[slot]
+      const age = REPAIR_SECONDS - (world.broken[slot] - world.time)
+      if (age >= 0 && age < 1.7 && prop && Math.abs(x - prop.x) < 27 && Math.abs(z - prop.z) < 27)
+        impacts.push({ ...prop, age })
+    }
     for (const [i, person] of streetPeople.entries()) {
       const p = streetPosition(i, time)
       const velocity = p.velocity
@@ -486,9 +575,13 @@ export function streetLife(scene) {
         continue
       }
       if (!actors[i]) {
+        if (budget <= 0 && (x - p.x) ** 2 + (z - p.z) ** 2 > 4 ** 2) continue
+        budget--
         actors[i] = createActor(person.kind)
+        actors[i].pose = workingPose(actors[i], person.kind)
+        actors[i].root.visible = false
         actors[i].root.scale.setScalar(0.97)
-        scene.add(actors[i].root)
+        residents.add(actors[i].root)
       }
       const actor = actors[i]
       const turn = p.angle - actor.root.rotation.y
@@ -497,8 +590,14 @@ export function streetLife(scene) {
         : p.angle
       actor.root.visible = true
       actor.root.position.set(p.x, 0.1, p.z)
-      const fade = residentFade(x, z, eye, actor.root.position)
-      actor.animate(t, dt, { moving: velocity > 0, velocity, fade })
+      const distance = Math.hypot(x - p.x, z - p.z)
+      const fade = Math.max(p.fade || 0, residentFade(x, z, eye, actor.root.position))
+      const gazeAngle = Math.atan2(x - p.x, z - p.z) - actor.root.rotation.y
+      const gaze = distance < 4 && cos(gazeAngle) > 0 ? sin(gazeAngle) : 0
+      const startle = impacts.find((v) => Math.hypot(p.x - v.x, p.z - v.z) < 5.2)
+      const flinch = startle ? Math.max(0, 1 - startle.age / 1.7) ** 2 : 0
+      actor.animate(t, dt, { moving: velocity > 0, velocity, fade, gaze, talking: p.talking && !flinch })
+      actor.pose(time + i * 2.7, p.work, flinch, distance < 12)
     }
   }
 }

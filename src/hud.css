@@ -628,3 +628,6 @@ key {
   background: linear-gradient(#ff7163, #c73125, #771710);
   transition: width 0.14s linear;
 }
+#play.lordRevealed #hud {
+  visibility: hidden;
+}

@@ -1,6 +1,8 @@
 import { BUILDINGS } from './houses.js'
 import { furnish } from './interiors.js'
-import { VILLAGES, INTERIORS, interiorAt, bossPoint, wingPoint } from './places.js'
+import { VILLAGES, INTERIORS, ROOMS, interiorAt, bossPoint, wingPoint } from './places.js'
+import { floors, abyssHeight } from './abyss-plan.js'
+import { buildAbyss } from './abyss-art.js'
 import { courtStandards, gatePiers, gateFires, blueprint, depthFloors, depthEdges } from './plan.js'
 import { masonryKit } from './masonry.js'
 import { buildVillage, barrel } from './village.js'
@@ -933,6 +935,13 @@ export function createArchitecture(scene, surface, halo, glyph, camera) {
   const { focus, region, sightline, opacities, inHouse } = masonryKit(surface, halo)
   const pedestrians = streetLife(scene)
   const zones = [
+    ...floors.map((f) => ({
+      x: f.cx,
+      z: 0,
+      inside: true,
+      crown: ROOMS.length - floors.length + f.i,
+      build: () => buildAbyss(region(f.cx, 0, abyssHeight), f, glyph),
+    })),
     ...cityZones(region),
     ...BUILDINGS.map((house, i) => ({
       x: house.cx,
@@ -999,6 +1008,12 @@ export function createArchitecture(scene, surface, halo, glyph, camera) {
         scene.add(p.data.group)
       }
       if (!p.data) continue
+      if (!visible && p.data.dispose) {
+        scene.remove(p.data.group)
+        p.data.dispose()
+        p.data = null
+        continue
+      }
       p.data.group.visible = visible
       if (!visible) continue
       p.data.update?.(t, hero, camera, world)

@@ -13,7 +13,7 @@ const entry = (id, label, who) =>
 const serverURL = 'https://relax.inspaired.tech/dark-dance/?realm=1'
 
 export function gateway(last, login, saved, appearance, accepted) {
-  return `<aside class="gateArt"><strong>Dark Dance</strong><span>Rifts of the Vale</span></aside>
+  return `<aside class="gateArt"><strong>Dark Dance</strong><span>Reign of the Underking</span></aside>
   <div class="gateway">
     <div class="census" role="status">Connecting to the Vale…</div>
     <p class="gateLore">North of Sanctuary, a bell tolls. Seal the Lantern Scar to unlock your first spell combo.</p>

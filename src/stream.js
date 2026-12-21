@@ -18,6 +18,7 @@ export function streamFrame(view, prior) {
   return { next, patch: JSON.stringify(index).slice(0, -1) + ',"changed":[' + changed.join(',') + ']}' }
 }
 export function readFrame(before, patch) {
+  if (patch.v === 2) return readLocalFrame(before, patch)
   const rows = new Map(before.enemies.map((e) => [e.id, e]))
   for (const p of Object.values(before.players)) rows.set(p.id, p)
   for (const entry of patch.changed) rows.set(entry.id, entry)
@@ -26,4 +27,51 @@ export function readFrame(before, patch) {
     players: Object.fromEntries(patch.players.map((id) => [id, rows.get(id)])),
     enemies: patch.enemies.map((id) => rows.get(id)),
   }
+}
+
+// v2 is a local view of the same authoritative realm. Tuples carry position and
+// active combat stats (or bolt lifetime). Never mutate the preceding
+// frame, since HUD transitions compare it against the newly arrived one.
+function readLocalFrame(before, patch) {
+  const world = patch.reset ? {} : before
+  const players = { ...world.players }
+  const enemies = new Map(world.enemies?.map((e) => [e.id, e]))
+  const bolts = new Map(world.bolts?.map((b) => [b.id, b]))
+  for (const id of patch.gone) {
+    delete players[id]
+    enemies.delete(id)
+    bolts.delete(id)
+  }
+  for (const row of patch.players) {
+    if (Array.isArray(row)) {
+      const [id, x, z, yaw, hp, hurt, frozen, combat, safe, rescue, respawn] = row
+      players[id] = { ...players[id], x, z, yaw, hp, hurt, frozen, combat, safe, rescue, respawn }
+    } else players[row.id] = row
+  }
+  for (const [key, table] of [
+    ['enemies', enemies],
+    ['bolts', bolts],
+  ]) {
+    for (const row of patch[key]) {
+      if (Array.isArray(row)) {
+        const [id, x, z, value, hp, hurt, frozen, windup, tx, tz, aggro] = row
+        const update =
+          key === 'bolts'
+            ? { x, z, life: value }
+            : { x, z, yaw: value, hp, hurt, frozen, windup, tx, tz, aggro }
+        table.set(id, { ...table.get(id), ...update })
+      } else table.set(row.id, row)
+    }
+  }
+  return { ...world, ...patch.world, players, enemies: [...enemies.values()], bolts: [...bolts.values()] }
+}
+
+export function readState(before, message, id) {
+  const w = message.patch ? readFrame(before, message.patch) : message.world
+  if (message.hero) {
+    w.players[id] =
+      message.patch?.v === 2 && !message.hero.id ? { ...before.players[id], ...message.hero } : message.hero
+    w.drops = message.drops
+  }
+  return w
 }

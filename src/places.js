@@ -1,4 +1,5 @@
 import { LIMIT, roomShift } from './geography.js'
+import { floors } from './abyss-plan.js'
 import { reaches, reachName } from './frontier.js'
 import { CAVES, FALLS } from './caverns.js'
 import { BUILDINGS } from './houses.js'
@@ -36,7 +37,12 @@ export const DUNGEONS = [
 export const INTERIORS = [...CASTLES, ...DUNGEONS]
 // Do not extend the saved dungeon/castle flags or reorder travel IDs when
 // adding safe public rooms. Building indices are local to the city stories.
-export const ROOMS = [...INTERIORS, ...BUILDINGS, ...CAVES]
+export const ROOMS = [
+  ...INTERIORS,
+  ...BUILDINGS,
+  ...CAVES,
+  ...floors.map((f) => ({ ...DUNGEONS[Number(f.fire)], ...f })),
+]
 export const buildingAt = (x) => BUILDINGS.findIndex((b) => Math.abs(x - b.cx) < 39)
 export const doorAt = (p) => BUILDINGS.findIndex((b) => Math.hypot(p.x - b.x, p.z - b.z) <= 2.65)
 // The first seven travel IDs are persisted in existing campaigns.
@@ -72,6 +78,9 @@ export const wingPoint = (i, wing) => ({ x: DUNGEONS[i].cx + (wing ? 26 : -26), 
 // the interaction prompt, map button and server-authoritative exit action.
 export function atExit(w, p, hall) {
   const near = (a) => Math.hypot(p.x - a.x, p.z - a.z) <= 4
+  const floor = ROOMS[hall]
+  if (floor?.points)
+    return near(floor.points[4]) || (floor.depth === 2 && w.abyss[floor.i]?.done && near(floor.points[3]))
   if (ROOMS[hall]?.entryZ != null)
     return Math.abs(p.x - ROOMS[hall].cx) <= 2.35 && p.z >= ROOMS[hall].entryZ - 2.65
   const d = hall - CASTLES.length

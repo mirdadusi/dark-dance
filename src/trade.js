@@ -53,8 +53,7 @@ function obstruction(room, session) {
   const reason = tradeBlock(world, ...players)
   if (reason) return reason
   for (const [i, offer] of session.offers.entries()) {
-    if (!readOffer(world, players[i], players[1 - i], offer))
-      return 'Inventory changed. Trade cancelled.'
+    if (!readOffer(world, players[i], players[1 - i], offer)) return 'Inventory changed. Trade cancelled.'
     const full = capacity(players[i], offer, session.offers[1 - i])
     if (full) return full
   }
@@ -123,8 +122,7 @@ export function trade(room, player, data, checkpoint) {
   if (data.action === 'invite') {
     if (session) return warn('Finish your current trade first.')
     const { target } = data
-    if (typeof target !== 'string' || !Object.hasOwn(world.players, target))
-      return warn('Mage unavailable.')
+    if (typeof target !== 'string' || !Object.hasOwn(world.players, target)) return warn('Mage unavailable.')
     if (world.publicRealm && !acceptsInvite(room, player, target)) return warn('Mage unavailable.')
     const reason = tradeBlock(world, p, world.players[target])
     if (reason) return warn(reason)
@@ -175,4 +173,9 @@ export function trade(room, player, data, checkpoint) {
   } else return warn('That action is unavailable.')
   session.expires = Date.now() + tradeMs
   publish(room, session)
+}
+
+// A crowd should never make an already invited trade partner disappear.
+export function tradePartner(room, id) {
+  return current(room, id)?.players.find((other) => other !== id)
 }

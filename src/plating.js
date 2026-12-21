@@ -1,0 +1,604 @@
+// Details are lofted directly onto the skinned robe. Keep the outlines
+// readable from behind, where the camera spends most of a journey.
+const { PI, sin, cos, abs } = Math
+const tau = 2 * PI
+const leather = [0x4a2d21, 0.038, -1],
+  welt = [0x906049, 0.04, -1]
+const bronze = [0x97683c, 0.45],
+  gold = [0xe9b86a, 0.53],
+  steel = [0xa8bec5, 0.54]
+const black = [0x201c20, 0.38],
+  charcoal = [0x332021, 0.041, -1]
+const path = (n, f) => Array.from({ length: n + 1 }, (_, i) => f(i / n, i))
+
+// A rounded welt, raised heel, two crossed straps and segmented toe plates.
+export function sabaton(g, s, plate, trim, armor) {
+  const x = s * 0.154
+  const toe = armor ? plate : leather
+  function section(y, z, r, d, tone = 1) {
+    return [y, r, d, 0, z, tone]
+  }
+  const last = (p, a) => {
+    p[0] += 0.009 * s * cos(a)
+    p[1] += Math.max(0, cos(a)) ** 4 * 0.012
+    return p
+  }
+  g.shell(
+    [0x1b1416, 0.033, -1],
+    x,
+    0,
+    [
+      section(0.009, 0.059, 0.084, 0.162, 0.52),
+      section(0.019, 0.059, 0.091, 0.166),
+      section(0.04, 0.059, 0.091, 0.166),
+      section(0.049, 0.059, 0.088, 0.16),
+    ],
+    18,
+    last,
+  )
+  g.shell(welt, x, 0, [section(0.029, 0.059, 0.092, 0.167), section(0.038, 0.059, 0.092, 0.167)], 18, last)
+  g.shell(
+    charcoal,
+    x,
+    0,
+    [
+      section(0.04, 0.059, 0.089, 0.16),
+      section(0.082, 0.056, 0.091, 0.157),
+      section(0.129, 0.017, 0.081, 0.114),
+      section(0.16, 0, 0.076, 0.098),
+      section(0.186, 0, 0.073, 0.083),
+    ],
+    18,
+    last,
+  )
+  g.shell(
+    black,
+    x,
+    -0.042,
+    [
+      [0.001, 0.079, 0.065],
+      [0.023, 0.081, 0.066],
+    ],
+    12,
+  )
+  for (let i = 0; i < 3; i++) {
+    const flap = (u, v, d = 0) => {
+      const a = (u - 0.5) * PI
+      const r = 0.089 + d
+      return [
+        x + s * 0.008 + r * sin(a),
+        0.044 + (0.094 - 0.014 * i - 0.014 * v + d) * cos(a),
+        0.062 + 0.048 * i + 0.061 * v + 0.018 * cos(a),
+        0.68 + 0.19 * cos(a) + 0.21 * v,
+      ]
+    }
+    g.grid(toe, 12, 4, (u, v) => flap(u, v))
+    g.grid(i === 2 && armor ? trim : welt, 12, 1, (u, v) => flap(u, 0.84 + v * 0.16, 0.002))
+  }
+  for (const k of [-1, 1]) {
+    const strap = (u, v, d = 0) => {
+      const a = (u - 0.5) * PI
+      return [
+        x + (0.089 + d) * sin(a),
+        0.135 + 0.021 * v + 0.034 * k * sin(a),
+        0.006 + (0.113 + d) * cos(a),
+        0.78 + 0.22 * v,
+      ]
+    }
+    g.grid(leather, 12, 2, (u, v) => strap(u, v))
+    g.oval(trim, x + s * 0.082, 0.151 + k * 0.026, 0.047, 0.012, 0.014, 0.013, 6, 3)
+  }
+}
+
+function fur(g, s, tier) {
+  g.bone = 'spine'
+  // Long guard hairs give a ragged silhouette over the dense wool collar.
+  const coat = tier === 0 ? 0x503b30 : tier === 1 ? 0x312c29 : 0x554843
+  const shade = tier === 0 ? 0x8c7960 : tier === 1 ? 0x655a54 : 0xa79784
+  for (let i = 0; i < 44; i++) {
+    const a = 0.49 + (i % 22) * 0.113 + 0.031 * sin(i * 83)
+    const outer = i > 21
+    const dye = [i % 5 === 1 ? shade : coat, 0.042, -3]
+    const x = s * (0.332 + 0.031 * outer) * sin(a),
+      y = 1.752 + 0.038 * sin(a) + 0.019 * sin(i * 36) - 0.041 * outer,
+      z = 0.239 * cos(a)
+    const broad = 0.021 + 0.01 * sin(i * 735)
+    const h = 0.078 + 0.038 * cos(i * 9.3) + 0.023 * outer
+    const sweep = 0.086 + 0.05 * (1 - cos(a)) + 0.042 * sin(5 * i)
+    g.cord(
+      dye,
+      [
+        [x * 0.81, y - 0.065, z * 0.86, 0.019],
+        [x, y, z, broad, 0.84],
+        [x + s * sin(a) * sweep * 0.48, y - 0.021, z + 0.026 * cos(a), 0.027, 1.1],
+        [x + s * sin(a) * sweep * 0.77, y - h * 0.51, z + 0.043 * cos(a), 0.015, 0.72],
+        [x + s * sin(a) * sweep + 0.029 * cos(i * 79), y - h, z + 0.061 * cos(a) - 0.014, 0.001, 0.54],
+      ],
+      0.026,
+      5,
+    )
+  }
+}
+
+function lamellar(g, s, tier, plate, trim, gem) {
+  g.bone = 'arm' + s
+  const deep = tier >= 4
+  const n = deep ? 4 : 3
+  for (let row = 0; row < n; row++) {
+    for (let i = 0; i < 5; i++) {
+      const phi = (i - 2) * 0.57 + 0.137 * (row % 2)
+      const scale = (u, v, d = 0) => {
+        const w = u * 2 - 1
+        const a = phi + 0.33 * w * (1 - 0.746 * (1 - v) ** 3)
+        const r = 0.163 + 0.011 * row + 0.018 * sin(PI * v) + 0.012 * (1 - w * w) + d
+        return [
+          s * (0.318 + cos(a) * r),
+          1.389 + 0.076 * row + v * 0.132 + 0.031 * cos(a) + 0.036 * w * w,
+          0.008 + 1.16 * r * sin(a),
+          0.67 + 0.26 * v + 0.34 * (1 - abs(w)),
+        ]
+      }
+      g.grid((row + i) % 3 ? plate : black, 6, 4, (u, v) => scale(u, v))
+      g.grid(trim, 6, 1, (u, v) => scale(u, 0.07 + 0.063 * v, 0.002))
+      if (row === n - 1 && i % 2 === 0)
+        g.grid(gem, 1, 3, (u, v) => scale(0.455 + 0.09 * u, 0.14 + 0.72 * v, 0.003))
+    }
+  }
+}
+
+export function tailored(g, tier, plate, trim, gem) {
+  for (const s of [-1, 1]) {
+    if (tier === 0 || tier === 1 || tier === 3) fur(g, s, tier)
+    if (tier === 1 || tier === 2 || tier >= 4) lamellar(g, s, tier, plate, trim, gem)
+    g.bone = 'spine'
+    const strap = (u, v, d = 0) => {
+      return [
+        s * (0.073 + 0.124 * v + (u - 0.5) * 0.064),
+        1.223 + 0.468 * v - 0.018 * u,
+        0.187 + 0.054 * sin(v * PI) - 0.037 * v - 0.018 * u + d,
+        0.72 + 0.26 * sin(u * PI),
+      ]
+    }
+    if (tier < 3) {
+      g.grid(charcoal, 5, 12, (u, v) => strap(u, v))
+      for (const j of [0.08, 0.87]) g.grid(welt, 1, 12, (u, v) => strap(j + 0.056 * u, v, 0.002))
+      for (const j of [0.34, 0.44])
+        g.cord(
+          bronze,
+          path(6, (t) => strap(t, j, 0.006).slice(0, 3)),
+          0.007,
+          5,
+        )
+      g.cord(
+        bronze,
+        [[...strap(0.5, 0.31, 0.012).slice(0, 3)], [...strap(0.5, 0.43, 0.012).slice(0, 3)]],
+        0.006,
+      )
+    }
+    if (tier === 3) {
+      for (let j = 0; j < 7; j++) {
+        const a = (j / 6) * 1.02
+        const x = s * (0.129 + 0.164 * sin(a)),
+          y = 1.426 + 0.168 * (1 - cos(a)),
+          z = 0.193 - 0.119 * a * a
+        g.oval(steel, x, y, z, 0.009, 0.023, 0.012, 4, 2, -s * a)
+      }
+    }
+  }
+}
+
+// A different silhouette above the hand on each of the four village staves.
+export function villageStaff(g, x, z, tier, metal) {
+  const light = [
+    [0x7fdef5, 0.09, 1.4],
+    [0xff570f, 0.1, 2.1],
+    [0x8eeeff, 0.14, 2.28],
+    [0xc49bff, 0.12, 2.11],
+  ][tier]
+  g.oval(light, x, 2.084, z, 0.049, 0.112, 0.049, 7, 3)
+  if (tier === 0 || tier === 1) {
+    const bark = tier === 1 ? [0x391b13, 0.037, -1] : [0x674331, 0.046, -1]
+    for (const s of [-1, 1]) {
+      const trunk = (t) => {
+        const a = s * (0.73 + 0.481 * t)
+        const w = 0.011 + 0.136 * sin(t * PI * 0.89)
+        return [
+          x + sin(a) * w,
+          1.824 + 0.415 * t + 0.081 * s * t * t,
+          z + 0.035 * s * sin(t * PI),
+          0.003 + 0.056 * (1 - t) ** 0.7,
+        ]
+      }
+      g.cord(bark, path(13, trunk), 0.045, 9)
+      g.cord(
+        metal,
+        path(39, (t) => {
+          const [u, v, w, r] = trunk(0.478 * t)
+          const a = t * tau * 4
+          return [u + sin(a) * r, v, w + cos(a) * r]
+        }),
+        0.005,
+        4,
+      )
+      if (tier === 1) {
+        const flare = (u, v) => [
+          x + s * (0.067 + 0.102 * sin(v * 4.54 + u * 0.36) + 0.131 * v),
+          1.832 + 0.547 * v,
+          z + 0.051 * (u - 0.5),
+          0.72 + 0.57 * v,
+        ]
+        g.grid(light, 3, 14, flare)
+        g.cord(
+          metal,
+          path(12, (t) => [...flare(1, t).slice(0, 3), 0.028 * (1 - t) + 0.003]),
+        )
+      }
+    }
+  } else if (tier === 2) {
+    for (let i = 0; i < 7; i++) {
+      const a = (tau * i) / 7
+      const k = 0.242 + 0.142 * sin(3 * a)
+      g.cord(
+        steel,
+        [
+          [x, 1.847, z, 0.059],
+          [x + 0.12 * sin(a), 1.982, z + 0.105 * cos(a), 0.043],
+          [x + k * sin(a) * 0.67, 1.916 + k, z + 0.135 * cos(a), 0.001],
+        ],
+        0.05,
+        4,
+      )
+      g.cord(
+        light,
+        [
+          [x + 0.12 * sin(a), 1.969, z + 0.109 * cos(a), 0.03],
+          [x + 0.151 * sin(a), 2.073, z + 0.135 * cos(a), 0.034],
+          [x + 0.168 * sin(a), 2.082 + k * 0.61, z + 0.142 * cos(a), 0.001],
+        ],
+        0.037,
+        4,
+      )
+    }
+  } else {
+    for (const s of [-1, 1]) {
+      g.cord(
+        black,
+        path(24, (t) => [
+          x + s * 0.224 * sin(2.85 * t),
+          1.859 + 0.554 * t,
+          z + 0.014 * cos(t * tau),
+          0.002 + 0.059 * (1 - t) ** 0.64,
+        ]),
+        0.038,
+        6,
+      )
+      g.cord(
+        gold,
+        path(24, (t) => [
+          x + s * 0.197 * sin(2.85 * t),
+          1.865 + 0.521 * t,
+          z + 0.016 + 0.041 * (1 - t),
+          0.004 + 0.005 * (1 - t),
+        ]),
+        0.007,
+        5,
+      )
+    }
+    g.oval(light, x, 2.389, z, 0.021, 0.081, 0.021, 5, 2)
+  }
+}
+
+// Upgrade components are one small shared mesh per rank pair. This avoids
+// caching the entire outfit again each time a player visits the smith.
+export function forgeInlay(g, armor, weapon) {
+  g.bone = 'hand1'
+  for (let i = 0; i < weapon; i++) {
+    const y = 1.197 + i * 0.073
+    g.shell(
+      gold,
+      0.346,
+      0.1,
+      [
+        [y, 0.038],
+        [y + 0.021, 0.055],
+        [y + 0.045, 0.039],
+      ],
+      10,
+    )
+    g.oval(steel, 0.346, y + 0.022, 0.154, 0.014, 0.022, 0.009, 5, 2)
+  }
+  for (const s of [-1, 1]) {
+    g.bone = 'elbow' + s
+    for (let i = 0; i < armor; i++) {
+      const y = 1.062 + i * 0.046
+      const x = s * (0.423 + i * 0.008),
+        z = 0.067 - i * 0.009
+      g.oval(gold, x, y, z, 0.025, 0.031, 0.042, 6, 3)
+      g.oval([0xffc257, 0.22, 0.59], x + s * 0.016, y, z, 0.016, 0.018, 0.017, 5, 2)
+    }
+  }
+}
+
+// A knight wears split faulds, the hunter a hooded mantle of barbed
+// feathers and the wraith a ragged pair of jointed spectral pennants.
+export function warMantle(g, kind, plate, trim, gem) {
+  for (const s of [-1, 1]) {
+    if (kind === 'knight') {
+      lamellar(g, s, 2, plate, trim, gem)
+      g.bone = 'leg' + s
+      for (let j = 0; j < 5; j++) {
+        const plateEdge = (u, v, d = 0) => {
+          const a = u * 1.93 - 0.35
+          const r = 0.172 - 0.007 * j + 0.01 * sin(PI * v) + d
+          return [
+            s * (0.147 + sin(a) * r),
+            0.721 + 0.077 * j + 0.105 * v - 0.043 * cos(a) + 0.045 * (u - 0.5) ** 2,
+            0.044 + 0.011 * j + r * cos(a),
+            0.49 + 0.65 * v,
+          ]
+        }
+        g.grid(plate, 9, 3, (u, v) => plateEdge(u, v))
+        g.grid(trim, 9, 1, (u, v) => plateEdge(u, 0.035 + 0.095 * v, 0.003))
+        for (const k of [0.1, 0.91])
+          g.oval(bronze, ...plateEdge(k, 0.56, 0.002).slice(0, 3), 0.015, 0.016, 0.015, 6, 3)
+      }
+    } else if (kind === 'archer') {
+      g.bone = 'arm' + s
+      for (let j = 0; j < 16; j++) {
+        const a = 0.25 * j - 0.26
+        const flank = j % 2 === 0
+        const feather = (u, v, d = 0) => {
+          const w = (2 * u - 1) * (0.78 + 0.18 * cos(v * 31 + j)) * sin(v * PI) ** 0.53
+          const r = 0.083 + 0.176 * v + 0.029 * sin(v * PI)
+          return [
+            s * (0.283 + r * sin(a) + 0.05 * w * cos(a)),
+            1.718 + 0.047 * sin(v * PI) - v * v * (0.172 + 0.05 * cos(17 * j)) + (flank ? 0.043 : 0),
+            r * cos(a) + 0.064 * v * cos(a) - 0.07 * v - 0.049 * w * sin(a) + d,
+            0.48 + 0.41 * v + 0.29 * (1 - abs(w)),
+          ]
+        }
+        g.grid(flank ? [0x49332b, 0.032, -3] : [0x1d1b1e, 0.032, -3], 4, 8, (u, v) => feather(u, v))
+        g.cord(
+          flank ? welt : charcoal,
+          path(8, (t) => [...feather(0.5, t, 0.003).slice(0, 3), 0.006 * (1 - t) + 0.0004]),
+          0.003,
+          3,
+        )
+      }
+    } else if (kind === 'wraith') {
+      g.bone = 'fin' + s
+      const spectral = [0x38222e, 0.044, -1]
+      for (let i = 0; i < 4; i++) {
+        const ribbon = (t) => [
+          s * (0.233 + (0.806 - 0.111 * i) * t),
+          1.575 + (0.388 + 0.131 * i) * sin(t * PI) - t * t * (1.053 - 0.302 * i),
+          -0.17 - 0.411 * t - 0.136 * sin(t * PI) - 0.053 * i,
+        ]
+        g.cord(
+          i === 3 ? trim : charcoal,
+          path(16, (t) => [...ribbon(t), 0.046 * (1 - t) + 0.002]),
+          0.043,
+          5,
+        )
+        g.grid(spectral, 4, 16, (u, v) => {
+          const [x, y, z] = ribbon(v)
+          return [
+            x - s * 0.092 * u * sin(v * PI),
+            y - 0.113 * u * sin(v * PI),
+            z + 0.043 * sin(u * PI),
+            0.64 + 0.27 * sin(v * 13 + i),
+          ]
+        })
+        if (i % 2 === 1)
+          g.cord(
+            gem,
+            path(12, (t) => [...ribbon(0.46 + 0.49 * t), 0.002 + 0.008 * sin(t * PI)]),
+            0.007,
+            4,
+          )
+      }
+    }
+  }
+}
+
+// When a party member is only a few dozen pixels tall, keep a single mesh
+// with readable armor, hair, cloth, and staff. It uses the same skeleton,
+// so changing distance doesn't restart their gait or move a spell's origin.
+export function marchingMage(g, lady, armor, weapon, cloth, gem, light) {
+  const skin = [lady ? 0xd0967a : 0xb78064, 0.03, -2]
+  const hair = [lady ? 0x62271b : 0x31201b, 0.03, -3]
+  const plate = [leather, black, steel, steel, steel, black, steel, gold][armor]
+  const trim = armor % 2 ? steel : bronze
+  g.bone = 'head'
+  g.oval(skin, 0, 1.97, 0.012, 0.144, 0.186, 0.157, 8, 6)
+  g.oval(hair, 0, 2.053, -0.031, 0.178, 0.157, 0.194, 9, 5)
+  if (lady) {
+    g.cord(
+      hair,
+      [
+        [0, 2.04, -0.138, 0.061],
+        [0, 1.657, -0.319, 0.046, 1, 'fin1'],
+        [0.01, 1.223, -0.537, 0.022, 1, 'fin-1'],
+      ],
+      0.04,
+      5,
+    )
+  } else {
+    g.oval(hair, 0, 1.852, 0.104, 0.114, 0.062, 0.062, 7, 4)
+    for (const s of [-1, 1])
+      g.cord(
+        hair,
+        [
+          [0.128 * s, 1.98, 0.039, 0.026],
+          [0.099 * s, 1.898, 0.087, 0.032],
+          [0.034 * s, 1.847, 0.127, 0.035],
+        ],
+        0.032,
+        5,
+      )
+  }
+  g.oval(skin, 0, 1.951, 0.152, 0.025, 0.048, 0.045, 5, 4)
+  g.oval([0x793f30, 0.034, -2], 0, 1.892, 0.157, 0.046, 0.01, 0.014, 5, 3)
+  for (const s of [-1, 1]) {
+    g.oval(charcoal, s * 0.056, 1.993, 0.158, 0.037, 0.014, 0.017, 5, 3, s * 0.12)
+    if (armor >= 4)
+      g.cord(
+        trim,
+        [
+          [0, 2.086, 0.199, 0.024],
+          [s * 0.166, 2.172, 0.076, 0.056],
+          [s * 0.28, armor === 5 ? 2.447 : 2.33, -0.046, 0.003],
+        ],
+        0.026,
+        4,
+      )
+  }
+  g.bone = 'spine'
+  g.shell(
+    plate,
+    0,
+    0,
+    [
+      [1.093, 0.218, 0.153],
+      [1.257, 0.227, 0.162],
+      [1.632, 0.309, 0.235],
+      [1.719, 0.273, 0.17],
+    ],
+    9,
+  )
+  g.shell(
+    cloth,
+    0,
+    0,
+    [
+      [1.55, 0.19],
+      [1.678, 0.311, 0.252],
+      [1.813, 0.206, 0.187],
+    ],
+    10,
+  )
+  g.oval(gem, 0, 1.595, 0.234, 0.04, 0.077, 0.023, 4, 2)
+  for (const s of [-1, 1]) {
+    g.cord(
+      trim,
+      [
+        [0, 1.363, 0.224, 0.011],
+        [s * 0.165, 1.497, 0.203, 0.013],
+        [s * 0.275, 1.622, 0.133, 0.016],
+      ],
+      0.012,
+      4,
+    )
+  }
+  g.oval(trim, 0, 1.184, 0.198, 0.071, 0.061, 0.026, 5, 3)
+  g.shell(
+    leather,
+    0,
+    0,
+    [
+      [1.124, 0.233, 0.185],
+      [1.254, 0.239, 0.181],
+    ],
+    8,
+  )
+  g.bone = 'hips'
+  g.grid(cloth, 16, 5, (u, v) => {
+    const a = 0.1 + 0.39 * v + u * (tau - 0.2 - 0.78 * v),
+      x = (0.206 + 0.232 * v) * sin(a)
+    return [
+      x,
+      1.21 - 0.88 * v + 0.11 * v * v * cos(3 * a),
+      (0.169 + 0.22 * v) * cos(a) - 0.043 * v,
+      0.75 + 0.24 * cos(7 * a),
+      ['hips', 'leg' + (x < 0 ? -1 : 1), v * 0.74],
+    ]
+  })
+  for (const s of [-1, 1]) {
+    g.bone = 'leg' + s
+    g.shell(
+      cloth,
+      s * 0.147,
+      0,
+      [
+        [0.5, 0.101],
+        [0.69, 0.13],
+        [1.12, 0.119],
+      ],
+      6,
+    )
+    g.bone = 'knee' + s
+    g.shell(
+      plate,
+      s * 0.15,
+      0,
+      [
+        [0.074, 0.089],
+        [0.408, 0.119],
+        [0.62, 0.091],
+      ],
+      6,
+    )
+    g.bone = 'foot' + s
+    g.oval(leather, s * 0.149, 0.084, 0.063, 0.1, 0.087, 0.174, 6, 4)
+    g.bone = 'arm' + s
+    g.shell(
+      cloth,
+      s * 0.319,
+      0,
+      [
+        [1.22, 0.093],
+        [1.672, 0.122],
+      ],
+      6,
+    )
+    g.oval(plate, s * 0.331, 1.623, 0, 0.183, 0.16, 0.177, 8, 4)
+    if (armor >= 3)
+      g.cord(
+        trim,
+        [
+          [s * 0.34, 1.574, 0, 0.082],
+          [s * 0.457, 1.734, 0, 0.082],
+          [s * (0.454 + armor * 0.027), 1.953, -0.051, 0.002],
+        ],
+        0.037,
+        5,
+      )
+    g.bone = 'elbow' + s
+    g.cord(
+      plate,
+      [
+        [s * 0.337, 1.344, 0, 0.103],
+        [s * 0.344, 1.007, 0.077, 0.074],
+      ],
+      0.08,
+      6,
+    )
+    g.bone = 'hand' + s
+    g.oval(leather, s * 0.346, 0.971, 0.088, 0.074, 0.096, 0.073, 6, 4)
+  }
+  g.bone = 'hand1'
+  g.shell(
+    leather,
+    0.346,
+    0.101,
+    [
+      [-0.081, 0.031],
+      [1.73, 0.038],
+      [1.898, 0.09],
+    ],
+    6,
+  )
+  const w = weapon === 0 ? 0.104 : weapon < 4 ? 0.183 : 0.268
+  g.oval(light, 0.346, 2.119, 0.101, w * 0.54, 0.141, w * 0.48, 5, 3)
+  for (const s of [-1, 1])
+    g.cord(
+      trim,
+      [
+        [0.346, 1.83, 0.1, 0.064],
+        [0.346 + s * w, 2.097, 0.1, 0.033],
+        [0.346 + s * 0.084, 2.297, 0.1, 0.001],
+      ],
+      0.029,
+      4,
+    )
+}

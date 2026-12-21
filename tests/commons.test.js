@@ -102,7 +102,7 @@ test(
     assert.equal(one.world.players[one.id].gold, 25)
     assert.equal(one.world.players[one.id].clan, null)
     assert.equal(one.token, undefined)
-    assert.equal(one.capacity, 64)
+    assert.equal(one.capacity, 1000)
     assert.equal(one.world.publicRealm, true)
     assert.ok(one.world.enemies.length > 100)
     assert.ok(one.world.enemies.every((e) => !('home' in e) && !('patrol' in e) && 'windup' in e))

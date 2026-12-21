@@ -218,6 +218,170 @@ Object.assign(people, {
   },
 })
 
+// Work clothes use interchangeable cuts and the same facial rig as the
+// conversational portrait. Dyes, age, silhouette and tools identify a person.
+for (const [id, base, cut, hat, tool, cloth, lining, skin, hair, age, height, width] of [
+  [
+    'miren',
+    'chronicler',
+    'weaver',
+    'innkeeper',
+    'apples',
+    0x953c2d,
+    0x444531,
+    0xb66e46,
+    0x302427,
+    0.31,
+    0.95,
+    0.95,
+  ],
+  [
+    'hobb',
+    'armorer',
+    'astronomer',
+    'armorer',
+    'armorer',
+    0x294544,
+    0x9d5a31,
+    0xcc8e6e,
+    0x9f827b,
+    0.82,
+    1.005,
+    1.11,
+  ],
+  ['nessa', 'weaver', 'sister', '', 'pitcher', 0x293f65, 0x658583, 0x975036, 0x3e1a16, 0.54, 0.986, 1.02],
+  [
+    'fenric',
+    'armorer',
+    'innkeeper',
+    'armorer',
+    'sister',
+    0x602921,
+    0x1d303d,
+    0x87513d,
+    0x170e0e,
+    0.57,
+    1.056,
+    1.08,
+  ],
+  ['elva', 'sister', 'weaver', 'sister', 'herbs', 0x253924, 0xb28351, 0xc58a6a, 0xd1ae94, 0.92, 0.969, 0.956],
+  [
+    'cael',
+    'chronicler',
+    'astronomer',
+    'chronicler',
+    'chronicler',
+    0x272838,
+    0x5c2a23,
+    0xba7b52,
+    0x786161,
+    0.82,
+    1.074,
+    0.886,
+  ],
+  [
+    'hester',
+    'innkeeper',
+    'chronicler',
+    'innkeeper',
+    'apples',
+    0x653338,
+    0xc99c70,
+    0xb27451,
+    0x64504a,
+    0.66,
+    0.956,
+    1.115,
+  ],
+  [
+    'dara',
+    'weaver',
+    'chronicler',
+    'weaver',
+    'herbs',
+    0x805124,
+    0x997045,
+    0x945232,
+    0x3a2421,
+    0.48,
+    1.01,
+    0.954,
+  ],
+  [
+    'jory',
+    'innkeeper',
+    'innkeeper',
+    '',
+    'astronomer',
+    0x2d5871,
+    0x447e76,
+    0xc8804e,
+    0x9c6632,
+    0.36,
+    1.02,
+    0.995,
+  ],
+  ['alda', 'weaver', 'weaver', '', 'weaver', 0x8e3839, 0x632547, 0x89503c, 0x3a2a27, 0.51, 0.96, 1.02],
+  [
+    'roth',
+    'armorer',
+    'armorer',
+    'armorer',
+    'sister',
+    0x20384b,
+    0x916536,
+    0xb67854,
+    0x663428,
+    0.45,
+    1.078,
+    1.083,
+  ],
+  [
+    'nial',
+    'innkeeper',
+    'astronomer',
+    'chronicler',
+    'chronicler',
+    0x513524,
+    0x363841,
+    0xb98862,
+    0x9c8b7b,
+    0.9,
+    1.036,
+    1.01,
+  ],
+  [
+    'bess',
+    'sister',
+    'sister',
+    'innkeeper',
+    'weaver',
+    0x673420,
+    0x48212d,
+    0xe09567,
+    0x8c3d1f,
+    0.38,
+    1.012,
+    0.958,
+  ],
+  [
+    'ulric',
+    'astronomer',
+    'astronomer',
+    'innkeeper',
+    'bell',
+    0x254735,
+    0x582e2b,
+    0xac6f4a,
+    0x8f8b8b,
+    0.76,
+    1.023,
+    1.045,
+  ],
+]) {
+  people[id] = { ...people[base], cut, hat, tool, dress: base, cloth, lining, skin, hair, age, height, width }
+}
+
 export function npcEyes(kind) {
   return (people[kind]?.height || 1) * (1.815 - 0.027 + 0.96 * (1.986 - 1.815))
 }
@@ -827,7 +991,78 @@ function tool(g, id, p) {
       ],
       12,
     )
-  if (id === 'bell') {
+  if (id === 'apples' || id === 'herbs') {
+    // Hazel basket, curved carrying handle and two bands of willow weave.
+    const hazel = [0x995827]
+    rim(g, hazel, x, 0.794, z, 0.166, 0.012, 16)
+    g.shell(
+      hazel,
+      x,
+      z,
+      [
+        [0.523, 0.024],
+        [0.538, 0.133],
+        [0.724, 0.199],
+        [0.736, 0.186],
+        [0.692, 0.181],
+      ],
+      14,
+    )
+    for (let j = 0; j < 5; j++)
+      ring(j === 4 ? leather : [0xcf8743], 0.551 + j * 0.044, 0.137 + j * 0.015, 0.007)
+    for (let j = 0; j < 13; j++) {
+      const a = (tau * j) / 13
+      g.cord(
+        leather,
+        [
+          [x + 0.138 * sin(a), 0.54, z + 0.138 * cos(a)],
+          [x + 0.194 * sin(a), 0.727, z + 0.194 * cos(a)],
+        ],
+        0.005,
+        4,
+      )
+    }
+    for (let j = 0; j < 9; j++) {
+      const a = j * 2.399
+      const u = x + 0.041 * Math.sqrt(j) * sin(a),
+        v = z + 0.041 * Math.sqrt(j) * cos(a)
+      if (id === 'apples') {
+        const y = 0.795 - 0.007 * j
+        g.oval([j % 3 ? 0xb9281f : 0xe7a834], u, y, v, 0.061, 0.056, 0.063, 8, 5)
+        g.cord(
+          leather,
+          [
+            [u, y + 0.051, v],
+            [u + 0.013, y + 0.076, v],
+          ],
+          0.004,
+          4,
+        )
+      } else {
+        const tip = [u + 0.083 * sin(a), 0.825 + 0.104 * sin(a * 2), v + 0.073 * cos(a)]
+        g.cord([0x789244], [[u, 0.692, v], tip], 0.009, 4)
+        g.oval([j % 2 ? 0xd4a153 : 0x9f7fab], ...tip, 0.037, 0.074, 0.032, 7, 5)
+      }
+    }
+  } else if (id === 'pitcher') {
+    rim(g, brass, x, 0.895, z, 0.103, 0.017, 16)
+    g.shell(
+      [0x467c94, 0.19],
+      x,
+      z,
+      [
+        [0.531, 0],
+        [0.54, 0.081],
+        [0.68, 0.128],
+        [0.753, 0.109],
+        [0.815, 0.052],
+        [0.861, 0.056],
+      ],
+      16,
+    )
+    ring(gold, 0.853, 0.063, 0.011)
+    ring(brass, 0.724, 0.119, 0.008)
+  } else if (id === 'bell') {
     shaft(leather, 0.931, 1.21, 0.026)
     g.oval(gold, x, 1.21, z, 0.042, 0.044, 0.042)
     g.shell(

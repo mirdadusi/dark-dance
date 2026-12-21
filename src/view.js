@@ -1,7 +1,10 @@
+import { breakableArt } from './breakable-art.js'
 import { rifts } from './rifts.js'
 import { riftArt, riftEffects } from './rift-art.js'
 import { renderScale } from './mobile-runtime.js'
 import { vaultSigns } from './vault-signs.js'
+import { floors, floorAt } from './abyss-plan.js'
+import { directBoss, titleCard } from './abyss-film.js'
 import { createWagon } from './wagon.js'
 import { troves, caravan, hiddenDoors } from './vigil.js'
 import { ritualFX } from './ritual-fx.js'
@@ -29,7 +32,7 @@ import { hueColors, gearColors } from './palette.js'
 import { height, clearShot } from './land.js'
 import { cameraRig, terrainAim, companionFade, residentFade } from './camera.js'
 import { lensClearance } from './lens-clearance.js'
-import { createRealm, halo, glowMap, glyph } from './realm.js'
+import { createRealm, halo, glowMap, glyph, surface } from './realm.js'
 export const assets = T.DefaultLoadingManager
 const { cos, sin, PI, random, hypot } = Math
 const TAU = 2 * PI
@@ -373,6 +376,7 @@ export function createView(canvas, labels, settings) {
     spray(pos, color, 90, r, 0.8)
   }
   const styles = spellEffects(effect, settings)
+  const rubble = breakableArt(scene, spray, surface)
   const breaches = riftArt(scene, camera, settings)
   const surge = riftEffects({ at, pulse, spray, effect, flat, halo, glyph })
   const ritual = ritualFX({ effect, flashLine, flat, pulse, spray, at, halo })
@@ -381,6 +385,12 @@ export function createView(canvas, labels, settings) {
       a = actors.get(id)
     const ground = at(x, z, 0.17),
       mid = at(x, z, 1.12)
+    if (type === 'shatter') {
+      rubble.hit(e)
+      if (id === me && e.mana >= 1)
+        numbers.push({ p: mid, str: '+' + Math.floor(e.mana) + ' mana', color: '#78f6ff', start: t })
+      return
+    }
     if (type === 'rift' || type === 'weave') return surge(e)
     if (['signature', 'chain', 'meteor'].includes(type)) return ritual(e, a, t)
     const tint = hueColors[e.hue]
@@ -487,7 +497,7 @@ export function createView(canvas, labels, settings) {
           slam: 0xff2411,
           revive: 0x71eeff,
           seal: 0xf8ce83,
-          summon: 0xff1343,
+          summon: floors[e.abyss]?.color || 0xff1343,
         }[type]
       pulse(ground, color, e.radius ?? 2.3)
       styles.impact(e.style, type, ground, !e.style && type === 'nova' ? tint || 0xaeeeff : color, e.radius)
@@ -699,6 +709,7 @@ export function createView(canvas, labels, settings) {
   function landmarks(hero, dt, world) {
     riverSigns(hero, dt, world)
     citizens(hero, world, dt)
+    rubble.tick(world, hero, dt)
     merchants.forEach((a, i) => {
       const v = residents[i]
       a.root.visible = hypot(cx - v.x, cz - v.z) < 22
@@ -755,15 +766,15 @@ export function createView(canvas, labels, settings) {
   function updateActor(p, me, dt, hover, clan, rival) {
     const hunt = hunts[p.hunt]
     const rank = ranks[p.rank || 0]
-    const regent = p.kind === 'warden' && (p.dungeon != null || p.cave != null || p.riftBoss)
+    const regent = p.kind === 'warden' && (p.abyss != null || p.dungeon != null || p.cave != null || p.riftBoss)
     const accent = regent
-      ? rifts[p.rift]?.color ?? CAVES[p.cave]?.color ?? dungeonColor(p.dungeon, p.wing)
+      ? floors[p.abyss]?.color ?? rifts[p.rift]?.color ?? CAVES[p.cave]?.color ?? dungeonColor(p.dungeon, p.wing)
       : rival
       ? '#ff8a7d'
       : hunt?.color || (p.rank > 0 ? rank.color : undefined)
     let a = actors.get(p.id)
     if (!a) {
-      a = createActor(p.kind || 'mage', p.hunt, accent, p.dungeon, p.wing, p.cave, p.riftBoss ? p.rift : undefined)
+      a = createActor(p.kind || 'mage', p.hunt, accent, p.dungeon, p.wing, p.cave, p.riftBoss ? p.rift : undefined, p.abyss)
       const shadow = new T.Mesh(shadeGeo, shadowMat)
       const warning = glyph(0xff351f, 1, 0.8)
       const frozen = halo(0x4eceff, 3.8, 0.66)
@@ -807,9 +818,12 @@ export function createView(canvas, labels, settings) {
     a.root.rotation.y += Math.atan2(sin(turn), cos(turn)) * Math.min(1, dt * 19)
     const action = Math.max(0, 1 - (t - a.cast) / (a.windup || 0.357))
     const remote = !p.kind && p.id !== me
+    // Hysteresis keeps armor detail stable while a player crosses the boundary.
+    a.distant = remote && camera.position.distanceToSquared(here) > (a.distant ? 18 * 18 : 21 * 21)
     const fade = remote && !rival && p.hp > 0 && tilt > 0.6 ? companionFade(cx, cz, camera.position, here) : 0
     a.animate(t, dt, {
       fade,
+      distant: a.distant,
       yaw: p.yaw,
       movingAngle,
       moving: d > 0.008 && d <= 3,
@@ -820,6 +834,10 @@ export function createView(canvas, labels, settings) {
       dead: p.hp <= 0,
       weapon: p.weapon,
       armor: p.armor,
+      forged: p.forged,
+      abyss: p.abyss,
+      phase: p.act,
+      intro: p.intro,
       school: p.school,
       appearance: p.appearance,
       remote,
@@ -976,7 +994,10 @@ export function createView(canvas, labels, settings) {
     const q = zoom * (camera.aspect < 1 ? 1.13 : 1)
     // Pull a distant hunt into frame without shifting the terrain's fade
     // center away from the mage. Ease back as the two close for combat.
-    const hunt = world.enemies.find((e) => e.hunt != null && hypot(e.x - hero.x, e.z - hero.z) < 18)
+    const floor = floorAt(cx)
+    const lord =
+      floor && world.enemies.find((e) => e.abyss === floor.i && e.kind === 'warden' && hypot(e.x - cx, e.z - cz) < 18)
+    const hunt = lord || world.enemies.find((e) => e.hunt != null && hypot(e.x - hero.x, e.z - hero.z) < 18)
     const dx = hunt ? hunt.x - hero.x : 0,
       dz = hunt ? hunt.z - hero.z : 0
     const distance = hypot(dx, dz)
@@ -994,6 +1015,8 @@ export function createView(canvas, labels, settings) {
       camera.updateProjectionMatrix()
     }
     const pose = rig.pose(cx, cy, cz, q, camera.aspect, low, panX, panZ, height, room >= 0, dt, jumped)
+    const entranceShot = lord?.intro > 0 && lord.act === 0 && hero.hp > 0 && hero.z < -117
+    if (entranceShot) directBoss(pose, lord, cy, camera.aspect)
     camera.position.set(pose.eyeX + shake * (random() - 0.5), pose.eyeY, pose.eyeZ + shake * (random() - 0.5))
     camera.lookAt(pose.fx, pose.fy, pose.fz)
     camera.updateMatrixWorld()
@@ -1008,7 +1031,7 @@ export function createView(canvas, labels, settings) {
       )
       const skyline = low * (1 - T.MathUtils.smoothstep(distance, 18, 78))
       scene.fog.far = T.MathUtils.lerp(scene.fog.far, 74, skyline)
-    } else if (room < 2 || room === 4) scene.fog.far = 59
+    } else if (room < 2 || room === 4 || floor) scene.fog.far = 59
     shake *= Math.exp(-dt * 12)
     moon.position.set(Math.round(cx) - 16, 26, Math.round(cz) - 15)
     moon.target.position.set(Math.round(cx), Math.round(cy), Math.round(cz))
@@ -1049,6 +1072,13 @@ export function createView(canvas, labels, settings) {
       glint.material.opacity = 0.58 + 0.25 * sin(t * 3)
     }
     landmarks(hero, dt, world)
+    if (floor) for (const [j, point] of floor.points.entries()) {
+      if (hypot(point.x - cx, point.z - cz) > 18 || j === 4 || (j === 2 && lord)) continue
+      const state = world.abyss[floor.i]
+      if (j < 2 && (state?.mask & (1 << j))) continue
+      if (j === 3 && !state?.done) continue
+      nameplate(point.name, ...project(at(point.x, point.z, 1.55)), floor.color, 16)
+    }
     for (const a of actors.values()) a.seen = false
     const near = (p) => hypot(p.x - cx, p.z - cz) < 27
     for (const p of [...Object.values(world.players), ...world.enemies])
@@ -1159,6 +1189,7 @@ export function createView(canvas, labels, settings) {
       )
     }
     dustPos.needsUpdate = true
+    if (entranceShot) titleCard(ctx, floor, lord, innerWidth, innerHeight)
     lens.render(scene, camera)
   }
   return {

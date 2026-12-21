@@ -1,4 +1,5 @@
 import { riftSites } from './rift-sites.js'
+import { floorAt, abyssHeight, registerAbyss } from './abyss-plan.js'
 import { reaches, relief } from './frontier.js'
 import { CAVES, caveAt, registerCliffs } from './caverns.js'
 import { insideCave, registerCaveRocks } from './cave-floor.js'
@@ -248,6 +249,7 @@ export function river(z) {
 }
 export function height(x, z, road) {
   if (x > INTERIORS[0].cx - 39) {
+    if (floorAt(x)) return abyssHeight(z)
     const i = interiorAt(x)
     if ((i >= 0 && i < 2) || i === INTERIORS.length) {
       if (z <= -40) return palaceHeight(z)
@@ -397,6 +399,7 @@ function buildGrid() {
   registerHouses(add)
   registerCliffs(add)
   registerCaveRocks(add)
+  registerAbyss(add)
   return add
 }
 
@@ -437,6 +440,8 @@ export function walkable(x, z) {
   const i = interiorAt(x)
   if (i < 0) return false
   const c = caveAt(x)
+  const floor = floorAt(x)
+  if (floor) return insideFloor(floor.halls, x - floor.cx, z) && !obstacle(x, z)
   if (c >= 0) return insideCave(c, x - CAVES[c].cx, z) && !obstacle(x, z)
   if (i >= INTERIORS.length) return insideHouse(BUILDINGS[i - INTERIORS.length], x, z) && !obstacle(x, z)
   const dx = x - INTERIORS[i].cx

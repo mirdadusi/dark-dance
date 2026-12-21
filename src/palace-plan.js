@@ -58,7 +58,7 @@ export function insideFloor(floors, x, z) {
 
 // Sweep the outer edge of the union, discarding shared seams. The last two
 // values give the outward normal so collision strips sit beyond the floor.
-function boundary(floors) {
+export function boundary(floors) {
   const edges = []
   const cuts = (i) =>
     [...new Set(floors.flatMap((f) => [f[i] - f[i + 2] / 2, f[i] + f[i + 2] / 2]))].sort((a, b) => a - b)

@@ -126,8 +126,7 @@ function house(b, [x, z, w, d, stories], idx, town) {
   for (const v of [0.69, 1.01]) box('stone', 0xd1b091, a, peak + v, c, 0.88, 0.17, 1.02)
   drum('dark', 0x201c1a, a, peak + 1.11, c, 0.323, 0.32, 0.05, 8)
   lantern(b, x + 1.01, 2.02, z + hd + 0.27)
-  barrel(b, x - hw + 0.67, z + hd + 0.72, 0.77)
-  barrel(b, x - hw + 1.18, z + hd + 0.93, 0.6)
+  // The casks by each door are destructible, batched separately from the facade.
 }
 
 function stall(b, [x, z, w, d], idx, town) {

@@ -102,26 +102,51 @@ function coiffure(g, lady, close) {
       x = 2 * k - 1,
       t = sin(k * PI)
     const rise = lady ? 0.012 * cos(k * 8 + 0.5) : 0.022 * sin(k * 5 + 0.61)
-    const r = (0.015 + t * 0.005) * (close ? 0.71 : 1.06)
+    const wave = sin(k * 21.73 + 0.33)
+    const r = (0.014 + t * 0.005) * (close ? 0.74 : 1.06) * (1 + 0.27 * cos(12 * i))
     const color = i % 5 === 1 ? (lady ? highlight : middle) : i % 3 === 1 ? middle : dark
     lock(
       g,
       color,
       [
-        [0.13 * x, 2.045 - 0.036 * x * x + 0.012 * sin(k * 7), 0.119 - 0.082 * x * x, 0.002],
+        [0.13 * x, 2.051 - 0.042 * x * x + 0.012 * sin(k * 7) + 0.008 * wave, 0.119 - 0.082 * x * x, 0.002],
         [
           0.154 * x - 0.006,
-          2.074 + 0.016 * t + rise * 0.41,
+          2.068 + 0.016 * t + rise * 0.61 + 0.008 * wave + 0.004 * sin(i * 8),
           0.157 - 0.092 * x * x + 0.003 * cos(k * 17),
           0.88 * r,
         ],
-        [0.155 * x + 0.018 * t, 2.078 + 0.106 * t + rise, 0.087 - 0.064 * x * x, r],
-        [0.164 * x, 2.076 + 0.119 * t, -0.054 + 0.022 * x, 1.03 * r],
+        [0.155 * x + 0.018 * t, 2.078 + 0.106 * t + rise + 0.014 * wave, 0.087 - 0.064 * x * x, r],
+        [0.164 * x, 2.076 + 0.119 * t + 0.011 * wave, -0.054 + 0.022 * x, 1.03 * r],
         [0.143 * x, 2.024 + 0.109 * t, -0.118 - 0.037 * t, 1.15 * r],
         [0.086 * x, 1.936 + 0.044 * t, -0.216, 0.96 * r],
         [0.073 * x - 0.018, 1.831 - 0.029 * t, -0.208 - 0.037 * t, 0.0007],
       ],
       close ? 21 : 13,
+    )
+  }
+  // Fine, tapered baby hairs only break the hard edge of the hairline.
+  const wisps = close ? 57 : 18
+  for (let i = 0; i < wisps; i++) {
+    const u = i / wisps,
+      x = -0.111 + 0.222 * u,
+      rise = sin(PI * u)
+    const lift = 0.006 * sin(i * 45.9) + 0.005 * cos(i * 11)
+    const y = 2.026 + 0.024 * rise + lift
+    const z = 0.078 + 0.069 * rise
+    const drift = 0.012 * sin(i * 17) + 0.008
+    lock(
+      g,
+      i % 4 === 0 ? middle : dark,
+      [
+        [x, y, z, 0.00022],
+        [x - 0.003, y + 0.011, z + 0.002, 0.00087],
+        [x + drift, y + 0.019, z + 0.006, 0.0016],
+        [x + 0.005, y + 0.039, z - 0.004, 0.003],
+        [x, y + 0.071, z - 0.036, 0.0004],
+      ],
+      9,
+      3,
     )
   }
   // Loose strands rise from the receding line and turn back into the crown.
@@ -180,7 +205,7 @@ function beard(g, at, close) {
   }
   g.grid(strand(0x453731), close ? 62 : 34, 12, (u, v) => line(u, v))
   for (const side of [-1, 1]) {
-    const count = close ? 53 : 22
+    const count = close ? 87 : 22
     const u = (i) => 0.5 + (0.5 * side * (i + 0.2)) / count
     for (let i = 0; i < count; i++) {
       const color = i % 7 === 1 ? 0x544639 : i % 3 === 2 ? 0x4b372c : 0x372926
@@ -190,8 +215,8 @@ function beard(g, at, close) {
           const [x, y, z] = line(u(i), f, 0.00085)
           const r = (close ? 0.0017 : 0.0046) * sin(f * PI) ** 0.4
           return [
-            x - 0.0018 * sin(9 * f + cos(i * 5)),
-            y - 0.006 * f * f * cos(i * 7.9) + 0.008 * (1 - f) * cos(8.7 * i),
+            x - 0.0032 * sin(9 * f + cos(i * 5)),
+            y - 0.009 * f * f * cos(i * 7.9) + 0.011 * (1 - f) * cos(8.7 * i),
             z,
             0.00025 + r,
             0.87 + 0.12 * sin(i * 12),
@@ -202,17 +227,17 @@ function beard(g, at, close) {
       )
     }
     g.bone = 'head'
-    for (let i = 0; i < 10; i++) {
-      const a = i / 10
+    for (let i = 0; i < 18; i++) {
+      const a = i / 18
       lock(
         g,
         i === 6 ? 0x4e3a32 : i % 3 ? 0x392621 : 0x281c19,
         [
-          [0, 1.916 - 0.014 * a, 0.164, 0.001],
-          [side * 0.016, 1.919 - 0.016 * a, 0.17, 0.0024],
-          [side * 0.041, 1.908 - 0.016 * a, 0.161, 0.0026],
+          [0, 1.922 - 0.019 * a + 0.002 * sin(8 * i), 0.164, 0.001],
+          [side * 0.016, 1.921 - 0.016 * a + 0.002 * cos(9 * i), 0.17, 0.0024],
+          [side * 0.041, 1.91 - 0.016 * a + 0.002 * sin(5 * i), 0.161, 0.0026],
           [side * 0.057, 1.897 - 0.014 * a, 0.149, 0.004],
-          [side * (0.073 - 0.011 * a), 1.87 - 0.006 * a, 0.13, 0.0007],
+          [side * (0.073 - 0.011 * a), 1.87 - 0.006 * a + 0.006 * cos(7 * i), 0.13, 0.0007],
         ],
         12,
         4,

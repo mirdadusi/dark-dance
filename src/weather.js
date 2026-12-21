@@ -3,6 +3,7 @@ import { caveAt } from './caverns.js'
 import * as T from 'three'
 import { SITES } from './land.js'
 import { interiorAt, INTERIORS } from './places.js'
+import { floorAt } from './abyss-plan.js'
 import { precipitation } from './squall.js'
 import { lightshafts } from './lightshafts.js'
 import { solarHour } from './almanac.js'
@@ -85,14 +86,15 @@ export function atmosphere(scene, moon, sky, dust) {
       moon.intensity = civic ? (building === 1 ? 2.06 : 1.79) : room < 2 ? 2.15 : 1.57
       sky.intensity = civic ? 1.22 : room < 2 ? 1.31 : 1.32
       scene.background.setHex(building === 1 ? 0x091427 : 0x080a10)
+      const deep = floorAt(x)
       const hue =
-        cave >= 0
+        deep ? parseInt(deep.color.slice(1), 16) : cave >= 0
           ? [0xa1e4ff, 0xd295ff][cave]
           : civic
             ? [0xffdea6, 0xb8deff, 0xffcb95, 0xffe6c1, 0xc0ebe4, 0xffbe86][building]
             : [0xbba3ed, 0xffddb5, 0x82e0d1, 0xff7755][room]
       scene.fog.color.setHex(
-        cave >= 0
+        deep ? (deep.fire ? 0x321414 : 0x0d2535) : cave >= 0
           ? [0x071c2c, 0x22142c][cave]
           : civic
             ? [0x31273d, 0x112f53, 0x39211b, 0x302724, 0x172b32, 0x3f261b][building]
@@ -109,7 +111,7 @@ export function atmosphere(scene, moon, sky, dust) {
         o.position.set(x + dx, ground + 0.41 + 0.16 * Math.cos(i + t * 0.48), z + dz)
         o.material.color.setHex(hue)
         o.material.opacity = 0.153 * T.MathUtils.smoothstep(d, 3, 7) * (1 - T.MathUtils.smoothstep(d, 12, 17))
-        o.visible = room >= 2 && building <= 1 && o.material.opacity > 0.005
+        o.visible = room >= 2 && (deep || building <= 1) && o.material.opacity > 0.005
       }
       beams(x, z, t, room, moon, vista, quality)
       return

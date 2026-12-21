@@ -1,4 +1,8 @@
+import { battleGrid } from './battle-grid.js'
+import { repairBreakables, restoreBreakables, shatterBolt, shatterArea } from './breakables.js'
 import { restoreVows, vaults, vaultAction, applyVows, vaultDefeat, vaultVolley } from './vaults.js'
+import { floors, floorAt } from './abyss-plan.js'
+import { validAbyss, enterFloor, seal, depthStats, floorDefeat, floorVolley, phaseHit } from './abyss.js'
 import {
   rifts, RIFT_RANGE, inRift, riftProfile, startRift, tickRifts, skipRiftTime, riftVolley, validRifts,
 } from './rifts.js'
@@ -221,6 +225,7 @@ export const validAction = (action) =>
     doors.has(action) ||
     /^(cache:[0-2]|supply:[01]|hidden:0)$/.test(action) ||
     /^vow:[0-467]$/.test(action) ||
+    /^(abyss:[0-5]|bind:[0-2])$/.test(action) ||
     /^(rift:[0-2]|attune:(-1|[0-2]))$/.test(action) ||
     validPilgrimage(action) ||
     action === 'appearance:woman' ||
@@ -557,6 +562,7 @@ function expansionState(w) {
     caveReturn: [0, 0],
     vigil: null,
     rifts: rifts.map(() => null),
+    abyss: floors.map(() => null),
     completed: w.won,
     entered: INTERIORS.map(() => false),
     dungeons: DUNGEONS.map(() => false),
@@ -572,6 +578,7 @@ export function createWorld() {
     enemies: [],
     bolts: [],
     drops: [],
+    broken: {},
     seals: [false, false, false],
     won: false,
     time: 0,
@@ -604,6 +611,7 @@ export function profileOf(p) {
     styles: [...p.styles],
     ...restoreRewards(p),
     ...riftProfile(p.level, p),
+    depths: p.depths,
     vows: restoreVows(p.vows),
     stories: restoreStories(p.stories),
     caches: p.caches,
@@ -631,6 +639,7 @@ function stats(p) {
   applyMastery(p)
   schoolStats(p)
   applyVows(p)
+  depthStats(p)
 }
 
 const sanctuary = [
@@ -645,8 +654,8 @@ const sanctuary = [
   [1.45, 1.45],
 ]
 
-// The public realm can fill all 64 seats at once. Five concentric rings
-// fit inside the safe radius. A sixth gives waystones room near obstacles.
+// Fill the safe radius with spaced arrivals first. When a waystone is
+// crowded, distribute overflow without pushing anyone into combat.
 const muster = [[0, 0]]
 // Fill the wider rings first to leave room for nearby companions in small groups.
 for (const ring of [2, 4, 1, 3, 5, 6]) {
@@ -658,6 +667,19 @@ for (const ring of [2, 4, 1, 3, 5, 6]) {
 
 function landing(w, p, destination) {
   const others = Object.values(w.players).filter((a) => a !== p && alive(a))
+  if (w.publicRealm && others.length > 80) {
+    const n = others.reduce((count, a) => count + Number((a.x-destination.x)**2+(a.z-destination.z)**2 < 16), 0)
+    if (n > 80) {
+      // Player bodies don't block each other. Use a sunflower spiral
+      // instead of stacking every new arrival at the same coordinate.
+      for (let j = 0; j < 20; j++) {
+        const angle = n * 2.39996323 + j * 0.31416
+        const radius = 0.18 + 2.54 * Math.sqrt((n * 0.75487766) % 1)
+        const x = destination.x + radius * Math.cos(angle), z = destination.z + radius * Math.sin(angle)
+        if (walkable(x, z)) return { x, z }
+      }
+    }
+  }
   const offsets = w.publicRealm ? muster : sanctuary
   for (const [dx, dz] of offsets) {
     const point = { x: destination.x + dx, z: destination.z + dz }
@@ -721,6 +743,7 @@ export function join(w, id, name, profile = {}) {
     styles: tuning('styles', 2),
     ...restoreRewards(profile),
     ...riftProfile(level, profile),
+    depths: Number.isInteger(profile?.depths) && profile.depths >= 0 && profile.depths < 64 ? profile.depths : 0,
     vows: restoreVows(profile?.vows),
     stories: restoreStories(profile?.stories),
     caches: readInt('caches', 0, 0, 7),
@@ -830,7 +853,7 @@ function award(w, p, e, events) {
   if (e.kind === 'warden' && e.wing == null && e.dungeon != null) {
     grant(p, 'weapon', 4 + e.dungeon, events)
     grant(p, 'armor', 4 + e.dungeon, events)
-  } else if (e.kind === 'warden' && e.hunt == null && e.dungeon == null && e.cave == null && e.vault == null)
+  } else if (e.kind === 'warden' && e.hunt == null && e.dungeon == null && e.cave == null && e.vault == null && e.abyss == null)
     grant(p, 'armor', 3, events)
   for (const item of drops) drop(w, p, e, item.slot, item.tier)
 }
@@ -841,6 +864,7 @@ function defeat(w, e, events) {
   // the main story, summon the Spire guards, or drop the Warden's armor.
   if (e.rift != null) return
   if (e.vault != null) return vaultDefeat(w, e, events, award)
+  if (e.abyss != null) return floorDefeat(w, e, events, award, grant, stats)
   if (e.raid) finishVigil(w, e, events, gainXP, grant)
   if (e.cave != null) {
     const i = e.cave
@@ -924,8 +948,12 @@ function defeat(w, e, events) {
   }
 }
 
+// These references are valid only for the current synchronous step. Do
+// not store indexes in checkpoints or copy them onto the network.
+const liveMages = new WeakMap()
 function damage(w, a, power, events, source) {
   if (!alive(a) || a.safe > 0 || w.won) return
+  if (a.intro > 0) return
   const duel = !a.kind && source
   if (duel && !opponent(w, source, a)) return
   if (a.rift != null) {
@@ -937,16 +965,19 @@ function damage(w, a, power, events, source) {
     a.aggro = true
     if (a.wards?.[1] === false) power *= 1.35
     // Only contributing mages in this circle raise a rift enemy's health.
-    const extra = Object.values(w.players).filter((p) =>
-      a.rift == null ? alive(p) && dist(a, p) < 19 : p.riftRun === source.riftRun && inRift(p, a.rift),
-    ).length - 1
+    let extra = -1
+    for (const p of liveMages.get(w) ?? Object.values(w.players)) {
+      if (a.rift == null ? alive(p) && (p.x-a.x)**2 + (p.z-a.z)**2 < 361
+        : p.riftRun === source.riftRun && inRift(p, a.rift)) extra++
+    }
     power /= 1 + 0.52 * Math.max(0, extra)
   } else a.combat = 5
   a.hurt = 5
-  const value = Math.min(
+  let value = Math.min(
     a.hp,
     duel ? siegeDamage(a, power) : Math.max(1, Math.round(power) - (a.defense || 0)),
   )
+  if (a.abyss != null && a.kind === 'warden') value = phaseHit(a, value, events)
   a.hp -= value
   events.push(event('hit', a, { value, source: source?.id }))
   if (a.kind === 'warden' && a.wing == null && alive(a) && !a.summoned && a.hp <= a.maxHp * 0.55) {
@@ -1021,9 +1052,10 @@ function move(a, dx, dz) {
 
 function nearest(list, source, limit, visibleOnly = false) {
   let best
+  limit *= limit
   for (const a of list) {
     if (!alive(a)) continue
-    const d = dist(a, source)
+    const d = (a.x - source.x) ** 2 + (a.z - source.z) ** 2
     if (d <= limit && (!visibleOnly || clearShot(source, a))) {
       best = a
       limit = d
@@ -1059,6 +1091,7 @@ function targets(w, p) {
 }
 
 function blast(w, p, type, target, radius, power, events, hue, style = 0) {
+  shatterArea(w, p, target, radius, events)
   events.push(event(type, p, { x: target.x, z: target.z, radius, hue, style }))
   for (const e of [...targets(w, p)]) {
     if (!alive(e) || dist(e, target) > radius || e.safe > 0) continue
@@ -1226,6 +1259,8 @@ function interact(w, p, action, events) {
     w.caveReturn.fill(0)
     w.vigil = null
     w.rifts.fill(null)
+    w.broken = {}
+    w.abyss.fill(null)
     w.drops = []
     w.bolts = []
     w.enemies = []
@@ -1256,6 +1291,12 @@ function interact(w, p, action, events) {
     return setAttunement(p, i, events)
   }
   if (verb === 'vow' && !isFighter(w, p)) return vaultAction(w, p, i, events, spawn, gainXP, stats)
+  if (verb === 'abyss' || verb === 'bind') {
+    if (isFighter(w, p) || w.won) return notice('Finish the current battle first.')
+    return verb === 'abyss'
+      ? enterFloor(w, p, i, events, spawn, relocate, notice)
+      : seal(w, p, i, events, spawn, notice)
+  }
   if (verb === 'hidden') {
     const passage = hiddenAt(p)
     if (!passage || p.combat > 0 || isFighter(w, p)) return
@@ -1437,10 +1478,12 @@ function tickPlayer(w, p, input, dt, events, first) {
     p.yaw = Math.atan2(x, z)
   }
   if (input.cast >= 0 && !w.won) cast(w, p, input, events)
-  const radius = first && input.action === 'pickup' ? 3.5 : 1.5
-  for (let i = w.drops.length - 1; i >= 0; i--) {
-    const d = w.drops[i]
-    if (d.owner === p.id && dist(d, p) <= radius && grant(p, d.slot, d.tier, events)) w.drops.splice(i, 1)
+  if (!w.publicRealm) {
+    const radius = first && input.action === 'pickup' ? 3.5 : 1.5
+    for (let i = w.drops.length - 1; i >= 0; i--) {
+      const d = w.drops[i]
+      if (d.owner === p.id && dist(d, p) <= radius && grant(p, d.slot, d.tier, events)) w.drops.splice(i, 1)
+    }
   }
   if (first) {
     questVisit(p, events)
@@ -1468,6 +1511,7 @@ function release(w, e, players, events) {
     return
   }
   if (e.riftBoss) return riftVolley(w, e, power, shoot)
+  if (e.abyss != null) return floorVolley(w, e, power, shoot)
   if (e.vault != null) return vaultVolley(w, e, power, shoot)
   if (e.cave != null) {
     // Istriel sends rotating rings, Veyrath splits a pair of accelerating fans.
@@ -1528,6 +1572,10 @@ function release(w, e, players, events) {
 
 function tickEnemy(w, e, players, dt, events) {
   if (!alive(e) || w.won) return
+  if (e.intro > 0) {
+    e.intro = Math.max(0, e.intro - dt)
+    return
+  }
   if (e.frozen > 0) {
     e.frozen = Math.max(0, e.frozen - dt)
     return
@@ -1552,7 +1600,7 @@ function tickEnemy(w, e, players, dt, events) {
     (e.rift == null && dist(e.home, target) > 22)
   ) {
     e.aggro = false
-    if (e.patrol && !players.some((p) => dist(e, p) < 36)) return
+    if (e.patrol && !players.some((p) => (e.x - p.x) ** 2 + (e.z - p.z) ** 2 < 36 ** 2)) return
     const goal = e.patrol && w.time % 20 < 10 ? e.patrol : e.home
     if (dist(e, goal) > 0.12) {
       const dir = vector(e, goal)
@@ -1596,7 +1644,7 @@ function tickEnemy(w, e, players, dt, events) {
     move(e, dx * dt, dz * dt)
 }
 
-function tickBolt(w, b, players, dt, events) {
+function tickBolt(w, b, players, dt, events, byBolt) {
   const owner = w.players[b.owner]
   if (isFighter(w, owner) && w.war.paused) return true
   const delta = Math.min(b.life, dt)
@@ -1605,10 +1653,13 @@ function tickBolt(w, b, players, dt, events) {
   if (!blocked) {
     b.x = next.x
     b.z = next.z
+    shatterBolt(w, b, events)
   }
   b.life = blocked ? 0 : b.life - delta
   if (b.rift != null) players = players.filter((p) => inRift(p, b.rift))
-  const contact = !blocked && (b.hostile ? nearest(players, b, 0.62) : nearest(targets(w, owner), b, 0.8))
+  const candidates = !b.hostile && byBolt && !isFighter(w,owner) ? byBolt(b) : null
+  const contact = !blocked && (b.hostile ? nearest(players, b, 0.62)
+    : nearest(candidates ?? targets(w, owner), b, 0.8))
   if (!contact && b.life > 0) return true
   if (b.kind === 'fire') {
     const source = w.players[b.owner]
@@ -1651,6 +1702,7 @@ export function advanceTime(w, delta, events = [], combatStep = false) {
   const day = worldDay(w)
   const previous = w.time
   w.time += delta
+  if (Math.floor(previous) !== Math.floor(w.time)) repairBreakables(w)
   if (!combatStep) skipRiftTime(w, delta)
   if (w.won) return
   if (w.publicRealm) renewRealm(w, previous, events)
@@ -1689,18 +1741,33 @@ export function step(w, inputs = {}, dt = 1 / 60) {
   if (!Number.isFinite(dt) || dt <= 0) return events
   const players = Object.values(w.players)
   if (!players.length) return events
+  liveMages.set(w,players)
   // At most .87 units per projectile step, even with a slow client.
   const ticks = Math.ceil(Math.min(dt, 1) * 30)
   const delta = Math.min(dt, 1) / ticks
   for (let i = 0; i < ticks; i++) {
     advanceTime(w, delta, events, true)
     for (const p of players) tickPlayer(w, p, inputs[p.id] || {}, delta, events, i === 0)
-    for (const e of w.enemies) tickEnemy(w, e, players, delta, events)
-    w.bolts = w.bolts.filter((b) => !w.won && tickBolt(w, b, players, delta, events))
+    // Public drops are personal. Look up their owner once, instead of
+    // scanning every other player's inventory of unclaimed loot per mage.
+    if (w.publicRealm) for (let j = w.drops.length - 1; j >= 0; j--) {
+      const d = w.drops[j], owner = w.players[d.owner]
+      if (!owner || !alive(owner) || isFighter(w, owner)) continue
+      const r = i === 0 && inputs[owner.id]?.action === 'pickup' ? 3.5 : 1.5
+      if (dist(d, owner) <= r && grant(owner, d.slot, d.tier, events)) w.drops.splice(j, 1)
+    }
+    const groups = players.length > 64 && battleGrid(players, 36)
+    for (const e of w.enemies) tickEnemy(w, e, groups ? groups(e) : players, delta, events)
+    // An on-hit summon can add a new target mid-pass. Fall back to the
+    // current list for subsequent shots. Rift targeting has extra rules.
+    const count = w.enemies.length
+    const byBolt = w.bolts.length > 64 && !w.rifts.some(s=>s?.phase==='wave') && battleGrid(w.enemies, 0.81)
+    w.bolts = w.bolts.filter((b) => !w.won && tickBolt(w,b,players,delta,events,w.enemies.length===count && byBolt))
     w.enemies = w.enemies.filter(alive)
     tickRifts(w, players, events, spawn, damage, gainXP)
     tickWar(w, delta, events)
   }
+  liveMages.delete(w)
   return events
 }
 
@@ -1737,6 +1804,11 @@ export function resumeHero(w, id, player) {
   if (CASTLES[hall] && (!w.entered[hall] || reserved))
     Object.assign(hero, openSpot(CASTLES[hall].x, CASTLES[hall].z))
   const cave = caveAt(hero.x)
+  const floor = floorAt(hero.x)
+  if (floor && !w.abyss[floor.i]) {
+    const gate = DUNGEONS[Number(floor.fire)]
+    Object.assign(hero, openSpot(gate.x, gate.z))
+  }
   if (cave >= 0) populateCave(w, cave)
   hero.hp = clamp(player.hp, 0, hero.maxHp)
   hero.mp = clamp(player.mp, 0, hero.maxMp)
@@ -1809,6 +1881,7 @@ export function loadWorld(snapshot, { party = false } = {}) {
     ) ||
     !w.bolts.every((b) => position(b) && numbers(b, ['vx', 'vz', 'life', 'power'])) ||
     !validRifts(w) ||
+    !validAbyss(w) ||
     !w.drops.every(
       (d) =>
         position(d) &&
@@ -1836,7 +1909,9 @@ export function loadWorld(snapshot, { party = false } = {}) {
 
   const restored = structuredClone(w)
   restored.war ??= null
+  restored.broken = restoreBreakables(w)
   restored.rifts ??= rifts.map(() => null)
+  restored.abyss ??= floors.map(() => null)
   restored.players = Object.create(null)
   if (!Number.isInteger(restored.lootSeed) || restored.lootSeed < 0 || restored.lootSeed > 4294967295)
     restored.lootSeed = Math.floor(Math.random() * 4294967296)

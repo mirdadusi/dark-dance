@@ -6,7 +6,7 @@ import { join, resumeHero } from './sim.js'
 import { acceptableContent, validSafety } from './moderation.js'
 
 export const PUBLIC_CODE = 'ashen-vale'
-export const REALM_SIZE = 64
+export const REALM_SIZE = 1000
 export const MAX_ACCOUNTS = 2048
 const derive = promisify(scrypt)
 const settings = { N: 32768, r: 8, p: 3, maxmem: 48 * 1024 * 1024 }

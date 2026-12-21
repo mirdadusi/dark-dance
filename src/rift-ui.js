@@ -138,7 +138,7 @@ export function riftPanel(w, p, i, tile) {
   </div>`
 }
 function openCount(w, p, i) {
-  const count = Object.values(w.players).filter(
+  const count = w.riftCounts?.[i] ?? Object.values(w.players).filter(
     (m) => m.hp > 0 && distance(m, rifts[i]) <= RIFT_RANGE && m.level >= rifts[i].level,
   ).length
   return count ? count + ' mage' + (count === 1 ? '' : 's') + ' nearby' : 'Solo or co-op'

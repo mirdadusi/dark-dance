@@ -1,5 +1,8 @@
 import { rifts, riftAt } from './rifts.js'
 import { vaultRoutes } from './vault-ui.js'
+import { floorPrompt, floorTask, gateAt } from './abyss.js'
+import { floorAt } from './abyss-plan.js'
+import { stairChoices, floorRoutes } from './abyss-ui.js'
 import { vaultInteraction, vaultAt, vaultTask } from './vaults.js'
 import { hiddenAt, troves, cartNear, atTrove } from './vigil.js'
 import { riverInteraction, localQuest } from './pilgrimage.js'
@@ -39,6 +42,8 @@ const by = (p, point) => Math.hypot(p.x - point.x, p.z - point.z)
 export const trader = (p) => VILLAGES.findIndex((v) => by(p, v) <= 5)
 export function interaction(p, w) {
   if (isFighter(w, p)) return null
+  const prompt = floorPrompt(w, p)
+  if (prompt) return prompt
   const site=riftAt(p)
   if(site>=0 && (!w.rifts?.[site] || w.rifts[site].phase==='cooldown')) return ['rifts',rifts[site].name+' · Inspect']
   const vow = vaultInteraction(w, p)
@@ -78,6 +83,9 @@ export function interaction(p, w) {
 }
 export function objective(w, p) {
   const i = interiorAt(p.x)
+  const f = floorAt(p.x)
+  if (f) return [f.group + ' · ' + (f.depth + 1) + '/3', floorTask(w, p)?.text]
+  if (gateAt(p) >= 0) return ['Lower floors', 'Open map · Descend the stair']
   if (isFighter(w, p))
     return [
       w.war.attack === p.clan ? 'Attacking' : 'Defending',
@@ -211,7 +219,7 @@ export function dominion(w, p, online) {
       '<p class="lore">You rule alone in this Vale.</p><small>Create or join a multiplayer world to form a clan with friends.</small>'
     )
   if (clan) {
-    const active = clan.members.map((id) => w.players[id]).filter(Boolean)
+    const active = clan.members.map((id) => (w.clanRoster ?? w.players)[id]).filter(Boolean)
     body += `<h3>${banner(clan)}</h3><small>${active.length} online · ${clan.members.length} ${clan.members.length === 1 ? 'member' : 'members'} · ${clan.wins || 0} siege ${clan.wins === 1 ? 'win' : 'wins'}</small>${active.map((m) => `<div class="row"><b>${esc(m.name)}</b><span>Level ${m.level}</span></div>`).join('')}<br>
     <button class="framed" data-do="leaveClan">Leave Clan</button>
     ${clan.members.length === 1 ? '<p><small>Leaving as the last member releases the castles and disbands the clan.</small></p>' : ''}`
@@ -236,7 +244,7 @@ function expeditionGuide(w, i) {
   const { wings, boss } = DUNGEONS[d]
   const keepers = w.enemies.filter((e) => e.dungeon === d && e.wing != null)
   const north = w.dungeons[d]
-    ? 'The return rift is open in the northern chamber.'
+    ? 'The return rift is open. Walk eight steps north of it to descend three more floors.'
     : 'Head north to ' + boss + '. Split up at the crossroads to weaken the lord.'
   const tasks = wings.map((name, wing) => {
     const alive = keepers.some((e) => e.wing === wing)
@@ -251,7 +259,7 @@ export function atlas(p, w) {
   const i = interiorAt(p.x)
   const routes =
     i === -1
-      ? `<h3>${atWaystone(p) ? 'Waystones' : 'Scroll of Passage'}</h3>${WAYPOINTS.map((v, n) => {
+      ? `${stairChoices(w, p)}<h3>${atWaystone(p) ? 'Waystones' : 'Scroll of Passage'}</h3>${WAYPOINTS.map((v, n) => {
           const tag =
             [
               'Safe haven',
@@ -259,8 +267,8 @@ export function atlas(p, w) {
               'Orin · Star Court',
               w.crowns[0]?.name || 'Throne hall',
               w.crowns[1]?.name || 'Throne hall',
-              w.dungeons[0] ? 'Cleared' : '3 bosses · Lv. 4–6',
-              w.dungeons[1] ? 'Cleared' : '3 bosses · Lv. 7–9',
+              'Lower floors · Lv. 4–9',
+              'Lower floors · Lv. 9–15',
               'Glacier · Lv. 8–12',
               'Ancient wood · Lv. 7–9',
               'High ridge · Lv. 9–12',
@@ -269,6 +277,8 @@ export function atlas(p, w) {
             ][n] ?? v.detail
           return `<button class="route" data-do="${atWaystone(p) ? 'travel' : 'scroll:1'}:${n}"><i data-icon="${['Sparkles', 'Store', 'Store', 'Castle', 'Castle', 'Skull', 'Skull', 'Mountain', 'Trees', 'Mountain', 'Waves', 'Waves'][n] ?? v.icon}"></i><span>${v.name}<small>${esc(tag)}</small></span></button>`
         }).join('')}<small id="travelNote"></small>`
+      : floorAt(p.x)
+        ? floorRoutes(w, p)
       : isFighter(w, p)
         ? `<h3>${INTERIORS[i].name}</h3><p>${objective(w, p).join(' · ')}</p><small>The gold circle is the active objective. Red arrows mark rival mages. Travel resumes after the siege.</small>`
         : `<h3>${INTERIORS[i].name}</h3>${i >= CASTLES.length ? expeditionGuide(w, i) : `<p>${esc(objective(w, p)[1])}</p><small>Return to the south entrance to leave. You can also use a scroll.</small>`}<br><br><button data-do="scrolls" class="framed">Travel scrolls</button>${atExit(w, p, i) ? '<br><br><button data-do="exit" class="framed">Exit</button>' : ''}`

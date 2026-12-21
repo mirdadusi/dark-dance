@@ -72,7 +72,7 @@ export function drapery(b, phase) {
 // recovery the heel lifts behind the body, swings through and uncurls just
 // before contact. Solve the thigh and shin angles from the desired ankle
 // instead of letting the ankle swing through the ground with each step.
-export function footfall(b, side, stride, speed, fall, distance, crouch, across = 0, ahead = 1) {
+export function footfall(b, side, stride, speed, fall, distance, crouch, across = 0, ahead = 1, lunge = 0) {
   const phase = (((stride / tau + (side < 0 ? 0.5 : 0)) % 1) + 1) % 1
   const support = lerp(0.485, 0.285, speed)
   const lift = Math.max(0, (phase - support) / (1 - support))
@@ -84,7 +84,10 @@ export function footfall(b, side, stride, speed, fall, distance, crouch, across 
   // planted phase. Keep some daylight between the feet at full stride.
   const strafe = forward * distance * speed * across
   const x = side * Math.max(-0.086, side * strafe * 0.79) + side * 0.047 * Math.abs(across)
-  const z = lerp(side * -0.084, forward * distance * ahead, speed)
+  const z =
+    lerp(side * -0.084, forward * distance * ahead, speed) -
+    lunge * side -
+    b.hips.position.z * (1 - speed) * (1 - fall)
   const y = Math.max(0.31, b.hips.position.y - 0.134 - rise * speed)
   const lateral = atan2(x, y)
   const bend = acos(Math.min(0.999, hypot(x, y, z) / 0.906))
@@ -250,4 +253,103 @@ export function schoolPose(b, school, power, load) {
   b.spine.rotation.x += lean * 0.41 * power
   b.head.rotation.y -= 0.53 * twist * power
   b.head.rotation.x -= lean * 0.33 * power
+}
+
+// Combat clips use the remaining fraction sent by the simulation. The
+// shoulder, hip and wrist have independent recovery times, so rapid recasts
+// continue from the previous stance. No blend changes hit timing or aim.
+export function combatMotion(b, kind, abyss) {
+  const boss = kind === 'warden',
+    mage = kind === 'mage',
+    ghost = kind === 'wraith'
+  const grip = spring(0, boss ? 19 : 31, boss ? 19 : 27)
+  const trunk = spring(0, 24, 24)
+  const palm = spring(0, 18, 19)
+  const tilt = spring(0, 21, 21)
+  const down = spring(0, 27, 25)
+  const fin = spring(0, 10, 12)
+  const { smoothstep } = MathUtils
+  const impulse = (t, start, peak, finish) => smoothstep(t, start, peak) * (1 - smoothstep(t, peak, finish))
+  return (time, dt, params, speed, fall, stagger, flinch, wind, swing) => {
+    const { cast = 0, spell, phase = 0, intro = 0 } = params
+    const t = 1 - clamp(cast, 0, 1)
+    const free = 1 - fall
+    const bolt = mage && spell === 0,
+      fire = mage && spell === 1,
+      nova = mage && spell === 2,
+      blink = mage && spell === 3,
+      tempest = mage && spell === 4
+    const force = mage ? (fire ? 1 : bolt ? 0.66 : blink ? 0.64 : 0.84) : ghost ? 0.67 : 1
+    const pause = abyss == null ? 0 : phase === 0 ? smoothstep(intro, 1.94, 3.78) : 0
+    const roar =
+      abyss == null ? 0 : phase === 0 ? impulse(intro, 0.21, 1.3, 2.88) : impulse(intro, 0, 0.62, 1.2)
+    const thrust = mage || ghost ? impulse(t, 0, 0.195, 0.51) : swing
+    const settle = mage || ghost ? impulse(t, 0.17, 0.54, 1) : wind
+    const intent = grip((thrust - 0.66 * settle) * force, dt) * free
+    const follow = palm((thrust - 0.25 * settle) * force, dt) * free
+    const push = trunk((0.88 * thrust - 0.52 * settle) * force, dt) * free
+    const plant = down((0.69 * thrust + 0.31 * settle) * force, dt) * free
+    const load = tilt((0.58 * settle - 0.71 * thrust + 0.87 * stagger) * force, dt) * free
+    const brace = (1 - speed) * plant
+    const slash = abyss != null && abyss % 3 === 1
+    b.hips.position.y -= 0.083 * plant + 0.32 * pause + 0.024 * roar
+    b.hips.position.z += 0.074 * push - 0.117 * pause
+    b.hips.position.x -= 0.042 * push + 0.033 * brace
+    b.hips.rotation.y += 0.144 * push - 0.17 * load + 0.137 * pause
+    b.spine.rotation.x += (blink ? 0.52 : tempest ? -0.22 : 0.191) * push + 0.46 * pause - 0.33 * roar
+    b.spine.rotation.y -= (slash ? 0.71 : 0.317) * intent + 0.17 * pause
+    b.spine.rotation.z += 0.11 * push - 0.1 * load
+    b.head.rotation.x += 0.093 * load + 0.274 * pause - 0.221 * roar - 0.13 * push
+    b.head.rotation.y += (slash ? 0.63 : 0.252) * follow - 0.1 * pause
+    b.head.rotation.z -= 0.122 * push
+    // Keep the staff's blade tracking the target, with an outward arc for
+    // the reaper. Each shoulder leads its own elbow and the hand lags.
+    const arm = b.arm1
+    const raised = 0.91 * roar + (tempest ? 0.29 : 0) * follow
+    arm.rotation.x += -0.23 * intent - raised + 0.23 * pause + 0.24 * flinch
+    arm.rotation.z += (nova ? 0.62 : 0.191) * intent + 0.28 * roar + 0.085 * load
+    arm.rotation.y += (slash ? 0.68 : 0.27) * intent
+    b.elbow1.rotation.x += 0.233 * follow - 0.213 * plant - 0.097 * raised
+    b.hand1.rotation.z += (slash ? 0.68 : 0.23) * (intent - follow) - 0.28 * roar
+    b.hand1.rotation.x += 0.36 * (intent - follow) + 0.27 * raised
+    b['arm-1'].rotation.x -= (fire ? 0.56 : 0.19) * push + 0.77 * roar - 0.228 * pause
+    b['arm-1'].rotation.z -= (nova ? 0.61 : 0.206) * intent + 0.845 * roar
+    b['elbow-1'].rotation.x += (fire ? 0.72 : 0.32) * intent + 0.21 * load
+    b['hand-1'].rotation.z -= 0.412 * follow + 0.36 * roar
+    b['digits-1'].rotation.z += (mage ? 0.36 : 0.18) * (intent - follow) - 0.43 * roar
+    if (mage) {
+      // A sharp exhale at release, narrowed eyelids under load.
+      b.jaw.rotation.x += 0.073 * plant + 0.102 * stagger
+      b.lids.scale.y *= 1 - clamp(0.19 * plant + 0.34 * flinch, 0, 0.5)
+      b.brow.position.y -= 0.0025 * plant
+    } else if (ghost) {
+      const sway = fin(0.47 * push - 0.48 * stagger, dt)
+      for (const s of [-1, 1]) {
+        const wind = sin(time * 2.6 + s * 1.5)
+        b['fin' + s].rotation.set(
+          sway - 0.18 * speed + 0.066 * wind,
+          s * (0.06 + 0.29 * speed - 0.27 * sway + 0.083 * wind),
+          s * (0.135 * wind + 0.42 * sway - 0.39 * fall),
+        )
+      }
+    } else if (abyss != null) {
+      const open = fin(
+        0.21 + 0.125 * phase + 0.54 * roar - 0.56 * pause - 0.48 * thrust + 0.12 * settle - 0.33 * stagger,
+        dt,
+      )
+      b.jaw.rotation.x =
+        (0.055 + 0.065 * sin(time * 3.1) + 0.52 * roar + 0.29 * plant + 0.17 * stagger) * free
+      for (const s of [-1, 1]) {
+        const beat = sin(time * (1.71 + phase * 0.47) + 0.25 * s)
+        b['fin' + s].rotation.set(
+          -0.05 - 0.21 * open + 0.054 * beat,
+          s * (0.63 - 0.77 * open + 0.065 * beat),
+          s * (0.31 * open - 0.066 + 0.045 * beat - 0.66 * fall),
+        )
+      }
+    }
+    // Both feet remain in contact through upper-body recoil. Slide the
+    // lead ankle out into a wider lunge and let the rear knee take weight.
+    return ghost ? 0 : 0.16 * brace + 0.123 * pause + 0.108 * roar
+  }
 }

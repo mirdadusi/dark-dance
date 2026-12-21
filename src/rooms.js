@@ -1,6 +1,7 @@
 // One process hosts persistent worlds. The simulation only sees online mages.
 // The invitation code identifies a world. A private key identifies one mage.
 import { streamFrame } from './stream.js'
+import { realmBroadcast, privateEvent, publicMage, publicEnemy } from './realm-stream.js'
 import { isIP } from 'node:net'
 import { randomBytes } from 'node:crypto'
 import { trade, checkTrades } from './trade.js'
@@ -61,73 +62,25 @@ function acceptInput(peer, data) {
 
 // Encode the large battlefield once per tick. Clients merge their own
 // inventory and drops into the map. Only equipped gear is public.
-function battlefield(world) {
+function battlefield(world, id) {
   const players = Object.create(null)
-  for (const p of Object.values(world.players)) {
-    const {
-      id,
-      name,
-      x,
-      z,
-      yaw,
-      level,
-      hp,
-      maxHp,
-      combat,
-      weapon,
-      armor,
-      hurt,
-      safe,
-      clan,
-      rescue,
-      frozen,
-      respawn,
-      school,
-      appearance,
-      echo,
-      forged,
-    } = p
-    players[id] = {
-      id,
-      name,
-      x,
-      z,
-      yaw,
-      level,
-      hp,
-      maxHp,
-      combat,
-      weapon,
-      armor,
-      hurt,
-      safe,
-      clan,
-      rescue,
-      frozen,
-      respawn,
-      school,
-      appearance,
-      echo,
-      forged: { weapon: { [weapon]: forged.weapon[weapon] }, armor: { [armor]: forged.armor[armor] } },
-    }
+  const me = world.players[id]
+  const all = Object.values(world.players)
+  let count = 0
+  for (const p of all) {
+    if (me && all.length > 64 && (p.x - me.x) ** 2 + (p.z - me.z) ** 2 > 48 ** 2) continue
+    if (me && count++ >= 64) break
+    players[p.id] = publicMage(p)
   }
-  // Patrol routes, home posts and AI decision timers stay on the server.
-  // Keep the full set of positions for the atlas and all attack telegraphs.
-  const enemies = world.enemies.map(({ home, patrol, post, cd, attacks, ...visible }) => visible)
-  return { ...world, players, enemies, drops: [], lootSeed: undefined }
+  return {
+    ...world,
+    online: all.length,
+    players,
+    enemies: world.enemies.map(publicEnemy),
+    drops: [],
+    lootSeed: undefined,
+  }
 }
-const privateEvent = new Set([
-  'notice',
-  'purchase',
-  'upgrade',
-  'gold',
-  'xp',
-  'loot',
-  'quest',
-  'wing',
-  'riftReward',
-  'dungeon',
-])
 
 function tick(room, now) {
   const inputs = Object.create(null)
@@ -142,26 +95,45 @@ function tick(room, now) {
   const events = step(room.world, inputs, STEP_MS / 1000)
   checkTrades(room)
   const shared = room.world.publicRealm
-  const view = shared && battlefield(room.world)
-  const frame = shared && streamFrame(view, room.priorRows)
-  if (shared) room.priorRows = frame.next
-  let packet = shared ? null : JSON.stringify({ type: 'state', world: room.world, events })
-  for (const peer of room.members) {
-    const { ws, input } = peer
+  for (const { input } of room.members) {
     delete input.action
     input.cast = -1
-    // A suspended client must not build up minutes of outdated snapshots.
+  }
+  // Keep the 20 Hz simulation clock during rush hour. Combine every pair
+  // of frames, including one-shot input effects, for a 10 Hz network feed.
+  if (shared && room.members.size > 128 && !room.pending) {
+    room.pending = events
+    return events
+  }
+  const visible = room.pending ? room.pending.concat(events) : events
+  room.pending = null
+  const modern = shared && realmBroadcast(room, visible)
+  let packet = shared ? null : JSON.stringify({ type: 'state', world: room.world, events })
+  let view, frame
+  for (const peer of room.members) {
+    const { ws } = peer
     if (ws.readyState !== WebSocket.OPEN || ws.bufferedAmount >= MAX_BUFFER) {
       peer.synced = false
+      peer.rows = null
       continue
     }
     if (!shared) ws.send(packet)
-    else {
+    else if (peer.stream === 2) ws.send(modern(peer), { compress: false })
+    else if (room.members.size > 64) {
+      peer.synced = false
+      ws.send(modern(peer, true))
+    } else {
+      // Only older clients negotiate the original full-map stream.
+      if (!view) {
+        view = battlefield(room.world)
+        frame = streamFrame(view, room.priorRows)
+        room.priorRows = frame.next
+      }
       const personal = {
         type: 'state',
         hero: room.world.players[peer.id],
         drops: room.world.drops.filter((d) => d.owner === peer.id),
-        events: events.filter((e) => !privateEvent.has(e.type) || e.id === peer.id),
+        events: visible.filter((e) => !privateEvent.has(e.type) || e.id === peer.id),
       }
       const suffix =
         peer.stream && peer.synced
@@ -188,6 +160,12 @@ export function attachRooms(httpServer, { dataDir, hostKey, getOrigin, published
     online: realm?.members.size || 0,
     capacity: REALM_SIZE,
   })
+  // Public clients opt into pre-encoded local frames. Disable websocket
+  // compression negotiation here to avoid thousands of zlib contexts.
+  function publicTransport(request) {
+    if (request.url === '/party?stream=2') delete request.headers['sec-websocket-extensions']
+  }
+  httpServer.prependListener('upgrade', publicTransport)
   const server = new WebSocketServer({
     server: httpServer,
     path: '/party',
@@ -234,14 +212,18 @@ export function attachRooms(httpServer, { dataDir, hostKey, getOrigin, published
     const { ws } = peer
     if (!realmEnabled || !peer.safeOrigin) return reject(ws, 'Join the Ashen Vale on inspaired.tech.')
     openRealm()
+    if (data.action !== 'delete' && data.stream !== 2 && realm.members.size >= 64)
+      return reject(ws, 'Refresh the game to join a busy realm.')
     const result = await authenticate(realm, peer, data, checkpoint)
     if (ws.readyState !== WebSocket.OPEN) return
-    const fail = (message) => peer.room ? sendPeer(peer, { type: 'socialError', message }) : reject(ws, message)
+    const fail = (message) =>
+      peer.room ? sendPeer(peer, { type: 'socialError', message }) : reject(ws, message)
     if (result.error) return fail(result.error)
     const { id, hash } = result
     if (result.deleting) {
       const signedIn = !!peer.room
-      if (!deleteAccount(realm, hash, checkpoint)) return fail('Could not delete the account. Try again later.')
+      if (!deleteAccount(realm, hash, checkpoint))
+        return fail('Could not delete the account. Try again later.')
       // deleteAccount already notified and closed the signed-in socket.
       if (!signedIn) {
         ws.send(JSON.stringify({ type: 'accountDeleted' }))
@@ -249,9 +231,9 @@ export function attachRooms(httpServer, { dataDir, hostKey, getOrigin, published
       }
       return
     }
-    Object.assign(peer, { room: realm, id, hash, stream: data.stream === 1 })
+    Object.assign(peer, { room: realm, id, hash, stream: data.stream === 2 ? 2 : data.stream === 1 })
     realm.members.add(peer)
-    const world = battlefield(realm.world)
+    const world = battlefield(realm.world, id)
     world.players[id] = realm.world.players[id]
     world.drops = realm.world.drops.filter((d) => d.owner === id)
     ws.send(JSON.stringify({ type: 'welcome', code: PUBLIC_CODE, id, world, capacity: REALM_SIZE }), {
@@ -348,7 +330,7 @@ export function attachRooms(httpServer, { dataDir, hostKey, getOrigin, published
         : remote
     let budget = attempts.get(ip)
     if (!budget || budget.until <= Date.now()) {
-      if (!budget && attempts.size >= 1024) return reject(ws, 'Server is busy.')
+      if (!budget && attempts.size >= 4096) return reject(ws, 'Server is busy.')
       budget = { joins: 0, creates: 0, until: Date.now() + 30000 }
       attempts.set(ip, budget)
     }
@@ -411,7 +393,9 @@ export function attachRooms(httpServer, { dataDir, hostKey, getOrigin, published
         peer.deleting = true
         enterRealm(peer, { action: 'delete', password: data.password })
           .catch(() => sendPeer(peer, { type: 'socialError', message: 'Could not delete the account.' }))
-          .finally(() => { peer.deleting = false })
+          .finally(() => {
+            peer.deleting = false
+          })
       } else if (data?.type === 'market' && peer.room?.world.publicRealm) {
         if (++changes > 12)
           return sendPeer(peer, { type: 'market', message: 'Slow down before the next change.' })
@@ -455,15 +439,25 @@ export function attachRooms(httpServer, { dataDir, hostKey, getOrigin, published
       depart(room, peer.id, peer.hash)
       if (room.world.publicRealm) presence(room, peer.id)
       checkTrades(room)
-      checkpoint(room)
+      // Collapse mass disconnects into a single atomic checkpoint. Always
+      // save synchronously when the final player leaves.
+      if (room.world.publicRealm && room.members.size > 32)
+        room.nextSave = Math.min(room.nextSave, Date.now() + 150)
+      else checkpoint(room)
     })
   })
 
-  const timer = setInterval(() => {
+  // Schedule against the next clock deadline. If a heavy broadcast pushes
+  // a tick late, use the spare time on the following simulation-only tick.
+  // Never run an unbounded catch-up loop after a suspended host wakes up.
+  let deadline = performance.now() + STEP_MS
+  let timer = setTimeout(simulate, STEP_MS).unref()
+  function simulate() {
     const now = Date.now()
     for (const room of rooms.values()) {
       if (room === realm) {
         if (!room.members.size && (!room.failed || !room.accounts.size)) {
+          room.pending = room.spatialRows = room.globalRows = room.priorRows = null
           if (now - room.at >= 1000) {
             const seconds = (now - room.at) / 1000
             advanceTime(room.world, seconds)
@@ -505,10 +499,14 @@ export function attachRooms(httpServer, { dataDir, hostKey, getOrigin, published
         checkpoint(room)
       }
     }
-  }, STEP_MS).unref()
+    const end = performance.now()
+    deadline = Math.max(end, deadline + STEP_MS)
+    timer = setTimeout(simulate, Math.max(1, deadline - end)).unref()
+  }
   // Owner decisions arrive through the private directory only. Keep the
   // queue moving and expire old evidence even while all mages are offline.
-  let nextPrune = 0, reviewFailed = false
+  let nextPrune = 0,
+    reviewFailed = false
   const reviews = setInterval(() => {
     if (!realmEnabled) return
     try {
@@ -523,7 +521,8 @@ export function attachRooms(httpServer, { dataDir, hostKey, getOrigin, published
         if (!result) return false
         const peer = [...realm.members].find((member) => member.id === result.target)
         if (peer && result.action === 'suspend') reject(peer.ws, 'Account suspended for a conduct violation.')
-        if (peer && result.action === 'mute') notice(peer.ws, 'Chat muted for 24 hours for a conduct violation.')
+        if (peer && result.action === 'mute')
+          notice(peer.ws, 'Chat muted for 24 hours for a conduct violation.')
         if (peer && result.action === 'restore') notice(peer.ws, 'Conduct restrictions removed.')
         return true
       })
@@ -549,10 +548,11 @@ export function attachRooms(httpServer, { dataDir, hostKey, getOrigin, published
   function cleanup() {
     if (stopped) return
     stopped = true
-    clearInterval(timer)
+    clearTimeout(timer)
     clearInterval(reviews)
     clearInterval(heartbeat)
     httpServer.off('close', cleanup)
+    httpServer.off('upgrade', publicTransport)
     for (const room of rooms.values()) {
       // Snapshot online mages together. A delayed close callback must not
       // overwrite a checkpoint restored by the next server process.

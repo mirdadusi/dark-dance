@@ -1,3 +1,4 @@
+import { workers, workerPosition } from './market-life.js'
 import { solarHour } from './almanac.js'
 import { BUILDINGS } from './houses.js'
 // These walks use the shared clock, so a visitor and their friends see the
@@ -75,7 +76,9 @@ function circuit(path) {
 }
 
 const circuits = walks.map(circuit)
+walks.push(...workers.map((w) => w.path))
 export function streetPosition(i, t) {
+  if (i >= circuits.length) return workerPosition(i - circuits.length, t)
   const hour = solarHour({ time: t })
   const atInn = i < 3
   const rest = hour < 5.5 || hour >= 22
@@ -154,13 +157,15 @@ export const streetPeople = [
   kind: name.toLowerCase(),
 }))
 
+streetPeople.push(...workers)
+
 export function passerby(p, t) {
   if (!Number.isFinite(t) || p.x < -64 || p.z < -10 || p.z > 48) return -1
   let best = 2.8,
     who = -1
   for (let i = 0; i < streetPeople.length; i++) {
     const pos = streetPosition(i, t)
-    if (pos.resting) continue
+    if (pos.resting || pos.fade >= 3) continue
     const d = Math.hypot(p.x - pos.x, p.z - pos.z)
     if (d < best) {
       best = d

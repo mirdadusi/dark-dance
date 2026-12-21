@@ -10,11 +10,13 @@ import {
 import { rifts } from './rifts.js'
 import { weaves, WEAVE_WINDOW } from './attunement.js'
 import { vaultJournal, vaultDestination } from './vault-ui.js'
+import { floorAt, floors } from './abyss-plan.js'
+import { floorDestination } from './abyss-ui.js'
 import { cartNear, threatened, roadTarget } from './vigil.js'
 import { academy, schoolLink, ultimateButton } from './grimoire.js'
 import { riteOf, rites } from './disciplines.js'
 import { climate, skyNames } from './climate.js'
-import { readFrame } from './stream.js'
+import { readState } from './stream.js'
 import { elderTalk, elderJournal, rankSummary, ascentPanel, riverside, riverGoal } from './echoes.js'
 import { elderAt } from './pilgrimage.js'
 import { caveAt, fallAt, elders, FALLS } from './caverns.js'
@@ -919,7 +921,7 @@ function refreshPanel() {
   if (state.panel === 'hunts') updateJournal(w, self())
   if (state.panel === 'map') {
     drawMap($('#chart'), w, state.me, true, state.view.yaw, townMap)
-    if (townMap >= 0 || buildingAt(self().x) >= 0 || caveAt(self().x) >= 0) {
+    if (townMap >= 0 || buildingAt(self().x) >= 0 || caveAt(self().x) >= 0 || floorAt(self().x)) {
       put(
         '#mapGoal',
         townMap >= 0 && townMap < 2
@@ -1133,6 +1135,7 @@ async function connect(create, importedToken, account) {
   put('.notice', 'Contacting the Vale…')
   const url = new URL('party', location.href)
   url.protocol = location.protocol === 'https:' ? 'wss:' : 'ws:'
+  if (account) url.searchParams.set('stream', '2')
   const ws = (socket = new WebSocket(url))
   const deadline = setTimeout(() => {
     if (socket === ws && !state.code) home('No reply from the server. Try again.')
@@ -1142,7 +1145,7 @@ async function connect(create, importedToken, account) {
     ws.send(
       JSON.stringify(
         account
-          ? { ...account, appearance: newMage(), stream: 1 }
+          ? { ...account, appearance: newMage(), stream: 2 }
           : {
               type: 'join',
               conduct: true,
@@ -1200,11 +1203,7 @@ async function connect(create, importedToken, account) {
     if (m.type === 'state') {
       const prev = self(),
         before = state.world
-      if (m.patch) m.world = readFrame(before, m.patch)
-      if (m.hero) {
-        m.world.players[state.me] = m.hero
-        m.world.drops = m.drops
-      }
+      m.world = readState(before, m, state.me)
       state.world = m.world
       const now = self()
       if (isFighter(m.world, now) && !isFighter(before, prev)) open('')
@@ -1257,10 +1256,12 @@ async function connect(create, importedToken, account) {
         repaint()
       if (
         state.panel === 'clans' &&
-        (before.war?.id !== m.world.war?.id ||
+        (before.clanRoster !== m.world.clanRoster ||
+          before.war?.id !== m.world.war?.id ||
           before.war?.phase !== m.world.war?.phase ||
           JSON.stringify(before.clans) !== JSON.stringify(m.world.clans) ||
           JSON.stringify(before.crowns) !== JSON.stringify(m.world.crowns) ||
+          (floorAt(now.x) && JSON.stringify(before.abyss) !== JSON.stringify(m.world.abyss)) ||
           Object.keys(before.players).join() !== Object.keys(m.world.players).join())
       )
         repaint()
@@ -1335,6 +1336,8 @@ function guide(id) {
         ? roadTarget(state.world)
         : id.startsWith('river')
         ? riverGoal(p, id.slice(5))
+        : id.startsWith('abyss')
+        ? floorDestination(p, id.slice(5))
         : id.startsWith('vault')
         ? vaultDestination(state.world, p, id.slice(5))
         : destination(p, id)
@@ -1393,7 +1396,7 @@ function act(action) {
   }
   if (
     ['revive', 'restart', 'continue', 'exit'].includes(action) ||
-    /^(rift|travel|enter|scroll|door|grotto|hidden):/.test(action)
+    /^(abyss|bind|rift|travel|enter|scroll|door|grotto|hidden):/.test(action)
   )
     open('')
 }
@@ -1474,7 +1477,7 @@ document.addEventListener('click', async (e) => {
     }
     const target = interaction(self(), state.world)?.[0]
     if (!target) return
-    return ['rifts', 'wagon', 'shop', 'clans', 'quests', 'dialogue', 'street', 'elder', 'pilgrims'].includes(
+    return ['map', 'rifts', 'wagon', 'shop', 'clans', 'quests', 'dialogue', 'street', 'elder', 'pilgrims'].includes(
       target,
     )
       ? open(target)
@@ -1511,9 +1514,18 @@ document.addEventListener('visibilitychange', () => {
     control.reset()
   }
 })
+let lastControl, lastTransmission = 0
 setInterval(() => {
   if (online() && socket?.readyState === WebSocket.OPEN && socket.bufferedAmount < 64000) {
-    socket.send(JSON.stringify({ type: 'input', ...control.input() }))
+    const input = control.input()
+    const json = JSON.stringify({ type: 'input', ...input })
+    // Send a stop or a new direction immediately. Renew unchanged movement
+    // inside the host’s 300 ms expiry. Never suppress a tap or held spell.
+    const now = performance.now()
+    if (input.cast < 0 && !input.action && json === lastControl && now - lastTransmission < 130) return
+    socket.send(json)
+    lastControl = json
+    lastTransmission = now
   }
 }, 1000 / 30)
 
@@ -1566,7 +1578,7 @@ function feedback(e, events) {
   if (e.type === 'hunted') toast(e.name + ' defeated', 'Returns at the next scheduled hunt.', 3500)
   if (mine && e.type === 'travel') {
     state.guide = null
-    if (buildingAt(self().x) >= 0 || caveAt(self().x) >= 0 || fallAt(self()) >= 0) state.view.center()
+    if (buildingAt(self().x) >= 0 || caveAt(self().x) >= 0 || fallAt(self()) >= 0 || floorAt(self().x)) state.view.center()
     else if (buildingAt(e.fromX) >= 0 && state.vista) {
       state.view.center()
       state.view.orbit(Math.PI - self().yaw, 0)
@@ -1626,7 +1638,9 @@ function feedback(e, events) {
       : 'A seal has been broken.'
     toast(SITES[e.site].name + ' freed', (reward ? reward.name + ' · ' : '') + next, 4000)
   }
-  if (e.type === 'summon' && close)
+  if (e.type === 'summon' && close && e.abyss != null && e.act)
+    toast(floors[e.abyss].act[e.act], e.act === 2 ? 'Dodge the second wave' : 'Watch the widening volley', 1550)
+  if (e.type === 'summon' && close && e.abyss == null)
     toast(
       (state.world.enemies.find((a) => a.id === e.id)?.name || 'The lord') + ' calls the dead',
       'Reinforcements approach from both sides.',
@@ -1674,7 +1688,7 @@ function hud() {
     put(
       '#party',
       shared()
-        ? Object.keys(w.players).length + ' online'
+        ? (w.online ?? Object.keys(w.players).length) + ' online'
         : state.code + '  ·  ' + Object.keys(w.players).length + '/' + state.capacity,
     )
   for (const [i, el] of actions.entries()) {
@@ -1695,6 +1709,7 @@ function hud() {
   ultimateButton($('#ultimate'), p, isFighter(w, p))
   const nearby = ROOMS[room] || [...VILLAGES, ...INTERIORS].find((s) => dist(s) < 11)
   const boss = w.enemies.find((e) => e.kind === 'warden' && dist(e) < 18)
+  $('#play').classList.toggle('lordRevealed', boss?.intro > 0.63 && boss.act === 0 && p.hp > 0 && p.z < -117)
   const ring = nearRift(p)
   const encounter = w.rifts[ring]
   const fightingRift = activeRift(encounter) && p.level >= rifts[ring].level

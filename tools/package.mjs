@@ -27,6 +27,8 @@ try {
     '.gitignore',
     'previews/age-moon.jpg',
     'previews/rifts-lantern.jpg',
+    'previews/underking.jpg',
+    'previews/vesper.jpg',
     'previews/long-roads-veyr.jpg',
     'previews/long-roads-nave.jpg',
     'previews/long-roads-vault.jpg',
