@@ -1,3 +1,4 @@
+import { ferry } from '../avara/avara-plan.js'
 import { LETHRA, dials, lethraZone, lethraCenters, eclipseAt } from './lethra-plan.js'
 import { lethraWidth, lethraLots, stairGap, bridgeCenters } from './lethra-obstacles.js'
 import { lethraFight, lethraLord } from './lethra.js'
@@ -145,6 +146,15 @@ export function lunarPlaces(w, p, big) {
       label: district ? [west ? -5.9 : 5.9, 0] : [5, 12].includes(i) ? [0, 1.9] : [west ? -3.2 : 3.2, 0],
     })
   }
+  if (!z && (big || Math.hypot(p.x - ferry.x, p.z - ferry.z) < 18))
+    spots.push({
+      ...ferry,
+      name: 'Avara',
+      kind: 'exit',
+      label: big ? [-5.9, 1.35] : [-2.8, 0],
+      labelSize: big ? 0.032 : undefined,
+      accent: '#f2cd88',
+    })
   const boss = z && lethraLord(w, z)
   if (boss)
     spots.push({

@@ -1,3 +1,6 @@
+import { createAvara, validAvara, wakeAvara, avaraRest, tickAvara } from './avara/avara.js'
+import { restoreAvaraRun } from './avara/avara-encounters.js'
+import { validFlight } from './avara/avara-flight.js'
 import { createLethra, validLethra, wakeLethra, lethraRest, tickLethra } from './lethra/lethra.js'
 import { restoreLethraRun } from './lethra/lethra-encounters.js'
 import { createDhoram, validDhoram, wakeDhoram, dhoramRest, tickDhoram } from './dhoram/dhoram.js'
@@ -16,6 +19,7 @@ import {
   northRest,
 } from './norrveil/norrveil.js'
 import { restoreNorthRun } from './norrveil/norrveil-encounters.js'
+export { advanceFlight } from './avara/avara-flight.js'
 export { recordSpell } from './orsava/orsava.js'
 export { releaseLantern }
 
@@ -29,10 +33,17 @@ export function createExpeditions(previous) {
     selka: createSelka(previous?.selka),
     dhoram: createDhoram(previous?.dhoram),
     lethra: createLethra(previous?.lethra),
+    avara: createAvara(previous?.avara),
   }
 }
 export const validExpeditions = (w) =>
-  validCoast(w) && validOrsava(w) && validNorrveil(w) && validSelka(w) && validDhoram(w) && validLethra(w)
+  validCoast(w) &&
+  validOrsava(w) &&
+  validNorrveil(w) &&
+  validSelka(w) &&
+  validDhoram(w) &&
+  validLethra(w) &&
+  validAvara(w)
 export function restoreExpeditions(w, party) {
   w.eirn ??= createCoast()
   w.orsava ??= createOrsava()
@@ -40,6 +51,7 @@ export function restoreExpeditions(w, party) {
   w.selka ??= createSelka()
   w.dhoram ??= createDhoram()
   w.lethra ??= createLethra()
+  w.avara ??= createAvara()
   if (party) releaseLantern(w)
 }
 
@@ -56,6 +68,8 @@ export function expeditionProgress(profile) {
     tuning: profile?.dhoramQuest === 4 ? stage(profile.tuning, 2) : 0,
     lethraQuest: stage(profile?.lethraQuest, 8),
     bearing: profile?.lethraQuest === 4 ? stage(profile.bearing, 7) : 0,
+    avaraQuest: stage(profile?.avaraQuest, 8),
+    knots: profile?.avaraQuest === 4 ? stage(profile.knots, 2) : 0,
   }
 }
 export function expeditionBonuses(p) {
@@ -72,6 +86,9 @@ export const emptyRuns = Object.freeze({
   selkaRun: 0,
   dhoramRun: 0,
   lethraRun: 0,
+  avaraRun: 0,
+  gust: 0,
+  drill: 0,
   tether: false,
   tetherBeat: 0,
 })
@@ -85,11 +102,15 @@ export function resumeExpeditions(w, hero, player) {
   restoreDhoramRun(w, hero, player)
   wakeLethra(w, hero)
   restoreLethraRun(w, hero, player)
+  wakeAvara(w, hero)
+  restoreAvaraRun(w, hero, player)
+  if (player.gust && validFlight(player)) hero.gust = player.gust
 }
 
 export const expeditionRest = (p) =>
   dhoramRest(p) ||
   lethraRest(p) ||
+  avaraRest(p) ||
   selkaRest(p) ||
   northRest(p) ||
   sunRest(p) ||
@@ -103,4 +124,5 @@ export function tickExpeditions(w, players, dt, events, damage, spawn) {
   tickSelka(w, players, dt, events, damage, spawn)
   tickDhoram(w, players, dt, events, damage, spawn)
   tickLethra(w, players, dt, events, damage, spawn)
+  tickAvara(w, players, dt, events, damage, spawn)
 }

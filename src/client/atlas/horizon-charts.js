@@ -243,13 +243,13 @@ export function surveyPage(i, j) {
       .join('')
   return `<div class="farSpread survey" style="--tint:${land.color}">
   <div class="farPlate">
-    <div class="surveySheet" role="group" aria-label="Proposed route through ${land.name}">
+    <div class="surveySheet" role="group" aria-label="Route through ${land.name}">
       <canvas width="720" height="432" aria-hidden="true"></canvas>${buttons(true)}
     </div>
     <div class="farRoute" role="group" aria-label="${land.name} stops">${buttons(false)}</div>
   </div>
   <div class="farLeaf" aria-live="polite">
-    <small>Planned ${stop.boss ? 'dungeon' : 'city'} · Lv. ${stop.level}</small>
+    <small>${land.live ? 'Open' : 'Planned'} ${stop.boss ? 'dungeon' : 'city'} · Lv. ${stop.level}</small>
     <h3>${stop.name}</h3>
     <p>${stop.place}</p>
     <strong>${stop.quest}</strong>
@@ -257,6 +257,8 @@ export function surveyPage(i, j) {
     ${
       stop.boss
         ? `<div class="surveyNote">${stop.counter}</div><button class="framed" data-rehearse>Rehearse · ${stop.boss}</button>`
+        : land.live
+        ? `<div class="surveyNote">${land.travel}</div><button class="framed" data-via-norrveil>Find the icebreaker to Norrveil →</button>`
         : `<div class="surveyNote">${land.travel}</div><button class="framed" data-way="${j + 1}">Next · ${
             land.stops[j + 1].name
           } →</button>`

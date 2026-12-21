@@ -1,4 +1,7 @@
 // Client adapters stay outside the rules and replication dependency trees.
+import { ferry, lines, avaraRegion } from './avara/avara-plan.js'
+import { windPrompt, windObjective, windBook, windRoutes, windSpeaker, windSignature, windUpdate } from './avara/avara-ui.js'
+import { drawAvara, windPlaces } from './avara/avara-map.js'
 import { skiff, dials, lethraRegion } from './lethra/lethra-plan.js'
 import {
   lunarPrompt,
@@ -176,7 +179,7 @@ export const journeys = {
     objective: lunarObjective,
     routes: lunarRoutes,
     guide: 'dial',
-    points: dials,
+    points: [...dials, ferry],
     panel: 'orrery',
     title: 'The Lunar Charts',
     book: lunarBook,
@@ -185,6 +188,22 @@ export const journeys = {
     places: lunarPlaces,
     signature: lunarSignature,
     update: lunarUpdate,
+  },
+  avara: {
+    region: avaraRegion,
+    prompt: windPrompt,
+    objective: windObjective,
+    routes: windRoutes,
+    guide: 'line',
+    points: lines,
+    panel: 'spindle',
+    title: 'The Wind Ledger',
+    book: windBook,
+    speaker: windSpeaker,
+    draw: drawAvara,
+    places: windPlaces,
+    signature: windSignature,
+    update: windUpdate,
   },
 }
 // The Far Shores connect through another port. Only departures from a

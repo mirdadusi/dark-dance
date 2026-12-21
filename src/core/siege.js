@@ -115,7 +115,7 @@ export function resumeSiege(w, hero, player) {
 }
 
 function canDeploy(p) {
-  return p?.hp > 0 && !p.combat
+  return p?.hp > 0 && !p.combat && !p.gust
 }
 
 export function warAction(w, p, action, events, notice) {

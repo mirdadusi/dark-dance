@@ -5,11 +5,15 @@ import { visualEvent, projectile, equipped } from './packed.js'
 const idleStatuses = ',0,0,0,0,0,0]'
 function rowJSON(entry, packed) {
   // Preserve the established 22-field tuple when possible. New optional
-  // cosmetics use the normal public object, understood by older readers.
-  if (packed && (entry.shot || (!entry.row.kind && !entry.row.sunMantle && !entry.row.starMantle && !entry.row.darkElf && !entry.row.dwarf))) {
-    return (entry.birth ??= JSON.stringify(entry.shot ? projectile(entry.row) : equipped(entry.row)))
+  // cosmetics and active rides use the regular public object.
+  const row = entry.row
+  if (
+    packed &&
+    (entry.shot || (!row.kind && !row.sunMantle && !row.starMantle && !row.darkElf && !row.dwarf && !row.gust))
+  ) {
+    return (entry.birth ??= JSON.stringify(entry.shot ? projectile(row) : equipped(row)))
   }
-  return (entry.full ??= JSON.stringify(entry.row))
+  return (entry.full ??= JSON.stringify(row))
 }
 function project(idSet, previous, players, foes, shots, packed) {
   function encode(list) {

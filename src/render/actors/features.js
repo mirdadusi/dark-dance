@@ -99,12 +99,69 @@ function cheeks({ jaw, age, brow, nose }, x, y) {
   const blush = 0.12 * cheek + 0.135 * tip + 0.09 * wings + 0.21 * lip
   return [z, [light, light * (1 - blush), light * (1 - blush * 0.61)]]
 }
+// Small soft-tissue forms sit on the shared cranial profile. Evaluate
+// these offsets for attachment points as well as skin, so a change of
+// expression cannot lift the lip, lower lid or a beard root off the face.
+function softTissue(p, x, y) {
+  const shape = relief(p, x, y)
+  if (y < 1.804 || y > 2.05) return shape
+  const r = abs(x)
+  const side = x < 0 ? -1 : 1
+  const patch = (a, b, w, h) => bell((r - a) / w) * bell((y - b) / h)
+  const offset = side * 0.00081
+  // The medial tear trough falls towards the cheek. A narrower inner
+  // ridge and a lower, broader fat pad catch different lighting angles.
+  const orbit = 1.962 + 9.7 * (r - 0.058) ** 2 + offset
+  const rim = patch(0.055, orbit + 0.006, 0.034, 0.008)
+  const hollow = patch(0.047, orbit - 0.001, 0.029, 0.0048)
+  const brow = patch(0.038, 2.008 + 0.095 * r, 0.034, 0.014)
+  const arch = patch(0.078, 1.932 + 0.19 * r + 2 * offset, 0.039, 0.022)
+  const cheek = patch(0.051, 1.918 + 0.25 * r + offset, 0.022, 0.024)
+  const fold = patch(0.037 + 0.47 * (1.922 - y), 1.913 + offset, 0.0058, 0.022)
+  const ala = patch(0.021 + 0.27 * (1.933 - y), 1.931, 0.009, 0.008)
+  const groove = patch(0.029 - 0.18 * (y - 1.926), 1.932, 0.0041, 0.01)
+  const dome = patch(0, 1.937, 0.014, 0.013)
+  const notch = patch(0.011, 1.921, 0.0052, 0.0055)
+  const column = patch(0.0071 + 0.23 * (1.916 - y), 1.911, 0.0038, 0.011)
+  const chin = patch(0.014, 1.836 - 0.12 * r, 0.025, 0.016)
+  const pocket = patch(0.043, 1.881 + offset, 0.007, 0.012)
+  const bulk = p.dwarf ? 1.16 : p.darkElf ? 0.82 : 1
+  shape[0] +=
+    0.0024 * rim -
+    0.00123 * hollow +
+    0.0025 * brow +
+    (0.0031 + offset) * arch +
+    bulk *
+      (0.0033 * cheek -
+        0.00136 * fold +
+        0.0017 * ala +
+        0.0025 * dome -
+        0.00183 * groove -
+        0.00185 * notch +
+        0.00141 * column +
+        0.0025 * chin -
+        0.0017 * pocket)
+  const transmission =
+    1 +
+    0.102 * rim -
+    0.085 * hollow +
+    0.058 * cheek +
+    0.062 * arch -
+    0.086 * fold +
+    0.053 * ala -
+    0.145 * groove -
+    0.265 * notch -
+    0.061 * pocket
+  for (let i = 0; i < 3; i++) shape[1][i] *= transmission
+  return shape
+}
+
 export function sculpt(g, p, distant = false) {
   const start = g.xyz.length / 3
   const { skin: base, hair, age, brow, jaw, nose } = p
   const skin = [base, p.mage === 'man' && !p.darkElf ? 0.038 : 0.03, p.mage ? -2.14 : -2]
   const strand = [hair, 0.03, -3]
-  const surface = p.mage ? relief : cheeks
+  const surface = p.mage ? softTissue : cheeks
   const shape = p.mage ? skull : profile
   const profileWidth = (y) =>
     1 + (jaw - 1) * saturate((1.955 - y) * 8) + (p.mage === 'woman' ? 0.02 * bell((y - 1.887) / 0.048) : 0)
@@ -195,10 +252,10 @@ export function sculpt(g, p, distant = false) {
       // constant-depth oval can float in profile or vanish into the bulb.
       g.grid(skin, distant ? 6 : 12, 4, (u, v) => {
         const t = 2 * u - 1
-        const x = s * (0.015 - 0.0069 * nose * t)
-        const y = 1.924 - 0.0015 * t + sin(PI * u) ** 0.6 * (v - 0.45) * 0.0048
+        const x = s * (0.015 - 0.0075 * nose * t)
+        const y = 1.924 - 0.00187 * t + sin(PI * u) ** 0.6 * (v - 0.34) * 0.00537
         const rim = 1 - sin(PI * u) ** 0.42 * sin(PI * v) ** 0.25
-        const shade = 0.024 + 0.29 * rim
+        const shade = 0.026 + (0.38 - 0.24 * v) * rim
         return [x, y, at(x, y) + 0.00087, [shade, 0.64 * shade, 0.56 * shade]]
       })
     } else {
@@ -304,10 +361,10 @@ export function sculpt(g, p, distant = false) {
   // cheeks so speech opens at the centre, without stretching the corners.
   const lipLine = (t) =>
     mouthY +
-    (p.mage ? 0.00137 : 0.00084) * t -
+    (p.mage ? 0.00109 : 0.00084) * t -
     0.00062 * bell(t / 0.213) +
     0.00092 * bell((abs(t) - 0.27) / 0.21) +
-    (p.mage ? (p.darkElf ? 0.00255 : p.brine ? -0.0045 : p.mage === 'woman' ? 0.00193 : 0.0002) : -0.0015) *
+    (p.mage ? (p.darkElf ? 0.00255 : p.brine ? -0.0045 : p.mage === 'woman' ? 0.00243 : 0.0002) : -0.0015) *
       t *
       t
   g.grid(shadow, 22, 4, (u, v) => {
@@ -332,7 +389,7 @@ export function sculpt(g, p, distant = false) {
     g.grid(lip, p.mage ? 40 : 32, p.mage ? 8 : 6, (u, v) => {
       const t = u * 2 - 1,
         w = 1 - t * t
-      const x = (p.mage ? 0.0465 : 0.046) * t
+      const x = (p.mage ? (p.dwarf ? 0.046 : 0.0437) : 0.046) * t
       const seam = lipLine(t)
       const fullness = p.darkElf
         ? upper
@@ -350,13 +407,15 @@ export function sculpt(g, p, distant = false) {
         seam + (upper ? 1 : -1) * w * (0.00042 + fullness * v * (p.mage === 'woman' ? 1.16 : 1) * (1 + pad))
       const z =
         (p.mage ? 0.1683 - 0.02 * t * t : 0.1676 - 0.021 * t * t) +
-        0.000067 * cos(66 * t + 0.64 * sin(42 * t) + 0.32 * v)
+        0.00011 * cos(66 * t + 0.64 * sin(42 * t) + 0.32 * v)
       // Two upper lobes meet at the philtrum. The lower lip rounds over
       // the teeth and rolls into the shadow above the chin.
       const relief = p.mage
         ? (upper ? 0.0053 + 0.00131 * bell((abs(t) - 0.23) / 0.218) : 0.0071) * (1 - 0.29 * v)
         : 0.0029
-      const shade = p.mage ? 0.36 + 0.66 * sin(v * PI * 0.79) + 0.088 * w : 0.49 + 0.53 * sin(v * PI * 0.75)
+      const shade = p.mage
+        ? 0.31 + 0.587 * sin(v * PI * 0.78) + 0.162 * w + 0.14 * v
+        : 0.49 + 0.53 * sin(v * PI * 0.75)
       const jaw = upper ? 0 : w * (1 - 0.41 * v)
       return [
         x,

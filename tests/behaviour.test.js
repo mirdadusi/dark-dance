@@ -1,3 +1,4 @@
+import { avaraSteps } from './avara-steps.js'
 import { heavensSteps } from './heavens-steps.js'
 import { lethraSteps } from './lethra-steps.js'
 import { dhoramSteps } from './dhoram-steps.js'
@@ -39,6 +40,7 @@ const steps = {
   ...dhoramSteps,
   ...lethraSteps,
   ...heavensSteps,
+  ...avaraSteps,
   ...milestoneSteps,
   ...northSteps,
   ...sunSteps,

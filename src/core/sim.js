@@ -4,7 +4,8 @@ import { restoreVows, vaults, vaultAction, applyVows, vaultDefeat, vaultVolley }
 import { appearanceChange, mageLook } from './lineage.js'
 import {
   createExpeditions, validExpeditions, restoreExpeditions, tickExpeditions, expeditionProgress,
-  expeditionBonuses, emptyRuns, resumeExpeditions, expeditionRest, expeditionSpeed, recordSpell, releaseLantern,
+  expeditionBonuses, emptyRuns, resumeExpeditions, expeditionRest, expeditionSpeed, recordSpell,
+  releaseLantern, advanceFlight,
 } from '../expeditions/expedition-state.js'
 import { expeditionBoss } from '../expeditions/expedition-combat.js'
 import { expeditionCommand } from '../expeditions/expedition-actions.js'
@@ -1501,7 +1502,7 @@ function interact(w, p, action, events) {
 }
 
 function tickPlayer(w, p, input, dt, events, first, byAim) {
-  if (first && input.action) interact(w, p, input.action, events)
+  if (first && input.action && !p.gust) interact(w, p, input.action, events)
   const fighter = isFighter(w, p)
   if (fighter) p.echo = null
   if (fighter || !alive(p) || p.weaveUntil <= w.time) p.weaveUntil = 0
@@ -1536,6 +1537,8 @@ function tickPlayer(w, p, input, dt, events, first, byAim) {
     if (resting || !p.hurt) p.hp = Math.min(p.maxHp, p.hp + dt * (resting ? 12 : 2))
   }
 
+  // A wind crossing keeps cooldowns running and owns motion until landing.
+  if (p.gust) return advanceFlight(p, dt, events)
   const x = Number.isFinite(input.x) ? clamp(input.x, -1, 1) : 0
   const z = Number.isFinite(input.z) ? clamp(input.z, -1, 1) : 0
   if ((x || z) && !p.frozen) {
@@ -1831,7 +1834,7 @@ function collectDrops(w, inputs, first, events) {
   for (let j = w.drops.length - 1; j >= 0; j--) {
     const d = w.drops[j]
     const owner = w.players[d.owner]
-    if (!owner || !alive(owner) || isFighter(w, owner)) continue
+    if (!owner || owner.gust || !alive(owner) || isFighter(w, owner)) continue
     const radius = first && inputs[owner.id]?.action === 'pickup' ? 3.5 : 1.5
     if (Math.abs(d.x - owner.x) > radius || Math.abs(d.z - owner.z) > radius) continue
     if (dist(d, owner) <= radius && grant(owner, d.slot, d.tier, events)) w.drops.splice(j, 1)

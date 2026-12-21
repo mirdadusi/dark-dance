@@ -1,5 +1,7 @@
 import { expeditionCast } from './actors/expedition-cast.js'
 import { orsavaArt } from '../expeditions/orsava/orsava-art.js'
+import { avaraArt } from '../expeditions/avara/avara-art.js'
+import { airLift } from '../expeditions/avara/avara-plan.js'
 import { lethraArt } from '../expeditions/lethra/lethra-art.js'
 import { dhoramArt } from '../expeditions/dhoram/dhoram-art.js'
 import { selkaArt } from '../expeditions/selka/selka-art.js'
@@ -560,8 +562,8 @@ export function createView(canvas, labels, settings) {
     depthWrite: false,
   })
   const shadeGeo = new T.PlaneGeometry(3.1, 2.21).rotateX(-PI / 2)
-  const landscapes = [eirnCoast, orsavaArt, norrveilArt, selkaArt, dhoramArt, lethraArt].map(build =>
-    build(scene, skyView.uniforms, () => new T.Mesh(shadeGeo, shadowMat)))
+  const landscapes = [eirnCoast, orsavaArt, norrveilArt, selkaArt, dhoramArt, lethraArt, avaraArt].map(build =>
+    build(scene, skyView.uniforms, () => new T.Mesh(shadeGeo, shadowMat), p => actors.get(p.id)?.root.position))
   const targetRing = flat(circle, 0xff562e, 0.73)
   scene.add(targetRing)
 
@@ -788,9 +790,9 @@ export function createView(canvas, labels, settings) {
     const rank = ranks[p.rank || 0]
     const look = expeditionCast(p)
     const abyss = look.abyss ?? p.abyss
-    const origin = p.lethraBoss ? world.lethra : p.dhoramBoss ? world.dhoram : world.selka
+    const origin = p.avaraBoss ? world.avara : p.lethraBoss ? world.lethra : p.dhoramBoss ? world.dhoram : world.selka
     const ward = look.ward && origin?.[look.ward]
-    const regionalBoss = p.sunBoss || p.northBoss || p.selkaBoss || p.dhoramBoss || p.lethraBoss
+    const regionalBoss = p.sunBoss || p.northBoss || p.selkaBoss || p.dhoramBoss || p.lethraBoss || p.avaraBoss
     const regent = p.kind === 'warden' &&
       (p.abyss != null || p.dungeon != null || p.cave != null || p.riftBoss || p.vessa || regionalBoss)
     let accent = look.accent
@@ -813,7 +815,7 @@ export function createView(canvas, labels, settings) {
       a.root.position.copy(at(p.x, p.z))
       a.root.rotation.y = p.yaw
       scene.add(a.root, warning)
-      Object.assign(a, { hit: -8, cast: -8, warning, frozen, kind: p.kind })
+      Object.assign(a, { hit: -8, cast: -8, warning, frozen, shadow, kind: p.kind })
       if (!p.kind) {
         a.aura = halo(0xffffff, 2, 0)
         a.aura.position.y = 1.44
@@ -839,9 +841,11 @@ export function createView(canvas, labels, settings) {
     const here = a.root.position,
       dest = at(p.x, p.z)
     if (!p.kind && interiorAt(p.x) < 0) dest.y = Math.max(-0.73, height(p.x, p.z))
+    if (p.gust) dest.y += airLift(p)
+    a.shadow.visible = !p.gust
     const d = here.distanceTo(dest)
     const movingAngle = Math.atan2(dest.x - here.x, dest.z - here.z)
-    const moveFraction = d > 3 ? 1 : 1 - Math.exp(-dt * 21)
+    const moveFraction = d > (p.gust ? 9 : 3) ? 1 : 1 - Math.exp(-dt * (p.gust ? 12 : 21))
     here.lerp(dest, moveFraction)
     // A monster may enter the visible area halfway through its wind-up.
     // Start a shortened gather if its original attack event was out of view.
@@ -870,14 +874,14 @@ export function createView(canvas, labels, settings) {
       yaw: heading,
       alert: p.kind ? p.aggro : p.combat > 0,
       movingAngle,
-      moving: d > 0.008 && d <= 3,
-      velocity: (d * moveFraction) / Math.max(0.001, dt),
+      moving: !p.gust && d > 0.008 && d <= 3,
+      velocity: p.gust ? 0 : (d * moveFraction) / Math.max(0.001, dt),
       spell: a.spell,
       hue: p.hues?.[a.spell],
       cast: p.frozen > 0 ? 0 : p.kind ? telegraph : action,
       frozen: p.frozen > 0,
       hitAngle: a.hitAngle,
-      ground: p.id === me || camera.position.distanceToSquared(here) < 121 ? height : null,
+      ground: !p.gust && (p.id === me || camera.position.distanceToSquared(here) < 121) ? height : null,
       hit: Math.max(0, 1 - (t - a.hit) * 6),
       dead: p.hp <= 0,
       weapon: p.weapon,
@@ -893,6 +897,7 @@ export function createView(canvas, labels, settings) {
       abyss,
       foundry: p.dhoramBoss ? ward : null,
       lunar: p.lethraBoss ? ward : null,
+      avara: p.avaraBoss ? ward : null,
       phase: p.act,
       unveiled: p.selkaBoss === 1 ? Number(world.selka?.mill.phase === 'strike') : p.unveiled,
       intro: p.intro,
@@ -1048,11 +1053,11 @@ export function createView(canvas, labels, settings) {
     for (const e of events) if (hypot(e.x - hero.x, e.z - hero.z) < 31) respond(e, me)
     // Match the visible actor's XZ filtering. A teleport snaps all axes,
     // including small offsets, before testing the new surroundings.
-    const jumped = (hero.x - cx) ** 2 + (hero.z - cz) ** 2 > 9 || !actors.has(me)
+    const jumped = (hero.x - cx) ** 2 + (hero.z - cz) ** 2 > (hero.gust ? 81 : 9) || !actors.has(me)
     const follow = (v, d) => (jumped ? d : T.MathUtils.damp(v, d, 21, dt))
     cx = follow(cx, hero.x)
     cz = follow(cz, hero.z)
-    const elevation = height(cx, cz)
+    const elevation = height(cx, cz) + airLift(hero)
     cy = jumped ? elevation : T.MathUtils.damp(cy, elevation, 12, dt)
     if (jumped) panX = panZ = 0
     zoom = T.MathUtils.damp(zoom, targetZoom, 9, dt)
@@ -1063,8 +1068,8 @@ export function createView(canvas, labels, settings) {
     const lord =
       floor && world.enemies.find((e) => e.abyss === floor.i && e.kind === 'warden' && hypot(e.x - cx, e.z - cz) < 18)
     const hunt = lord || world.enemies.find((e) => e.hunt != null && hypot(e.x - hero.x, e.z - hero.z) < 18)
-    const focus = hunt || ((hero.northQuest >= 3 || hero.selkaQuest >= 2 || hero.dhoramQuest >= 2 || hero.lethraQuest >= 2) && world.enemies.find(
-      e => (e.northBoss || e.selkaBoss || e.dhoramBoss || e.lethraBoss) && e.hp > 0 && hypot(e.x - hero.x, e.z - hero.z) < 18,
+    const focus = hunt || ((hero.northQuest >= 3 || hero.selkaQuest >= 2 || hero.dhoramQuest >= 2 || hero.lethraQuest >= 2 || hero.avaraQuest >= 2) && world.enemies.find(
+      e => (e.northBoss || e.selkaBoss || e.dhoramBoss || e.lethraBoss || e.avaraBoss) && e.hp > 0 && hypot(e.x - hero.x, e.z - hero.z) < 18,
     ))
     const dx = focus ? focus.x - hero.x : 0,
       dz = focus ? focus.z - hero.z : 0
@@ -1078,6 +1083,7 @@ export function createView(canvas, labels, settings) {
     const shore = region?.key === 'eirn'
     const zone = region?.key === 'orsava' ? region.zone : -1
     const north = region?.key === 'norrveil' ? region.zone : -1
+    const steppe = region?.key === 'avara' ? region.zone : -1
     const plateau = region?.key === 'lethra' ? region.zone : -1
     const gorge = region?.key === 'dhoram' ? region.zone : -1
     const valley = region?.key === 'selka' ? region.zone : -1
@@ -1086,7 +1092,7 @@ export function createView(canvas, labels, settings) {
     const mode = T.MathUtils.smoothstep(tilt, 0, 1)
     const low = rig.landscapeMix(mode)
     const blend = (from, to) => T.MathUtils.lerp(from, to, low)
-    const horizon = plateau >= 0 ? (plateau ? 122 : 260) : gorge === 0 ? 205 : valley === 0 ? 194 : north === 0 ? 160 : 92
+    const horizon = steppe >= 0 ? (steppe ? 126 : 305) : plateau >= 0 ? (plateau ? 122 : 260) : gorge === 0 ? 205 : valley === 0 ? 194 : north === 0 ? 160 : 92
     if (camera.fov !== blend(39, 55) || camera.far !== horizon) {
       camera.far = horizon
       camera.fov = blend(39, 55)
@@ -1118,6 +1124,10 @@ export function createView(canvas, labels, settings) {
     if (zone >= 0) {
       scene.fog.near = zone ? 15 : 18
       scene.fog.far = zone ? 74 : 102
+    }
+    if (steppe >= 0) {
+      scene.fog.near = steppe ? 13 : 34
+      scene.fog.far = steppe ? 87 : 225
     }
     if (plateau >= 0) {
       scene.fog.near = plateau ? 12 : 22

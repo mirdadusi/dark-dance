@@ -189,6 +189,7 @@ export function elvenHair(g, lady, close) {
     ]
   }
   for (const s of [-1, 1]) {
+    g.bone = 'head'
     g.grid(veil, close ? 39 : 19, close ? 17 : 9, (u, t) => crown(s, u, t))
     // Broad ribbons lifted off a curved scalp. A fine veil of wisps
     // starts in skin, follows a lock and fans out just past the temple.
@@ -343,7 +344,8 @@ export function elvenHair(g, lady, close) {
         close,
       )
     }
-    // Two bands of beaten bronze turn towards a floating cabochon.
+    // Two bands of beaten bronze meet at a small cabochon.
+    g.bone = 'diadem'
     const wire = (t, off) => [
       s * (0.158 * sin(PI * 0.48 * t)),
       2.045 + 0.032 * t + 0.009 * sin(2 * PI * t) + off * t,

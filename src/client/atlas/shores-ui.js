@@ -107,6 +107,7 @@ export function bossPose(fight, run, time) {
       break
     }
     default:
+      if (active && fight.phases) pose.avara = { phase: fight.phases[run.index], remaining: run.remaining }
       pose.abyss = fight.rig.abyss
       pose.phase = open ? 2 : 1
   }
@@ -218,9 +219,12 @@ export function mountShores(panel, studio) {
     const entry = (planned ? horizons : shores)[i]
     page.style.setProperty('--tint', entry.color)
     links.forEach((b, k) => b.setAttribute('aria-pressed', String(k === i)))
-    page.querySelector('.farCaption').textContent = planned
-      ? `${entry.quest} · ${entry.passage} from ${entry.origin} · ${entry.cycle}s cycle · Travel unavailable`
-      : `Open · ${entry.via} → ${entry.origin} → ${entry.name}`
+    page.querySelector('.farCaption').textContent =
+      planned && !entry.live
+        ? `${entry.quest} · ${entry.passage} from ${entry.origin} · ${entry.cycle}s cycle · Travel unavailable`
+        : planned
+        ? 'Open · Norrveil → Lethra → Halion → Kite ferry to Avara'
+        : `Open · ${entry.via} → ${entry.origin} → ${entry.name}`
     host.innerHTML = text
     if (planned) paintSurvey(host.querySelector('canvas'), i)
     if (focus) host.querySelector(focus)?.focus({ preventScroll: true })

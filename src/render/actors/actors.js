@@ -1,3 +1,4 @@
+import { avaraMotion, pendantMotion } from '../motion/avara-motion.js'
 import { abyssMotion } from '../motion/abyss-motion.js'
 import { lunarMotion } from '../motion/lunar-motion.js'
 import { hueColors, spellColors, castLight } from '../palette.js'
@@ -17,8 +18,8 @@ import { poseTransition } from '../motion/pose-transition.js'
 import { archerPose, bow } from './hunter.js'
 import { drownedFace, warband } from './warbands.js'
 import { riftMantles, riftRegalia } from './rift-regalia.js'
-import { abyssSuit, underCourt } from './under-court.js'
-import { crownBand, neckWrap, marchingMage, warMantle, tailored, sabaton, villageStaff, forgeInlay } from './plating.js'
+import { rigPendants, abyssSuit, underCourt } from './under-court.js'
+import { crownBand, fitCrown, neckWrap, marchingMage, warMantle, tailored, sabaton, villageStaff, forgeInlay } from './plating.js'
 import { fittings } from './armorer.js'
 import { vestures, heraldry } from './heraldry.js'
 import { deepCourt, courts } from './deep-court.js'
@@ -60,8 +61,11 @@ for (const side of [-1, 1]) {
     boneNames.push(name + side)
 }
 
-const mageBones = boneNames.concat(castingJoints)
-function skeleton(mage, archer) {
+const mageBones = boneNames.concat(castingJoints, 'diadem', 'comb')
+const pendantBones = boneNames.concat('pendant-1', 'pendant1')
+const hasPendants = (floor) => floor === 0 || floor === 3
+const rigNames = (mage, abyss) => mage ? mageBones : hasPendants(abyss) ? pendantBones : boneNames
+function skeleton(mage, archer, abyss) {
   const b = {}
   function joint(name, parent, x, y, z) {
     const bone = (b[name] = new T.Bone())
@@ -85,6 +89,10 @@ function skeleton(mage, archer) {
   joint('arrow', 'spine', -0.346, 0.975, -0.344)
   // Mages use their two spare wing joints for a swinging braid.
   if (mage) {
+    // The small civilian band and a metal war crown occupy one socket.
+    // Hide the former inside the skull without changing shared geometry.
+    joint('diadem', 'head', 0, 2.034, 0)
+    joint('comb', 'head', 0, 2.094, -0.012)
     joint('fin1', 'head', 0.01, 1.95, -0.223)
     joint('fin-1', 'fin1', 0.022, 1.535, -0.403)
   }
@@ -101,6 +109,7 @@ function skeleton(mage, archer) {
     joint('digits' + s, 'hand' + s, s * 0.346, 0.938, 0.089)
   }
   if (mage) rigHand(joint)
+  if (hasPendants(abyss)) rigPendants(joint, abyss === 3)
   // The hunter reuses the two wing joints for the bending limbs of the bow.
   if (archer) for (const s of [-1, 1]) joint('fin' + s, 'hand-1', -0.346, 0.975 + 0.13 * s, 0.108)
   return b
@@ -873,7 +882,7 @@ function torso(g, cloth, trim, plate, gem, mage, ghost, armored, boss, tier, civ
 
 // Two split, embroidered lappets sit over the robe. Each is bound to the
 // moving thigh on its own side, leaving the knees free during a cast.
-function vestments(g, cloth, trim, plate, gem) {
+function vestments(g, cloth, trim, plate, gem, celestial) {
   g.bone = 'hips'
   for (const s of [-1, 1]) {
     const lappet = (u, v, d = 0) => {
@@ -920,7 +929,8 @@ function vestments(g, cloth, trim, plate, gem) {
       g.grid(trim, 15, 1, (u, v) => curve(u, 0.85 + 0.15 * v, 0.006))
     }
     const length = 11
-    for (let i = 0; i < length; i++) {
+    // Leave the central recess free for the sunstone or crescent.
+    for (let i = celestial ? 6 : 0; i < length; i++) {
       const u = i / length
       g.oval(
         i % 2 ? brass : trim,
@@ -937,6 +947,7 @@ function vestments(g, cloth, trim, plate, gem) {
     g.oval(trim, 0.26 * s, 1.695, 0.149, 0.034, 0.049, 0.021, 7, 4)
     g.oval(gem, 0.26 * s, 1.695, 0.168, 0.013, 0.022, 0.011, 4, 2)
   }
+  if (celestial) return
   g.oval(trim, 0, 1.492, 0.264, 0.04, 0.063, 0.016, 4, 2)
   g.oval(gem, 0, 1.497, 0.279, 0.019, 0.036, 0.01, 4, 2)
 }
@@ -1226,7 +1237,7 @@ function amberSetting(g,x,y,z,r){
   },true)
 }
 
-function oathCrest(g, x, y, z, lunar, r) {
+function oathCrest(g, x, y, z, lunar, r, chest = false) {
   function arc(mat, path, n = 6) {
     g.cord(
       mat,
@@ -1250,7 +1261,7 @@ function oathCrest(g, x, y, z, lunar, r) {
         ]
       })
     arc(bright, curve(false))
-    arc(moon, curve(true), 8)
+    arc([0x83c6ce, 0.13, 0.61], curve(true), 8)
     g.oval(spark, x - r * 0.54, y, z + r * 0.203, r * 0.106, r * 0.225, r * 0.076, 5, 2)
   } else {
     const ring = Array.from({ length: 33 }, (_, i) => [
@@ -1263,7 +1274,9 @@ function oathCrest(g, x, y, z, lunar, r) {
     for (let j = 0; j < 8; j++) {
       const a = (j * PI) / 4
       const ray = (u, w, d) => [u * sin(a), u * cos(a), w, d]
-      arc(gold, [ray(0.39, 0.09, 0.064), ray(0.64, 0.073, 0.156), ray(j % 2 ? 0.98 : 1.24, 0.03, 0.003)], 4)
+      // A shorter upper ray clears the clasp on the forged collar.
+      const extent = chest && j === 0 ? 0.91 : j % 2 ? 0.98 : 1.24
+      arc(gold, [ray(0.39, 0.09, 0.064), ray(0.64, 0.073, 0.156), ray(extent, 0.03, 0.003)], 4)
       arc([0xfac168,0.16,0.67], [ray(0.41, 0.16, 0.025), ray(0.66, 0.218, 0.04), ray(0.91, 0.115, 0.001)], 4)
     }
     amberSetting(g,x,y,z,r)
@@ -1316,7 +1329,7 @@ function regalia(g, tier, plate, trim, gem) {
     g.bone = 'spine'
     const lunar = tier === 6
     celestialPlate(g, lunar, plate, trim)
-    oathCrest(g, 0, 1.507, 0.264, lunar, lunar ? 0.12 : 0.172)
+    oathCrest(g, 0, 1.467, 0.282, lunar, lunar ? 0.116 : 0.139, true)
     g.bone = 'head'
     for (const s of [-1, 1]) {
       g.cord(trim, [
@@ -2188,8 +2201,9 @@ function distantOutfit(lady, weapon, armor, elf, dwarf) {
 function headGeometry(lady, close, elf = false, dwarf = false) {
   const key = 'mageHead-' + Number(lady) + '-' + Number(close) + (dwarf ? '-dwarf' : elf ? '-elf' : '')
   if (patterns.has(key)) return patterns.get(key)
-  const g = new Suit()
+  const g = new Suit(mageBones)
   mageHead(g, lady, close, elf, dwarf)
+  fitCrown(g)
   const geometry = g.geometry()
   patterns.set(key, geometry)
   return geometry
@@ -2230,7 +2244,7 @@ function outfit(
     '-' +
     rank + (sailor ? '-coast' : '')
   if (patterns.has(key)) return patterns.get(key)
-  const g = new Suit(kind === 'mage' ? mageBones : boneNames)
+  const g = new Suit(rigNames(kind === 'mage', abyss))
   const north = kind === 'cantor' || kind === 'frost'
   if (north || kind === 'kiln' || kind === 'azra' || kind === 'vessa' || Object.hasOwn(residents, kind)) {
     if (north) northernSuit(g, kind === 'cantor', cloak, torso, limbs)
@@ -2331,7 +2345,7 @@ function outfit(
   if (ghost) specter(g, gem)
   if (armored && abyss == null && !(court && boss) && wing !== 0)
     helmDetail(g, trim, gem, boss, royal ? 1 : hunt ?? rift)
-  if (mage) vestments(g, cloth, trim, plate, gem)
+  if (mage) vestments(g, cloth, trim, plate, gem, armor >= 6)
   if (royal) regent(g, dungeon, wing, trim, plate, gem)
   if (mage && armor >= 4) regalia(g, armor, plate, trim, gem)
   const garmentIndices = g.indices.length
@@ -2415,7 +2429,7 @@ export function createActor(kind, hunt, accent, dungeon, wing, cave, rift, abyss
     archer = kind === 'archer',
     boss = kind === 'warden'
   const root = new T.Group(),
-    b = skeleton(mage, archer)
+    b = skeleton(mage, archer, abyss)
   const model = new T.SkinnedMesh(
     outfit(
       solar || choir || frost || bride ? variant : kind,
@@ -2433,7 +2447,8 @@ export function createActor(kind, hunt, accent, dungeon, wing, cave, rift, abyss
     ),
     surface(0, false),
   )
-  const bones = new T.Skeleton((mage ? mageBones : boneNames).map((name) => b[name]))
+  const names = rigNames(mage, abyss)
+  const bones = new T.Skeleton(names.map((name) => b[name]))
   model.add(b.hips)
   model.bind(bones)
   model.castShadow = model.receiveShadow = true
@@ -2512,6 +2527,8 @@ export function createActor(kind, hunt, accent, dungeon, wing, cave, rift, abyss
   const tide = bride && bridalMotion(b, veil, magic, gaze, haloMaterial(0x54fbd9), haloMaterial(0xffbf55))
   const sunlight = solar && solarMotion(b, azra)
   const eclipse = solar && lunarMotion(b, azra)
+  const rigging = hasPendants(abyss) && avaraMotion(b, abyss === 3)
+  const pendants = hasPendants(abyss) && pendantMotion(b, abyss === 3)
   const courtStrike = abyss != null && abyssMotion(b, abyss)
   const song = choir && cantorMotion(b)
   const foundry = (choir || abyss === 4) && foundryMotion(b, choir)
@@ -2563,6 +2580,10 @@ export function createActor(kind, hunt, accent, dungeon, wing, cave, rift, abyss
     }
     model.material = surface(hit, remote, params.fade, tailored)
     if (mage) {
+      const crown = tier(armor) >= 4
+      b.diadem.scale.setScalar(crown ? 0.01 : 1)
+      const fit = crown ? 0.6 : lady || dwarf || elf ? 0.73 : 1
+      b.comb.scale.set(fit, 1, fit)
       visage.visible = !distant
       if (!distant) visage.geometry = headGeometry(lady, params.portrait === true, elf, dwarf)
       visage.material = model.material
@@ -2891,7 +2912,10 @@ export function createActor(kind, hunt, accent, dungeon, wing, cave, rift, abyss
     const lungeStep = combat ? combat(time, dt, params, speed, fall, stagger, flinch, pose) : 0
     if (ready) ready(b, dt, params.alert, attack, fall, stagger)
     let stance = footwork && footwork(cast, spell, pose, speed, fall)
-    if (courtStrike) stance = courtStrike(pose, dt, speed, fall)
+    if (courtStrike) {
+      const avara = rigging && rigging(dt, params.avara, speed, fall)
+      stance = avara || courtStrike(pose, dt, speed, fall)
+    }
     if (shoulders) shoulders(dt, attack, wind, swing, spell, step, stagger, fall)
     if (sunlight) {
       sunlight(time, dt, params, pose, fall, impact)
@@ -2925,6 +2949,7 @@ export function createActor(kind, hunt, accent, dungeon, wing, cave, rift, abyss
       end.z = T.MathUtils.damp(end.z, sway.z * 1.7 + 0.026 * breath, 6, dt)
       end.x = T.MathUtils.damp(end.x, (dip - sway.x) * 0.81 + 0.105 * speed, 8, dt)
     }
+    if (pendants) pendants(dt, fall)
     transition.finish(dt)
   }
   animate(0, 0)

@@ -52,6 +52,36 @@ function lock(g, color, path, n = 13, sides = 6) {
   )
 }
 
+// Separate fine fibres from the temple at uneven intervals. A ribbon
+// with tapered ends gives a narrower silhouette than another tube.
+// Its lower end transfers into the shoulder as the wearer turns.
+function flyaways(g, p) {
+  g.bone = 'head'
+  const pale = p.darkElf
+  const long = p.mage === 'woman' || pale
+  const color = pale ? 0xcbd1d7 : p.dwarf ? 0x9c5030 : long ? 0x783c28 : 0x50342a
+  for (const s of [-1, 1]) {
+    for (let i = 0; i < 18; i++) {
+      const phase = i * 4.192 + s * 0.49
+      const curl = cos(phase)
+      const reach = long ? 0.235 + 0.125 * sin(phase * 1.841) + 0.029 * s : 0.106 + 0.03 * curl
+      const width = 0.00015 + 0.000119 * cos(i * 27.42)
+      const root = 0.108 + 0.016 * curl
+      g.grid(strand(i % 3 ? color : p.hair), 1, 16, (u, v) => {
+        const lift = sin(PI * v)
+        const bend = 0.012 * sin(6.7 * v + phase) + 0.006 * cos(12 * v + 4 * phase)
+        const x = root + 0.036 * v + bend * lift + 0.003 * cos(phase * 5) + 0.022 * lift * curl
+        const y = 2.103 - 0.032 * curl - reach * v
+        const z =
+          0.101 + 0.018 * cos(1.71 * phase) + 0.024 * lift + 0.073 * lift * (1 - v) + max(0, 1.928 - y) * 0.81
+        const d = (2 * u - 1) * width * (0.2 + lift ** 0.41)
+        const attach = Math.min(0.73, max(0, 1.91 - y) * 3.1)
+        return [s * (x + d), y, z + d * curl, 0.57 + 0.25 * lift + 0.12 * curl, ['head', 'spine', attach]]
+      })
+    }
+  }
+}
+
 function coiffure(g, lady, close, dwarf) {
   const dark = dwarf ? 0x542a1c : lady ? 0x301916 : 0x251d1a
   const middle = dwarf ? 0x80462d : lady ? 0x572f23 : 0x3c2d25
@@ -99,7 +129,7 @@ function coiffure(g, lady, close, dwarf) {
     // Taper swept ribbons against the skull. Bundles overlap as they
     // converge at the parting, exposing narrow shaded margins between
     // lifted hairs instead of the round highlights on a circular tube.
-    g.grid(strand(color), close ? 5 : 4, close ? 21 : 13, (u, t) => {
+    g.grid(strand(color), close && !dwarf ? 5 : 4, close ? 21 : 13, (u, t) => {
       const ridge = sin(u * PI)
       const spread = (close ? 0.056 : 0.093) * (0.16 + 0.84 * sin(t * PI) ** 0.26)
       const angle = a + spread * (2 * u - 1) + 0.031 * sin(7 * t + 13.19 * i) + 0.013 * sin(13 * t + i)
@@ -140,9 +170,9 @@ function coiffure(g, lady, close, dwarf) {
         )
         return [
           x,
-          y - 0.018 * (1 - t) * (0.65 + 0.55 * cos(17.7 * i)),
+          y - 0.011 * (1 - t) * (0.61 + 0.44 * cos(17.7 * i)),
           z + 0.0097 * (1 - t) * cos(a),
-          0.00005 + 0.00061 * sin(PI * t) + 0.00032 * t,
+          0.00004 + 0.000372 * sin(PI * t) + 0.00013 * t,
           0.71 + 0.33 * t,
         ]
       }),
@@ -186,7 +216,7 @@ function coiffure(g, lady, close, dwarf) {
               s * (0.064 + 0.057 * u + 0.042 * t + slope * sin(PI * t) + 0.01 * cos(5.1 * t + j)),
               2.118 - 0.027 * u - length * t,
               0.153 - 0.031 * u + 0.017 * cos(5.45 * t + j) + 0.024 * sin(PI * t),
-              0.00011 + (0.00048 + 0.00038 * cos(42.32 * j)) * (1 - t ** 1.8),
+              0.00007 + (0.00034 + 0.000248 * cos(42.32 * j)) * (1 - t ** 1.8),
               0.74 + 0.26 * sin(j * 2.7),
             ]),
             0.00038,
@@ -210,7 +240,7 @@ function coiffure(g, lady, close, dwarf) {
             [(0.126 + d) * s, 2.032, 0.102, 0.012 * width],
             [(0.118 + d + 0.007 * s) * s, 1.961 + bend, 0.132 - 0.61 * d, 0.009 * width],
             [(0.138 + d + bend) * s, 1.893 + bend, 0.168 - 0.27 * d, 0.008 * width],
-            [(0.144 + d + 0.013 * s) * s, 1.838 - bend, 0.229 + 0.35 * d, 0.006 * width],
+            [(0.144 + d + 0.013 * s) * s, 1.838 - bend, 0.229 + 0.35 * d, 0.0058 * width],
             [(0.133 + d - 0.5 * bend) * s, 1.775, 0.274 + bend, 0.004 * width],
             [(0.141 + d + 0.81 * bend) * s, tip, 0.292 + d, 0.00012],
           ],
@@ -367,6 +397,7 @@ function plait(g) {
 function adorn(g, lady) {
   const metal = lady ? gilt : [0xa29d87, 0.52]
   for (const s of [-1, 1]) {
+    g.bone = 'head'
     // A restrained geometric ear cuff and faceted drop catch the key light.
     if (!lady && s === 1) continue
     const tip = 1.862
@@ -389,6 +420,7 @@ function adorn(g, lady) {
     g.oval(metal, s * 0.15, tip + 0.019, 0.052, 0.011, 0.026, 0.009, 5, 3)
     g.oval(crystal, s * 0.15, tip + 0.018, 0.059, 0.006, 0.018, 0.005, 5, 3)
     if (lady) {
+      g.bone = 'diadem'
       for (const delta of [0, 0.013]) {
         g.cord(
           delta ? oldGold : gilt,
@@ -453,6 +485,7 @@ export function mageHead(g, lady, close, elf = false, dwarf = false) {
     [1.95, 0.09],
   ])
   const at = sculpt(g, p, !close)
+  if (close) flyaways(g, p)
   if (dwarf) {
     coiffure(g, lady, close, true)
     if (lady) plait(g)

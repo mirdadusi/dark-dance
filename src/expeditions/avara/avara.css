@@ -1,0 +1,119 @@
+#panel .kiteCross {
+  width: 100%;
+  padding: 9px 11px;
+  margin: 7px 0;
+  border: 1px solid #deb37288;
+  color: #f9ddab;
+  background: linear-gradient(110deg, #5b3524, #322823 51%, #183132);
+  text-align: left;
+  font: 600 16px var(--display);
+}
+#panel .kiteCross small {
+  display: block;
+  color: #e7d5b9;
+  font: 15px var(--body);
+}
+#panel .kiteCross:hover {
+  background: #6c4029;
+}
+.windStory {
+  background: linear-gradient(128deg, #6e4226, #2b201b 47%, #122028);
+}
+.windStory .sunPortrait {
+  background: radial-gradient(ellipse at 42% 34%, #ecb46370, #211611f2 78%),
+    url('/assets/rock_wall_08_diff_1k.jpg') center/cover;
+}
+#panel .windStory .eText small,
+.windLog .seaStep span,
+#panel .windLog #windHint {
+  color: #ffd69b;
+}
+#panel .windLog .eOpen {
+  border-bottom: 1px solid #edc69c61;
+  margin-bottom: 8px;
+}
+#panel #windClock {
+  padding: 7px 10px;
+  background: linear-gradient(90deg, #74492d88, transparent);
+  color: #f6d2a3;
+  border-left: 2px solid currentColor;
+  margin: 9px 0;
+}
+#panel #windClock[data-wind='warning'] {
+  color: #fff;
+}
+#panel #windClock[data-wind='open'] {
+  color: #a7f4e3;
+}
+.windKeys output {
+  display: block;
+  text-align: center;
+  font: 600 15px var(--body);
+  color: #eac48b;
+  margin: 5px 0;
+}
+#panel .windKeys div {
+  display: flex;
+  gap: 6px;
+  margin: 0;
+}
+#panel .windKeys button.framed {
+  display: grid;
+  padding: 2px 3px 4px;
+  color: #ffe6bf;
+  flex: 1;
+  place-items: center;
+  margin: 0;
+  min-height: 48px;
+  font: 600 16px var(--display);
+  border: 1px solid #e8ba7477;
+  background: linear-gradient(130deg, #392520, #121f24);
+}
+#panel .windKeys button[data-tied='true'] {
+  border-color: #86dfca;
+  color: #c1ffea;
+  background: #254437;
+}
+#panel .windKeys button:hover,
+#panel .windKeys button:focus-visible {
+  border-color: #ffcd83;
+  background: #664329;
+}
+#panel .windKeys svg {
+  height: clamp(35px, 8vh, 64px);
+  max-width: 100%;
+  width: 100%;
+}
+@media (max-width: 490px) {
+  #panel .windStory .eText {
+    padding: 12px;
+  }
+  #panel .windStory .eText p {
+    margin: 8px auto;
+  }
+}
+@media (max-height: 520px) and (orientation: landscape) {
+  #panel .windStory .eText {
+    padding: 8px 13px;
+  }
+  #panel .windStory .eText p {
+    font-size: 19px;
+    line-height: 1.04;
+    margin: 6px 0;
+  }
+  #panel .windStory .eText div {
+    margin-bottom: 3px;
+  }
+  #panel .windKeys button.framed {
+    font-size: 13px;
+  }
+  #panel .windKeys svg {
+    height: 32px;
+  }
+  #panel .windStory:has(.windKeys) .eText h3 {
+    font-size: 19px;
+  }
+  #panel .windStory:has(.windKeys) .eText p {
+    display: none;
+  }
+}

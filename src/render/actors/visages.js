@@ -94,12 +94,14 @@ export const pigments = `
   // Sample a narrow strip along each swept lock. The fabric map already
   // has mipmaps, so the fine strands fade smoothly when the camera recedes.
   if(lock>.5){
-    float drift=.014*sin(11.*vPattern.y+31.*vBind.x);
+    // Break the repeated stripes into fine clumps which separate and
+    // converge along the lock. Mip filtering suppresses distant sparkle.
+    float drift=.022*sin(7.*vPattern.y+31.*vBind.x)+.009*cos(19.*vPattern.y+43.*vBind.z);
     vec2 fiberUV=vec2(.198*(vPattern.x+drift),.011*vPattern.y)+.076*vBind.zy;
     vec3 silk=texture2D(weave,fiberUV).rgb-.5;
-    float filament=1.36*silk.x+.75*silk.z;
+    float filament=1.19*silk.x+.63*silk.z+.61*silk.y;
     diffuseColor.rgb*=max(.24,1.+filament);
-    hairLine+=filament*.79;
+    hairLine+=filament*.88;
     roughnessFactor-=.072+.115*filament;
   }
   if(vPattern.x>0. && (skin+lips)>.5){

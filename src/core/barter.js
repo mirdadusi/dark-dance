@@ -13,6 +13,7 @@ export function tradeBlock(world, a, b) {
   if (!a || !b || a === b) return 'That mage is unavailable.'
   if (world.won) return 'Finish the victory celebration first.'
   if (a.hp <= 0 || b.hp <= 0) return 'Both mages must be alive.'
+  if (a.gust || b.gust) return 'Land before trading.'
   if (a.combat > 0 || b.combat > 0) return 'Wait for combat to end.'
   if (isFighter(world, a) || isFighter(world, b)) return 'Finish the siege first.'
   if (Math.hypot(a.x - b.x, a.z - b.z) > 6) return 'Move within six steps.'

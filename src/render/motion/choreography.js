@@ -84,6 +84,24 @@ function reach(b, side, weight, x, y, z, pitch, yaw, roll) {
   hand.quaternion.premultiply(u.copy(arm.quaternion).multiply(elbow.quaternion).invert())
 }
 
+// Use the same shoulder-space solve for the trident. A line through the
+// shoulder and wrist alone cannot determine where its long blade lands.
+// The wrist turns after the elbow extends, aiming along the actor's +Z.
+export function aimPolearm(b, weight, draw, thrust, wristTurn, follow, sweep) {
+  torso.copy(b.hips.quaternion).multiply(b.spine.quaternion).invert()
+  reach(
+    b,
+    1,
+    weight,
+    0.178 + 0.086 * draw - 0.322 * thrust - 0.098 * follow,
+    0.024 + 0.356 * draw - 0.18 * thrust - 0.095 * follow,
+    0.376 - 0.081 * draw + 0.223 * thrust,
+    0.43 - 0.85 * draw + 1.409 * wristTurn + 0.12 * follow,
+    -0.162 + 0.14 * draw + sweep * (1 - wristTurn) - 0.237 * follow,
+    -0.314 + 0.32 * thrust + 0.131 * follow,
+  )
+}
+
 // The server owns the spell clock. Each pose can be sampled directly even
 // if network snapshots skip part of a cast. The hips start the throw, the
 // shoulders unwind second, and the staff head trails the hands.
@@ -183,6 +201,12 @@ export function castingMotion(b) {
     b.spine.rotation.z -= 0.027 * settle * shift
 
     torso.copy(b.hips.quaternion).multiply(b.spine.quaternion).invert()
+    // The open palm turns up first to collect the spell. Guide it out
+    // of the staff's path in an arc, then unwind the fingers separately
+    // from the weighted wrist. Leave the authored release marks intact.
+    const cradle = smoothstep(t, 0.008, 0.118) * (1 - smoothstep(t, 0.118, 0.33))
+    const guide = smoothstep(t, 0.15, 0.267) * (1 - smoothstep(t, 0.267, 0.385))
+    const relax = smoothstep(t, 0.451, 0.635) * (1 - smoothstep(t, 0.635, 0.88))
     const targets = marks[spell] ?? marks[0]
     for (let i = 0; i < 2; i++) {
       const start = gather[i],
@@ -195,15 +219,22 @@ export function castingMotion(b) {
         b,
         i ? 1 : -1,
         weight * free,
-        lerp(start[0], end[0], path) + (i ? 0.103 : -0.096) * arc - (i ? 0.063 : 0.11 * direction) * follow,
+        lerp(start[0], end[0], path) +
+          (i ? 0.103 : -0.096) * arc -
+          (i ? 0.063 : 0.11 * direction) * follow +
+          (i ? 0.068 * cradle : 0.094 * cradle - 0.058 * guide),
         lerp(start[1], end[1], path) +
           (high ? 0 : 0.109 * arc) -
           0.128 * follow -
-          (i ? 0.044 : 0.021) * settle,
-        lerp(start[2], end[2], path) - 0.063 * follow,
+          (i ? 0.044 : 0.021) * settle +
+          (i ? 0.036 * cradle : 0.087 * guide - 0.053 * relax),
+        lerp(start[2], end[2], path) - 0.063 * follow + (i ? 0 : 0.043 * guide - 0.078 * relax),
         lerp(start[3], end[3], ease) + (i ? 0.127 : 0.165) * follow + (i ? 0.088 : -0.124) * settle,
         lerp(start[4], end[4], ease) + (i ? -0.132 * follow : 0.36 * sweep),
-        lerp(start[5], end[5], ease) + (i ? 0.133 * follow - 0.117 * settle : -0.28 * sweep + 0.146 * settle),
+        lerp(start[5], end[5], ease) +
+          (i
+            ? 0.133 * follow - 0.117 * settle
+            : -0.28 * sweep + 0.146 * settle + 0.57 * cradle - 0.27 * relax),
       )
     }
     b['hand-1'].rotateY(-0.19 * sweep * free)

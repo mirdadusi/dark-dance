@@ -98,6 +98,7 @@ export function publicMage(p) {
     school,
     appearance,
     echo,
+    ...(p.gust ? { gust: p.gust } : {}),
     ...(p.dwarf ? { dwarf: true } : {}),
     ...(p.starMantle ? { starMantle: true } : {}),
     ...(p.sunMantle ? { sunMantle: true } : {}),
@@ -145,7 +146,11 @@ function encode(next, previous, row, shot = false) {
       if (!shot) {
         tuple.push(round(hp), round(hurt || 0), round(frozen || 0))
         if (row.kind) tuple.push(round(windup), round(tx), round(tz), aggro)
-        else tuple.push(Number(combat > 0), Number(safe > 0), round(rescue || 0), round(respawn || 0))
+        else {
+          tuple.push(Number(combat > 0), Number(safe > 0), round(rescue || 0), round(respawn || 0))
+          // Append a flight clock only while airborne. Existing readers ignore the tail.
+          if (row.gust) tuple.push(round(row.gust))
+        }
       }
       const motion = JSON.stringify(tuple)
       const shape = staticFields(row, shot)

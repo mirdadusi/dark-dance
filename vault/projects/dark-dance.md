@@ -9,9 +9,9 @@ tags: [dark-dance, sdd, bdd, tdd]
 
 Open the repository root in VS Code. In **Vaultbench → Projects → Dark Dance**, expand a requirement to follow its design, implementation and verification. Use **Connections** on a source file to trace a change back to its requirements.
 
-**The Moving Heavens · 0.24.0** has 78 executable examples across 36 requirements. See the [release checks](../evidence/moving-heavens.md). To run one, open its Markdown file and choose **Terminal → Run Task → Dark Dance · Run open requirement**.
+**A Bell in the Grass · 0.25.0** has 86 executable examples across 40 requirements. See the [release checks](../evidence/bell-in-the-grass.md). To run one, open its Markdown file and choose **Terminal → Run Task → Dark Dance · Run open requirement**.
 
-Open [The Moving Heavens](../design/moving-heavens.md) for the next three continents, six cities, six dungeons and twelve quests. Preview them in the Vale under **World Map → Atlas → New Horizons**. The charts and boss rehearsals are available now. Lethra remains the last open crossing. [Trace one cloud](../design/moving-sky.md) from the realm clock through the sky, shadows and water.
+Play [Avara](../design/avara.md) by boarding the kite ferry in Halion, Lethra. [Trace one gust](../guide/avara.md) from boarding to landing. Find Avara and the [Mireth and Othrys designs](../design/moving-heavens.md) under **World Map → Atlas → New Horizons** in the Vale. Every dungeon offers a solo and an assisted rehearsal.
 
 **New to 3D development?** Open [Your first 3D game](../guide/start.md), [turn the meridian needle](../guide/lethra.md), [architecture and code review](../guide/architecture.md) or the [source map](../guide/source-map.md). The [interactive lab](../../tools/learning-lab.html) runs under the development server.
 
@@ -57,5 +57,9 @@ The ferry to Eirn, barge to Orsava and icebreaker to Norrveil are open. Find all
 | How can I practise either role? | [DD-034 · Sky trials](../requirements/DD-034-sky-trials.md) |
 | Why does a passing cloud soften my shadow? | [DD-035 · Moving sky](../requirements/DD-035-moving-sky.md) |
 | How does Inara return in a second encounter? | [DD-036 · Returning guard](../requirements/DD-036-returning-guard.md) |
+| Where does the kite ferry land and when can I fly? | [DD-037 · Crossing Avara](../requirements/DD-037-avara.md) |
+| What does the loom remember? | [DD-038 · City puzzles](../requirements/DD-038-loom.md) |
+| How can two mages answer the same bell? | [DD-039 · Windward](../requirements/DD-039-windward.md) |
+| How do terrain and animation respond to the wind? | [DD-040 · The steppe and cast](../requirements/DD-040-steppe.md) |
 
 Use the [development guide](../workflow.md) for a change, the [architecture](../design/architecture.md) for boundaries and the [test record](../evidence/hour-without-stars.md) for release decisions.

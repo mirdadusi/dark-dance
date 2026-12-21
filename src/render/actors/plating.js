@@ -218,12 +218,12 @@ export function neckWrap(g, cloth, trim, gem, mage) {
       )
     }
   }
-  g.oval(trim, 0, 1.63, 0.213, 0.069, 0.086, 0.041, 8, 3)
-  g.oval(gem, 0, 1.63, 0.247, 0.037, 0.058, 0.02, 6, 3)
+  g.oval(trim, 0, 1.65, 0.213, 0.069, 0.086, 0.041, 8, 3)
+  g.oval(gem, 0, 1.65, 0.247, 0.037, 0.058, 0.02, 6, 3)
   if (mage) {
     for (let i = 0; i < 12; i++) {
       const a = (i / 12) * tau
-      g.oval(i % 2 ? bronze : trim, 0.042 * sin(a), 1.63 + 0.06 * cos(a), 0.242, 0.009, 0.009, 0.011, 5, 3)
+      g.oval(i % 2 ? bronze : trim, 0.042 * sin(a), 1.65 + 0.06 * cos(a), 0.242, 0.009, 0.009, 0.011, 5, 3)
     }
   }
 }
@@ -238,6 +238,32 @@ export function crownBand(a, v, relief = 0) {
     (radius + 0.025) * cos(a) - 0.012,
     0.48 + 0.42 * v,
   ]
+}
+
+// The outer locks flatten only where a rigid crown bears on the hair.
+// Bake the weights once for each head, not once per outfit. A worn comb
+// scales its cross-section to 60%, so a linear blend by w shortens the
+// strand radius by exactly 40% * w. Leave the mobile plaits independent.
+export function fitCrown(g) {
+  const head = g.boneNames.indexOf('head')
+  const comb = g.boneNames.indexOf('comb')
+  for (let i = 0, j = 0; i < g.xyz.length; i += 3, j += 4) {
+    if (g.finish[j + 1] !== -8 || g.joints[j] !== head || g.weights[j] !== 1) continue
+    const y = g.xyz[i + 1]
+    if (y < 1.99 || y > 2.196) continue
+    const x = g.xyz[i],
+      z = g.xyz[i + 2] + 0.012
+    const radius = Math.hypot(x / 0.161, z / 0.186)
+    if (radius <= 1) continue
+    const angle = Math.atan2(x / 0.161, z / 0.186)
+    const base = 2.094 - 0.022 * cos(3 * angle)
+    const mask = Math.min(1, (y - base + 0.092) / 0.044, (base + 0.095 - y) / 0.036)
+    if (mask <= 0) continue
+    const w = Math.min(1, (radius - 1) / (0.4 * radius)) * mask
+    g.joints[j + 1] = comb
+    g.weights[j] = 1 - w
+    g.weights[j + 1] = w
+  }
 }
 
 function circlet(g, tier, plate, trim) {
@@ -407,7 +433,7 @@ function brooch(g, rank) {
     const lobe = 0.005 * sin(14 * a) * sin(PI * v)
     return [
       (0.036 + 0.034 * v + lobe) * sin(a),
-      1.63 + (0.057 + 0.028 * v + lobe) * cos(a),
+      1.65 + (0.057 + 0.028 * v + lobe) * cos(a),
       0.254 - 0.027 * v + 0.006 * sin(PI * v) + d,
       0.84 + 0.15 * cos(14 * a),
     ]
@@ -436,7 +462,7 @@ function brooch(g, rank) {
         dir === 1 ? gold : bronze,
         path(22, (t) => [
           side * (0.059 + 0.176 * t),
-          1.63 + 0.096 * t + 0.024 * dir * sin(t * PI),
+          1.65 + 0.096 * t + 0.024 * dir * sin(t * PI),
           0.235 - 0.078 * t * t,
           0.002 + 0.004 * sin(PI * t),
         ]),
@@ -447,7 +473,7 @@ function brooch(g, rank) {
     for (let i = 0; i < 5; i++) {
       const t = 0.19 + i * 0.168
       const x = side * (0.059 + 0.176 * t),
-        y = 1.63 + 0.096 * t,
+        y = 1.65 + 0.096 * t,
         z = 0.235 - 0.078 * t * t
       g.oval(i % 2 ? bronze : gold, x, y, z, 0.019, 0.014, 0.009, 6, 3)
       g.oval(black, x, y, z + 0.007, 0.007, 0.009, 0.006, 5, 3)

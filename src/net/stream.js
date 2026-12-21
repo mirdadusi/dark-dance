@@ -51,6 +51,8 @@ function readLocalFrame(before, patch) {
       }
       const [id, x, z, yaw, hp, hurt = 0, frozen = 0, combat = 0, safe = 0, rescue = 0, respawn = 0] = row
       players[id] = { ...players[id], x, z, yaw, hp, hurt, frozen, combat, safe, rescue, respawn }
+      if (row.length === 12) players[id].gust = row[11]
+      else if (players[id].gust != null) delete players[id].gust
     } else players[row.id] = row
   }
   for (const [key, table] of [

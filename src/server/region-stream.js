@@ -4,7 +4,12 @@ import { emptyFight } from '../expeditions/timed-ward.js'
 // Simultaneous handoffs in the Far Shores. Never expose a participant ID, station
 // token or deadline in another room. Preserve the two-slot UI schema.
 const sleeping = Object.freeze(emptyFight())
-const slots = { selka: ['mill', 'vault'], dhoram: ['choir', 'crucible'], lethra: ['parallax', 'crown'] }
+const slots = {
+  selka: ['mill', 'vault'],
+  dhoram: ['choir', 'crucible'],
+  lethra: ['parallax', 'crown'],
+  avara: ['gaol', 'basilica'],
+}
 export function regionState(world, region) {
   const state = world[region.key]
   const rooms = slots[region.key]

@@ -15,6 +15,7 @@ const moving = new Set([
   'potionCd',
   'signatureCd',
   'weaveUntil',
+  'gust',
   'frozen',
   'respawn',
   'echo',
@@ -70,6 +71,10 @@ function changed(p, peer) {
 }
 
 export function personal(p, peer) {
+  // Include one explicit zero on landing. A changing flight clock must
+  // never resend the owner's full inventory on every network frame.
+  const reportFlight = p.gust || peer.riding
+  peer.riding = !!p.gust
   if (changed(p, peer)) return p
   const {
     x,
@@ -89,7 +94,7 @@ export function personal(p, peer) {
     respawn,
     echo,
   } = p
-  return {
+  const fields = {
     x,
     z,
     yaw,
@@ -107,4 +112,6 @@ export function personal(p, peer) {
     respawn,
     echo,
   }
+  if (reportFlight) fields.gust = p.gust
+  return fields
 }

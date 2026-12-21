@@ -1,3 +1,4 @@
+import { fittings } from './avara-regalia.js'
 import { inaraFittings } from './foundry-regalia.js'
 // The drowned court wears the skeletons of sea creatures. In the lower forge,
 // the same joints support overlapping blackened iron vanes and a spiked sun.
@@ -44,10 +45,10 @@ function maxilla(g, s, fire, { trim, plate, gem }) {
   // A translucent limbus around the emissive slit leaves a dark
   // recess below the brow. The iris faces the intended victim.
   g.grid([gem[0], 0.06, 0.74], 20, 8, (u, v) => {
-    const q = eye(0.067 + 0.86 * u, 0.227 + 0.481 * v, 0.003)
+    const q = eye(0.124 + 0.719 * u, 0.262 + 0.419 * v, 0.003)
     const w = sin(PI * u) * sin(PI * v)
     q[2] += 0.003 * w
-    q[3] = 0.057 + w * (0.66 + 0.127 * cos(u * 63))
+    q[3] = 0.039 + w * (0.63 + 0.154 * cos(u * 63))
     return q
   })
   g.oval(recess, ...side(0.076, 1.983, 0.246), 0.0058, 0.012, 0.005, 6, 4)
@@ -137,6 +138,26 @@ function ribbedHorn(g, path, material, trim) {
   }
 }
 
+function hornSection(s, rank, fire, t) {
+  const curve = t * (rank === 0 ? 1.74 : rank === 1 ? 3.65 : 2.34)
+  const width = 0.146 + 0.297 * sin(curve) + (rank === 1 ? 0.305 : 0.093) * t
+  const lift = rank === 1 ? -0.162 : 0.26
+  return [
+    s * width,
+    2.064 + lift * (1 - cos(curve)) + 0.051 * sin(t * PI) + (fire ? t * 0.081 : 0),
+    0.045 - 0.205 * sin(t * PI) + (rank === 1 ? 0.267 : -0.223) * t,
+    (0.092 - 0.091 * t) * (1 + 0.043 * sin(t * 18 * PI)),
+    0.84 + 0.14 * cos(t * 18 * PI),
+  ]
+}
+
+export function rigPendants(joint, gaol) {
+  for (const s of [-1, 1]) {
+    const [x, y, z] = hornSection(s, 0, gaol, 0.774)
+    joint('pendant' + s, 'head', x, y - 0.012, z)
+  }
+}
+
 function mask(g, rank, fire, { trim, plate, gem }) {
   g.bone = 'head'
   const hide = fire ? charcoal : bone
@@ -181,28 +202,9 @@ function mask(g, rank, fire, { trim, plate, gem }) {
       0.03,
       6,
     )
-    const horn = (t) => {
-      const curve = t * (rank === 0 ? 1.74 : rank === 1 ? 3.65 : 2.34)
-      const width = 0.146 + 0.297 * sin(curve) + (rank === 1 ? 0.305 : 0.093) * t
-      const lift = rank === 1 ? -0.162 : 0.26
-      return [
-        s * width,
-        2.064 + lift * (1 - cos(curve)) + 0.051 * sin(t * PI) + (fire ? t * 0.081 : 0),
-        0.045 - 0.205 * sin(t * PI) + (rank === 1 ? 0.267 : -0.223) * t,
-        (0.092 - 0.091 * t) * (1 + 0.043 * sin(t * 18 * PI)),
-        0.84 + 0.14 * cos(t * 18 * PI),
-      ]
-    }
+    const horn = (t) => hornSection(s, rank, fire, t)
     ribbedHorn(g, horn, fire ? plate : hide, trim)
-    if (rank === 0)
-      for (const j of [0.28, 0.47, 0.69]) {
-        const [x, y, z] = horn(j)
-        g.cord(edge, [
-          [x, y, z, 0.041],
-          [x - s * 0.03, y + 0.126, z, 0.023],
-          [x + s * 0.042, y + 0.25, z - 0.049, 0.001],
-        ])
-      }
+    if (rank === 0) fittings(g, s, fire, horn, { trim, plate })
   }
   g.cord(hide, [
     [0, 2.161, 0.129, 0.064],
@@ -227,7 +229,7 @@ function mask(g, rank, fire, { trim, plate, gem }) {
     }
   }
   g.oval(trim, 0, 2.116, 0.209, 0.055, 0.104, 0.031, 10, 5)
-  g.oval(gem, 0, 2.116, 0.238, 0.024, 0.061, 0.013, 5, 3)
+  g.oval([gem[0], 0.058, 0.76], 0, 2.116, 0.248, 0.022, 0.055, 0.022, 7, 4)
   if (rank === 2) {
     for (let i = 0; i < 13; i++) {
       const a = (i * tau) / 13
@@ -547,17 +549,33 @@ export function abyssSuit(g, index) {
   if (index !== 4) relicClasp(g, rank, palette)
   g.bone = 'hand-1'
   for (let i = -2; i <= 2; i++) {
-    g.cord(
-      fire ? trim : bone,
-      [
-        [-0.346 + 0.03 * i, 0.99, 0.106, 0.024],
-        [-0.346 + 0.057 * i, 0.91, 0.168, 0.026],
-        [-0.346 + 0.065 * i, 0.82, 0.238, 0.019],
-        [-0.346 + 0.041 * i, 0.79, 0.313, 0.001],
-      ],
-      0.025,
-      7,
-    )
+    // The existing digit hinge curls the distal phalanges. An opposing
+    // thumb and progressively shorter little finger break the rake shape.
+    const thumb = i === 2
+    const radius = thumb ? 0.023 : 0.019
+    const length = thumb ? 0.144 : 0.194 - 0.011 * i * i
+    const spread = thumb ? 0.126 : 0.05 * i
+    const claw = (t) => {
+      const x = -0.344 + 0.028 * i * (1 - t) + spread * t + 0.023 * sin(PI * t)
+      const y = 1.006 - length * sin(1.63 * t) - 0.023 * t
+      const z = 0.107 + (thumb ? 0.098 : 0.159) * t + 0.025 * t * t
+      const r = radius * (0.68 + 0.29 * cos(2 * t) + 0.23 * cos(4 * PI * t)) * (1 - t ** 6)
+      const blend = Math.min(1, 2.1 * t)
+      return [x, y, z, Math.max(0.0007, r), 0.64 + 0.21 * t, ['hand-1', 'digits-1', blend]]
+    }
+    g.cord(fire ? trim : bone, points(12, claw), 0.018, 7)
+    for (const h of [0.24, 0.58]) {
+      g.cord(
+        plate,
+        points(4, (v) => {
+          const p = claw(h + 0.104 * v)
+          p[3] += 0.0039 + 0.001 * sin(v * PI)
+          return p
+        }),
+        0.012,
+        7,
+      )
+    }
   }
   if (index === 4) inaraFittings(g, palette)
 }

@@ -1,6 +1,6 @@
 import { floors } from '../../expeditions/abyss/abyss-plan.js'
 
-// Proposed routes only. Pins are percentages of the chart width and height.
+// Atlas summaries and practice only. Pins are percentages of the chart width and height.
 // Boss names come from the same floor as the existing portrait rig.
 function fight(abyss, counter, controls, score) {
   return {
@@ -21,7 +21,7 @@ function freeze(plan) {
 export const horizons = freeze([
   {
     name: 'Avara',
-    live: false,
+    live: true,
     climate: 'The storm steppes',
     color: '#edc36a',
     origin: 'Halion',
@@ -46,6 +46,7 @@ export const horizons = freeze([
         pin: [61, 64],
         level: 45,
         quest: 'The Last Prisoner',
+        phases: ['lower', 'brake', 'strike'],
         place:
           'Chains climb into the clouds. A bronze bell clapper hangs in the last cage, wrapped in a prison coat.',
         task: 'Lower the cage and have a partner stop its fall. Free the clapper from Varro and carry it to Tarnholt.',
@@ -74,6 +75,7 @@ export const horizons = freeze([
         pin: [73, 19],
         level: 49,
         quest: 'Soundings in Air',
+        phases: ['starboard', 'port', 'starboardAgain', 'portAgain', 'strike'],
         place:
           'The nave pitches like a ship. With each toll, a drowned forest rises through the cloth floor.',
         task: 'Trim the two sails in pairs to still Vesper’s bell. Trace the forest on Yrsa’s chart to find the way into Mireth.',

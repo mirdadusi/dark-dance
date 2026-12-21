@@ -82,19 +82,19 @@ Use the [two-socket test](../../tests/dhoram-network.test.js) when stepping thro
 
 **Registries.** [Regions](../../src/expeditions/regions.js) maps world positions to rooms. [Journeys](../../src/expeditions/expedition-ui.js) resolves interface behavior. Preserve historical room numbers, item slots, player fields and station IDs. They appear in saves and messages far beyond the file where they were first declared.
 
-## Repository review at 0.24
+## Repository review at 0.25
 
 [The generated map](source-map.md) inventories all application modules and styles, plus tests, tools, launchers and mobile sources. The generator parses JavaScript, checks literal local imports, lists exports and links directly importing tests. The following counts are reachability through imports in this revision. A dynamically loaded module counts once, regardless of how often the game uses it.
 
 | Starting point | Files reached under src |
 | --- | ---: |
-| Browser entry | 281 |
-| HTTP host | 86 |
-| Shared by both paths | 71 |
-| Simulation alone | 67 |
+| Browser entry | 301 |
+| HTTP host | 92 |
+| Shared by both paths | 77 |
+| Simulation alone | 73 |
 | Independent moderation CLI | 1 additional |
 
-The two entry paths and [moderation CLI](../../src/server/moderate.js) account for all 297 runtime files. There is no remaining JavaScript import cycle in this scan. This is a structural audit. It cannot prove a code path executes or determine what a computed URL will resolve to. Templates, native calls, CSS selectors, shader strings and every line of gameplay still need focused reviews and runtime checks.
+The two entry paths and [moderation CLI](../../src/server/moderate.js) account for all 317 runtime files. There is no remaining JavaScript import cycle in this scan. This is a structural audit. It cannot prove a code path executes or determine what a computed URL will resolve to. Templates, native calls, CSS selectors, shader strings and every line of gameplay still need focused reviews and runtime checks.
 
 | Risk found | What changed or remains to do |
 | --- | --- |
@@ -103,7 +103,8 @@ The two entry paths and [moderation CLI](../../src/server/moderate.js) account f
 | Three regions needed similar timed mechanisms | Shared score runner and sentry lifecycle with isolated room state. [Ward journey](../../src/expeditions/ward-journey.js) owns gates, distance checks and payment. Each region supplies a route and rules. [Lethra](lethra.md) adds two successive handoffs |
 | Painted sky and separate light calculations disagreed | [Sky cycle](../../src/render/sky-cycle.js) owns the source direction and attenuation. [The GPU test](../../tests/sky-light-browser.mjs) compares the shader with the JavaScript sampler. [Trace one cloud](../design/moving-sky.md) |
 | The same boss can have two encounters | [Atlas](../../src/client/atlas/shores-ui.js) selects the Crucible animation by encounter score. New handoffs reuse the same rig and the local [rehearsal clock](../../src/client/atlas/rehearsal.js) |
-| Large renderer download | [Vite](../../vite.config.js) separates the stable armor builders and Three.js so a world edit can leave their cached copies intact. Check the first entry and a repeat load |
+| A wind crossing spans several frames and network updates | [Avara](avara.md) derives position and lift from one signed timer. The server validates the route and owns arrival. The client animates a kite on the interpolated mage. |
+| Large renderer download | [Vite](../../vite.config.js) separates the armor builders, motion solvers and Three.js so a world edit can leave their cached copies intact. Check the first entry and a repeat load |
 | Large model constructor | [actors.js](../../src/render/actors/actors.js) exceeds 2,800 lines. Extract one existing equipment family per change, preserving joint indices, silhouette and draw-call tests |
 | Large rule and interface entry points | [sim.js](../../src/core/sim.js) and [main.js](../../src/main.js) are around 2,000 lines each. Extract a complete decision with input and result tests before moving another. Keep tick order and modal ownership explicit |
 | Multiple lifetimes for visible objects | [view.js](../../src/render/view.js) coordinates actor reuse, region visibility and resources. Test return trips and long idle play when changing this boundary |

@@ -11,7 +11,7 @@ The [atlas](../requirements/DD-007-atlas.md) charts three expeditions. Eirn open
 
 The [Far Shores design](far-shores.md) extends these three routes. In 0.21, the cutter in Gullwatch opens [Selka](selka.md) at levels 26–31, with Reedcross, the Drowned Mill, Highweir and Root Vault. The Atlas offers rehearsals for all six Far Shores encounters. [Dhoram](dhoram.md) opened at levels 32–37 in 0.22 via the Veyra freight cage. [Lethra](lethra.md) opened at levels 38–43 in 0.23. Take the ice skiff from Skallvik to Stillglass. The star gates connect Stillglass and Halion after the Vault.
 
-[The Moving Heavens](moving-heavens.md) proposes levels 44–61 after Halion. In the Vale, open **World Map → Atlas → New Horizons** to read the Avara, Mireth and Othrys charts. Each dungeon has a solo and simulated duo rehearsal. The crossings, cities, dungeon floors and rewards remain in design.
+[Avara](avara.md) opened at levels 44–49 in 0.25. Board the kite ferry in Halion. The [Mireth and Othrys designs](moving-heavens.md) cover levels 50–61. In the Vale, open **World Map → Atlas → New Horizons** to read the three charts and try each encounter alone or with a simulated partner.
 
 ## Geography and progression
 

@@ -1,3 +1,4 @@
+import { avaraZone, windAt } from '../expeditions/avara/avara-plan.js'
 import { lethraZone, eclipseAt } from '../expeditions/lethra/lethra-plan.js'
 import { dhoramZone, flashTimes, STORM_SECONDS } from '../expeditions/dhoram/dhoram-plan.js'
 import { selkaZone, waterPhase } from '../expeditions/selka/selka-plan.js'
@@ -40,6 +41,13 @@ export function climate(w, p) {
   if (p && inOrsava(p.x) && kind !== 'blood') kind = 'clear'
   if (p && selkaZone(p.x) === 0 && kind !== 'blood') {
     if (kind === 'snow' || waterPhase(w.time) !== 'low') kind = 'rain'
+  }
+  if (p && avaraZone(p.x) === 0 && kind !== 'blood') {
+    // The gust raises a fast cloud bank during the white pennant warning.
+    // The 120 s period also divides the day, so stars remain on the sky clock.
+    const { t } = windAt(w.time)
+    const front = Math.max(0, Math.min(1, (t - 69) / 17, (120 - t) / 12))
+    return { kind: front ? 'rain' : 'clear', intensity: front * 0.74, until, strike: 0, flash: 0 }
   }
   if (p && lethraZone(p.x) === 0) {
     // The local eclipse dims light but leaves the realm's solar hour alone.

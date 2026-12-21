@@ -1,5 +1,11 @@
 # Dark Dance artwork
 
+## A Bell in the Grass
+
+The [journey](previews/avara-journey.mp4) and landscape stills show the game renderer with a staged camera, position and world clock. The [cities, dungeons and steppe](src/expeditions/avara/avara-art.js) use original geometry, existing surface maps and procedural materials. The pennants, knot controls, route chart and [Halion wharf](src/expeditions/lethra/kite-wharf.js) were drawn or built in code.
+
+The [portraits](previews/avara-cast.jpg), [armor](previews/avara-armor.jpg), [monsters](previews/avara-combat.jpg) and [12-second study](previews/avara-motion.mp4) use the existing rigs in staged light. Facial contours, hair, metal fittings and attack poses are procedural. The sequence shows casting and selected combat cues. No new character designs, motion captures, downloaded assets or third-party components were added.
+
 ## The Moving Heavens
 
 The [Avara chart](previews/heavens-avara.jpg) is an in-game screenshot. All three [charts](src/client/atlas/horizon-charts.js) use original procedural relief, ink contours, rivers, hills and route marks. The game draws the [sky](src/render/sky-shader.js) from the current light direction, time, weather and reusable [noise texture](src/render/patina.js). The older painted panoramas are no longer used for the outdoor sky or its reflections.

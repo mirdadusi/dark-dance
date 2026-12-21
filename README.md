@@ -1,8 +1,22 @@
-# Dark Dance · The Moving Heavens
+# Dark Dance · A Bell in the Grass
 
 Dark Dance is a dark fantasy action RPG for the browser, Android and iOS. Explore the Vale as a mage, learn one of six schools of magic and defend the cities when the blood moon rises. Play solo, invite a private party or meet other players in one persistent world.
 
 **[Play online](https://relax.inspaired.tech/dark-dance/)** · [Download version 0.10.0](https://github.com/mirdadusi/dark-dance/releases/tag/v0.10.0) · [Controls](#controls) · [Hosting](#host-online) · [Licenses and credits](#licenses-and-credits)
+
+## A Bell in the Grass · 0.25.0
+
+![The windmill gates of Kestrel Rise](previews/avara-kestrel.jpg)
+
+**Avara is open.** Board the icebreaker at Stormglass Ridge in the Vale, take the ice skiff in Skallvik and follow the Lethra map to the kite ferry in Halion. The voyage is free. Levels 44–49 are recommended for combat.
+
+[Watch the crossing](previews/avara-journey.mp4) · [Walk the steppe](previews/avara-steppe.jpg) · [Ride the gust](previews/avara-flight.jpg) · [Explore Tarnholt](previews/avara-tarnholt.jpg)
+
+At Kestrel Rise open the map, select **Yrsa’s chart** and follow the wind to the west winch. Bring the clapper out of [the Sky Gaol](previews/avara-gaol.jpg), repair the sail car and find the drowned forest beneath [the Basilica of Sails](previews/avara-basilica.jpg). A white pennant gives ten seconds of warning before the kite ride opens. The road below stays open all day.
+
+Meet at the winches to fight Varro or at the sheets to face Vesper. A partner answers every other cue. Alone, use the same lever twice. The entrance controls let you practise without starting the fight. Open the **Wind Ledger** on the map for guidance at each step.
+
+[Returning cast](previews/avara-cast.jpg) · [Armor](previews/avara-armor.jpg) · [Monsters](previews/avara-combat.jpg) · [Combat motion](previews/avara-motion.mp4) · [Quest guide](vault/design/avara.md) · [How the wind works](vault/guide/avara.md) · [Checks and limits](vault/evidence/bell-in-the-grass.md)
 
 ## The Moving Heavens · 0.24.0
 
@@ -10,7 +24,7 @@ Dark Dance is a dark fantasy action RPG for the browser, Android and iOS. Explor
 
 The [sky changes with realm time](previews/heavens-sky.mp4). From the same stretch of shore, watch [dawn over the mountains](previews/heavens-dawn.jpg), [a cloud cross the sun](previews/heavens-clouds.jpg) and [the eclipse](previews/heavens-eclipse.jpg). Moving clouds soften the direct light on the ground and water. At [sunset in the Vale](previews/heavens-vale.jpg), face west to see the last light through the city towers.
 
-In the Vale open **World Map → Atlas → New Horizons**. Choose a numbered pin and select **Rehearse** at either dungeon. In **Solo**, play every cue. In **Duo · simulated**, your partner takes the answering cues and you land the strike. You can practise at any level. The [three crossings and rewards](vault/design/moving-heavens.md) are proposals. Lethra remains the last open continent.
+Open **World Map → Atlas → New Horizons** in the Vale. Select a numbered pin and choose **Rehearse** at either dungeon. In **Solo**, play every cue. In **Duo · simulated**, your partner takes the answering cues and you land the strike. You can practise at any level. [Mireth and Othrys](vault/design/moving-heavens.md) remain proposals.
 
 | Chart | Cities | Dungeon rehearsals |
 | --- | --- | --- |

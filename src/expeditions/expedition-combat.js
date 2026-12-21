@@ -1,4 +1,13 @@
 import {
+  inAvaraArena,
+  pausedAvara,
+  canHitAvara,
+  hitAvara,
+  helpedAvara,
+  avaraVolley,
+} from './avara/avara-encounters.js'
+import { avaraDefeat } from './avara/avara.js'
+import {
   inLethraArena,
   pausedLethra,
   canHitLethra,
@@ -116,6 +125,15 @@ const dials = encounters({
   defeat: lethraDefeat,
   volley: lethraVolley,
 })
+const lines = encounters({
+  contains: inAvaraArena,
+  paused: pausedAvara,
+  canHit: canHitAvara,
+  hit: hitAvara,
+  active: helpedAvara,
+  defeat: avaraDefeat,
+  volley: avaraVolley,
+})
 export function expeditionBoss(e) {
   if (e.kind !== 'warden') return null
   if (e.vessa) return bride
@@ -123,5 +141,6 @@ export function expeditionBoss(e) {
   if (e.northBoss) return north[e.northBoss]
   if (e.selkaBoss) return river[e.selkaBoss]
   if (e.dhoramBoss) return bells[e.dhoramBoss]
-  return dials[e.lethraBoss]
+  if (e.lethraBoss) return dials[e.lethraBoss]
+  return lines[e.avaraBoss]
 }

@@ -1,3 +1,4 @@
+import { atHalion } from '../avara/avara.js'
 import { dials, lethraZone, lethraRegion, eclipseAt } from './lethra-plan.js'
 import { nearDial, lethraAction, lethraCommand, lethraFight, lethraRewards, inLethraArena } from './lethra.js'
 import { travelBook, routeList } from '../expedition-book.js'
@@ -86,10 +87,12 @@ export function lunarTask(w, p) {
   return go(station, hint + timer, f.duo ? 'Duet' : 'Solo')
 }
 export function lunarObjective(w, p) {
+  if (atHalion(p)) return ['Avara · Lv. 44–49', 'Kite ferry to Kestrel Rise']
   const goal = lunarTask(w, p)
   return [goal.name, goal.hint]
 }
 export function lunarPrompt(w, p) {
+  if (atHalion(p)) return ['kite:0', 'Board the kite ferry to Avara']
   const i = stop(p)
   if (i < 0) return
   const label = lethraAction(w, p, i)
@@ -207,7 +210,16 @@ export function lunarRoutes(w, p) {
     label: lethraRegion(p) + ' · Lunar charts',
     style: 'lunar',
     attribute: 'dial',
-    connecting: zone ? '' : '<small id="eclipseClock">' + skyClock(w.time) + '</small>',
+    connecting: zone
+      ? ''
+      : `<small id="eclipseClock">${skyClock(w.time)}</small>
+      <button class="kiteCross" data-do="${atHalion(p) ? 'kite:0' : 'guide:dial' + dials.length}" ${
+          p.combat > 0 ? 'disabled' : ''
+        }>
+      ${atHalion(p) ? 'Board for Avara' : 'Avara · Lv. 44–49'}
+      <small>${
+        atHalion(p) ? 'Free kite ferry to Kestrel Rise' : 'Walk to the kite ferry in Halion →'
+      }</small></button>`,
     status(i) {
       return [
         { 1: 1, 2: 2, 3: 3, 8: 4, 9: 5, 10: 6, 17: 7 }[i] <= p.lethraQuest,
@@ -219,7 +231,16 @@ export function lunarRoutes(w, p) {
 export function lunarSignature(w, p) {
   const z = lethraZone(p.x),
     f = z ? lethraFight(w, z) : null
-  return [z, p.lethraQuest, p.bearing, stop(p), Boolean(p.combat), f?.nonce, f?.until > w.time].join()
+  return [
+    z,
+    p.lethraQuest,
+    p.bearing,
+    atHalion(p),
+    stop(p),
+    Boolean(p.combat),
+    f?.nonce,
+    f?.until > w.time,
+  ].join()
 }
 export function lunarUpdate(w, p, put) {
   put('#lunarHint', lunarTask(w, p).hint)

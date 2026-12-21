@@ -8,7 +8,7 @@ status: active
 
 # Chart the three voyages after Lethra
 
-Follow Avara, Mireth and Othrys in the Atlas. These are survey plans. Keep the existing travel routes intact.
+Follow Avara, Mireth and Othrys in the Atlas. Avara links to the existing icebreaker route. Mireth and Othrys remain survey plans. Boarding always requires a visit to a port.
 
 ## Acceptance criteria
 

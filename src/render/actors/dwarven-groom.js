@@ -94,6 +94,30 @@ function beard(g, at, close, colors) {
       shade * (0.8 + 0.16 * curl + 0.15 * sin(24 * a + t * 5)),
     ]
   }
+  // A short, tapered tuft below the lip meets the long foundation and
+  // covers the jaw hinge when the mouth opens during a spell.
+  if (close)
+    for (let i = 0; i < 17; i++) {
+      const u = i / 8 - 1
+      const x = 0.024 * u,
+        y = 1.871 + 0.0015 * sin(i * 3.1)
+      const z = at(x, y)
+      g.cord(
+        wire(colors[i % 5]),
+        trace(8, (v) => {
+          const curve = sin(v * PI)
+          return [
+            x * (1 - 0.31 * v) + 0.0021 * curve * cos(i * 4.22),
+            y - 0.047 * v + 0.009 * v * u * u,
+            z * (1 - v) + v * 0.203 + 0.004 * curve,
+            0.00006 + 0.00275 * curve ** 0.41,
+            0.45 + 0.31 * v,
+          ]
+        }),
+        0.001,
+        3,
+      )
+    }
   const locks = close ? 39 : 28
   for (let i = 0; i < locks; i++) {
     const middle = (2 * (i + 0.5)) / locks - 1
@@ -144,6 +168,15 @@ function beard(g, at, close, colors) {
     g.bone = 'head'
     // The mustache lifts away from the mobile lip and curves back into
     // the beard at the corners of the mouth.
+    // A soft undercoat connects sparse projecting guard hairs to the
+    // philtrum. The upper edge follows the skull while the jaw speaks.
+    g.grid(wire(colors[0]), close ? 16 : 9, close ? 8 : 4, (u, v) => {
+      const x = s * (0.001 + u * 0.043 + v * (0.002 + u * 0.045))
+      const y = 1.913 - 0.015 * u * u - (0.019 + 0.047 * u * u) * v
+      const root = at(s * (0.001 + u * 0.043), 1.913 - 0.015 * u * u)
+      const z = root * (1 - v) + v * (0.177 - 0.004 * u) + 0.011 * sin(PI * v)
+      return [x, y, z, 0.62 + 0.22 * sin(PI * v) + 0.23 * cos(41 * u)]
+    })
     const n = close ? 44 : 11
     for (let i = 0; i < n; i++) {
       const t = (i + 0.5) / n
@@ -156,7 +189,7 @@ function beard(g, at, close, colors) {
           x0 * (1 - v) + s * (0.006 + 0.092 * t + 0.007 * sin(4 * t) + 0.0035 * sin(6 * v + 2 * i)) * v,
           y0 - (0.021 + 0.046 * t * t + 0.0086 * sin(21.83 * i)) * v ** 1.47 - 0.006 * sin(v * PI),
           z0 * (1 - v) + (0.182 + 0.006 * cos(43 * i)) * v + 0.012 * sin(PI * v),
-          0.00016 + (close ? 0.00187 + 0.00078 * cos(i * 2.7) : 0.008) * sin(PI * v) ** 0.36,
+          0.00016 + (close ? 0.00146 + 0.00067 * cos(i * 2.7) : 0.008) * sin(PI * v) ** 0.36,
           0.58 + 0.29 * sin(PI * v) + 0.09 * cos(4.23 * i),
         ]),
         0.002,
@@ -172,6 +205,7 @@ export function dwarfGroom(g, lady, close, at, elder = false) {
   if (!lady) beard(g, at, close, colors)
   g.bone = 'head'
   for (const s of [-1, 1]) {
+    g.bone = 'head'
     // The upper braid is swept from the temple towards the occiput.
     braid(
       g,
@@ -196,6 +230,7 @@ export function dwarfGroom(g, lady, close, at, elder = false) {
       g.oval(edge, 0.17 * s, 1.892, 0.027, 0.014, 0.024, 0.016, 8, 6)
       g.oval(garnet, 0.17 * s, 1.87, 0.032, 0.011, 0.021, 0.01, 6, 4)
     }
+    if (!elder) g.bone = 'diadem'
     // A forged copper circlet sits proud of the hairline, with a single
     // drop that clears the brows when the expression bones move.
     for (const d of [-1, 1]) {

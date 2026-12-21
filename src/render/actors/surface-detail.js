@@ -200,7 +200,7 @@ const materials = `
   if(hair>.5){
     hairLine=(.46*sin(along)+.37*cos(along*2.35)+.17*cos(along*3.2-vPattern.y*6.))*hairAA;
     diffuseColor.rgb*=max(.05,1.+.84*hairLine+.55*grain.x+.24*grain.y+lock*fibers.x);
-    roughnessFactor=.73-.088*hairLine+.22*grain.x+.082*lock;
+    roughnessFactor=.723-.112*hairLine+.143*grain.x+.047*lock;
   }
 
   // The angular coordinate moves with the pupils. Darken under the
@@ -391,22 +391,33 @@ const relief = `
       // and the warmer internal return along a hair cuticle.
       float cuticle = alignment + .071 + .09*hairLine;
       float cortex = alignment - .17 + .05*fibers.r;
-      float lobe = pow(max(0.,1.-cuticle*cuticle),48.);
-      float through = pow(max(0.,1.-cortex*cortex),19.);
-      float scatter = .23+.77*max(0.,dot(normal,lightDir));
-      totalEmissiveRadiance += directionalLights[0].color*vec3(.91,.71,.58)
-        *(.63+.46*hairLine)*scatter*lobe*.009*(hair+.73*guard);
-      totalEmissiveRadiance+=directionalLights[0].color*diffuseColor.rgb*
-        vec3(.24,.18,.12)*through*scatter*(.47+.4*hairLine);
+      float lobe = pow(max(0.,1.-cuticle*cuticle),72.);
+      float through = pow(max(0.,1.-cortex*cortex),24.);
+      // Grazing light enters the shaft obliquely. The cuticle catches
+      // a pale line, while the longer internal path returns dyed light.
+      float scatter = .16+.84*max(0.,dot(normal,lightDir));
+      float tangentView=clamp(dot(strandDir,eye),-1.,1.);
+      float fresnel=pow(1.-sqrt(max(0.,1.-tangentView*tangentView)),3.);
+      float openness=clamp(.97-.66*occlusion+.26*hairLine,.15,1.);
+      vec3 tint=sqrt(max(diffuseColor.rgb,vec3(0.)));
+      vec3 edgeLight=directionalLights[0].color*openness*(hair+.61*guard);
+      totalEmissiveRadiance += edgeLight*(.82+.41*hairLine)*scatter*lobe*
+        (.025+.078*fresnel)*mix(vec3(1.),tint,.29);
+      totalEmissiveRadiance += edgeLight*through*tint*scatter*
+        (.041+.083*tint+.019*hairLine);
+      // The soft transmission band follows each swept lock, even on a
+      // backlit silhouette. It fades under a tight braid or metal band.
+      float backlit=max(0.,-dot(eye,lightDir)) * max(0.,-dot(normal,lightDir));
+      totalEmissiveRadiance += edgeLight*tint*backlit*(.24+.09*hairLine)*lock;
     }
     // A soft key reflection travels over the cornea with the viewer.
     if(iris>.5){
       vec3 halfEye = normalize(directionalLights[0].direction+eye);
-      float glint = pow(max(0.,dot(normal,halfEye)),620.);
+      float glint = pow(max(0.,dot(normal,halfEye)),875.);
       float arc = smoothstep(.184,.48,reflective.y) * (1.-smoothstep(.5,.71,reflective.y));
       float tear = pow(max(0.,dot(normal,halfEye)),43.);
-      totalEmissiveRadiance += directionalLights[0].color*(glint*.14 + tear*.012)
-        + vec3(.034,.048,.054)*arc;
+      totalEmissiveRadiance += directionalLights[0].color*(glint*.18 + tear*.006)
+        + vec3(.021,.031,.042)*arc;
     }
     // Warm light wraps tightly around skin shadow boundaries.
     if(skin+lips>.5){
@@ -421,9 +432,9 @@ const relief = `
       float oilGlint=pow(max(0.,dot(normal,halfSkin)),86.);
       // Broad warm return below the terminator. Keep it proportional
       // to pigment so moon-grey skin does not acquire a red halo.
-      float wrap=max(0.,(.42+incidence)/1.42);
+      float wrap=max(0.,(.52+incidence)/1.52);
       float returnLight=max(0.,wrap-max(0.,incidence));
-      totalEmissiveRadiance+=vec3(.24,.117,.081)*diffuseColor.rgb*
+      totalEmissiveRadiance+=vec3(.31,.178,.114)*diffuseColor.rgb*
         directionalLights[0].color*returnLight*(.42+.58*tissue);
       totalEmissiveRadiance+=directionalLights[0].color*(
         vec3(.57,.19,.085)*diffuseColor.rgb*thin*back*edge

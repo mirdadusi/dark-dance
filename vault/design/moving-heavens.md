@@ -11,7 +11,7 @@ In Halion the clocks finally agree. The stars still slip a finger’s width to t
 
 **Available in 0.24.0** · Survey three continents in the Atlas. Each of the six dungeon pages offers a local rehearsal with the returning warden. Try it alone or let a simulated partner take the answering cues. Practice grants no loot or quest credit.
 
-**Proposed for future releases** · The journeys, city puzzles, combat arenas and rewards below describe the playable world to build. [Lethra](lethra.md) remains the last open continent. Each pin in the [Atlas plans](../../src/client/atlas/new-horizons.js) is a percentage of the illustration. The [live room list](../../src/expeditions/regions.js) owns actual entrances.
+**Playable in 0.25.0** · [Avara](avara.md) opens in Halion, Lethra. Its live rules and final quest sequence are recorded in the Avara decision. Mireth and Othrys remain proposals. Each pin in the [Atlas plans](../../src/client/atlas/new-horizons.js) is a percentage of the illustration. The [live room list](../../src/expeditions/regions.js) owns actual entrances.
 
 ## The route from Halion
 

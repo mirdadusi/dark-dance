@@ -21,13 +21,14 @@ export const heavensSteps = {
     assert.equal(c.pages.length, 3)
     for (const pages of c.pages) {
       assert.deepEqual(
-        pages.map((page) => page.match(/Planned (city|dungeon)/)?.[1]),
+        pages.map((page) => page.match(/(?:Open|Planned) (city|dungeon)/)?.[1]),
         ['city', 'dungeon', 'city', 'dungeon'],
       )
       for (const html of pages) {
         assert.equal(html.match(/class="chartPin"/g)?.length, 4)
         assert.match(html, /<canvas /)
-        assert.doesNotMatch(html, /data-via|data-board/)
+        assert.doesNotMatch(html, /data-board|data-do=/)
+        if (html.includes('Planned ')) assert.doesNotMatch(html, /data-via/)
       }
     }
   },

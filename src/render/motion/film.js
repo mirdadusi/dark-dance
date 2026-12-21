@@ -58,6 +58,10 @@ export function film(renderer, settings) {
         float angle=6.283*fract(52.982*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715))));
         vec2 axis=vec2(cos(angle),sin(angle));
         vec2 radius=min(vec2(.05),.28/(-p.z*focus));
+        // The small world-space kernel falls below a half-resolution
+        // depth texel in the distance. Repeated taps otherwise draw a
+        // screen-aligned grid on cliffs. Retain the independent glow.
+        float occlusionGain=1.-smoothstep(27.,48.,-p.z);
         float shade=0.;
         vec3 glow=vec3(0.);
         for(int i=0;i<10;i++){
@@ -70,7 +74,7 @@ export function film(renderer, settings) {
           glow+=max(vec3(0.),tap-.34)*(1.-stepSize*.64);
           axis=mat2(-.737,.675,-.675,-.737)*axis;
         }
-        gl_FragColor=vec4(glow*.14,min(.6,shade*.245));
+        gl_FragColor=vec4(glow*.14,min(.6,shade*.245)*occlusionGain);
       }`,
       uniforms,
       false,

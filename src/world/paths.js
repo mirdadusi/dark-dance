@@ -1,3 +1,4 @@
+import { AVARA, avaraZone } from '../expeditions/avara/avara-plan.js'
 import { LETHRA, skiff, lethraZone } from '../expeditions/lethra/lethra-plan.js'
 import { NORTH, northZone } from '../expeditions/norrveil/norrveil-plan.js'
 import { DHORAM, cage, dhoramZone } from '../expeditions/dhoram/dhoram-plan.js'
@@ -27,6 +28,7 @@ const roads = [
   [selkaZone, SELKA, -160],
   [dhoramZone, DHORAM, -290],
   [lethraZone, LETHRA, -700],
+  [avaraZone, AVARA, -700],
 ]
 function via(start, goal, range, cx, waypoints) {
   const bends = waypoints.map(([u, z]) => ({ x: cx + u, z }))
@@ -93,6 +95,7 @@ function localPath(start, goal, range) {
     (selkaZone(start.x) >= 0 ||
       dhoramZone(start.x) >= 0 ||
       lethraZone(start.x) >= 0 ||
+      avaraZone(start.x) >= 0 ||
       goal === cage ||
       goal === skiff) &&
     straight(start, goal)

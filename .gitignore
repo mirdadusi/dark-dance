@@ -77,3 +77,6 @@ mobile/android/build/
 !previews/heavens-*.jpg
 !previews/heavens-motion.mp4
 !previews/heavens-sky.mp4
+!previews/avara-*.jpg
+!previews/avara-motion.mp4
+!previews/avara-journey.mp4
