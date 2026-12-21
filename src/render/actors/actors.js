@@ -1,3 +1,4 @@
+import { lunarMotion } from '../motion/lunar-motion.js'
 import { hueColors, spellColors, castLight } from '../palette.js'
 import { sunSuit, sunMantle, solarMotion } from './solar-regalia.js'
 import { castingHand, castingJoints, castPhrase, rigHand } from './casting-hand.js'
@@ -2486,6 +2487,7 @@ export function createActor(kind, hunt, accent, dungeon, wing, cave, rift, abyss
   const veil = bride && brideVeil(model, new Suit())
   const tide = bride && bridalMotion(b, veil, magic, gaze, haloMaterial(0x54fbd9), haloMaterial(0xffbf55))
   const sunlight = solar && solarMotion(b, azra)
+  const eclipse = solar && lunarMotion(b, azra)
   const song = choir && cantorMotion(b)
   const foundry = (choir || abyss === 4) && foundryMotion(b, choir)
   const gestureTrack = mage && castPhrase(b)
@@ -2493,7 +2495,7 @@ export function createActor(kind, hunt, accent, dungeon, wing, cave, rift, abyss
   const settle = weightShift()
   const plant = footPlant()
   const feet = !ghost && !bride && footfall(b, root, model.scale)
-  const emote = mage || trader ? expression(phase) : null
+  const emote = mage || trader || azra ? expression(phase) : null
   const recoil = reaction()
   const combat = !bride && (ghost || boss || kind === 'knight') && combatMotion(b, kind, abyss)
   const chopping = (boss || kind === 'knight') && (abyss != null || wing !== 0)
@@ -2851,9 +2853,12 @@ export function createActor(kind, hunt, accent, dungeon, wing, cave, rift, abyss
     }
     const lungeStep = combat ? combat(time, dt, params, speed, fall, stagger, flinch, pose) : 0
     if (ready) ready(b, dt, params.alert, attack, fall, stagger)
-    const stance = footwork && footwork(cast, spell, pose, speed, fall)
+    let stance = footwork && footwork(cast, spell, pose, speed, fall)
     if (shoulders) shoulders(dt, attack, wind, swing, spell, step, stagger, fall)
-    if (sunlight) sunlight(time, dt, params, pose, fall, impact)
+    if (sunlight) {
+      sunlight(time, dt, params, pose, fall, impact)
+      stance = eclipse(dt, params.lunar, fall, speed)
+    }
     const chant = foundry && foundry(dt, params.foundry, fall)
     if (song) song(time, dt, params, fall, chant)
     if (mage) {

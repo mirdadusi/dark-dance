@@ -148,10 +148,16 @@ function lamellar(g, s, tier, plate, trim, gem) {
       const scale = (u, v, d = 0) => {
         const w = u * 2 - 1
         const a = phi + 0.33 * w * (1 - 0.746 * (1 - v) ** 3)
-        const r = 0.163 + 0.011 * row + 0.018 * sin(PI * v) + 0.012 * (1 - w * w) + d
+        const crest = 0.008 * (1 - abs(w)) ** 4
+        const r = 0.163 + 0.011 * row + 0.018 * sin(PI * v) + 0.012 * (1 - w * w) + crest + d
         return [
           s * (0.318 + cos(a) * r),
-          1.389 + 0.076 * row + v * 0.132 + 0.031 * cos(a) + 0.036 * w * w,
+          1.389 +
+            0.076 * row +
+            v * 0.132 +
+            0.031 * cos(a) +
+            0.036 * w * w -
+            0.016 * (1 - abs(w)) ** 3 * (1 - v),
           0.008 + 1.16 * r * sin(a),
           0.67 + 0.26 * v + 0.34 * (1 - abs(w)),
         ]
@@ -173,7 +179,13 @@ export function neckWrap(g, cloth, trim, gem, mage) {
       const a = u * tau
       const roll = Math.max(0, v - 0.84) / 0.16
       const r =
-        0.259 - i * 0.027 + 0.011 * sin(a * 7 + i * 0.89) + 0.018 * sin(v * PI) - 0.062 * roll * roll + d
+        0.259 -
+        i * 0.027 +
+        0.011 * sin(a * 7 + i * 0.89) +
+        0.018 * sin(v * PI) -
+        0.062 * roll * roll +
+        d +
+        0.004 * sin(a * 13 + 0.7 * i + v * 2.4) * sin(v * PI)
       const back = 0.086 * Math.max(-cos(a), 0) ** 3
       return [
         sin(a) * r * 1.14,
@@ -386,7 +398,92 @@ export function villageStaff(g, x, z, tier, metal) {
   }
 }
 
-// Upgrade components are one small shared mesh per rank pair. This avoids
+// Pin the upgrade to the same chest profile as the cowl. A raised
+// bezel leaves the original school gem visible through its centre.
+function brooch(g, rank) {
+  g.bone = 'spine'
+  const inset = (u, v, d = 0) => {
+    const a = tau * u
+    const lobe = 0.005 * sin(14 * a) * sin(PI * v)
+    return [
+      (0.036 + 0.034 * v + lobe) * sin(a),
+      1.63 + (0.057 + 0.028 * v + lobe) * cos(a),
+      0.254 - 0.027 * v + 0.006 * sin(PI * v) + d,
+      0.84 + 0.15 * cos(14 * a),
+    ]
+  }
+  g.grid(black, 70, 6, (u, v) => inset(u, v), true)
+  for (const band of [0.03, 0.81]) {
+    g.grid(gold, 70, 3, (u, v) => inset(u, band + 0.137 * v, 0.001 + 0.004 * sin(PI * v)), true)
+  }
+  for (const side of [-1, 1]) {
+    g.grid(
+      side === 1 ? bronze : steel,
+      112,
+      2,
+      (u, v) =>
+        inset(
+          u,
+          0.4 + side * 0.21 * sin(14 * tau * u) + 0.085 * v,
+          0.003 + side * 0.0014 * cos(tau * 14 * u),
+        ),
+      true,
+    )
+    if (rank < 3) continue
+    // A forged pin supports each side of the folded scarf.
+    for (const dir of [-1, 1]) {
+      g.cord(
+        dir === 1 ? gold : bronze,
+        path(22, (t) => [
+          side * (0.059 + 0.176 * t),
+          1.63 + 0.096 * t + 0.024 * dir * sin(t * PI),
+          0.235 - 0.078 * t * t,
+          0.002 + 0.004 * sin(PI * t),
+        ]),
+        0.006,
+        5,
+      )
+    }
+    for (let i = 0; i < 5; i++) {
+      const t = 0.19 + i * 0.168
+      const x = side * (0.059 + 0.176 * t),
+        y = 1.63 + 0.096 * t,
+        z = 0.235 - 0.078 * t * t
+      g.oval(i % 2 ? bronze : gold, x, y, z, 0.019, 0.014, 0.009, 6, 3)
+      g.oval(black, x, y, z + 0.007, 0.007, 0.009, 0.006, 5, 3)
+    }
+  }
+}
+
+// An overlapping lame per temper level. The articulating edges stop
+// below the elbow and narrow towards the underside of the bracer.
+function vambrace(g, s, rank) {
+  g.bone = 'elbow' + s
+  for (let i = 0; i < rank; i++) {
+    const scale = (u, v, d = 0) => {
+      const a = 3.33 * (u - 0.5)
+      const flank = cos(a)
+      const r = 0.086 + 0.006 * i + 0.007 * v + 0.009 * sin(PI * v) + 0.006 * cos(6 * a) * flank * flank + d
+      return [
+        s * (0.337 + r * flank),
+        1.035 + i * 0.046 + 0.061 * v + 0.021 * (1 - flank) - 0.011 * flank ** 8,
+        0.064 - i * 0.009 + 0.96 * r * sin(a),
+        0.59 + 0.23 * v + 0.14 * cos(6 * a),
+      ]
+    }
+    g.grid(i % 2 ? black : bronze, 24, 5, (u, v) => scale(u, v))
+    g.grid(gold, 24, 2, (u, v) => scale(u, 0.061 + 0.124 * v, 0.002 + 0.002 * sin(PI * v)))
+    for (const dir of [-1, 1]) {
+      g.grid(steel, 18, 2, (u, v) => scale(u, 0.372 + 0.076 * v + dir * 0.154 * sin(PI * 6 * u), 0.004))
+      g.oval(gold, ...scale(0.5 + dir * 0.323, 0.39, 0.003).slice(0, 3), 0.01, 0.01, 0.009, 6, 3)
+    }
+    const [x, y, z] = scale(0.5, 0.46)
+    g.oval(gold, x, y, z, 0.014, 0.022, 0.025, 8, 4)
+    g.oval([0xffc257, 0.22, 0.59], x + s * 0.012, y, z, 0.009, 0.014, 0.016, 6, 3)
+  }
+}
+
+// Upgrade components are one shared mesh per rank pair. This avoids
 // caching the entire outfit again each time a player visits the smith.
 export function forgeInlay(g, armor, weapon) {
   g.bone = 'hand1'
@@ -398,22 +495,42 @@ export function forgeInlay(g, armor, weapon) {
       0.1,
       [
         [y, 0.038],
+        [y + 0.008, 0.047],
         [y + 0.021, 0.055],
+        [y + 0.037, 0.046],
         [y + 0.045, 0.039],
       ],
-      10,
+      16,
     )
-    g.oval(steel, 0.346, y + 0.022, 0.154, 0.014, 0.022, 0.009, 5, 2)
-  }
-  for (const s of [-1, 1]) {
-    g.bone = 'elbow' + s
-    for (let i = 0; i < armor; i++) {
-      const y = 1.062 + i * 0.046
-      const x = s * (0.423 + i * 0.008),
-        z = 0.067 - i * 0.009
-      g.oval(gold, x, y, z, 0.025, 0.031, 0.042, 6, 3)
-      g.oval([0xffc257, 0.22, 0.59], x + s * 0.016, y, z, 0.016, 0.018, 0.017, 5, 2)
+    g.shell(
+      black,
+      0.346,
+      0.1,
+      [
+        [y + 0.013, 0.054],
+        [y + 0.022, 0.057],
+        [y + 0.027, 0.054],
+      ],
+      16,
+    )
+    for (let j = 0; j < 6; j++) {
+      const a = (j * PI) / 3 + 0.22 * i
+      g.oval(
+        j % 2 ? bronze : steel,
+        0.346 + 0.054 * sin(a),
+        y + 0.022,
+        0.1 + 0.054 * cos(a),
+        0.012,
+        0.018,
+        0.012,
+        5,
+        2,
+      )
     }
+  }
+  if (armor) {
+    brooch(g, armor)
+    for (const s of [-1, 1]) vambrace(g, s, armor)
   }
 }
 

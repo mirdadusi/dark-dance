@@ -12,30 +12,32 @@ const center = 1.9859
 
 // A curved sclera sits inside the orbital rim. Let the corners follow the
 // individual skull, leaving the central dome free to track the gaze.
-const dome = (x, y) => 0.1571 - 0.32 * x - 11.6 * (x * x + y * y)
+// The orbital aperture recedes at the temple, but both corneas face
+// forward. Blend between these slopes outside the pupil.
+const dome = (x, y) => 0.1571 - (0.32 - 0.228 * bell(x / 0.009)) * x - 12.6 * (x * x + y * y)
 const lidMargin = (width) => 0.00055 + 0.00307 * width ** 0.62
 
 function mageEye(g, side, p, distant, at) {
   const high = p.mage === 'woman'
   const half = p.darkElf ? 0.0303 : 0.028
   const irisRadius = p.darkElf ? 0.01235 : 0.01168
-  const aperture = (high ? 0.0188 : 0.01735) + (p.darkElf ? 0.00115 : 0)
+  const aperture = (high ? 0.01786 : 0.01722) + (p.darkElf ? 0.00072 : 0)
   const eye = (u, v) => {
     const dx = (2 * u - 1) * half
     const x = side * (axis + dx)
     const width = sin(u * PI)
-    const tilt = p.darkElf ? 0.008 : high ? 0.0048 : 0.0031
+    const tilt = p.darkElf ? 0.0061 : high ? 0.0039 : 0.0028
     // A rounder lower lid falls gently below the inner corner and rises
     // to the lateral canthus. The upper arc peaks closer to the nose.
-    const line = 1.9842 + tilt * (u - 0.5) + 0.00052 * side * width
-    const upper = 0.513 * (1.14 - 0.28 * u) * width ** 0.76
-    const lower = 0.487 * (0.93 + 0.14 * u) * width ** 0.94
+    const line = 1.98495 + tilt * (u - 0.5) + 0.00028 * side * width - 0.00082 * bell((u - 0.135) / 0.103)
+    const upper = 0.501 * (1.23 - 0.46 * u) * width ** 0.85
+    const lower = 0.499 * (0.79 + 0.42 * u) * width ** 0.92
     const y = line + aperture * (upper * v - lower * (1 - v))
     const z = max(dome(dx, y - center), at(x, y) + 0.00043)
     // The upper lid occludes skylight. Keep some warm light in the sclera
     // and tint the corner beside the tear duct separately.
-    const shade = (0.174 + 0.478 * width) * (1 - 0.78 * v ** 1.89)
-    const pink = 0.26 * bell((u - 0.07) / 0.17) + 0.12 * bell((u - 1) / 0.17)
+    const shade = (0.127 + 0.393 * width) * (1 - 0.82 * v ** 1.77)
+    const pink = 0.37 * bell((u - 0.055) / 0.199) + 0.134 * bell((u - 1) / 0.215)
     return [x, y, z, [shade * (1 + pink), shade * (1 - pink), shade * (1 - 0.51 * pink)]]
   }
   g.bone = 'lids'
@@ -63,12 +65,12 @@ function mageEye(g, side, p, distant, at) {
     const dy = irisRadius * r * cos(a)
     const bands = 0.054 * sin(13 * a) + 0.027 * cos(9 * a + 3 * r)
     const glow = bell((r - 0.526 + bands) / 0.125)
-    const streak = 0.18 * sin(19 * a + 0.43 * cos(3 * r)) + 0.12 * cos(11 * a - 2 * r) + 0.08 * sin(6 * a)
-    const mask = Math.min(1, max(0, (r - 0.398) * 17)) * (1 - 0.98 * r ** 7)
+    const streak = 0.115 * sin(19 * a + 0.43 * cos(3 * r)) + 0.09 * cos(11 * a - 2 * r) + 0.061 * sin(6 * a)
+    const mask = Math.min(1, max(0, (r - 0.362) * 14)) * (1 - 0.98 * r ** 7)
     const shade =
-      (p.darkElf ? 1.05 : 1.14) *
+      (p.darkElf ? 0.869 : 0.958) *
       (0.009 + mask * (0.535 + streak - 0.263 * cos(a))) *
-      (1 - 0.62 * max(0, cos(a)))
+      (1 - 0.53 * max(0, cos(a)))
     return [
       side * axis + dx,
       center + dy,
@@ -81,8 +83,8 @@ function mageEye(g, side, p, distant, at) {
   // Stay below the 0.9 school dye threshold to keep reflected light neutral.
   if (!distant) {
     for (const [dx, dy, rad] of [
-      [0.0031, 0.0025, 0.00167],
-      [0.0058, 0.0019, 0.00062],
+      [-0.0031, 0.0028, 0.00116],
+      [-0.0052, 0.0021, 0.00048],
     ]) {
       g.oval(
         [0xeaf3ff, 0.087, 0.87],
@@ -122,7 +124,7 @@ function townEye(g, side, p) {
   return eye
 }
 
-export function paintEyes(g, s, p, skin, distant, at) {
+export function paintEyes(g, s, p, skin, distant, at, profile) {
   const eye = p.mage ? mageEye(g, s, p, distant, at) : townEye(g, s, p)
   const lady = p.mage === 'woman'
   g.bone = 'lids'
@@ -130,36 +132,38 @@ export function paintEyes(g, s, p, skin, distant, at) {
     g.grid(skin, p.mage && !distant ? 28 : 16, p.mage && !distant ? 10 : 6, (u, v) => {
       const [x, y, z] = eye(u, Number(upper))
       const width = sin(u * PI)
-      const spread = (0.0004 + (p.mage ? 0.018 : 0.017) * width ** 0.6) * (upper ? 1 : p.mage ? -0.73 : -0.62)
+      const spread = (0.0004 + (p.mage ? 0.018 : 0.017) * width ** 0.6) * (upper ? 1 : p.mage ? -0.91 : -0.62)
       const yy = y + spread * v
       // Ease into the surrounding skin at both margins. Follow the
       // globe through the tarsal plate, then dip into the orbital fold.
-      const crease = bell((v - (upper ? 0.53 : 0.75)) * 9.6) * width
+      const crease = bell((v - (upper ? 0.49 + 0.09 * u : 0.7 + 0.082 * u)) * 8.6) * width
       const surface = at(x, yy)
       const curvature = 1 - v * v * (3 - 2 * v)
-      const creaseDepth = p.mage ? (upper ? 0.00116 : 0.00009) : upper ? 0.0015 : 0.00031
+      const creaseDepth = p.mage ? (upper ? 0.00142 : 0.00017) : upper ? 0.0015 : 0.00031
       const depth = p.mage
         ? surface +
-          (z + lidMargin(width) - surface) * (1 - v) ** (upper ? 1.58 : 2.22) * (1 + 0.56 * v) -
+          (z + lidMargin(width) - surface) * (1 - v) ** (upper ? 1.32 : 2.61) * (1 + 0.77 * v) -
           0.00048 * v
         : surface + (z + 0.0025 - at(x, y)) * curvature - 0.00067 * v + 0.00069 * width * sin(PI * v)
       const shade = p.mage
-        ? max(0.19, (upper ? 0.316 : 0.704) + 0.205 * v - (0.243 + 0.124 * p.age) * crease)
+        ? max(0.19, (upper ? 0.435 : 0.647) + 0.257 * v - (0.243 + 0.124 * p.age) * crease)
         : (upper ? 0.32 : 0.84) + 0.21 * v - (0.08 + 0.12 * p.age) * crease
-      return [
-        x,
-        yy,
-        depth - creaseDepth * crease,
-        [shade * (p.mage && upper ? 1.16 : 1.04), shade * 0.98, shade],
-        ['lids', 'head', v],
-      ]
+      // Fade the tarsal plate back into the real orbital pigmentation
+      // at its attachment instead of leaving a sharp ring on the face.
+      const tone = [shade * (p.mage && upper ? 1.16 : 1.04), shade * 0.98, shade]
+      if (p.mage && v > 0) {
+        const orbit = profile(p, x, yy)[1]
+        const seam = v * v * (3 - 2 * v)
+        for (let i = 0; i < 3; i++) tone[i] += (orbit[i] - tone[i]) * seam
+      }
+      return [x, yy, depth - creaseDepth * crease, tone, ['lids', 'head', v]]
     })
     g.cord(
       upper ? soot : [p.darkElf ? 0x795654 : 0xc68575, 0.03, -5],
       Array.from({ length: 18 }, (_, j) => {
         const [x, y, z] = eye(j / 17, Number(upper))
         const width = sin((PI * j) / 17)
-        const thick = 0.00017 + 0.00125 * width ** 0.71
+        const thick = 0.00012 + (p.mage ? 0.00114 * (0.54 + (1.05 * j) / 17) : 0.00125) * width ** 0.71
         const lash = p.mage ? (lady ? 1.19 : 0.94) : 0.73
         return [x, y, z + (p.mage ? lidMargin(width) + 0.00009 : 0.0028), thick * (upper ? lash : 0.53)]
       }),
@@ -187,18 +191,23 @@ export function paintEyes(g, s, p, skin, distant, at) {
       const reach = 0.0031 + 0.0012 * cos(4.3 * i + s) + 0.001 * u
       const curl = s * reach * (u - 0.28 + 0.12 * sin(1.7 * i))
       const root = z + lidMargin(sin(u * PI))
-      g.cord(soot, [
-        [x, y - 0.00045, root, 0.00038],
-        [x + 0.35 * curl, y - 0.00135, root + 0.002, 0.00026],
-        [x + curl, y - 0.73 * reach, root + reach, 0.00004],
-      ], 0.0003, 3)
+      g.cord(
+        soot,
+        [
+          [x, y - 0.00045, root, 0.00038],
+          [x + 0.35 * curl, y - 0.00135, root + 0.002, 0.00026],
+          [x + curl, y - 0.73 * reach, root + reach, 0.00004],
+        ],
+        0.0003,
+        3,
+      )
     }
   }
   const lashes = p.mage && !distant ? 25 : 10
   for (let i = 0; i < lashes; i++) {
-    const u = 0.18 + (0.775 * (i + 0.33 * sin(63.13 * i))) / lashes
+    const u = 0.124 + (0.84 * (i + 0.4 * sin(4.63 * i))) / lashes
     const [x, y, z] = eye(u, 1)
-    const len = (0.004 + 0.005 * u + 0.0017 * cos(2.77 * i + s)) * (lady ? 1 : 0.75)
+    const len = (0.0033 + 0.0065 * u + 0.0019 * cos(2.77 * i + s)) * (lady ? 1 : 0.75)
     const f = s * len * (u * 0.74 + 0.19 * sin(i * 7.33))
     g.cord(
       soot,

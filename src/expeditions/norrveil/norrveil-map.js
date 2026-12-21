@@ -1,3 +1,4 @@
+import { skiff } from '../lethra/lethra-plan.js'
 import { beacons, northZone, northCenters } from './norrveil-plan.js'
 import { fjordWidth, abbeyWidth, northLots, hummocks } from './norrveil-obstacles.js'
 import { northLord, GLYPHS } from './norrveil.js'
@@ -109,6 +110,8 @@ export function northPlaces(w, p, big) {
       accent: i === next ? '#ffda79' : '#abdefe',
     })
   })
+  if (!zone && (big || Math.hypot(p.x-skiff.x, p.z-skiff.z)<15))
+    spots.push({...skiff, name:'Lethra',kind:'exit',label:[0,-2.5],accent:'#f2cd88'})
   const lord = zone && northLord(w, zone)
   if (lord)
     spots.push({

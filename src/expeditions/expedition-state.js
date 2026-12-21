@@ -1,3 +1,5 @@
+import { createLethra, validLethra, wakeLethra, lethraRest, tickLethra } from './lethra/lethra.js'
+import { restoreLethraRun } from './lethra/lethra-encounters.js'
 import { createDhoram, validDhoram, wakeDhoram, dhoramRest, tickDhoram } from './dhoram/dhoram.js'
 import { restoreDhoramRun } from './dhoram/dhoram-encounters.js'
 import { createSelka, wakeSelka, validSelka, tickSelka, selkaRest } from './selka/selka.js'
@@ -26,16 +28,18 @@ export function createExpeditions(previous) {
     norrveil: createNorrveil(previous?.norrveil),
     selka: createSelka(previous?.selka),
     dhoram: createDhoram(previous?.dhoram),
+    lethra: createLethra(previous?.lethra),
   }
 }
 export const validExpeditions = (w) =>
-  validCoast(w) && validOrsava(w) && validNorrveil(w) && validSelka(w) && validDhoram(w)
+  validCoast(w) && validOrsava(w) && validNorrveil(w) && validSelka(w) && validDhoram(w) && validLethra(w)
 export function restoreExpeditions(w, party) {
   w.eirn ??= createCoast()
   w.orsava ??= createOrsava()
   w.norrveil ??= createNorrveil()
   w.selka ??= createSelka()
   w.dhoram ??= createDhoram()
+  w.lethra ??= createLethra()
   if (party) releaseLantern(w)
 }
 
@@ -50,6 +54,8 @@ export function expeditionProgress(profile) {
     selkaQuest: stage(profile?.selkaQuest),
     dhoramQuest: stage(profile?.dhoramQuest, 7),
     tuning: profile?.dhoramQuest === 4 ? stage(profile.tuning, 2) : 0,
+    lethraQuest: stage(profile?.lethraQuest, 8),
+    bearing: profile?.lethraQuest === 4 ? stage(profile.bearing, 7) : 0,
   }
 }
 export function expeditionBonuses(p) {
@@ -65,6 +71,7 @@ export const emptyRuns = Object.freeze({
   northRun: 0,
   selkaRun: 0,
   dhoramRun: 0,
+  lethraRun: 0,
   tether: false,
   tetherBeat: 0,
 })
@@ -76,10 +83,13 @@ export function resumeExpeditions(w, hero, player) {
   restoreSelkaRun(w, hero, player)
   wakeDhoram(w, hero)
   restoreDhoramRun(w, hero, player)
+  wakeLethra(w, hero)
+  restoreLethraRun(w, hero, player)
 }
 
 export const expeditionRest = (p) =>
   dhoramRest(p) ||
+  lethraRest(p) ||
   selkaRest(p) ||
   northRest(p) ||
   sunRest(p) ||
@@ -92,4 +102,5 @@ export function tickExpeditions(w, players, dt, events, damage, spawn) {
   tickNorrveil(w, players, dt, events, damage, spawn)
   tickSelka(w, players, dt, events, damage, spawn)
   tickDhoram(w, players, dt, events, damage, spawn)
+  tickLethra(w, players, dt, events, damage, spawn)
 }

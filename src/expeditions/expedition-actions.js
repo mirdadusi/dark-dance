@@ -1,3 +1,4 @@
+import { iceSkiff, visitLethra } from './lethra/lethra.js'
 import { freightCage, visitDhoram } from './dhoram/dhoram.js'
 import { riverCutter, visitSelka } from './selka/selka.js'
 import { boarding, coastAction } from './eirn/eirn.js'
@@ -21,6 +22,7 @@ voyage('barge', barge)
 voyage('ice', icebreaker)
 voyage('river', riverCutter)
 voyage('cage', freightCage)
+voyage('skiff', iceSkiff)
 register('coast', 1, 11, coastAction)
 register('sun', 1, 13, sunAction, [4, 5, 9, 10])
 register('north', 1, 15, visitNorth, [4, 5, 10, 11])
@@ -34,17 +36,23 @@ register('bell', 8, 8, visitDhoram)
 register('bell', 10, 12, visitDhoram, [10, 11])
 register('bell', 15, 18, visitDhoram, [15, 16])
 
+register('dial', 1, 1, visitLethra)
+register('dial', 3, 5, visitLethra, [3, 4])
+register('dial', 8, 8, visitLethra)
+register('dial', 10, 12, visitLethra, [10, 11])
+register('dial', 15, 23, visitLethra, [15, 16])
+
 // A timed control is bound to the exact cue the player saw.
 // Do not cache these short-lived tokens in the shared command table.
-const cue = /^(reed|bell):(6|7|13|14):([1-9]\d{0,15})$/
+const handlers = { reed: visitSelka, bell: visitDhoram, dial: visitLethra }
+const cue = /^(reed|bell|dial):(6|7|13|14):([1-9]\d{0,15})$/
 export function expeditionCommand(action) {
   const command = commands.get(action)
-  if (command || typeof action !== 'string' || (!action.startsWith('reed:') && !action.startsWith('bell:')))
-    return command
+  if (command || typeof action !== 'string') return command
   const match = cue.exec(action)
   if (match && Number.isSafeInteger(+match[3]))
     return {
-      handler: match[1] === 'reed' ? visitSelka : visitDhoram,
+      handler: handlers[match[1]],
       index: +match[2],
       nonce: +match[3],
       crossing: false,

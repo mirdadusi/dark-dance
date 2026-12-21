@@ -17,6 +17,8 @@ export const shores = [
     climate: 'The rain coast',
     color: '#91d9bc',
     origin: 'Gullwatch',
+    via: 'Eirn',
+    passage: 'ferry',
     quest: 'Against the River',
     view: 'A mossy mill city at the lip of a forest waterfall',
     stops: [
@@ -69,6 +71,8 @@ export const shores = [
     climate: 'The iron escarpment',
     color: '#f5ab76',
     origin: 'Veyra',
+    via: 'Orsava',
+    passage: 'barge',
     quest: 'The Unstruck Bell',
     view: 'A basalt fortress and chain bridges over a furnace canyon',
     stops: [
@@ -118,9 +122,12 @@ export const shores = [
   },
   {
     name: 'Lethra',
+    live: true,
     climate: 'The lunar plateau',
     color: '#aec7ff',
     origin: 'Skallvik',
+    via: 'Norrveil',
+    passage: 'icebreaker',
     quest: 'An Hour Without Stars',
     view: 'A white stone observatory crossing a mountain lake during an eclipse',
     stops: [
@@ -128,13 +135,13 @@ export const shores = [
         'Stillglass',
         38,
         'The lake reflects the night sky even at noon. Its onion domes mark the hours that have vanished from the observatory clock.',
-        'Take Soren’s lens to the lake stairs. Compare the drowned dial with the tower clock and mark the missing hour.',
+        'Take the icebreaker to Norrveil. Choose Lethra on the map in Hushwater, then board the skiff in Skallvik. Read Soren’s lens at the lake stairs.',
       ),
       dungeon(
         'Vault of Parallax',
         39,
-        'Two mirror staircases turn in opposite directions. Their shadows meet at a lens suspended between floors.',
-        'One mage reads the mirrored symbols upstairs. The other turns the lower lens in reverse order. Strike the unreflected mask.',
+        'Twin stairs descend around a chasm and rise to a gallery of turning mirrors.',
+        'Turn the Moon lens in the east. A partner answers at the Sun lens in the west. Strike the mask that casts a shadow.',
         bossAt(1, 1),
         { variant: 'kiln' },
         ['Sun lens', 'Moon lens', 'Strike'],

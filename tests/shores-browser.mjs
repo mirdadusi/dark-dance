@@ -97,7 +97,7 @@ async function tour(touch) {
       else await page.locator('.farBoss').press('ArrowRight')
       await click('[data-start]')
       for (const [k, c] of stop.cues.entries()) {
-        if (touch && k === 1) continue
+        if (touch && k % 2 === 1 && c.slot !== 2) continue
         await click('[data-cue="' + c.slot + '"].lit:enabled')
       }
       await page.waitForSelector('[data-phase=complete]')

@@ -1,4 +1,6 @@
 // Stable surface API for movement, visuals and navigation. North points toward -Z.
+import { lethraZone } from '../expeditions/lethra/lethra-plan.js'
+import { lethraObstacles, insideLethra } from '../expeditions/lethra/lethra-obstacles.js'
 import { dhoramZone } from '../expeditions/dhoram/dhoram-plan.js'
 import { dhoramObstacles, insideDhoram } from '../expeditions/dhoram/dhoram-obstacles.js'
 import { selkaZone } from '../expeditions/selka/selka-plan.js'
@@ -109,6 +111,7 @@ function buildGrid() {
   northObstacles.forEach(add)
   selkaObstacles.forEach(add)
   dhoramObstacles.forEach(add)
+  lethraObstacles.forEach(add)
   return add
 }
 
@@ -148,6 +151,8 @@ export function walkable(x, z) {
   if (Math.abs(x) <= LIMIT && Math.abs(z) <= LIMIT) return !obstacle(x, z)
   const i = interiorAt(x)
   if (i < 0) return false
+  const plateau = lethraZone(x)
+  if (plateau >= 0) return insideLethra(plateau, x, z) && !obstacle(x, z)
   const gorge = dhoramZone(x)
   if (gorge >= 0) return insideDhoram(gorge, x, z) && !obstacle(x, z)
   const valley = selkaZone(x)

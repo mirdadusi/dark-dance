@@ -12,7 +12,8 @@ import {
   sides,
   cable,
 } from './dhoram-works.js'
-import { slag, warning } from './dhoram-slag.js'
+import { slag } from './dhoram-slag.js'
+import { warning } from '../expedition-warning.js'
 import { portalArches, cauldrons, pipeRow } from './dhoram-obstacles.js'
 import { dhoramFight } from './dhoram.js'
 const { cos, sin, PI } = Math

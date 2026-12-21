@@ -42,7 +42,9 @@ export function timedWard({ key, verb, centers, points, zoneAt, rooms, hazard, w
       p[runField] = prior[runField]
   }
 
-  const second = (zone, phase) => rooms[zone].steps[1].phase === phase
+  // Odd-indexed controls answer the previous station. A score can contain
+  // two complete handoffs (Crown), or end on an unpaired accent (Choir).
+  const isAnswer = (zone, phase) => rooms[zone].steps.findIndex((s) => s.phase === phase) % 2 === 1
   function duration(zone, phase) {
     if (Object.hasOwn(recovery, phase)) return recovery[phase]
     if (phase === 'strike') return rooms[zone].strike
@@ -54,7 +56,7 @@ export function timedWard({ key, verb, centers, points, zoneAt, rooms, hazard, w
     // Each cue gets a fresh number so a delayed click or double tap
     // cannot activate the next cue, even on the same station.
     s.nonce = ++w.serial
-    if (!second(zone, phase)) s.first = ''
+    if (!isAnswer(zone, phase)) s.first = ''
   }
   function begin(w, s, zone, players) {
     let count = 0
@@ -83,10 +85,11 @@ export function timedWard({ key, verb, centers, points, zoneAt, rooms, hazard, w
     const s = fight(w, zone)
     if (s.duo && s.first === p.id) return null
     const steps = rooms[zone].steps
-    const cue = steps.find((step) => step.phase === s.phase)
+    const index = steps.findIndex((step) => step.phase === s.phase)
+    const cue = steps[index]
     if (!cue) return null
     if (i === cue.at) return cue.label
-    if (!s.duo && cue === steps[1] && i === steps[0].at) return cue.label + ' · solo lever'
+    if (!s.duo && index % 2 === 1 && i === steps[index - 1].at) return cue.label + ' · solo lever'
     return null
   }
   function command(w, i) {
@@ -98,7 +101,7 @@ export function timedWard({ key, verb, centers, points, zoneAt, rooms, hazard, w
     if (!present(p, zone) || s.nonce !== nonce || !cueLabel(w, p, i)) return false
     const steps = rooms[zone].steps
     const index = steps.findIndex((step) => step.phase === s.phase)
-    if (!index) s.first = p.id
+    if (index % 2 === 0) s.first = p.id
     p[runField] = mark(w, zone)
     advance(w, s, zone, steps[index + 1]?.phase ?? 'strike')
     toll(events, p, points[i])
@@ -136,7 +139,7 @@ export function timedWard({ key, verb, centers, points, zoneAt, rooms, hazard, w
     } else if (s.phase === 'rest' || s.phase === 'strike') {
       begin(w, s, zone, players)
     } else {
-      s.unassisted = s.duo && second(zone, s.phase)
+      s.unassisted = s.duo && isAnswer(zone, s.phase)
       advance(w, s, zone, 'warning')
       toll(events, boss, boss)
     }
@@ -173,7 +176,7 @@ export function timedWard({ key, verb, centers, points, zoneAt, rooms, hazard, w
       s.run > 0 &&
       s.nonce > 0 &&
       !s.until &&
-      second(zone, s.phase) === Boolean(s.first) &&
+      isAnswer(zone, s.phase) === Boolean(s.first) &&
       s.remaining > 0 &&
       s.remaining <= duration(zone, s.phase) &&
       live.length === 1 &&

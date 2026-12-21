@@ -9,11 +9,11 @@ tags: [dark-dance, sdd, bdd, tdd]
 
 Open the repository root in VS Code. In **Vaultbench → Projects → Dark Dance**, expand a requirement to follow its design, implementation and verification. Use **Connections** on a source file to trace a change back to its requirements.
 
-**The Unstruck Bell · 0.22.0** has 62 executable examples across 28 requirements. See the [release checks](../evidence/unstruck-bell.md). To run one, open its Markdown file and choose **Terminal → Run Task → Dark Dance · Run open requirement**.
+**An Hour Without Stars · 0.23.0** has 71 executable examples across 32 requirements. See the [release checks](../evidence/hour-without-stars.md). To run one, open its Markdown file and choose **Terminal → Run Task → Dark Dance · Run open requirement**.
 
-**New to 3D development?** Open [Your first 3D game](../guide/start.md), [architecture and code review](../guide/architecture.md) or the [source map](../guide/source-map.md). The [interactive lab](../../tools/learning-lab.html) runs under the development server.
+**New to 3D development?** Open [Your first 3D game](../guide/start.md), [turn the meridian needle](../guide/lethra.md), [architecture and code review](../guide/architecture.md) or the [source map](../guide/source-map.md). The [interactive lab](../../tools/learning-lab.html) runs under the development server.
 
-The ferry to Eirn, barge to Orsava and icebreaker to Norrveil are open. Find all three routes in **World Map → Atlas** outdoors in the Vale. For [Selka](../design/selka.md), take the ferry to Eirn and use the cutter in Gullwatch. For [Dhoram](../design/dhoram.md), take the barge to Orsava and ride the freight cage in Veyra.
+The ferry to Eirn, barge to Orsava and icebreaker to Norrveil are open. Find all three routes in **World Map → Atlas** outdoors in the Vale. For [Selka](../design/selka.md), take the ferry to Eirn and use the cutter in Gullwatch. For [Dhoram](../design/dhoram.md), take the barge to Orsava and ride the freight cage in Veyra. For [Lethra](../design/lethra.md), board the ice skiff in Skallvik, Norrveil.
 
 **Capacity.** Public admission stays at 200. Read the [0.16 host test](../evidence/drowned-horizon.md) for the measured ceiling and the first missed stage.
 
@@ -47,5 +47,9 @@ The ferry to Eirn, barge to Orsava and icebreaker to Norrveil are open. Find all
 | Who answers the second note? | [DD-026 · Resonance](../requirements/DD-026-resonance.md) |
 | What can a game rule import? | [DD-027 · Repository and guide](../requirements/DD-027-repository.md) |
 | Which actors and armor appear in the forge? | [DD-028 · Existing cast](../requirements/DD-028-foundry.md) |
+| How do I reach Stillglass? | [DD-029 · Lethra](../requirements/DD-029-lethra.md) · [Quest guide](../design/lethra.md) |
+| Can I read the charts outside an eclipse? | [DD-030 · The missing hour](../requirements/DD-030-eclipse.md) |
+| Who closes the west shutter? | [DD-031 · Totality](../requirements/DD-031-totality.md) |
+| What changes in faces, equipment and motion? | [DD-032 · Lunar cast](../requirements/DD-032-lunar-cast.md) |
 
-Use the [development guide](../workflow.md) for a change, the [architecture](../design/architecture.md) for boundaries and the [test record](../evidence/unstruck-bell.md) for release decisions.
+Use the [development guide](../workflow.md) for a change, the [architecture](../design/architecture.md) for boundaries and the [test record](../evidence/hour-without-stars.md) for release decisions.

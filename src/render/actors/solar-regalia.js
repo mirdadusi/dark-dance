@@ -32,7 +32,32 @@ function circle(g, m, x, y, z, r, w, n = 36) {
 function sundial(g, x, y, z, r, fire, back = false) {
   const d = back ? -1 : 1
   g.oval(lace, x, y, z, r, r, 0.016, 24, 6)
-  g.oval(fire, x, y, z + 0.016 * d, r * 0.57, r * 0.57, 0.031, 14, 5)
+  if (back) g.oval(fire, x, y, z - 0.016, r * 0.57, r * 0.57, 0.031, 14, 5)
+  else {
+    // A convex inset with an offset opaque moon. The seam of light
+    // remains visible even edge-on, as the wrist turns the sickle.
+    const inset = fire === kiln ? jade : garnet
+    const radius = r * 0.46
+    g.oval(fire, x, y, z + 0.016, r * 0.615, r * 0.615, 0.027, 24, 7)
+    circle(g, copper, x, y, z + 0.034, r * 0.612, 0.006)
+    circle(g, gold, x, y, z + 0.041, r * 0.577, 0.002)
+    g.oval(black, x + 0.086 * r, y, z + 0.042, radius, radius, 0.016, 24, 6)
+    circle(g, gold, x + 0.086 * r, y, z + 0.047, radius, 0.003, 24)
+    g.oval(inset, x + 0.086 * r, y, z + 0.054, r * 0.346, r * 0.346, 0.014, 12, 4)
+    for (let i = 0; i < 8; i++) {
+      const a = (i * PI) / 4
+      g.cord(
+        i % 2 ? copper : gold,
+        [
+          [x + r * (0.086 + 0.37 * sin(a)), y + 0.37 * r * cos(a), z + 0.056, 0.001],
+          [x + 0.086 * r, y, z + 0.073, i % 2 ? 0.002 : 0.005],
+        ],
+        0.002,
+        4,
+      )
+    }
+    g.oval(fire, x + 0.086 * r, y, z + 0.076, r * 0.094, r * 0.094, 0.007, 8, 4)
+  }
   circle(g, gold, x, y, z + 0.021 * d, r * 0.69, 0.006, 24)
   for (let i = 0; i < 16; i++) {
     const a = (PI * i) / 8
@@ -182,14 +207,186 @@ function diadem(g) {
     }
     g.grid(i % 2 ? copper : gold, 6, 6, (u, v) => ray(v, u))
     g.grid(i % 2 ? lace : solar, 1, 5, (u, v) => ray(0.075 + 0.825 * v, 0.46 + 0.08 * u, 0.003))
+    for (const side of sides) {
+      g.grid(i % 2 ? gold : garnet, 2, 8, (u, v) =>
+        ray(0.124 + 0.795 * v, 0.5 + side * (0.101 + 0.254 * sin(PI * v) + 0.048 * u), 0.003),
+      )
+    }
     g.oval(gold, 0.178 * sin(a), 2.049, 0.191 * cos(a), 0.019, 0.021, 0.015, 8, 4)
+  }
+  for (const side of sides) {
+    for (const i of [0, 1, 2]) {
+      g.cord(
+        i === 1 ? copper : gold,
+        line(25, (t) => [
+          side * 0.175 * sin(t * 1.61),
+          2.026 + i * 0.01 + 0.032 * sin(PI * t),
+          0.196 * cos(t * 1.61),
+          0.002 + 0.003 * sin(PI * t),
+        ]),
+        0.004,
+        4,
+      )
+    }
+    for (let i = 0; i < 9; i++) {
+      const a = 0.19 + i * 0.154
+      g.oval(
+        pearl,
+        side * 0.176 * sin(a),
+        2.025 + 0.029 * sin(1.95 * a),
+        0.201 * cos(a),
+        0.004,
+        0.008,
+        0.005,
+        5,
+        3,
+      )
+    }
   }
   g.oval(gold, 0, 2.038, 0.202, 0.028, 0.046, 0.017, 6, 4)
   g.oval(solar, 0, 2.035, 0.213, 0.019, 0.036, 0.014, 6, 4)
 }
 
+// Fit the outer pleats and border to a shared, continuous underskirt.
+// Keep the top ring on the cuirass even when the spine twists away
+// from the hips. Only the free ends follow the moving legs.
+function courtDress(g) {
+  function drape(a, t, d = 0) {
+    const v = max(0, t)
+    const fold = cos(a * 20 + v * 1.63)
+    const pleat = 0.019 * v * fold
+    const width = 0.225 + 0.348 * t + 0.108 * sin(PI * v) + d + pleat
+    const depth = 0.163 + 0.225 * t + 0.203 * sin(PI * v) + d + pleat + 0.041 * smoothstep(v, 0.2, 0.52)
+    const pull = 0.75 * v * clamp(4.5 * sin(a), -1, 1)
+    return [
+      width * sin(a),
+      1.275 - 1.024 * t + 0.029 * v * v * fold,
+      depth * cos(a) - 0.043 * v,
+      0.65 + 0.17 * fold,
+      [
+        'hips',
+        'spine',
+        1 - smoothstep(t, 0.02, 0.187),
+        'leg' + (pull < 0 ? -1 : 1),
+        abs(pull) * smoothstep(t, 0.187, 0.5),
+      ],
+    ]
+  }
+  g.grid(garnet, 60, 20, (u, v) => drape(tau * u, 1 - v), true)
+  g.grid(copper, 60, 2, (u, v) => drape(tau * u, 0.984 - 0.017 * v, 0.004), true)
+  for (const s of sides) {
+    for (let j = 0; j < 3; j++) {
+      const edge = (u, v, d = 0) => {
+        const a = s * (0.012 + 0.555 * j + 0.57 * u + 0.104 * v * v)
+        const t = 0.084 + (0.939 - 0.049 * j) * v + 0.024 * sin(PI * u) * v
+        const flare = smoothstep(v, 0, 0.137)
+        const q = drape(a, t, d + flare * (0.026 + 0.012 * sin(u * 3.1 * PI + v * 2)))
+        q[3] = 0.51 + 0.27 * sin(PI * u) + 0.14 * sin(v * 18)
+        return q
+      }
+      g.grid(j % 2 ? lace : garnet, 10, 18, (u, v) => edge(u, v))
+      for (const a of [0.07, 0.9]) g.grid(gold, 1, 18, (u, v) => edge(a + 0.036 * u, v, 0.006))
+    }
+  }
+
+  // A shaped, braided sash overlaps the pleat roots. Its border and
+  // clasps use the same bone blends, keeping the seam closed in recoil.
+  const belt = (u, v, d = 0) => drape(tau * u, 0.134 - 0.111 * v, 0.009 + 0.006 * sin(v * PI) + d)
+  g.grid(lace, 48, 6, (u, v) => belt(u, v), true)
+  for (const k of sides) {
+    g.grid(gold, 48, 2, (u, v) => belt(u, 0.463 + 0.43 * k + 0.072 * v, 0.003), true)
+    g.grid(gold, 144, 1, (u, v) => belt(u, 0.462 + 0.26 * k * cos(tau * 16 * u) + 0.068 * v, 0.004), true)
+  }
+  for (const [metal, r, d] of [
+    [lace, 0.062, 0.014],
+    [gold, 0.051, 0.023],
+    [garnet, 0.039, 0.037],
+    [solar, 0.024, 0.046],
+  ]) {
+    g.grid(
+      metal,
+      8,
+      4,
+      (u, v) => {
+        const x = r * sin(tau * u) * v
+        const y = r * cos(tau * u) * v
+        const pin = belt(0, 0.5 + y * 8, d + 0.013 * (1 - v * v))
+        pin[0] = x
+        pin[3] = 0.79 + 0.21 * (1 - v)
+        return pin
+      },
+      true,
+    )
+  }
+}
+
+function courtSleeve(g, s) {
+  // A quilted sleeve fills the inside of the open pauldron. Wrap
+  // the lower edge around the bicep just above the elbow hinge.
+  g.bone = 'arm' + s
+  const sleeve = (u, v, d = 0) => {
+    const a = tau * u
+    const gather = sin(v * PI)
+    const ridge = cos(a * 12 + v * 1.15)
+    const taper = 0.025 * smoothstep(v, 0.43, 0.72)
+    const r = 0.096 + 0.041 * v + 0.031 * gather + 0.009 * gather * ridge + d - taper
+    return [
+      s * 0.319 + r * sin(a),
+      1.324 + 0.238 * v + 0.007 * cos(a * 3 + v),
+      1.08 * r * cos(a),
+      0.72 + 0.22 * ridge,
+    ]
+  }
+  g.grid(garnet, 36, 16, (u, v) => sleeve(u, v), true)
+  g.shell(
+    lace,
+    s * 0.318,
+    0,
+    [
+      [1.491, 0.119, 0.127],
+      [1.545, 0.121, 0.135],
+      [1.609, 0.127, 0.141],
+      [1.685, 0.112, 0.122],
+    ],
+    24,
+  )
+  g.grid(copper, 36, 3, (u, v) => sleeve(u, 0.027 + 0.22 * v, 0.004), true)
+  for (const h of [0.037, 0.201, 0.488])
+    g.grid(gold, 36, 2, (u, v) => sleeve(u, h + 0.042 * v, 0.009 + 0.003 * sin(PI * v)), true)
+  for (let i = 0; i < 12; i++) {
+    const u = i / 12
+    g.oval(gold, ...sleeve(u, 0.141, 0.004).slice(0, 3), 0.01, 0.012, 0.01, 6, 3)
+  }
+  g.bone = 'elbow' + s
+  g.shell(
+    lace,
+    s * 0.327,
+    0,
+    [
+      [1.235, 0.103, 0.105, 0, 0.016],
+      [1.271, 0.111, 0.118, 0, 0.011],
+      [1.312, 0.106, 0.112],
+      [1.358, 0.094],
+    ],
+    24,
+  )
+  for (const y of [1.247, 1.302])
+    g.shell(
+      gold,
+      s * 0.327,
+      0,
+      [
+        [y, 0.11, 0.116, 0, 0.007],
+        [y + 0.008, 0.116, 0.124, 0, 0.007],
+        [y + 0.016, 0.111, 0.116, 0, 0.007],
+      ],
+      24,
+    )
+}
+
 function azraSuit(g) {
   diadem(g)
+  courtDress(g)
   g.bone = 'spine'
   for (let i = 0; i < 5; i++) {
     const h = 1.637 + i * 0.028
@@ -242,23 +439,7 @@ function azraSuit(g) {
       g.grid(i % 2 ? garnet : solar, 1, 8, (u, v) => ray(0.424 + 0.152 * u, 0.108 + 0.854 * v, 0.004))
       g.oval(pearl, ...arc(a, 0.485, -0.323), 0.014, 0.016, 0.012, 6, 3)
     }
-    g.bone = 'hips'
-    for (let j = 0; j < 3; j++) {
-      const edge = (u, v, d = 0) => {
-        const layer = sin(PI * v)
-        const x = 0.074 + 0.125 * j + 0.23 * v + (0.048 + 0.074 * v) * (2 * u - 1)
-        const y = 1.211 - (0.985 - 0.067 * j) * v - 0.046 * sin(PI * u) * v + 0.044 * j
-        return [
-          s * x,
-          y,
-          0.194 - 0.055 * j + 0.201 * layer - 0.035 * v + 0.018 * sin(u * 3.1 * PI + v * 2) + d,
-          0.51 + 0.27 * sin(PI * u) + 0.14 * sin(v * 18),
-          ['hips', 'leg' + s, v * 0.79],
-        ]
-      }
-      g.grid(j % 2 ? lace : garnet, 10, 18, (u, v) => edge(u, v))
-      for (const a of [0.07, 0.9]) g.grid(gold, 1, 15, (u, v) => edge(a + 0.038 * u, v, 0.007))
-    }
+    courtSleeve(g, s)
   }
   // An eclipse sickle, chased along the inside edge with fine wires.
   g.bone = 'hand1'
@@ -290,7 +471,24 @@ function azraSuit(g) {
   )
   sundial(g, 0.346, 2.082, 0.1, 0.1, solar)
   g.bone = 'hand-1'
-  g.oval(solar, -0.346, 0.799, 0.121, 0.093, 0.091, 0.093, 8, 6)
+  g.oval(solar, -0.346, 0.799, 0.121, 0.093, 0.091, 0.093, 16, 8)
+  for (let i = 0; i < 7; i++) {
+    const a = (i * tau) / 7
+    g.cord(
+      i % 2 ? copper : gold,
+      line(17, (t) => {
+        const r = 0.1 * sin(PI * t)
+        return [
+          -0.346 + r * cos(a + 0.921 * t),
+          0.799 + 0.095 * cos(PI * t),
+          0.121 + r * sin(a + 0.921 * t),
+          0.004 + 0.003 * sin(PI * t),
+        ]
+      }),
+      0.005,
+      5,
+    )
+  }
   for (const z of [-1, 1]) circle(g, gold, -0.346, 0.799, 0.121 + 0.036 * z, 0.147, 0.009)
 }
 
@@ -311,7 +509,20 @@ function mask(g, angle, r, dx, dy, dz) {
       0.41 + 0.38 * v + 0.19 * cos(t * 8),
     ]
   }
-  g.grid(mirror, 22, 22, (u, v) => at(u, v))
+  g.grid(mirror, 28, 26, (u, v) => at(u, v))
+  for (const j of [-1, 0, 1]) {
+    g.cord(
+      j ? copper : gold,
+      line(22, (t) => [
+        ...at(0.5 + j * (0.016 + 0.073 * t ** 3), 0.285 + 0.715 * t, 0.006).slice(0, 3),
+        r * (0.002 + 0.006 * sin(PI * t)),
+      ]),
+      0.006,
+      5,
+    )
+  }
+  g.oval(black, ...pos(0, 0.133, 0.195), r * 0.026, r * 0.044, r * 0.016, 10, 5)
+  g.oval(kiln, ...pos(0, 0.133, 0.205), r * 0.013, r * 0.032, r * 0.009, 6, 3)
   for (const s of sides) {
     g.cord(
       copper,
@@ -332,16 +543,67 @@ function mask(g, angle, r, dx, dy, dz) {
       point(0.104 * s, 0.092, 0.166, 0.027),
       point(0.19 * s, 0.146, 0.043, 0.003),
     ])
+    // Raised flutes follow the actual cheek contour. Deep channels
+    // separate them, so they read as cut metal at grazing angles.
+    for (let j = 0; j < 4; j++) {
+      const path = (t, offset) =>
+        at(
+          0.5 + s * (0.121 + 0.068 * j + 0.117 * t - 0.09 * sin(t * PI)),
+          0.072 + 0.039 * j + 0.416 * t,
+          offset,
+        ).slice(0, 3)
+      for (const k of [0, 1]) {
+        g.cord(
+          k ? copper : black,
+          line(12, (t) => [
+            ...path(t, k ? 0.009 : 0.001),
+            r * (k ? 0.0055 : 0.011) * (0.12 + 0.88 * sin(t * PI)),
+          ]),
+          0.005,
+          5,
+        )
+      }
+    }
+    for (const j of [0, 1, 2]) {
+      g.cord(
+        j === 1 ? gold : jade,
+        line(13, (t) => [
+          ...at(0.5 + s * (0.484 * t), 0.627 + 0.088 * j + 0.177 * sin(t * 1.94), 0.007).slice(0, 3),
+          r * (0.003 + 0.008 * sin(t * PI)),
+        ]),
+        0.01,
+        5,
+      )
+    }
+    // A spiralling ridge and hammered brass collars run over a
+    // swept, tapering horn. The ridges narrow towards the tip.
+    const horn = (u, v, d = 0) => {
+      const a = u * tau
+      const shade = cos(8 * a + 11 * v)
+      const width = (0.092 + 0.036 * sin(v * PI * 1.58)) * (1 - v) ** 0.86 * (1 + 0.072 * shade) + d
+      return [
+        ...pos(
+          s * (0.088 + 0.116 * sin(PI * v) + 0.079 * v + width * cos(a)),
+          0.123 + 0.459 * v + width * (0.48 * sin(a) * v - 0.55 * (1 - v) * cos(a)),
+          0.043 - 0.239 * v * v + width * sin(a),
+        ),
+        0.56 + 0.29 * v + 0.13 * shade + 0.09 * sin(v * 121),
+      ]
+    }
+    g.grid(jade, 32, 28, (u, v) => horn(u, v))
+    for (const v of [0.105, 0.162, 0.244, 0.581, 0.613]) {
+      g.grid(v === 0.162 ? gold : copper, 24, 3, (u, t) =>
+        horn(u, v + t * 0.031, 0.003 + 0.006 * sin(t * PI)),
+      )
+    }
     g.cord(
-      jade,
-      [
-        point(0.097 * s, 0.135, 0.036, 0.077),
-        point(0.193 * s, 0.22, 0.036, 0.083),
-        point(0.214 * s, 0.362, -0.048, 0.043),
-        point(0.163 * s, 0.581, -0.203, 0.001),
-      ],
-      0.03,
-      5,
+      gold,
+      line(19, (t) => [
+        ...horn(0.26 + 0.084 * sin(PI * t), t, 0.004 * (1 - t)).slice(0, 3),
+        r * (0.001 + 0.007 * (1 - t)),
+      ]),
+      0.005,
+      4,
     )
     for (let j = 0; j < 4; j++) {
       const x = 0.018 + 0.024 * j
@@ -397,6 +659,13 @@ function manyFaced(g) {
       }
       g.grid(j % 2 ? jade : mirror, 6, 9, (u, v) => vane(u, v))
       g.grid(kiln, 2, 9, (u, v) => vane(0.47 + 0.06 * u, 0.16 + 0.79 * v, 0.004))
+      for (const wing of sides) {
+        for (const y of [0.33, 0.37, 0.444, 0.67, 0.72]) {
+          g.grid(y === 0.37 ? gold : copper, 6, 2, (u, v) =>
+            vane(0.5 + wing * (0.061 + 0.409 * u), y + 0.115 * u ** 0.72 + 0.016 * v, 0.006),
+          )
+        }
+      }
       for (const edge of [0, 0.965]) g.grid(copper, 1, 9, (u, v) => vane(edge + u * 0.035, v, 0.005))
     }
     g.bone = 'hand' + s
@@ -436,6 +705,34 @@ export function sunSuit(g, azra, cloak, torso, limbs) {
   cloak(g, cloth, trim, false, false, false, true, gem, 0)
   torso(g, cloth, trim, plate, gem, azra, false, !azra, true, 0)
   for (const s of sides) limbs(g, s, cloth, trim, plate, gem, azra, false, !azra, true, 0)
+  // Overlapping finger plates on the leather grip. Keep these
+  // attached to the wrist rigidly to retain the weapon's centre line.
+  for (const s of sides) {
+    g.bone = 'hand' + s
+    const x = s * 0.346
+    for (let i = 0; i < 4; i++) {
+      const y = 1.008 - 0.034 * i
+      const knuckle = (u, v, d = 0) => {
+        const a = -0.68 + u * 3.1
+        const w = 0.071 + (1 - v) * 0.004 + 0.007 * sin(v * PI) + d - 0.002 * i
+        return [x + s * w * cos(a), y - 0.032 * v + 0.006 * sin(PI * u), 0.095 + w * sin(a), 0.56 + 0.33 * v]
+      }
+      g.grid(plate, 16, 5, (u, v) => knuckle(u, v))
+      g.grid(trim, 16, 2, (u, v) => knuckle(u, 0.16 * v, 0.003))
+      g.oval(trim, ...knuckle(0.267, 0.5, 0.003).slice(0, 3), 0.005, 0.007, 0.007, 6, 4)
+    }
+    g.shell(
+      trim,
+      x,
+      0.077,
+      [
+        [1.011, 0.072],
+        [1.023, 0.083],
+        [1.036, 0.078],
+      ],
+      18,
+    )
+  }
   if (azra) azraSuit(g)
   else manyFaced(g)
 }

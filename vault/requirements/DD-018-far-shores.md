@@ -8,7 +8,7 @@ status: active
 
 # Chart the Far Shores and identify open routes
 
-From the Atlas a player can inspect Selka, Dhoram and Lethra. Each plan connects two cities to two dungeons. The expedition notes name the current cast members who provide objectives and the six existing bosses who return. The Selka page points to the Eirn ferry. The Dhoram page points to the Orsava barge. Lethra remains a plan. The Atlas supplies no direct travel commands, combat coordinates or room indices.
+From the Atlas a player can inspect Selka, Dhoram and Lethra. Each plan connects two cities to two dungeons. The expedition notes name the current cast members who provide objectives and the six existing bosses who return. The Selka page points to the Eirn ferry. The Dhoram page points to the Orsava barge. The Lethra page points to the Norrveil icebreaker. The Atlas supplies no direct travel commands, combat coordinates or room indices.
 
 ## Acceptance criteria
 
@@ -16,7 +16,7 @@ From the Atlas a player can inspect Selka, Dhoram and Lethra. Each plan connects
 Scenario: Leave the live routes alone
   Given a traveller reading the three open crossings
   When the traveller inspects all twelve stops on the Far Shores
-  Then Selka and Dhoram are open and the four Lethra stops remain plans
+  Then the twelve stops are playable through their three original crossings
 
 Scenario: Reuse the cast
   Given the existing expedition and abyss bosses

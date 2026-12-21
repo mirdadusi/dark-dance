@@ -1,3 +1,5 @@
+import { skiffModel } from '../lethra/lethra-instruments.js'
+import { skiff } from '../lethra/lethra-plan.js'
 import { NORTH } from './norrveil-plan.js'
 import { fjordHeight, northLots, lamps } from './norrveil-obstacles.js'
 import { stream } from '../../world/grove.js'
@@ -320,6 +322,7 @@ export function ports(piece) {
     piece((b) => {
       for (const lot of northLots) if (lot[1] < 0 === town) hall(b, lot, random)
       if (!town) icebreaker(b)
+      else skiffModel(b, skiff.x - NORTH, fjordHeight(skiff.x, skiff.z), skiff.z)
       for (const [x, z] of lamps) {
         if (z < 0 !== town) continue
         const s = x > 0 ? -1 : 1,

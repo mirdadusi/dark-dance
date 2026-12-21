@@ -43,3 +43,23 @@ test('Ten frames of assisted practice transfer exactly one second and never paus
   run.advance(9)
   assert.equal(run.phase, 'missed')
 })
+
+test('The simulated partner takes both west cues at the Crown and leaves the strike to the player', () => {
+  const run = rehearsal(shores[2].stops[3], true)
+  run.start()
+  for (const index of [1, 3]) {
+    assert.equal(run.assist, false)
+    run.press(1)
+    assert.equal(run.index, index)
+    assert.equal(run.assist, true)
+    run.press(0)
+    run.advance(0.75)
+    assert.equal(run.index, index)
+    run.advance(0.5)
+    assert.equal(run.index, index + 1)
+    assert.equal(run.remaining, run.cue.seconds - 0.25)
+  }
+  assert.equal(run.assist, false)
+  run.press(2)
+  assert.equal(run.phase, 'complete')
+})

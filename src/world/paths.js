@@ -1,3 +1,5 @@
+import { LETHRA, skiff, lethraZone } from '../expeditions/lethra/lethra-plan.js'
+import { NORTH, northZone } from '../expeditions/norrveil/norrveil-plan.js'
 import { DHORAM, cage, dhoramZone } from '../expeditions/dhoram/dhoram-plan.js'
 import { ORSAVA } from '../expeditions/orsava/orsava-plan.js'
 import { SELKA, selkaZone } from '../expeditions/selka/selka-plan.js'
@@ -21,40 +23,54 @@ function straight(a, b) {
   return true
 }
 
+const roads = [
+  [selkaZone, SELKA, -160],
+  [dhoramZone, DHORAM, -290],
+  [lethraZone, LETHRA, -700],
+]
+function via(start, goal, range, cx, waypoints) {
+  const bends = waypoints.map(([u, z]) => ({ x: cx + u, z }))
+  const steps = []
+  let cursor = start
+  for (const point of [...bends, goal]) {
+    const leg = localPath(cursor, point, point === goal ? range : 0.5)
+    if (!leg) return null
+    steps.push(...leg)
+    cursor = leg.at(-1) ?? cursor
+  }
+  return steps
+}
+
 export function pathTo(start, goal, range = 1.15) {
-  // A pilgrim can reach the freight cage before completing the Orsava
-  // quest. Follow the west edge past the mirror hounds at Nima's camp.
-  if (goal.x === cage.x && goal.z === cage.z && Math.abs(start.x - ORSAVA) < 70 && start.z > 16) {
-    const bends = [
+  // The connecting ports remain accessible without winning a prior
+  // expedition. Keep the route clear of Nima's hounds and the frost guard.
+  if (goal.x === cage.x && goal.z === cage.z && Math.abs(start.x - ORSAVA) < 70 && start.z > 16)
+    return via(start, goal, range, ORSAVA, [
       [0, 20],
       [-14, 12],
       [-14, -8],
       [0, -23],
-    ].map(([u, z]) => ({ x: ORSAVA + u, z }))
-    const steps = []
-    let cursor = start
-    for (const point of [...bends, goal]) {
-      const leg = localPath(cursor, point, point === goal ? range : 0.5)
-      if (!leg) return null
-      steps.push(...leg)
-      cursor = leg.at(-1) ?? cursor
+    ])
+  if (goal.x === skiff.x && goal.z === skiff.z && northZone(start.x) === 0 && start.z > 16)
+    return via(start, goal, range, NORTH, [
+      [0, 26],
+      [13, 16],
+      [15, 0],
+      [16, -14],
+      [0, -29],
+    ])
+  // Only short approaches need a search grid. The road can be over a kilometre
+  // long. Towers block its northern end in Highweir and Garn Hold.
+  if (Math.abs(start.z - goal.z) > 55) {
+    for (const [zone, x, limit] of roads) {
+      if (zone(start.x) !== 0 || zone(goal.x) !== 0) continue
+      const a = { x, z: Math.max(limit, start.z) },
+        b = { x, z: Math.max(limit, goal.z) }
+      const toRoad = localPath(start, a, 0.6)
+      const fromRoad = localPath(b, goal, range)
+      if (!toRoad || !fromRoad || !straight(a, b)) return null
+      return [...toRoad, b, ...fromRoad]
     }
-    return steps
-  }
-  // Use the dry spine between the two city streets. Only the short
-  // approaches need a search grid, even when both ends are off the road.
-  const gorge = dhoramZone(start.x) === 0 && dhoramZone(goal.x) === 0
-  const river = selkaZone(start.x) === 0 && selkaZone(goal.x) === 0
-  if ((gorge || river) && Math.abs(start.z - goal.z) > 55) {
-    // At Highweir the central street ends in front of the north tower.
-    // Search around its footprint before joining the road from either flank.
-    const anchor = (z) => (gorge ? { x: DHORAM, z: Math.max(-290, z) } : { x: SELKA, z: Math.max(-160, z) })
-    const a = anchor(start.z)
-    const b = anchor(goal.z)
-    const toRoad = localPath(start, a, 0.6)
-    const fromRoad = localPath(b, goal, range)
-    if (!toRoad || !fromRoad || !straight(a, b)) return null
-    return [...toRoad, b, ...fromRoad]
   }
   return localPath(start, goal, range)
 }
@@ -73,7 +89,14 @@ function localPath(start, goal, range) {
   )
     return null
   if (distance(start, goal) <= range) return []
-  if ((selkaZone(start.x) >= 0 || dhoramZone(start.x) >= 0 || goal === cage) && straight(start, goal))
+  if (
+    (selkaZone(start.x) >= 0 ||
+      dhoramZone(start.x) >= 0 ||
+      lethraZone(start.x) >= 0 ||
+      goal === cage ||
+      goal === skiff) &&
+    straight(start, goal)
+  )
     return [{ x: goal.x, z: goal.z }]
   // A bounded flood fills the current city only. The actor is always the
   // origin of the lattice, even if they are pressed up against furniture.

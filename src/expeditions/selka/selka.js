@@ -1,5 +1,5 @@
 import { sentries } from '../sentries.js'
-import { xpFor, xpUntil } from '../../core/ascent.js'
+import { isWardGate, tell, wardJourney } from '../ward-journey.js'
 import { cutter, reeds, selkaCenters, selkaZone, waterPhase } from './selka-plan.js'
 import {
   emptyFight,
@@ -13,19 +13,20 @@ import {
 } from './selka-encounters.js'
 export { selkaCommand, selkaLord, selkaFight, inSelkaArena, selkaHazard } from './selka-encounters.js'
 
-const distance = (p, q) => Math.hypot(p.x - q.x, p.z - q.z)
-export const atGullwatch = (p) => distance(p, cutter) <= 4
-// Keep the altar and the two wheels disjoint, including their activation radii.
-export const nearReed = (p, i) => distance(p, reeds[i]) <= (i === 0 ? 4 : reeds[i].zone ? 3.2 : 3.5)
-export const selkaRest = (p) => selkaZone(p.x) === 0 && (nearReed(p, 1) || nearReed(p, 8) || nearReed(p, 9))
-const tell = (events, p, name, message) =>
-  events.push({ type: 'quest', id: p.id, x: p.x, z: p.z, name, message })
-export const selkaRewards = [
-  [135, 26, 2],
-  [275, 27, 5],
-  [210, 29, 3],
-  [490, 31, 8],
-].map(([gold, level, percent]) => [gold, Math.round((xpFor(level) * percent) / 100)])
+const journey = wardJourney({
+  departure: cutter,
+  points: reeds,
+  zoneAt: selkaZone,
+  chapters: [
+    [135, 26],
+    [275, 27],
+    [210, 29],
+    [490, 31],
+  ],
+})
+export const { atPort: atGullwatch, near: nearReed, rest: selkaRest, rewards: selkaRewards } = journey
+const { pay } = journey
+
 export function createSelka(previous) {
   return { mill: emptyFight(previous?.mill.run), vault: emptyFight(previous?.vault.run), renew: [0, 0, 0] }
 }
@@ -81,24 +82,13 @@ export function riverCutter(w, p, returning, events, { notice, spawn, relocate }
   populate(w, 0, spawn)
   relocate(w, p, reeds[0], 'Selka · Reedcross', events)
 }
-function pay(p, chapter, events, gainXP) {
-  const [gold, budget] = selkaRewards[chapter]
-  const xp = Math.min(budget, xpUntil(p))
-  if (xp) gainXP(p, xp, events)
-  p.gold = Math.min(1e9, p.gold + gold)
-  return gold + ' gold' + (xp ? ' · ' + xp + ' XP' : '')
-}
-const gates = { 3: 4, 4: 3, 10: 11, 11: 10, 15: 16, 16: 15 }
-export function visitSelka(w, p, i, events, { notice, spawn, relocate, gainXP, nonce }) {
+
+export function visitSelka(w, p, i, events, api) {
+  const { notice, spawn, gainXP, nonce } = api
   if (!nearReed(p, i)) return notice('Move closer to ' + reeds[i].name + '.')
   const label = selkaAction(w, p, i)
   if (!label) return notice('Follow the current marker on the Selka chart.')
-  if (gates[i]) {
-    if (p.combat > 0) return notice('Wait five seconds after combat to cross.')
-    const dest = reeds[gates[i]]
-    populate(w, dest.zone, spawn)
-    return relocate(w, p, dest, reeds[i].name, events)
-  }
+  if (isWardGate(i)) return journey.cross(w, p, i, events, api, guards)
   switch (i) {
     case 1:
       p.selkaQuest = 1

@@ -1,4 +1,6 @@
 // Elevation and clearings must be computable before a forest sector is populated.
+import { lethraZone } from '../expeditions/lethra/lethra-plan.js'
+import { lethraHeight } from '../expeditions/lethra/lethra-terrain.js'
 import { dhoramZone } from '../expeditions/dhoram/dhoram-plan.js'
 import { dhoramHeight } from '../expeditions/dhoram/dhoram-terrain.js'
 import { selkaZone } from '../expeditions/selka/selka-plan.js'
@@ -255,6 +257,7 @@ export function river(z) {
 export function height(x, z, road) {
   if (x > INTERIORS[0].cx - 39) {
     if (onEirn(x)) return shoreHeight(x, z)
+    if (lethraZone(x) >= 0) return lethraHeight(x, z)
     if (dhoramZone(x) === 0) return dhoramHeight(x, z)
     if (selkaZone(x) === 0) return selkaHeight(x, z)
     if (northZone(x) === 0) return fjordHeight(x, z)

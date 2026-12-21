@@ -1,5 +1,6 @@
 // Append-only geographic catalog. The simulation owns mutable state. A region
 // holds only static routing, encounter scope and map framing information.
+import { skiff, dials, lethraCenters, lethraWidths } from './lethra/lethra-plan.js'
 import { cage, bells, dhoramCenters, dhoramWidths } from './dhoram/dhoram-plan.js'
 import { cutter, reeds, selkaCenters, selkaWidths } from './selka/selka-plan.js'
 import { reaches } from '../world/frontier.js'
@@ -43,6 +44,7 @@ export const expeditions = Object.freeze([
   ),
   ...rooms('selka', 'Selka', cutter, selkaCenters, selkaWidths, reeds, [0, 4, 11], [187, 57, 57]),
   ...rooms('dhoram', 'Dhoram', cage, dhoramCenters, dhoramWidths, bells, [0, 4, 11], [342, 57, 57]),
+  ...rooms('lethra', 'Lethra', skiff, lethraCenters, lethraWidths, dials, [0, 4, 11], [727, 57, 57]),
 ])
 export const regionKeys = [...new Set(expeditions.map((r) => r.key))]
 const first = expeditions[0].cx - expeditions[0].halfWidth

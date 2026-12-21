@@ -1,5 +1,11 @@
 # Dark Dance artwork
 
+## An Hour Without Stars
+
+The [Stillglass waterfront](previews/lethra-stillglass.jpg), [Halion](previews/lethra-halion.jpg), [eclipse](previews/lethra-eclipse.jpg), [Vault of Parallax](previews/lethra-parallax.jpg) and [Crown of Night](previews/lethra-crown.jpg) are staged views of Lethra rendered with the game engine. The architecture, instruments, eclipse and wardrobes are generated in the project.
+
+The [portraits](previews/lethra-cast.jpg), [armor](previews/lethra-armor.jpg) and [boss poses](previews/lethra-combat.jpg) show the game's existing meshes and skeletons at close range with studio lighting. The silent [motion study](previews/lethra-motion.mp4) uses the same procedural skeletons at 30 frames per second with staged cameras. Combat uses a wider camera and in-world lighting. These captures introduce no additional cast, third-party models, motion clips or texture packs.
+
 ## The Unstruck Bell
 
 The [freight terminal](previews/dhoram-karstwatch.jpg), [south span](previews/dhoram-bridge.jpg), [Garn Hold](previews/dhoram-garn.jpg), [Hanging Choir](previews/dhoram-choir.jpg) and [Black Crucible](previews/dhoram-crucible.jpg) were captured with the game renderer at selected positions and times with the interface hidden. Scenery uses procedural geometry and the existing credited materials. The Atlas still uses the earlier Far Shores landscape artwork.

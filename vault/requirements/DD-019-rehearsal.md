@@ -8,7 +8,7 @@ status: active
 
 # Rehearse both sides of a cooperative fight
 
-A player can practise a timed sequence from a dungeon plan without a live party or any cost. In duo mode the second input comes from a scripted cue. Solo mode requires both inputs. A rehearsal has no access to the world, account or action queue.
+A player can practise a timed sequence from a dungeon plan without a live party or any cost. In duo mode a scripted partner takes the second input and also closes Azra’s west shutter. Solo mode requires every input. A rehearsal has no access to the world, account or action queue.
 
 ## Acceptance criteria
 

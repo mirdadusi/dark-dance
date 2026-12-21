@@ -111,7 +111,7 @@ function roll(w) {
 }
 
 export const spireWarden = (e) =>
-  e.kind === 'warden' && !e.vessa && !e.sunBoss && !e.northBoss && !e.selkaBoss && !e.dhoramBoss &&
+  e.kind === 'warden' && !e.vessa && !e.sunBoss && !e.northBoss && !e.selkaBoss && !e.dhoramBoss && !e.lethraBoss &&
   e.hunt == null && e.dungeon == null && e.cave == null && e.vault == null && e.abyss == null && e.rift == null
 
 export function rollLoot(w, p, e, unclaimed = w.drops) {

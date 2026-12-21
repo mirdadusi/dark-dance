@@ -149,6 +149,25 @@ export function castingMotion(b) {
     b.head.rotation.z -= 0.79 * bank
     b.head.rotation.x += 0.043 * check
     b.brow.position.y += 0.0016 * check
+    // Brace just before the flash. Exhale into the check while the
+    // shoulders recover, then bring the eyes back to the mark.
+    const brace = smoothstep(t, 0.26, 0.397) * (1 - smoothstep(t, 0.397, 0.58)) * free
+    b.lids.scale.y *= 1 - 0.24 * brace
+    b.brow.position.y -= 0.002 * brace
+    b.jaw.rotation.x += 0.063 * recoil * free
+    b.head.rotation.y -= 0.056 * direction * (brace - 0.45 * rebound * free)
+
+    // The staff has farther to travel than the open hand. Unwind the
+    // torso, then roll the loaded wrist back over the weapon's axis.
+    // These arcs begin after contact, keeping the projectile origin fixed.
+    const recoilArc = smoothstep(t, 0.45, 0.615) * (1 - smoothstep(t, 0.615, 0.86))
+    const rollBack = smoothstep(t, 0.61, 0.78) * (1 - smoothstep(t, 0.78, 1))
+    const settle = (recoilArc - 0.64 * rollBack) * throwWeight
+    b.spine.rotation.y -= 0.093 * settle * free
+    b.head.rotation.y += 0.067 * settle * free
+    b.hips.position.x -= 0.017 * settle * shift
+    b.hips.rotation.z += 0.037 * settle * shift
+    b.spine.rotation.z -= 0.027 * settle * shift
 
     torso.copy(b.hips.quaternion).multiply(b.spine.quaternion).invert()
     const targets = marks[spell] ?? marks[0]
@@ -164,11 +183,14 @@ export function castingMotion(b) {
         i ? 1 : -1,
         weight * free,
         lerp(start[0], end[0], path) + (i ? 0.103 : -0.096) * arc - (i ? 0.063 : 0.11 * direction) * follow,
-        lerp(start[1], end[1], path) + (high ? 0 : 0.109 * arc) - 0.128 * follow,
+        lerp(start[1], end[1], path) +
+          (high ? 0 : 0.109 * arc) -
+          0.128 * follow -
+          (i ? 0.044 : 0.021) * settle,
         lerp(start[2], end[2], path) - 0.063 * follow,
-        lerp(start[3], end[3], ease) + (i ? 0.127 : 0.165) * follow,
+        lerp(start[3], end[3], ease) + (i ? 0.127 : 0.165) * follow + (i ? 0.088 : -0.124) * settle,
         lerp(start[4], end[4], ease) + (i ? -0.132 * follow : 0.36 * sweep),
-        lerp(start[5], end[5], ease) + (i ? 0.133 * follow : -0.28 * sweep),
+        lerp(start[5], end[5], ease) + (i ? 0.133 * follow - 0.117 * settle : -0.28 * sweep + 0.146 * settle),
       )
     }
     b['hand-1'].rotateY(-0.19 * sweep * free)

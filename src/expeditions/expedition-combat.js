@@ -1,4 +1,13 @@
 import {
+  inLethraArena,
+  pausedLethra,
+  canHitLethra,
+  hitLethra,
+  helpedLethra,
+  lethraVolley,
+} from './lethra/lethra-encounters.js'
+import { lethraDefeat } from './lethra/lethra.js'
+import {
   inDhoramArena,
   pausedDhoram,
   canHitDhoram,
@@ -98,11 +107,21 @@ const bells = encounters({
   defeat: dhoramDefeat,
   volley: dhoramVolley,
 })
+const dials = encounters({
+  contains: inLethraArena,
+  paused: pausedLethra,
+  canHit: canHitLethra,
+  hit: hitLethra,
+  active: helpedLethra,
+  defeat: lethraDefeat,
+  volley: lethraVolley,
+})
 export function expeditionBoss(e) {
   if (e.kind !== 'warden') return null
   if (e.vessa) return bride
   if (e.sunBoss) return sun[e.sunBoss]
   if (e.northBoss) return north[e.northBoss]
   if (e.selkaBoss) return river[e.selkaBoss]
-  return bells[e.dhoramBoss]
+  if (e.dhoramBoss) return bells[e.dhoramBoss]
+  return dials[e.lethraBoss]
 }

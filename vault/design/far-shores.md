@@ -7,7 +7,7 @@ status: active
 
 # The Far Shores · Three expeditions after Norrveil
 
-**Selka opened in 0.21.** See the [implemented route, distances, quest rewards and cooperative rules](selka.md). The launch version uses one continuous valley, one winch and two dungeon halls. The table and planning notes below preserve the original proposals for comparison. [Dhoram opened in 0.22](dhoram.md) via the freight cage in Veyra. Only Lethra remains a design study.
+**Selka opened in 0.21.** See the [implemented route, distances, quest rewards and cooperative rules](selka.md). The launch version uses one continuous valley, one winch and two dungeon halls. The table and planning notes below preserve the original proposals for comparison. [Dhoram opened in 0.22](dhoram.md) via the freight cage in Veyra. [Lethra opened in 0.23](lethra.md) via the ice skiff in Skallvik. Follow the individual guides for live mechanics and routes.
 
 **Atlas in 0.20.** Open **World Map → Atlas → The Far Shores** in the Vale to read the twelve stops, turn the six existing bosses and try the timing patterns. These [plans](../../src/client/atlas/far-shores.js) have no travel commands, character records, loot or map positions. [DD-018](../requirements/DD-018-far-shores.md) covers the guide. [DD-019](../requirements/DD-019-rehearsal.md) covers local practice.
 
@@ -17,7 +17,7 @@ status: active
 | --- | --- | --- |
 | Selka · 26–31 | West from Gullwatch in Eirn by river cutter | Reedcross → 260 m → The Drowned Mill → 440 m → Highweir → 310 m → Root Vault |
 | Dhoram · 32–37 | East from Veyra in Orsava by suspended freight cage | Karstwatch → 340 m → The Hanging Choir → 510 m → Garn Hold → 350 m → Black Crucible |
-| Lethra · 38–43 | North from Skallvik in Norrveil by icebreaker | Stillglass → 390 m → Vault of Parallax → 560 m → Halion → 390 m → Crown of Night |
+| Lethra · 38–43 | North from Skallvik in Norrveil by ice skiff | Stillglass → 390 m → Vault of Parallax → 560 m → Halion → 390 m → Crown of Night |
 
 Distances follow the trail between gates. They exclude city streets and interiors. At 5.8 m/s the longest uninterrupted crossing takes about 97 seconds. Give each leg a landmark at the halfway bend, a view back and one optional route. Keep the final third of the approach clear of automatic encounters. Open a two-way shortcut on arrival at each second city. No crossing consumes a scroll. Return travel is always free. The recommendations add no hard requirements to the [existing progression curve](level-100.md).
 
@@ -50,7 +50,7 @@ The eclipse repeats every 180 seconds. The ring casts a shadow across the north 
 
 ## Timing score
 
-Read each cell left to right. Each number is the maximum time in seconds **after the previous success**, with a fresh clock for the first cue. Every pattern ends with a personal strike. In the [local rehearsal](../../src/client/atlas/rehearsal.js) a simulated partner takes only cue two, one second into its window. Solo practice expects every input. An early strike, wrong control or expired window ends the attempt. Restart clears pending cues. Changing pages discards the attempt. The exercise never grants XP or encounter credit.
+Read each cell left to right. Each number is the maximum time in seconds **after the previous success**, with a fresh clock for the first cue. Every pattern ends with a personal strike. In the [local rehearsal](../../src/client/atlas/rehearsal.js) a simulated partner takes the second cue and also the fourth cue against Azra, one second into each window. Solo practice expects every input. An early strike, wrong control or expired window ends the attempt. Restart clears pending cues. Changing pages discards the attempt. The exercise never grants XP or encounter credit.
 
 | Dungeon and returning boss | Cues and windows | Proposed live failure and counterplay |
 | --- | --- | --- |
@@ -59,9 +59,9 @@ Read each cell left to right. Each number is the maximum time in seconds **after
 | Hanging Choir · Hollow Cantor | Low bell 5 → high bell 3 → low bell 3 → strike 4 | The untied gallery swings. Run towards the hinged side. |
 | Black Crucible · Inara | Vent 5 → quench 4 → vent 3 → strike 5 | Steam jets follow white seams. Use a dark brick lane. |
 | Vault of Parallax · Many-Faced One | Moon lens 6 → sun lens 4 → strike 4 | A reflected beam retraces the stair. Move behind the opaque dial. |
-| Crown of Night · Azra | East shade 5 → west shade 4 → east shade 3 → west shade 3 → strike 5 | A bright sector sweeps across the rim. Take cover in the closed petal’s shadow. |
+| Crown of Night · Azra | East shade 5 → west shade 4 → east shutter 3 → west shutter 3 → strike 5 | A bright sector sweeps across the rim. Take cover in the closed petal’s shadow. |
 
-## Cooperative play contract for future implementation
+## Original cooperative play contract
 
 - **Authority.** The server owns the encounter, phase number and deadlines. Validate room, health, distance, current phase and control before accepting an action. Accept at most one action per cue. Ignore stale packets, duplicate button presses and unrelated interactions. Broadcast the accepted station, next symbol and remaining ticks only to that room. Keep changing scenery local to clients using the shared clock.
 - **Participation.** Lock the number of participants at the start of each pattern. In a group, two different mages must perform the first two actions. Any living participant can finish the sequence and everyone can attack during the opening. Solo places an extra lever by the first station for the second cue. No automated ally in live play. Teach each pair of controls before the arena. Use text, shape and a visible countdown alongside color and sound.

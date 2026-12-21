@@ -14,7 +14,7 @@ import {
   cable,
   arch,
 } from './dhoram-works.js'
-import { warning } from './dhoram-slag.js'
+import { warning } from '../expedition-warning.js'
 const { sin } = Math
 
 function trestle(b, x, y, z) {

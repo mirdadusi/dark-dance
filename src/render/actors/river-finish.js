@@ -47,7 +47,18 @@ export const eyeFilm = `
    float radius=vPattern.y;
    float irisRim=smoothstep(.72,.975,radius);
    float pigmentBand=exp(-89.*(radius-.54)*(radius-.54));
-   float crypts=sin(69.115*vPattern.x+.14*grain.y);
-   diffuseColor.rgb *= (1.-.41*irisRim)*(1.+pigmentBand*(.12+.15*crypts));
+   // Fibres branch away from the pupillary border, with darker
+   // pockets where they meet. Filter subpixel filaments in motion.
+   float theta=6.283185*vPattern.x;
+   float arc=radius-.53+.046*sin(theta*13.)+.031*cos(theta*17.+radius);
+   float thread=theta*53.+sin(theta*19.)*.76+6.*arc;
+   float filaments=sin(thread)*cos(theta*8.+12.*arc);
+   float fissure=exp(-174.*arc*arc)*smoothstep(.15,.83,cos(theta*23.-radius*2.35));
+   float detail=1.-smoothstep(.00037,.00197,length(fwidth(vBind)));
+   diffuseColor.rgb *= (1.-.46*irisRim)*(1.+pigmentBand*.14+
+     detail*(.31*filaments-.41*fissure+.085*sin(arc*76.+sin(theta*14.))));
+   // Thin blue-grey limbal tissue, graded into the moist cornea.
+   diffuseColor.rgb += vec3(.005,.007,.011)*irisRim;
+
  }
 `

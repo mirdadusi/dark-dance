@@ -1,5 +1,5 @@
-// This clock never advances a simulation or submits an action. Every plan has
-// one partner handoff followed by a strike the player must deliver personally.
+// This clock never advances a simulation or submits an action. A simulated
+// partner answers each paired cue. The player always delivers the strike.
 export function rehearsal(fight, duo = false) {
   let phase = 'ready',
     index = 0,
@@ -37,7 +37,7 @@ export function rehearsal(fight, duo = false) {
       return current()
     },
     get assist() {
-      return phase === 'active' && duo && index === 1
+      return phase === 'active' && duo && index % 2 === 1 && current().slot !== 2
     },
     start() {
       index = 0

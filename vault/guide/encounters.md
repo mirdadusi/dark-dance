@@ -55,6 +55,12 @@ The third line repeats the previous input. The clock moves, but the phase stays 
 
 Try removing the last two calls to `press` and advancing the world by one second at a time with `step(world, {}, 1)`. Inspect `world.dhoram.choir.phase` after each call. After the missed high note, look for `warning`, `rest`, then `low`.
 
+## A second handoff in Lethra
+
+In the [Crown of Night](../design/lethra.md) the two shade controls are followed by two shutter controls. Think in pairs. A step at index 0 or 2 opens a pair and records the operator. A step at index 1 or 3 answers that pair and checks the operator. The answer clears the recorded identity when the score advances. A solo lever maps the western answer back to the previous eastern station. Do not hard-code index 1 as the only reply. That lets one person bypass the final handoff when a partner is present.
+
+The [Lethra tests](../../tests/lethra.test.js) check both sides of the flare boundary. At X = 6500 − 3 the west lens shelters a mage. At X = 6700 + 3 the east shutter shelters a mage. The hall interaction radius is three metres so the entire safe control remains inside the protected half. Compare the [arena](../../src/expeditions/lethra/lethra-halls.js) and [chart](../../src/expeditions/lethra/lethra-map.js) when moving a hazard.
+
 ## Follow one press across the game
 
 1. [dhoram-plan.js](../../src/expeditions/dhoram/dhoram-plan.js) defines stable station numbers and coordinates. A station's X is the room centre plus its local horizontal offset. The western bell is station 6 at `(5500 − 6, −32)`. North points toward decreasing Z. The artwork adds height separately.

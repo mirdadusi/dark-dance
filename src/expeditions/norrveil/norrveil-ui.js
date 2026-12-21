@@ -1,3 +1,4 @@
+import { atSkallvik } from '../lethra/lethra.js'
 import { beacons, northZone, northRegion } from './norrveil-plan.js'
 import { ridge, atRidge, nearBeacon, northAction, GLYPHS, starSafe } from './norrveil.js'
 import { encounter, inChoir } from './norrveil-encounters.js'
@@ -18,6 +19,7 @@ export function iceButton(p, free) {
   })
 }
 export function northPrompt(w, p) {
+  if (atSkallvik(p)) return ['skiff:0', 'Board the ice skiff to Lethra']
   if (atRidge(p)) return ['ice:0', 'Board the icebreaker to Norrveil']
   const i = station(p)
   if (i < 0) return
@@ -85,6 +87,7 @@ export function northTask(w, p) {
   }
 }
 export function northObjective(w, p) {
+  if (atSkallvik(p)) return ['Lethra · Lv. 38–43', 'Skiff to Stillglass']
   const { name, hint } = northTask(w, p)
   return [name, hint]
 }
@@ -148,6 +151,15 @@ export function starRoutes(w, p) {
     near: nearBeacon,
     prompt: northPrompt,
     guide: 'ice',
+    connecting:
+      northZone(p.x) === 0
+        ? `<button class="skiffCross" data-do="${atSkallvik(p) ? 'skiff:0' : 'guide:ice' + beacons.length}" ${
+            p.combat > 0 ? 'disabled' : ''
+          }>
+      ${atSkallvik(p) ? 'Board for Lethra' : 'Lethra · Lv. 38–43'}<small>${
+            atSkallvik(p) ? 'Free crossing to Stillglass' : 'Walk to the ice skiff in Skallvik →'
+          }</small></button>`
+        : '',
     gates: [0, 4, 5, 10, 11],
     action: 'starbook',
     label: 'Star chart · ' + northRegion(p),
@@ -166,6 +178,7 @@ export function northPanelKey(w, p) {
     p.northQuest,
     northZone(p.x),
     station(p),
+    atSkallvik(p),
     p.combat > 0,
     starSafe(w),
     organ,

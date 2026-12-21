@@ -18,12 +18,12 @@ export const shoreSteps = {
   'the traveller inspects all twelve stops on the Far Shores'(c) {
     c.places = shores.flatMap((s, i) => s.stops.map((site, j) => ({ site, page: shorePage(i, j) })))
   },
-  'Selka and Dhoram are open and the four Lethra stops remain plans'({ base, places }) {
+  'the twelve stops are playable through their three original crossings'({ base, places }) {
     assert.equal(places.length, 12)
     assert.equal(new Set(places.map((p) => p.site.name)).size, 12)
     assert.equal(places.filter((p) => p.site.boss).length, 6)
     for (const { page, site } of places) {
-      assert.match(page, shores[2].stops.includes(site) ? /Planned/ : /Playable/)
+      assert.match(page, /Playable/)
       assert.ok(page.includes(site.name))
       assert.doesNotMatch(page, /data-do=|travel:|data-route=|scroll:/)
       assert.ok(!('x' in site || 'z' in site))
@@ -68,7 +68,8 @@ export const shoreSteps = {
     assert.equal(runs.length, 12)
     for (const r of runs) {
       assert.equal(r.sim.phase, 'complete')
-      assert.equal(r.taps, r.fight.cues.length - Number(r.duo))
+      const replies = Math.floor((r.fight.cues.length - 1) / 2)
+      assert.equal(r.taps, r.fight.cues.length - (r.duo ? replies : 0))
     }
   },
   'a rehearsal waiting for its first action'(c) {

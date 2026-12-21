@@ -1,3 +1,4 @@
+import { lethraZone } from '../expeditions/lethra/lethra-plan.js'
 import { dhoramZone } from '../expeditions/dhoram/dhoram-plan.js'
 import { selkaZone } from '../expeditions/selka/selka-plan.js'
 import { northZone } from '../expeditions/norrveil/norrveil-plan.js'
@@ -88,11 +89,15 @@ export function atmosphere(scene, moon, sky, dust) {
     const north = northZone(x)
     const riverZone = selkaZone(x)
     const gorge = dhoramZone(x)
-    const room = gorge === 0 || riverZone === 0 || north === 0 || onEirn(x) || desert === 0 ? -1 : interiorAt(x)
+    const plateau = lethraZone(x)
+    const room = plateau === 0 || gorge === 0 || riverZone === 0 || north === 0 || onEirn(x) || desert === 0 ? -1 : interiorAt(x)
     particles(x, z, t, ground, room < 0 ? air : { kind: 'clear', intensity: 0 }, quality)
+    // Suppress additive dust glints at totality. They are in front of the
+    // moon but read as fixed stars through the opaque lunar disc.
+    dust.material.opacity = 0.81 * (1 - (air.eclipse ?? 0))
     dust.visible = room >= 0 || !['rain', 'storm', 'snow', 'blood'].includes(air.kind)
     if (room >= 0) {
-      scene.environmentIntensity = gorge > 0 || riverZone > 0 || north > 0 || desert > 0 ? 0.29 : 0.165
+      scene.environmentIntensity = plateau > 0 || gorge > 0 || riverZone > 0 || north > 0 || desert > 0 ? 0.29 : 0.165
       scene.environmentRotation.y = 0
       sky.groundColor.setHex(0x664a41)
       const building = room - INTERIORS.length
@@ -103,6 +108,7 @@ export function atmosphere(scene, moon, sky, dust) {
       scene.background.setHex(building === 1 ? 0x091427 : 0x080a10)
       const deep = floorAt(x)
       const hue =
+        plateau === 1 ? 0xabedff : plateau === 2 ? 0xffc97f :
         gorge === 1 ? 0xadbeff : gorge === 2 ? 0xffc68b :
         riverZone === 1 ? 0xa2e1ed : riverZone === 2 ? 0x85e2ca :
         north === 1 ? 0xc3ebff : north === 2 ? 0x9cadff : desert === 1 ? 0xa2edff : desert === 2 ? 0xffc073 : deep ? parseInt(deep.color.slice(1), 16) : cave >= 0
@@ -111,6 +117,7 @@ export function atmosphere(scene, moon, sky, dust) {
             ? [0xffdea6, 0xb8deff, 0xffcb95, 0xffe6c1, 0xc0ebe4, 0xffbe86][building]
             : [0xbba3ed, 0xffddb5, 0x82e0d1, 0xff7755][room]
       scene.fog.color.setHex(
+        plateau === 1 ? 0x062938 : plateau === 2 ? 0x28213b :
         gorge === 1 ? 0x201e3a : gorge === 2 ? 0x431821 :
         riverZone === 1 ? 0x11232a : riverZone === 2 ? 0x0c2829 :
         north === 1 ? 0x12283d : north === 2 ? 0x101833 : desert === 1 ? 0x112e42 : desert === 2 ? 0x381722 : deep ? (deep.fire ? 0x321414 : 0x0d2535) : cave >= 0
@@ -211,6 +218,8 @@ export function atmosphere(scene, moon, sky, dust) {
       .lerp(lowSun, 0.14 * twilight + 0.29 * zone.rust)
       .lerp(snowBounce, snowfield)
       .lerp(bloodHaze, 0.29 * dusk)
+    // Attenuate the direct beam before sampling its volumetric shafts.
+    moon.intensity *= 1 - (air.eclipse ?? 0) * 0.91
     beams(x, z, t, room, moon, vista, quality)
     // Rotate the existing prefiltered probe with the light instead of
     // rebaking an HDR map as the clock advances.
@@ -222,6 +231,14 @@ export function atmosphere(scene, moon, sky, dust) {
       sky.color.copy(ambient).lerp(frost, day * 0.77)
       moon.color.copy(night).lerp(frost, 0.38 + day * 0.57).lerp(lowSun, twilight * 0.27)
       scene.environmentIntensity += 0.055
+    }
+    if (plateau === 0) {
+      const darkness = air.eclipse ?? 0
+      moon.color.copy(night).lerp(sun, day).lerp(lowSun, twilight * 0.54).lerp(blue, darkness)
+      scene.fog.color.copy(skyMist).lerp(frost, 0.16).lerp(nightSky, darkness * 0.88)
+      sky.color.copy(ambient).lerp(daylight, 0.69 * day).lerp(blue, darkness * 0.66)
+      sky.groundColor.copy(snowBounce).lerp(nightMist, 0.84 - day * 0.43 + darkness * 0.13)
+      scene.environmentIntensity += 0.08 - darkness * 0.095
     }
     if (gorge === 0) {
       // Ember bounce from the ravine, cooler shafts through the rain.

@@ -1,4 +1,15 @@
 // Client adapters stay outside the rules and replication dependency trees.
+import { skiff, dials, lethraRegion } from './lethra/lethra-plan.js'
+import {
+  lunarPrompt,
+  lunarObjective,
+  lunarBook,
+  lunarRoutes,
+  lunarSpeaker,
+  lunarSignature,
+  lunarUpdate,
+} from './lethra/lethra-ui.js'
+import { drawLethra, lunarPlaces } from './lethra/lethra-map.js'
 import { cage, bells, dhoramRegion } from './dhoram/dhoram-plan.js'
 import {
   ironRoutes,
@@ -115,7 +126,7 @@ export const journeys = {
     objective: northObjective,
     routes: starRoutes,
     guide: 'ice',
-    points: beacons,
+    points: [...beacons, skiff],
     panel: 'starbook',
     title: 'Soren’s Star Chart',
     book: starBook,
@@ -159,8 +170,24 @@ export const journeys = {
     signature: ironSignature,
     update: ironUpdate,
   },
+  lethra: {
+    region: lethraRegion,
+    prompt: lunarPrompt,
+    objective: lunarObjective,
+    routes: lunarRoutes,
+    guide: 'dial',
+    points: dials,
+    panel: 'orrery',
+    title: 'The Lunar Charts',
+    book: lunarBook,
+    speaker: lunarSpeaker,
+    draw: drawLethra,
+    places: lunarPlaces,
+    signature: lunarSignature,
+    update: lunarUpdate,
+  },
 }
-// Selka and Dhoram connect through another port. Only departures from a
+// The Far Shores connect through another port. Only departures from a
 // waystone may add cards to the Vale. Route IDs keep their original order.
 const all = Object.values(journeys)
 export const books = all.map((j) => j.panel)

@@ -1,4 +1,5 @@
 import { shores, shoreStop } from './far-shores.js'
+import { continents } from './crossings.js'
 import { rehearsal } from './rehearsal.js'
 import { turnModel } from '../codex/study-controls.js'
 
@@ -35,9 +36,7 @@ export function shorePage(i, j) {
       site.boss
         ? `<button class="framed" data-rehearse>Rehearse encounter</button>`
         : land.live && j === 0
-        ? land.origin === 'Veyra'
-        ? '<button class="framed" data-via-orsava>Find the barge to Orsava →</button>'
-        : '<button class="framed" data-via-eirn>Find the ferry to Eirn →</button>'
+        ? `<button class="framed" data-via-${land.via.toLowerCase()}>Find the ${land.passage} to ${land.via} →</button>`
         : `<button class="framed" data-way="${j + 1}">Next · ${land.stops[j + 1].name} →</button>`
     }
   </div>
@@ -66,6 +65,8 @@ function lessonMarkup(fight) {
   </div>`
 }
 
+const parallax = ['moon', 'sun', 'strike']
+const crown = ['east', 'west', 'shutterEast', 'shutterWest', 'strike']
 const choir = ['low', 'high', 'echo', 'strike']
 const crucible = ['vent', 'quench', 'steam', 'strike']
 
@@ -95,11 +96,12 @@ export function bossPose(fight, run, time) {
       }
       break
     case 'kiln':
-      pose.sun = { echo: charge ? Math.min(2.4, run.remaining) : 0 }
+    case 'azra': {
+      const sequence = fight.rig.variant === 'kiln' ? parallax : crown
+      if (active) pose.lunar = { phase: sequence[run.index], remaining: run.remaining }
+      pose.cast = 0
       break
-    case 'azra':
-      pose.sun = { turn: charge ? run.remaining : 0, open: open ? run.remaining : 0 }
-      break
+    }
     default:
       pose.abyss = fight.rig.abyss
       pose.phase = open ? 2 : 1
@@ -125,7 +127,7 @@ function mountLesson(root, fight, studio, leave) {
     stamp = key
     const active = run.phase === 'active'
     let label = duo
-      ? 'You take the first cue. A simulated partner takes the second. Finish the pattern.'
+      ? 'You lead each pair. A partner answers. Deliver the final strike yourself.'
       : 'Follow the highlighted actions before the bar runs out. Take both roles.'
     if (active)
       label =
@@ -134,7 +136,8 @@ function mountLesson(root, fight, studio, leave) {
         ' / ' +
         fight.cues.length +
         ' · ' +
-        (run.assist ? 'Partner · ' + fight.actions[run.cue.slot] : run.cue.text)
+        (run.assist ? 'Partner · ' : '') +
+        run.cue.text
     if (run.phase === 'missed') label = run.reason + ' · Try the sequence again.'
     if (run.phase === 'complete') label = 'Opening mastered · The final strike landed.'
     status.textContent = label
@@ -210,7 +213,7 @@ export function mountShores(panel, studio) {
     page.style.setProperty('--tint', shores[i].color)
     links.forEach((b, k) => b.setAttribute('aria-pressed', String(k === i)))
     page.querySelector('.farCaption').textContent = shores[i].live
-      ? shores[i].origin === 'Veyra' ? 'Open · Orsava → Veyra → Dhoram by cage' : 'Open · Eirn → Gullwatch → Selka by cutter'
+      ? `Open · ${shores[i].via} → ${shores[i].origin} → ${shores[i].name}`
       : 'Expedition plans · Travel unavailable'
     host.innerHTML = text
     if (focus) host.querySelector(focus)?.focus({ preventScroll: true })
@@ -227,7 +230,7 @@ export function mountShores(panel, studio) {
     const button = e.target.closest('button')
     if (!button) return
     const data = button.dataset
-    const via = data.viaEirn != null ? 0 : data.viaOrsava != null ? 1 : -1
+    const via = continents.findIndex((route) => button.hasAttribute('data-via-' + route.name.toLowerCase()))
     if (data.live != null || via >= 0) {
       host.replaceChildren()
       page.hidden = true

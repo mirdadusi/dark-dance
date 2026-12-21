@@ -9,6 +9,8 @@ status: active
 
 You can start with ordinary JavaScript. Imagine a small tabletop with a paper map, a clock and a list of pieces. In Dark Dance, the map is numeric, the clock advances in steps, and each piece has an entry in memory. The game decides where the pieces may go before drawing them. You can learn that half of the game with no graphics hardware at all.
 
+**A small first project.** [Turn the meridian needle](lethra.md) in a temporary world. Follow the button through the simulation and save file to the compass on the screen and the brass marker in Halion.
+
 ## Your first ten minutes
 
 1. Open the **dark-dance** directory in VS Code. It contains [package.json](../../package.json). Use Node.js 24 or 26. On a fresh checkout run `npm ci`. If dependencies are already installed, start at the next step. For a ready-to-play ZIP, install development dependencies before trying the labs.

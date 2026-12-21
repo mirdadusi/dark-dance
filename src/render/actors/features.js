@@ -193,11 +193,13 @@ export function sculpt(g, p, distant = false) {
     if (p.mage) {
       // The inlet follows the pitched surface under the alar wing. A
       // constant-depth oval can float in profile or vanish into the bulb.
-      g.grid(shadow, distant ? 6 : 12, 4, (u, v) => {
+      g.grid(skin, distant ? 6 : 12, 4, (u, v) => {
         const t = 2 * u - 1
         const x = s * (0.015 - 0.0069 * nose * t)
         const y = 1.924 - 0.0015 * t + sin(PI * u) ** 0.6 * (v - 0.45) * 0.0048
-        return [x, y, at(x, y) + 0.00087, 0.31 + 0.41 * (1 - v)]
+        const rim = 1 - sin(PI * u) ** 0.42 * sin(PI * v) ** 0.25
+        const shade = 0.024 + 0.29 * rim
+        return [x, y, at(x, y) + 0.00087, [shade, 0.64 * shade, 0.56 * shade]]
       })
     } else {
       g.oval(
@@ -214,7 +216,7 @@ export function sculpt(g, p, distant = false) {
       )
     }
 
-    paintEyes(g, s, p, skin, distant, at)
+    paintEyes(g, s, p, skin, distant, at, surface)
     if (p.mage) paintBrow(g, s, p, at, distant)
     else {
       g.bone = 'brow'
@@ -302,10 +304,10 @@ export function sculpt(g, p, distant = false) {
   // cheeks so speech opens at the centre, without stretching the corners.
   const lipLine = (t) =>
     mouthY +
-    0.00084 * t -
-    0.00073 * bell(t / 0.18) +
+    (p.mage ? 0.00137 : 0.00084) * t -
+    0.00062 * bell(t / 0.213) +
     0.00092 * bell((abs(t) - 0.27) / 0.21) +
-    (p.mage ? (p.darkElf ? 0.0036 : p.brine ? -0.0045 : p.mage === 'woman' ? 0.0023 : 0.0002) : -0.0015) *
+    (p.mage ? (p.darkElf ? 0.00255 : p.brine ? -0.0045 : p.mage === 'woman' ? 0.00193 : 0.0002) : -0.0015) *
       t *
       t
   g.grid(shadow, 22, 4, (u, v) => {
@@ -334,21 +336,25 @@ export function sculpt(g, p, distant = false) {
       const seam = lipLine(t)
       const fullness = p.darkElf
         ? upper
-          ? 0.0093 + 0.00286 * bell((abs(t) - 0.27) / 0.194)
+          ? 0.00945 + 0.00244 * bell((abs(t) - 0.27) / 0.219)
           : 0.0133
         : upper
-        ? (p.mage ? 0.0082 : 0.0075) + 0.0034 * bell((abs(t) - 0.27) / 0.17)
+        ? (p.mage ? 0.0082 : 0.0075) + 0.00285 * bell((abs(t) - 0.264) / 0.197)
         : p.mage
         ? 0.01225
         : 0.01
-      const y = seam + (upper ? 1 : -1) * w * (0.00042 + fullness * v * (p.mage === 'woman' ? 1.16 : 1))
+      // A fuller central pad blends into the lower lip. The lateral
+      // corner recedes into the cheek instead of ending in a straight line.
+      const pad = p.mage ? (upper ? 0.048 * t : 0.103 * bell((t + 0.051) / 0.47) - 0.09 * t * t) : 0
+      const y =
+        seam + (upper ? 1 : -1) * w * (0.00042 + fullness * v * (p.mage === 'woman' ? 1.16 : 1) * (1 + pad))
       const z =
         (p.mage ? 0.1683 - 0.02 * t * t : 0.1676 - 0.021 * t * t) +
         0.000067 * cos(66 * t + 0.64 * sin(42 * t) + 0.32 * v)
       // Two upper lobes meet at the philtrum. The lower lip rounds over
       // the teeth and rolls into the shadow above the chin.
       const relief = p.mage
-        ? (upper ? 0.0056 + 0.0016 * bell((abs(t) - 0.22) / 0.19) : 0.0069) * (1 - 0.21 * v)
+        ? (upper ? 0.0053 + 0.00131 * bell((abs(t) - 0.23) / 0.218) : 0.0071) * (1 - 0.29 * v)
         : 0.0029
       const shade = p.mage ? 0.36 + 0.66 * sin(v * PI * 0.79) + 0.088 * w : 0.49 + 0.53 * sin(v * PI * 0.75)
       const jaw = upper ? 0 : w * (1 - 0.41 * v)

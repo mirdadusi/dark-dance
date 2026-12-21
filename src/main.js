@@ -114,6 +114,7 @@ import './expeditions/norrveil/norrveil.css'
 import './expeditions/selka/selka.css'
 import './expeditions/eirn/eirn.css'
 import './expeditions/dhoram/dhoram.css'
+import './expeditions/lethra/lethra.css'
 import { horizonPanel, mountHorizon } from './client/atlas/horizon.js'
 import './client/atlas/horizon.css'
 import './client/styles/shores.css'
@@ -1426,6 +1427,7 @@ function guide(id) {
 }
 function act(action) {
   const tuning = state.panel === 'resonance' && (action === 'bell:17' || action === 'bell:18')
+  const turning = state.panel === 'orrery' && (action === 'dial:21' || action === 'dial:22')
   if (tuning) audio.event({ type: 'pitch', high: action === 'bell:18' })
   if (online()) {
     if (socket?.readyState === WebSocket.OPEN) socket.send(JSON.stringify({ type: 'input', action }))
@@ -1460,11 +1462,11 @@ function act(action) {
       }
     } else queue.push(...events)
     persist()
-    if (tuning) repaint()
+    if (tuning || turning) repaint()
   }
   if (
     ['revive', 'restart', 'continue', 'exit'].includes(action) ||
-    (expeditionCommand(action) && !tuning) || /^(abyss|bind|rift|travel|enter|scroll|door|grotto|hidden):/.test(action)
+    (expeditionCommand(action) && !tuning && !turning) || /^(abyss|bind|rift|travel|enter|scroll|door|grotto|hidden):/.test(action)
   )
     open('')
 }
@@ -1629,7 +1631,7 @@ function feedback(e, events) {
   }
   // The boss bar and live phase prompt already announce this fight. Keep
   // the centre of the arena clear for the opening wind-up on short screens.
-  if (mine && e.type === 'quest' && !state.world.enemies.some(b => (b.northBoss || b.selkaBoss || b.dhoramBoss) && b.name === e.name))
+  if (mine && e.type === 'quest' && !state.world.enemies.some(b => (b.northBoss || b.selkaBoss || b.dhoramBoss || b.lethraBoss) && b.name === e.name))
     toast(e.name, e.message)
   if (e.type === 'war') {
     if (state.panel === 'clans') put('.notice', e.message)
@@ -1776,7 +1778,7 @@ function hud() {
   const room = interiorAt(p.x)
   ultimateButton($('#ultimate'), p, isFighter(w, p))
   const nearby = ROOMS[room] || [...VILLAGES, ...INTERIORS].find((s) => dist(s) < 11)
-  const boss = w.enemies.find((e) => e.kind === 'warden' && dist(e) < (e.sunBoss || e.northBoss || e.selkaBoss || e.dhoramBoss ? 32 : e.vessa ? 25 : 18))
+  const boss = w.enemies.find((e) => e.kind === 'warden' && dist(e) < (e.sunBoss || e.northBoss || e.selkaBoss || e.dhoramBoss || e.lethraBoss ? 32 : e.vessa ? 25 : 18))
   $('#play').classList.toggle('lordRevealed', boss?.intro > 0.63 && boss.act === 0 && p.hp > 0 && p.z < -117)
   const ring = nearRift(p)
   const encounter = w.rifts[ring]

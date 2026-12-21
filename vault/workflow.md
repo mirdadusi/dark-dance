@@ -49,6 +49,6 @@ For capacity work also follow the [load procedure](capacity.md). For animation c
 
 ## Verification
 
-[Current checks](evidence/unstruck-bell.md) · [Dhoram](design/dhoram.md) · [Selka implementation](design/selka.md) · [River examples](../tests/selka-steps.js)
+[Current checks](evidence/hour-without-stars.md) · [Lethra](design/lethra.md) · [Lunar examples](../tests/lethra-steps.js) · [Dhoram](design/dhoram.md) · [Selka implementation](design/selka.md) · [River examples](../tests/selka-steps.js)
 
 [Far Shores evidence](evidence/far-shores.md) · [Walk through DD-019](requirements/DD-019-rehearsal.md) · [Rehearsal steps](../tests/shores-steps.js) · [Workspace tasks](../.vscode/tasks.json)

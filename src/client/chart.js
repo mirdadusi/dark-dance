@@ -1140,7 +1140,7 @@ export function drawMap(canvas, world, id, big = false, cameraYaw = 0, town = -1
   if (hall) {
     ctx.fillStyle = '#101b23'
     ctx.fillRect(0, 0, side, side)
-    if (trip) trip.draw(ctx, world, region.zone, mid + (hall.cx - cx) * unit, mid - cz * unit, unit)
+    if (trip) trip.draw(ctx, world, region.zone, mid + (hall.cx - cx) * unit, mid - cz * unit, unit, big)
     else if (deep) drawAbyss(ctx, deep, mid + (hall.cx - cx) * unit, mid - cz * unit, unit)
     else if (c >= 0) caveMap(ctx, c, X, Z, unit)
     else if (vault) drawVault(ctx, vault, mid + (hall.cx - cx) * unit, mid - cz * unit, unit)
@@ -1340,7 +1340,7 @@ export function drawMap(canvas, world, id, big = false, cameraYaw = 0, town = -1
         px,
         py,
         place.name,
-        side * (trip ? 0.022 : atlas ? 0.019 : vault ? 0.022 : city ? 0.028 : 0.026),
+        side * (place.labelSize ?? (trip ? 0.022 : atlas ? 0.019 : vault ? 0.022 : city ? 0.028 : 0.026)),
         done,
         accent,
         side * (atlas ? 0.18 : vault ? 0.179 : city ? 0.334 : 0.305),

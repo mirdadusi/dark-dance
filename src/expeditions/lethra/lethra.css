@@ -1,0 +1,103 @@
+#panel .skiffCross {
+  width: 100%;
+  margin: 7px 0;
+  padding: 9px 11px;
+  text-align: left;
+  border: 1px solid #b1c8e380;
+  color: #ffdea4;
+  font: 600 16px var(--display);
+  background: linear-gradient(105deg, #384b67, #202a3d);
+}
+#panel .skiffCross small {
+  color: #d4e4ee;
+  display: block;
+  font: 15px var(--body);
+}
+#panel .skiffCross:hover {
+  background: #374e6d;
+}
+.lunarStory {
+  background: linear-gradient(130deg, #374a68, #162131 40%, #0e1221);
+}
+.lunarStory .sunPortrait {
+  background: radial-gradient(ellipse at 38% 30%, #6598c055, #0a0c1de3 75%),
+    url('/assets/far-shores.webp') right center/auto 100%;
+}
+.lunarLog .eOpen {
+  border-bottom: 1px solid #aebfe461;
+  margin-bottom: 8px;
+}
+#panel .lunarStory .eText small,
+.lunarLog .seaStep span,
+#panel .lunarLog #lunarHint {
+  color: #bedbff;
+}
+#panel .lunarLog #eclipseClock {
+  margin: 8px 0;
+  color: #f5d9a7;
+}
+.lunarDial {
+  display: grid;
+  grid-template-columns: clamp(64px, 9vw, 94px) minmax(0, 1fr);
+  align-items: center;
+  gap: 12px;
+  margin-top: 8px;
+}
+#panel .lunarDial div {
+  margin: 0;
+}
+.lunarDial output {
+  display: block;
+  color: #ffdfaa;
+  font: 600 15px var(--body);
+  margin-bottom: 4px;
+}
+.lunarDial .dialKeys {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 5px;
+}
+#panel .lunarStory .lunarDial button {
+  margin: 0;
+  min-height: 42px;
+  padding: 4px 2px;
+  font: 600 16px var(--body);
+}
+#panel .lunarDial svg {
+  display: block;
+  width: 100%;
+  max-height: 92px;
+}
+#panel .lunarDial button:hover,
+#panel .lunarDial button:focus-visible {
+  background: #455f76;
+}
+@media (max-height: 520px) and (orientation: landscape) {
+  #panel .lunarStory .eText {
+    padding: 7px 12px;
+  }
+  #panel .lunarStory .eText p {
+    line-height: 1.04;
+    margin: 6px auto;
+  }
+  #panel .lunarStory .eText div {
+    margin-bottom: 3px;
+  }
+  #panel .lunarStory .lunarDial button {
+    min-height: 36px;
+  }
+  #panel .lunarDial svg {
+    max-height: 64px;
+  }
+}
+@media (max-width: 440px) {
+  #panel .lunarStory .eText {
+    padding: 10px 12px;
+  }
+  #panel .lunarDial {
+    gap: 7px;
+  }
+  #panel .lunarStory .eText p {
+    margin: 7px auto;
+  }
+}

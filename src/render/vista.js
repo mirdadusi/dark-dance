@@ -27,6 +27,7 @@ export function panorama(scene, key) {
         electric: { value: new T.Vector2() },
         drift: { value: 0 },
         daylight: { value: 0 },
+        eclipse: { value: 0 },
       },
       vertexShader: `
         varying vec2 uvSky;
@@ -44,7 +45,7 @@ export function panorama(scene, key) {
         uniform sampler2D cloudNoise, flashMap;
         uniform vec4 front;
         uniform vec2 electric;
-        uniform float ready, drift, daylight;
+        uniform float ready, drift, daylight, eclipse;
 
         // A stereographic star field has no seam or singularity at the pole.
         // Jitter centres in world coordinates and widen to one pixel on mobile.
@@ -132,6 +133,18 @@ export function panorama(scene, key) {
             red*=.63+.71*density;
             sky=mix(sky,red,front.z);
           }
+          // Only the lunar plateau observes this eclipse. The corona follows
+          // the disc in the panoramic sky as the camera tilts through the zenith.
+          if(eclipse>0.){
+            vec2 disc=vec2((north-.145)/.167,(h-.37)/.146);
+            float r=length(disc);
+            float rayNoise=texture2D(cloudNoise,disc/(r+.01)*.51).g;
+            float fringe=exp(-19.*abs(1.-r))+.14*exp(-2.8*abs(1.-r));
+            float threads=exp(-3.2*max(0.,r-1.))*(.2+.65*rayNoise)*.42;
+            vec3 dark=sky*vec3(.14,.28,.59)+vec3(.45,.72,1.08)*(fringe+threads);
+            dark=mix(vec3(.001,.003,.009),dark,smoothstep(.957,1.,r));
+            sky=mix(sky,dark,eclipse);
+          }
           if(front.x>0.){
             float diffuse=dot(sky,vec3(.51,.36,.13));
             vec3 clouds=mix(vec3(.016,.029,.054),vec3(.131,.177,.212),density);
@@ -204,7 +217,8 @@ export function panorama(scene, key) {
     const scale = Math.tan((camera.fov * Math.PI) / 360)
     u.crop.value.set(scale * camera.aspect, scale)
     u.orientation.value.setFromMatrix4(camera.matrixWorld)
-    u.daylight.value = daylight
+    u.eclipse.value = air.eclipse ?? 0
+    u.daylight.value = daylight * (1 - u.eclipse.value)
     u.shade.value.copy(moonTint).lerp(dayTint, daylight)
     scene.fog.color.lerp(haze, v).lerp(twilightMist, v * twilight * 0.6)
     scene.fog.color
@@ -214,6 +228,7 @@ export function panorama(scene, key) {
       .lerp(fogMist, fog * 0.79)
       .lerp(rainMist, rain * 0.71)
       .addScalar(flash * 0.11)
+    if (u.eclipse.value > 0) scene.fog.color.lerp(moonTint, 0.047 * u.eclipse.value)
     scene.fog.near *= 1 - (0.62 * fog + 0.23 * storm + 0.32 * snow) * (0.18 + 0.82 * v)
     scene.fog.far *= 1 - (0.36 * fog + 0.17 * storm + 0.19 * snow) * (0.42 + 0.58 * v)
     if (!sky.visible) return

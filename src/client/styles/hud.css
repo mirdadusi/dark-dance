@@ -627,6 +627,20 @@ key {
     0 1px 5px #000;
   margin-top: 8px;
 }
+/* Keep the monster's head and windup visible in a short landscape viewport. */
+@media (max-height: 520px) and (orientation: landscape) {
+  #locality:has(#boss:not([hidden])) {
+    top: max(env(safe-area-inset-top), 4px);
+    line-height: 1;
+  }
+  #locality:has(#boss:not([hidden])) .rule {
+    display: none;
+  }
+  #boss {
+    margin: 3px auto 0;
+    height: 7px;
+  }
+}
 #bossHp {
   height: 100%;
   background: linear-gradient(#ff7163, #c73125, #771710);

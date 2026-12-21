@@ -17,12 +17,17 @@ const dhoram = [
   { variant: 'cantor', accent: '#99d7ff', ward: 'choir' },
   { abyss: 4, accent: '#f78b42', ward: 'crucible' },
 ]
+const lethra = [
+  { variant: 'kiln', accent: '#a3eaff', ward: 'parallax' },
+  { variant: 'azra', accent: '#efc183', ward: 'crown' },
+]
 const frost = { variant: 'frost', accent: '#bde7ff' }
 const hound = { variant: 'hound' }
 const sailor = { variant: 'sailor' }
 const ordinary = {}
 
 export function expeditionCast(actor) {
+  if (actor.lethraBoss) return lethra[actor.lethraBoss - 1] ?? ordinary
   if (actor.dhoramBoss) return dhoram[actor.dhoramBoss - 1] ?? ordinary
   if (actor.selkaBoss) return selka[actor.selkaBoss - 1] ?? ordinary
   if (actor.northBoss) return norrveil[actor.northBoss - 1] ?? ordinary

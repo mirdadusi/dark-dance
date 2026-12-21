@@ -1,4 +1,4 @@
-import { xpFor, xpUntil } from '../../core/ascent.js'
+import { isWardGate, tell, wardJourney } from '../ward-journey.js'
 import { sentries } from '../sentries.js'
 import { emptyFight } from '../timed-ward.js'
 import { cage, bells, dhoramCenters, dhoramZone, STORM_SECONDS, flashTimes, exposed } from './dhoram-plan.js'
@@ -13,18 +13,19 @@ import {
 } from './dhoram-encounters.js'
 export { dhoramCommand, dhoramLord, dhoramFight, inDhoramArena, dhoramHazard } from './dhoram-encounters.js'
 
-const distance = (p, q) => Math.hypot(p.x - q.x, p.z - q.z)
-export const atVeyra = (p) => distance(p, cage) <= 4
-export const nearBell = (p, i) => distance(p, bells[i]) <= (i === 0 ? 4 : bells[i].zone ? 3.2 : 3.5)
-export const dhoramRest = (p) => dhoramZone(p.x) === 0 && (nearBell(p, 1) || nearBell(p, 8) || nearBell(p, 9))
-const tell = (events, p, name, message) =>
-  events.push({ type: 'quest', id: p.id, x: p.x, z: p.z, name, message })
-export const dhoramRewards = [
-  [165, 32, 2],
-  [325, 33, 5],
-  [255, 35, 3],
-  [590, 37, 8],
-].map(([gold, level, percent]) => [gold, Math.round((xpFor(level) * percent) / 100)])
+const journey = wardJourney({
+  departure: cage,
+  points: bells,
+  zoneAt: dhoramZone,
+  chapters: [
+    [165, 32],
+    [325, 33],
+    [255, 35],
+    [590, 37],
+  ],
+})
+export const { atPort: atVeyra, near: nearBell, rest: dhoramRest, rewards: dhoramRewards } = journey
+const { pay } = journey
 
 export function createDhoram(previous) {
   return {
@@ -91,13 +92,6 @@ export function freightCage(w, p, returning, events, { notice, spawn, relocate }
   guards.populate(w, 0, spawn)
   relocate(w, p, bells[0], 'Dhoram · Karstwatch', events)
 }
-function pay(p, chapter, events, gainXP) {
-  const [gold, budget] = dhoramRewards[chapter]
-  const xp = Math.min(budget, xpUntil(p))
-  if (xp) gainXP(p, xp, events)
-  p.gold = Math.min(1e9, p.gold + gold)
-  return gold + ' gold' + (xp ? ' · +' + xp + ' XP' : '')
-}
 
 // Both pitch commands are played at the same frame. A wrong note resets
 // only the performer's partial phrase, even in a shared world.
@@ -112,19 +106,14 @@ function tune(p, i, events, gainXP) {
   p.dhoramQuest = 5
   tell(events, p, 'Torven’s pitch', pay(p, 2, events, gainXP) + ' · The gate over the smelting floor opens.')
 }
-const gates = { 3: 4, 4: 3, 10: 11, 11: 10, 15: 16, 16: 15 }
-export function visitDhoram(w, p, i, events, { notice, spawn, relocate, gainXP, nonce }) {
+export function visitDhoram(w, p, i, events, api) {
+  const { notice, spawn, gainXP, nonce } = api
   const note = i === 17 || i === 18
   const at = note ? 9 : i
   if (!nearBell(p, at)) return notice('Move closer to ' + bells[at].name + '.')
   if (!dhoramAction(w, p, at)) return notice('Follow the current marker on the Dhoram chart.')
   if (note) return tune(p, i, events, gainXP)
-  if (gates[i]) {
-    if (p.combat > 0) return notice('Wait five seconds after combat to cross.')
-    const dest = bells[gates[i]]
-    guards.populate(w, dest.zone, spawn)
-    return relocate(w, p, dest, bells[i].name, events)
-  }
+  if (isWardGate(i)) return journey.cross(w, p, i, events, api, guards)
   switch (i) {
     case 1:
       p.dhoramQuest = 1

@@ -1,3 +1,4 @@
+import { lethraZone, eclipseAt } from '../expeditions/lethra/lethra-plan.js'
 import { dhoramZone, flashTimes, STORM_SECONDS } from '../expeditions/dhoram/dhoram-plan.js'
 import { selkaZone, waterPhase } from '../expeditions/selka/selka-plan.js'
 import { northZone } from '../expeditions/norrveil/norrveil-plan.js'
@@ -39,6 +40,12 @@ export function climate(w, p) {
   if (p && inOrsava(p.x) && kind !== 'blood') kind = 'clear'
   if (p && selkaZone(p.x) === 0 && kind !== 'blood') {
     if (kind === 'snow' || waterPhase(w.time) !== 'low') kind = 'rain'
+  }
+  if (p && lethraZone(p.x) === 0) {
+    // The local eclipse dims light but leaves the realm's solar hour alone.
+    const { progress } = eclipseAt(w.time)
+    const phase = Math.min(1, progress * 8, (1 - progress) * 8)
+    return { kind: 'clear', intensity: 0, until, strike: 0, flash: 0, eclipse: phase * phase * (3 - 2 * phase) }
   }
   if (p && dhoramZone(p.x) === 0) {
     // Bridge lamps and lightning strikes use the same timeline as damage.

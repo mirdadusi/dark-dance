@@ -9,7 +9,7 @@ status: active
 
 The [atlas](../requirements/DD-007-atlas.md) charts three expeditions. Eirn opened in 0.17 and Orsava in 0.18. Norrveil opened in 0.19. Levels are recommendations, independent of the [level 100 cap](level-100.md).
 
-The [Far Shores design](far-shores.md) extends these three routes. In 0.21, the cutter in Gullwatch opens [Selka](selka.md) at levels 26–31, with Reedcross, the Drowned Mill, Highweir and Root Vault. The Atlas offers rehearsals for all six Far Shores encounters. [Dhoram](dhoram.md) opened at levels 32–37 in 0.22 via the Veyra freight cage. Lethra remains planned.
+The [Far Shores design](far-shores.md) extends these three routes. In 0.21, the cutter in Gullwatch opens [Selka](selka.md) at levels 26–31, with Reedcross, the Drowned Mill, Highweir and Root Vault. The Atlas offers rehearsals for all six Far Shores encounters. [Dhoram](dhoram.md) opened at levels 32–37 in 0.22 via the Veyra freight cage. [Lethra](lethra.md) opened at levels 38–43 in 0.23. Take the ice skiff from Skallvik to Stillglass. The star gates connect Stillglass and Halion after the Vault.
 
 ## Geography and progression
 

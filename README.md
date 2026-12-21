@@ -1,8 +1,23 @@
-# Dark Dance · The Unstruck Bell
+# Dark Dance · An Hour Without Stars
 
 Dark Dance is a dark fantasy action RPG for the browser, Android and iOS. Explore the Vale as a mage, learn one of six schools of magic and defend the cities when the blood moon rises. Play solo, invite a private party or meet other players in one persistent world.
 
 **[Play online](https://relax.inspaired.tech/dark-dance/)** · [Download version 0.10.0](https://github.com/mirdadusi/dark-dance/releases/tag/v0.10.0) · [Controls](#controls) · [Hosting](#host-online) · [Licenses and credits](#licenses-and-credits)
+
+## An Hour Without Stars · 0.23.0
+
+![The lost hour on the Lethra coast](previews/lethra-eclipse.jpg)
+
+**To reach Lethra**, choose **World Map → Norrveil** from a Vale waystone. Board the icebreaker at Stormglass Ridge. In Hushwater, select **Lethra** on the map to walk to Skallvik. Press **T** or tap the ice skiff prompt. Travel is free. Levels 38–43 are recommended.
+
+1. In [Stillglass](previews/lethra-stillglass.jpg), read the drowned dial through Soren’s lens. Set the belfry to the hour you would see in a mirror.
+2. Enter the [Vault of Parallax](previews/lethra-parallax.jpg). Turn the east moon lens, then the west sun lens. Attack the Many-Faced One during the four-second opening. Shelter west when the mirrors flare.
+3. Follow White Ridge to [Halion](previews/lethra-halion.jpg). Mount the recovered lens to power the star gates. Turn the brass needle to Yrsa’s bearing and lock the ring. You can use the engravings even in daylight.
+4. In the [Crown of Night](previews/lethra-crown.jpg), pass shade from east to west, then close the shutters in the same order. Strike Azra for five seconds. Shelter east during a flare. Restore the sundial, take the gate back and compare the charts on the crossing to Skallvik.
+
+**Playing together** · Stand on opposite sides before starting a cycle. The west mage answers the east mage on each exchange. In solo play the east station has a second lever. Try either pattern in **Atlas → The Far Shores → Lethra**.
+
+[Quest guide and rewards](vault/design/lethra.md) · [Mage portraits](previews/lethra-cast.jpg) · [Forged armor](previews/lethra-armor.jpg) · [Boss poses](previews/lethra-combat.jpg) · [Watch the 11-second motion study](previews/lethra-motion.mp4) · [Verification](vault/evidence/hour-without-stars.md)
 
 ## The Unstruck Bell · 0.22.0
 
@@ -44,7 +59,7 @@ Open the [beginner guide](vault/guide/start.md) in the [Vaultbench project](vaul
 
 ## The Far Shores · 0.20.0
 
-Open **World Map → Atlas → The Far Shores** in the Vale. Choose a city or dungeon, then select **Rehearse encounter** on a dungeon page. Selka opened in 0.21. Dhoram opened in 0.22. Lethra remains a planned expedition with playable rehearsals.
+Open **World Map → Atlas → The Far Shores** in the Vale. Choose a city or dungeon, then select **Rehearse encounter** on a dungeon page. Selka opened in 0.21. Dhoram opened in 0.22. Lethra opened in 0.23. All twelve stops are playable.
 
 | Plan | Cities | Dungeons and returning bosses |
 | --- | --- | --- |

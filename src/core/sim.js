@@ -1069,9 +1069,11 @@ function damage(w, a, power, events, source) {
 
 function move(a, dx, dz) {
   if (!dx && !dz) return
+  // Each room has its own bounds in walkable(). Some continents extend
+  // beyond the length of the starting map on both axes.
   const inside = interiorAt(a.x)
   let x = inside < 0 ? clamp(a.x + dx, -LIMIT, LIMIT) : a.x + dx,
-    z = clamp(a.z + dz, -LIMIT, LIMIT)
+    z = inside < 0 ? clamp(a.z + dz, -LIMIT, LIMIT) : a.z + dz
   // Project the attempted step back onto the outside of each footprint.
   // Recheck the result to avoid pushing through tight gaps between two props.
   for (let pass = 0; pass < 4; pass++) {
