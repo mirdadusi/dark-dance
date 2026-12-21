@@ -13,10 +13,10 @@ const entry = (id, label, who) =>
 const serverURL = 'https://relax.inspaired.tech/dark-dance/?realm=1'
 
 export function gateway(last, login, saved, appearance, accepted, lineage) {
-  return `<aside class="gateArt" data-lineage-art="${lineage}" data-mage="${appearance==='woman'?'woman':'man'}"><strong>Dark Dance</strong><span>Where the Stars Fell</span></aside>
+  return `<aside class="gateArt" data-lineage-art="${lineage}" data-mage="${appearance==='woman'?'woman':'man'}"><strong>Dark Dance</strong><span>The Far Shores</span></aside>
   <div class="gateway">
     <div class="census" role="status">Connecting to the Vale…</div>
-    <p class="gateLore">Sail north to Norrveil. Wake the frozen choir and take back the last star.</p>
+    <p class="gateLore">Study the Far Shores in the Atlas. Rehearse six boss fights and replay your spells in the Combat Codex.</p>
     <div class="socialTabs">
       <button data-do="register" aria-pressed="${!login}">Create account</button>
       <button data-do="login" aria-pressed="${login}">Sign in</button>

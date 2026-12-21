@@ -84,9 +84,24 @@ const materials = `
   diffuseColor.rgb = mix(diffuseColor.rgb,vec3(.125,.075,.039),bloom*.39);
   float warp = cloth*(.54*detail.b+.46*detail.g-.5);
 
-  // Wet pelage. Short tufts follow the flanks, with longer, lighter
-  // guard hairs above the spine. Coordinates stay attached through dives.
-  float pelt=1.-step(.4,abs(code+10.));
+  // The rolled ends of plates get polished by rubbing. A dark groove of
+  // verdigris survives just inside each lip. Filter out subpixel rings.
+  float seam = min(vPattern.y,1.-vPattern.y);
+  float aa = fwidth(vPattern.y);
+  float forged = step(0.,vPattern.x)*(1.-step(.01,abs(code)))*metal;
+  float roll = forged*(1.-smoothstep(.007,.068,aa));
+  float cut = roll*(1.-smoothstep(.002,.012+aa,abs(seam-.065)));
+  float bright = roll*(1.-smoothstep(.012,.065+aa,seam+.033*fibers.r));
+  vec3 tarnish = mix(vec3(.036,.054,.072),vec3(.039,.108,.096),
+                     smoothstep(.028,.22,diffuseColor.r-diffuseColor.b));
+  diffuseColor.rgb = mix(diffuseColor.rgb,tarnish,cut*(.58+.45*hammer.r));
+  diffuseColor.rgb += bright*(vec3(.085,.074,.059)+diffuseColor.rgb*.24);
+  oxide *= 1.-bright*.87;
+
+  // Short underfur follows the flanks, guard hairs follow the longer
+  // curved strips. Both move with the skin. Chain mail has its own code.
+  float pelt=1.-step(.2,abs(code+11.));
+  float guard=1.-step(.2,abs(code+12.));
   float tufts=0.;
   if(pelt>.5) {
     vec2 furUV=vec2(vBind.y+.054*cos(2.4*vBind.z)+.129*abs(vBind.x),vBind.z+.58*vBind.x);
@@ -95,6 +110,15 @@ const materials = `
     float dorsal=smoothstep(.86,1.39,vBind.y+.25*hammer.x);
     diffuseColor.rgb*=max(.11,1.+2.34*tufts+.65*dorsal+.38*fibers.r);
     diffuseColor.rgb+=vec3(.113,.14,.17)*dorsal*smoothstep(.06,.27,tufts);
+  }
+  if(guard>.5){
+    float strand = vPattern.x+.019*sin(7.*vPattern.y+vBind.x*31.);
+    vec3 flock=texture2D(weave,vec2(.31*strand,.017*vPattern.y)+.17*vBind.xz).rgb-.5;
+    tufts=1.38*flock.x+.59*flock.z+.24*grain.x;
+    float fringe=.53*vPattern.y+.94*abs(vPattern.x-.5);
+    // Tint the fringe without alpha testing the shared opaque material.
+    float split=smoothstep(.57,.89,fringe-1.16*flock.x-.36*flock.z);
+    diffuseColor.rgb*=max(.11,1.+2.78*tufts+.34*vPattern.y-.39*split);
   }
   float nick = (1.-patina.a)*metal;
   float pits = max(0.,-.12-fibers.x)*metal;
@@ -113,7 +137,7 @@ const materials = `
   metalnessFactor = clamp(.05*hide + metal*(.78+.14*lustre-.34*bruise-.17*nick-.62*pits),0.,.94);
   roughnessFactor = .88-.29*hide-.22*bone-.49*jewels;
   roughnessFactor = mix(roughnessFactor, .44-.18*lustre+.19*bruise+.37*pits+.19*nick+.1*wear,metal);
-  roughnessFactor-=pelt*(.38+.51*tufts);
+  roughnessFactor+=.18*cut-.13*bright-pelt*(.36+.51*tufts)-guard*(.18+.41*tufts);
   roughnessFactor += .22*fibers.x+.14*grain.x+.19*oxide+.086*etch+.2*scrape+.12*striation+.12*bloom;
 
   // Two overlapping rows of flattened rings with alternating cant.
@@ -237,7 +261,7 @@ const materials = `
     + hide*(.73*fibers.x+.61*grain.y-.42*(1.-patina.a))
     + metal*(.38*fibers.x+.14*grain.y-.63*etch-.72*scrape+.29*striation-.18*wear-.48*pits+.37*hammer.z)
     + bone*(.7*fibers.x+.24*grain.x-1.3*boneCracks-.59*flake)
-    + 1.74*tufts + .97*mail + thread*.58 + hairLine*.121 + (skin+lips)*(pores*.19+skinDepth) + warp*.44;
+    + .74*bright-.54*cut+1.13*tufts + .97*mail + thread*.58 + hairLine*.121 + (skin+lips)*(pores*.19+skinDepth) + warp*.44;
 `
 
 const relief = `
@@ -279,7 +303,7 @@ const relief = `
     // Tangent along each lock recovered from its transverse coordinate.
     // The lobes travel across the hair as the wearer moves past a light.
     vec3 guide = dFdx(vPattern.x)*dpdy-dFdy(vPattern.x)*dpdx;
-    if(hair>.5){
+    if(hair+guard>.5){
       vec3 strandDir = guide*inversesqrt(max(1.e-16,dot(guide,guide)));
       vec3 lightDir = directionalLights[0].direction;
       vec3 halfDir = normalize(lightDir+eye);
@@ -292,7 +316,7 @@ const relief = `
       float through = pow(max(0.,1.-cortex*cortex),19.);
       float scatter = .23+.77*max(0.,dot(normal,lightDir));
       totalEmissiveRadiance += directionalLights[0].color*vec3(.91,.71,.58)
-        *(.63+.46*hairLine)*scatter*lobe*.009*hair;
+        *(.63+.46*hairLine)*scatter*lobe*.009*(hair+.73*guard);
       totalEmissiveRadiance+=directionalLights[0].color*diffuseColor.rgb*
         vec3(.24,.18,.12)*through*scatter*(.47+.4*hairLine);
     }

@@ -1,0 +1,176 @@
+import { Euler, MathUtils, Quaternion, Vector3 } from 'three'
+
+const { clamp, lerp, smoothstep } = MathUtils
+
+// Shoulder-relative reach in metres, then pitch, yaw and roll in radians
+// in the actor's facing frame. The first hand guides the spell. The second
+// carries the staff. On a radial spell the hands sweep out past the ribs.
+const marks = [
+  // Bolt
+  [
+    [0.15, -0.07, 0.62, -1.61, 0.09, -0.11],
+    [0.21, -0.11, 0.5, 1.22, -0.31, 0.064],
+  ],
+  // Fireball
+  [
+    [0.14, 0.01, 0.642, -1.46, 0.21, -0.26],
+    [0.23, -0.035, 0.565, 1.365, -0.37, 0.064],
+  ],
+  // Frost nova
+  [
+    [-0.46, -0.175, 0.39, -1.29, -0.81, -0.35],
+    [0.399, -0.27, 0.37, 1.08, 0.54, -0.57],
+  ],
+  // Blink
+  [
+    [0.37, -0.11, 0.4, -1.76, 0.92, -0.41],
+    [0.32, -0.35, 0.09, -0.43, -0.23, -0.36],
+  ],
+  // Tempest
+  [
+    [-0.27, 0.36, 0.43, -2.13, -0.35, 0.22],
+    [0.14, 0.53, 0.24, -0.17, 0.02, -0.11],
+  ],
+]
+const gather = [
+  [0.18, -0.23, 0.37, -1.88, 0.85, 0.21],
+  [0.15, -0.295, 0.23, -0.12, -0.17, -0.33],
+]
+
+// Shared scratch space. Solve in torso space so no world matrices or
+// per-frame allocations are needed for nearby or remote actors.
+const axis = new Vector3(),
+  pole = new Vector3(),
+  upper = new Vector3(),
+  lower = new Vector3(),
+  rest = new Vector3()
+const torso = new Quaternion(),
+  u = new Quaternion(),
+  l = new Quaternion(),
+  wrist = new Quaternion()
+const orientation = new Euler(0, 0, 0, 'YXZ')
+
+function reach(b, side, weight, x, y, z, pitch, yaw, roll) {
+  const arm = b['arm' + side],
+    elbow = b['elbow' + side],
+    hand = b['hand' + side]
+  const a = elbow.position.length(),
+    c = hand.position.length()
+  axis.set(x, y, z).applyQuaternion(torso)
+  // Leave the elbow slightly bent at maximum reach. The pole holds it
+  // outside the ribcage while the wrist crosses the centre of the chest.
+  const length = clamp(axis.length(), Math.abs(a - c) + 0.005, a + c - 0.008)
+  axis.normalize()
+  pole.set(side > 0 ? 1.09 : -0.59, -1, -0.82).applyQuaternion(torso)
+  pole.addScaledVector(axis, -pole.dot(axis)).normalize()
+  const along = (a * a + length * length - c * c) / (2 * length)
+  upper
+    .copy(axis)
+    .multiplyScalar(along)
+    .addScaledVector(pole, Math.sqrt(a * a - along * along))
+  lower.copy(axis).multiplyScalar(length).sub(upper)
+  u.setFromUnitVectors(rest.copy(elbow.position).normalize(), upper.normalize())
+  // Resolve the forearm in its parent's rotated frame. Independent
+  // shortest paths to a raised wrist can flip the elbow through 180°.
+  lower.applyQuaternion(l.copy(u).invert())
+  l.setFromUnitVectors(rest.copy(hand.position).normalize(), lower.normalize())
+
+  // Blend the weapon's absolute heading separately. Blending all three
+  // local rotations independently sends long staff tips through the face.
+  wrist.setFromEuler(orientation.set(pitch, yaw, roll)).premultiply(torso)
+  hand.quaternion.premultiply(elbow.quaternion).premultiply(arm.quaternion).slerp(wrist, weight)
+  arm.quaternion.slerp(u, weight)
+  elbow.quaternion.slerp(l, weight)
+  hand.quaternion.premultiply(u.copy(arm.quaternion).multiply(elbow.quaternion).invert())
+}
+
+// The server owns the spell clock. Each pose can be sampled directly even
+// if network snapshots skip part of a cast. The hips start the throw, the
+// shoulders unwind second, and the staff head trails the hands.
+export function castingMotion(b) {
+  let previous = 0,
+    side = -1
+  let t, load, drive, turn, extend, snap, trail, weight, power
+  function prepare(cast, spell) {
+    if (cast > previous + 0.18) side *= -1
+    previous = cast
+    t = 1 - clamp(cast, 0, 1)
+    const high = spell === 4
+    load = smoothstep(t, 0, 0.128) * (1 - smoothstep(t, 0.128, 0.32))
+    drive = smoothstep(t, 0.105, 0.31) * (1 - smoothstep(t, 0.34, 0.85))
+    turn = smoothstep(t, 0.13, 0.355) * (1 - smoothstep(t, 0.41, 0.92))
+    extend = smoothstep(t, high ? 0.08 : 0.14, high ? 0.33 : 0.397)
+    snap = smoothstep(t, 0.18, 0.437)
+    trail = smoothstep(t, 0.417, 0.63)
+    weight = smoothstep(t, 0, 0.19) * (1 - smoothstep(t, 0.54, 1))
+    power = smoothstep(t, 0, 0.223) * (1 - smoothstep(t, 0.45, 1))
+    return power
+  }
+
+  function apply(params, speed, fall, stagger, flinch) {
+    const { spell } = params
+    const high = spell === 4,
+      blink = spell === 3,
+      spread = spell === 2 || high
+    const free = 1 - fall
+    const shift = (1 - 0.76 * speed) * free
+    const twist = (params.darkElf ? 0.35 : params.dwarf ? 0.185 : 0.27) * (load - drive) * free
+    const throwWeight = spell === 1 ? 1 : spread ? 0.57 : 0.77
+    const pitch = (high ? -0.083 : 0.13) * turn - 0.097 * load
+    const yaw = 0.29 * load + (spread ? 0.165 : 0.55) * turn
+    b.hips.position.z += (0.137 * throwWeight * drive - 0.091 * load) * shift
+    b.hips.position.y -= (0.063 * load + (params.dwarf ? 0.061 : 0.026) * drive) * shift
+    b.hips.position.x += (0.043 * load - 0.027 * drive) * shift
+    b.hips.rotation.y += twist
+    b.spine.rotation.x += pitch * free
+    b.spine.rotation.y += yaw * free
+    b.head.rotation.x -= pitch * free
+    b.head.rotation.y -= twist + yaw * free - 0.12 * power * free
+    b.jaw.rotation.x += (0.098 * turn + 0.102 * stagger) * free
+    b.lids.scale.y *= 1 - clamp(0.19 * load + 0.34 * flinch, 0, 0.5)
+    b.brow.position.y -= 0.003 * drive
+    // A Codex replay must preserve the same arc when comparing playback speeds.
+    const direction = params.study ? 1 : side
+    const sweep = spread || blink ? 0 : direction * weight
+    b['digits-1'].rotation.x = 0.28 * sweep * free
+    if (weight === 0 || !free) return
+
+    torso.copy(b.hips.quaternion).multiply(b.spine.quaternion).invert()
+    const targets = marks[spell] ?? marks[0]
+    for (let i = 0; i < 2; i++) {
+      const start = gather[i],
+        end = targets[i]
+      const path = i === 0 ? extend : high ? extend : smoothstep(t, 0.154, 0.425)
+      const ease = i === 0 ? extend : snap
+      const follow = trail * (high ? 0.55 : 1)
+      const arc = 4 * path * (1 - path)
+      reach(
+        b,
+        i ? 1 : -1,
+        weight * free,
+        lerp(start[0], end[0], path) + (i ? 0.103 : -0.096) * arc - (i ? 0.063 : 0.11 * direction) * follow,
+        lerp(start[1], end[1], path) + (high ? 0 : 0.109 * arc) - 0.128 * follow,
+        lerp(start[2], end[2], path) - 0.063 * follow,
+        lerp(start[3], end[3], ease) + (i ? 0.127 : 0.165) * follow,
+        lerp(start[4], end[4], ease) + (i ? -0.132 * follow : 0.36 * sweep),
+        lerp(start[5], end[5], ease) + (i ? 0.133 * follow : -0.28 * sweep),
+      )
+    }
+    b['hand-1'].rotateY(-0.19 * sweep * free)
+  }
+  return { prepare, apply }
+}
+
+// Sit over the rear leg at full draw. The shoulder and chin remain
+// anchored until the string slips free. Move the entire bow rig together
+// to preserve the nock and both string lengths through the recoil.
+export function braceBow(b, { draw, loose, coil }, speed, fall) {
+  const free = 1 - fall
+  const planted = free * (1 - speed)
+  b.hips.position.z += (0.079 * loose - 0.087 * draw) * planted
+  b.hips.position.x += (0.049 * draw - 0.035 * loose) * planted
+  b.hips.position.y -= (0.049 * coil + 0.025 * loose) * planted
+  b.spine.rotation.z += (0.09 * draw - 0.072 * loose) * free
+  b.head.rotation.z += (-0.22 * draw + 0.061 * loose) * free
+  b.head.rotation.x += (0.074 * draw - 0.048 * loose) * free
+}

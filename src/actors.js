@@ -1,3 +1,4 @@
+import { hueColors, spellColors, castLight } from './palette.js'
 import { sunSuit, sunMantle, solarMotion } from './solar-regalia.js'
 import { castingHand, castingJoints, castPhrase, rigHand } from './casting-hand.js'
 import { northernSuit, starMantle, cantorMotion } from './northern-regalia.js'
@@ -7,6 +8,7 @@ import * as T from 'three'
 import { fieldArms, fieldCollar, weatherSuit } from './field-harness.js'
 import { shipwreckGear, saltBlessing } from './shipwreck-gear.js'
 import { brideSuit, brideVeil, bridalMotion } from './bride.js'
+import { castingMotion, braceBow } from './choreography.js'
 import { guard } from './guard.js'
 import { poseTransition } from './pose-transition.js'
 import { archerPose, bow } from './hunter.js'
@@ -150,22 +152,23 @@ class Suit {
     const pitch = loop ? cols : cols + 1
     const base = this.xyz.length / 3,
       color = new T.Color(mat[0])
+    // Pattern coordinates follow cloth, mail, fur and the rims of forged plates.
+    const patterned =
+      (mat[1] > 0.32 && !mat[2]) ||
+      mat[2] === -12 ||
+      mat[3] === 'mail' ||
+      mat[3] === 'veil' ||
+      mat[3] === 'heraldry' ||
+      mat[2] === -3 ||
+      mat[2] === -8 ||
+      mat[3] === 'iris'
     for (let i = 0; i <= rows; i++)
       for (let j = 0; j < pitch; j++) {
         const [x, y, z, f = 1, skin = this.bone] = point(j / cols, i / rows, j, i)
         this.xyz.push(x, y, z)
         if (Array.isArray(f)) this.paint.push(color.r * f[0], color.g * f[1], color.b * f[2])
         else this.paint.push(color.r * f, color.g * f, color.b * f)
-        // For a mage's robe, the last channels hold unwarped pattern coordinates.
-        // On locks and irises they run around and along the strand or radius.
-        const textile =
-          mat[3] === 'mail' ||
-          mat[3] === 'veil' ||
-          mat[3] === 'heraldry' ||
-          mat[2] === -3 ||
-          mat[2] === -8 ||
-          mat[3] === 'iris'
-        this.finish.push(mat[1] || 0, mat[2] || 0, textile ? j / cols : -1, textile ? i / rows : -1)
+        this.finish.push(mat[1] || 0, mat[2] || 0, patterned ? j / cols : -1, patterned ? i / rows : -1)
         const [a, b, t, c, u = 0] = typeof skin === 'string' ? [skin, skin, 0] : skin
         this.joints.push(
           this.boneNames.indexOf(a),
@@ -2481,12 +2484,13 @@ export function createActor(kind, hunt, accent, dungeon, wing, cave, rift, abyss
   const sunlight = solar && solarMotion(b, azra)
   const song = choir && cantorMotion(b)
   const gestureTrack = mage && castPhrase(b)
+  const casting = mage && castingMotion(b)
   const settle = weightShift()
   const plant = footPlant()
   const feet = !ghost && !bride && footfall(b, root, model.scale)
   const emote = mage || trader ? expression(phase) : null
   const recoil = reaction()
-  const combat = !bride && (mage || ghost || boss || kind === 'knight') && combatMotion(b, kind, abyss)
+  const combat = !bride && (ghost || boss || kind === 'knight') && combatMotion(b, kind, abyss)
   const chopping = (boss || kind === 'knight') && (abyss != null || wing !== 0)
   const strike = !mage && !trader && attackTrack(kind, chopping || ghost)
   const ready = (mage || ghost || kind === 'knight') && guard(kind)
@@ -2517,10 +2521,13 @@ export function createActor(kind, hunt, accent, dungeon, wing, cave, rift, abyss
         model.geometry = distant
           ? distantOutfit(lady, tier(weapon), tier(armor), elf, dwarf)
           : outfit(kind, tier(weapon), tier(armor))
-        magic.material = haloMaterial(order ? vestures[order][1] : jewels[tier(weapon)][0])
         gaze.material = haloMaterial(order ? vestures[order][1] : jewels[tier(armor)][0])
         equipped = next
       }
+      // Halo materials are cached across actors. Switch the reference, never
+      // mutate the base color of another mage wearing the same equipment.
+      const flash = cast > 0 && castLight(spell, cast) > 0.18 && (hueColors[params.hue] || spellColors[spell])
+      magic.material = haloMaterial(flash || (order ? vestures[order][1] : jewels[tier(weapon)][0]))
     }
     model.material = surface(hit, remote, params.fade, tailored)
     if (mage) {
@@ -2600,7 +2607,7 @@ export function createActor(kind, hunt, accent, dungeon, wing, cave, rift, abyss
     const wind = pose ? pose.wind : 0
     const swing = pose ? pose.swing : 0
     const reach = pose ? pose.reach : sin(clamp(cast) * PI * 0.72)
-    action = T.MathUtils.damp(action, dead ? 0 : reach, 32, dt)
+    action = mage ? casting.prepare(dead ? 0 : cast, spell) : T.MathUtils.damp(action, dead ? 0 : reach, 32, dt)
     const attack = action * (1 - fall)
     const tempest = mage && spell === 4 ? attack : 0
     const nova = mage && spell === 2 ? attack : 0
@@ -2614,8 +2621,8 @@ export function createActor(kind, hunt, accent, dungeon, wing, cave, rift, abyss
       return
     }
     const idle = (1 - speed) * (1 - attack) * (1 - fall)
-    const load = follow(chopping ? swing - 0.53 * wind : attack, dt) * (1 - fall)
-    const lunge = chopping ? 0.113 * swing - 0.054 * wind : mage ? 0.067 * fireball : 0
+    const load = follow(chopping ? swing - 0.53 * wind : attack, dt) * (1 - fall) * (mage ? 0.3 : 1)
+    const lunge = chopping ? 0.113 * swing - 0.054 * wind : 0
     const shift = 0.54 * sin(time * 0.78 + phase) + 0.27 * sin(time * 0.413 + phase)
     b.hips.position.y =
       mix(1.013, 0.178, fall) +
@@ -2728,6 +2735,7 @@ export function createActor(kind, hunt, accent, dungeon, wing, cave, rift, abyss
 
     if (archer) {
       archerPose(b, attack, step, pose)
+      braceBow(b, pose, speed, fall)
       magic.visible = magic.visible && pose.shaft > 0.72
     }
     // A lateral impact turns the shoulder away from its source before
@@ -2800,30 +2808,18 @@ export function createActor(kind, hunt, accent, dungeon, wing, cave, rift, abyss
           s * (0.16 + 0.1 * breeze),
         )
       } else if (mage && s === 1) {
-        armX = -0.142 + 0.235 * pumping - 0.863 * attack - 1.39 * tempest + 0.66 * nova + 0.94 * blink
-        // Keep Frost Nova's low sweep below the shoulder as the lead foot lifts.
-        armZ = 0.475 - 0.231 * attack + 0.081 * idle * breath + 0.68 * nova
-        elbowX = -0.616 - 0.165 * attack + 0.31 * tempest
+        armX = -0.142 + 0.235 * pumping
+        armZ = 0.475 + 0.081 * idle * breath
+        elbowX = -0.616
         elbowZ = -0.23
-        tilt =
-          0.072 +
-          0.095 * pumping +
-          0.831 * attack +
-          0.021 * breath -
-          0.815 * tempest -
-          0.67 * nova -
-          0.94 * blink
-        roll = -0.14 - 0.107 * attack - 0.62 * nova - 0.23 * fireball
+        tilt = 0.072 + 0.095 * pumping + 0.021 * breath
+        roll = -0.14
       } else if (mage) {
-        armX -= 0.851 * attack + 0.293 * fireball + 0.274 * nova + 0.15 * idle * breath
-        armZ += 0.166 * attack + 0.622 * nova + 0.66 * tempest + 0.05 * idle
-        elbowX -= 0.248 * attack + 0.297 * idle + 0.531 * fireball
+        armX -= 0.15 * idle * breath
+        armZ += 0.05 * idle
+        elbowX -= 0.297 * idle
         elbowZ -= 0.139 * idle
-        hand.rotation.set(
-          -0.21 * attack - 0.34 * fireball,
-          0.68 * tempest + 0.51 * nova,
-          -0.14 * breath - 0.64 * attack,
-        )
+        hand.rotation.set(0, 0, -0.14 * breath)
       } else if (abyss == null && wing === 0 && s === 1) {
         armX = -0.31 - 0.74 * attack
         armZ = 0.49 + 0.14 * attack
@@ -2848,14 +2844,17 @@ export function createActor(kind, hunt, accent, dungeon, wing, cave, rift, abyss
         hand.quaternion.multiplyQuaternions(arm.quaternion, elbow.quaternion).invert().multiply(desired)
       }
     }
-    if (mage && tailored && tempest) schoolPose(b, tailored, tempest, load)
-    const lungeStep = combat ? combat(time, dt, params, speed, fall, stagger, flinch, wind, swing) : 0
+    const lungeStep = combat ? combat(time, dt, params, speed, fall, stagger, flinch, pose) : 0
     if (ready) ready(b, dt, params.alert, attack, fall, stagger)
     const stance = footwork && footwork(cast, spell, pose, speed, fall)
     if (shoulders) shoulders(dt, attack, wind, swing, spell, step, stagger, fall)
     if (sunlight) sunlight(time, dt, params, pose, fall, impact)
     if (song) song(time, dt, params, fall)
-    if (gestureTrack) gestureTrack(dt, params, speed, fall)
+    if (mage) {
+      casting.apply(params, speed, fall, stagger, flinch)
+      gestureTrack(params, speed, fall)
+      if (tailored && tempest) schoolPose(b, tailored, 0.59 * tempest, load)
+    }
     if (feet) feet(stride, speed, fall, distance, brace, across, ahead, lungeStep, params.ground, dt, stance)
     if (kind === 'knight' && pose.cross) {
       // The wrist rolls over after contact as the body turns through the

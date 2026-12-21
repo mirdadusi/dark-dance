@@ -1,4 +1,5 @@
 import * as T from 'three'
+import { hueColors, spellColors, castLight } from './palette.js'
 import { createActor, npcEyes } from './actors.js'
 import { reflectionProbe } from './probe.js'
 import { inspectionGeometry } from './inspection.js'
@@ -30,6 +31,7 @@ export function conversation() {
   const fill = new T.HemisphereLight(0xc9dcec, 0xe78052, 1.25)
   const edge = new T.DirectionalLight(0x9fe5ff, 3.8)
   edge.position.set(-2.2, 1.3, -1.7)
+  const flare = new T.PointLight(0xffffff, 0, 3)
   const candle = new T.PointLight(0xff9d55, 1.4, 4)
   candle.position.set(-1.3, 1.35, 1.15)
   key.castShadow = true
@@ -40,9 +42,10 @@ export function conversation() {
   key.shadow.intensity = 0.78
   Object.assign(key.shadow.camera, { near: 0.2, far: 7, left: -1.55, right: 1.55, top: 1.55, bottom: -1.55 })
   key.shadow.camera.updateProjectionMatrix()
-  scene.add(key, key.target, fill, edge, candle)
+  scene.add(key, key.target, fill, edge, candle, flare)
   let fire = 1.16
   function show(canvas, id, gear) {
+    flare.intensity = 0
     display = gear
     started = performance.now()
     if (!canvas) return
@@ -51,6 +54,7 @@ export function conversation() {
       if (renderer.extensions.has('EXT_color_buffer_float')) reflectionProbe(scene)
       renderer.shadowMap.enabled = true
       renderer.shadowMap.type = T.PCFShadowMap
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.5))
       renderer.setSize(456, 512, false)
       renderer.toneMapping = T.ACESFilmicToneMapping
       renderer.toneMappingExposure = 1.14
@@ -58,15 +62,28 @@ export function conversation() {
       renderer.domElement.ariaLabel = canvas.ariaLabel || id
       canvas.replaceWith(renderer.domElement)
     }
-    if (id !== kind) {
+    const rig = gear?.rig
+    const modelKey = rig ? id + ':' + (rig.variant ?? rig.abyss) : id
+    if (modelKey !== kind) {
       if (actor) {
         scene.remove(actor.root)
         actor.dispose()
       }
-      kind = id
+      kind = modelKey
       actor =
         gear?.study && id !== 'mage'
-          ? createActor(id, undefined, true, undefined, undefined, undefined, undefined, undefined, 2)
+          ? createActor(
+              id,
+              undefined,
+              true,
+              undefined,
+              undefined,
+              undefined,
+              undefined,
+              rig?.abyss,
+              2,
+              rig?.variant,
+            )
           : createActor(id)
       const eyes = id === 'mage' ? 1.45 : npcEyes(id)
       camera.position.set(0.12, eyes, 2.53)
@@ -76,7 +93,7 @@ export function conversation() {
     const light = lights[gear?.light] || lights.studio
     fire = light.fire
     const focus = gear?.framing === 'face'
-    const radius = focus ? 0.65 : 1.55
+    const radius = rig ? 3.3 : focus ? 0.65 : 1.55
     Object.assign(key.shadow.camera, { left: -radius, right: radius, top: radius, bottom: -radius })
     key.shadow.camera.updateProjectionMatrix()
     key.shadow.radius = focus ? 5 : 3
@@ -92,17 +109,38 @@ export function conversation() {
     edge.intensity = focus ? 3.94 : 3.03
     scene.environmentIntensity = gear?.light === 'forge' ? 0.16 : focus ? 0.19 : 0.28
     renderer.toneMappingExposure = 1.03
+    camera.far = rig ? 24 : 11
     camera.zoom = 1
     camera.updateProjectionMatrix()
-    if (gear?.study) {
+    if (rig) {
+      const [y, z] = {
+        vessa: [2.28, 12.6],
+        cantor: [1.93, 12.5],
+        hadrun: [1.48, 12.35],
+        kiln: [2.4, 14.4],
+        azra: [2.84, 15.4],
+      }[rig.variant] ?? [1.97, 11.6]
+      key.target.position.y = y
+      key.position.set(...light.at).add(key.target.position)
+      camera.position.set(0, y + 0.56, z)
+      camera.lookAt(0, y, 0)
+    } else if (gear?.study && gear.raised) {
+      // The Tempest reach clears the head by a full staff length.
+      const y = gear.dwarf ? 1.36 : 1.62
+      camera.position.set(0, y + 0.2, gear.dwarf ? 7.24 : 8.12)
+      camera.lookAt(0, y, 0)
+    } else if (gear?.study && gear.dwarf) {
+      camera.position.set(0, 1.25, 6.43)
+      camera.lookAt(0, 1.045, 0)
+    } else if (gear?.study) {
       const wide = id === 'wraith' || id === 'mage'
       camera.position.set(0, 1.46, wide || id === 'knight' ? 6.95 : 6.02)
       camera.lookAt(0, wide ? 1.28 : 1.12, 0)
     } else if (id === 'mage' && gear?.dwarf) {
       const armor = gear.framing === 'armor'
       const center = focus ? (gear.appearance === 'woman' ? 1.425 : 1.47) : armor ? 1.12 : 0.93
-      camera.position.set(0,center + (focus ? 0.08 : 0.22), focus ? 1.67 : armor ? 2.98 : 5.85)
-      camera.lookAt(0,center,0)
+      camera.position.set(0, center + (focus ? 0.08 : 0.22), focus ? 1.67 : armor ? 2.98 : 5.85)
+      camera.lookAt(0, center, 0)
     } else if (id === 'mage') {
       if (gear?.framing === 'face') {
         const crown = gear.armor >= 4
@@ -138,6 +176,11 @@ export function conversation() {
     if (display?.study) {
       const pose = display.study(t, dt)
       actor.animate(display.study.time, dt * display.study.rate, pose)
+      if (pose.spell != null) {
+        actor.tip.getWorldPosition(flare.position)
+        flare.color.set(hueColors[pose.hue] || spellColors[pose.spell])
+        flare.intensity = 2.2 * castLight(pose.spell, pose.cast)
+      }
       return renderer.render(scene, camera)
     }
     actor.animate(

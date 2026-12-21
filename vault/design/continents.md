@@ -9,6 +9,8 @@ status: active
 
 The [atlas](../requirements/DD-007-atlas.md) charts three expeditions. Eirn opened in 0.17 and Orsava in 0.18. Norrveil opened in 0.19. Levels are recommendations, independent of the [level 100 cap](level-100.md).
 
+The [Far Shores design](far-shores.md) extends these routes with three proposed voyages. The Atlas offers plans and local rehearsals for those voyages. The three crossings below remain the playable routes.
+
 ## Geography and progression
 
 A storm has uncovered three broken navigation instruments. Linn needs a bell rope to find a coast in fog, Iven can read a compass made from volcanic glass and Soren’s star chart can still locate true north. Each voyage has its own story and return route. None requires beating another continent.

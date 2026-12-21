@@ -190,19 +190,29 @@ export function sculpt(g, p, distant = false) {
       g.oval([0x4a251b, 0.03, -2], s * 0.143, 1.959, 0.033, 0.0032, 0.0061, 0.0013, 6, 3)
       g.oval(skin, s * 0.141, 1.949, 0.035, 0.0051, 0.0086, 0.0039, 7, 5)
     }
-    const nostrilY = p.mage ? 1.924 : 1.932
-    g.oval(
-      shadow,
-      s * 0.015,
-      nostrilY,
-      at(s * 0.015, nostrilY) + (p.mage ? 0.00245 : 0.003),
-      0.00635 * nose,
-      0.00232,
-      0.003,
-      8,
-      4,
-      -0.34 * s,
-    )
+    if (p.mage) {
+      // The inlet follows the pitched surface under the alar wing. A
+      // constant-depth oval can float in profile or vanish into the bulb.
+      g.grid(shadow, distant ? 6 : 12, 4, (u, v) => {
+        const t = 2 * u - 1
+        const x = s * (0.015 - 0.0069 * nose * t)
+        const y = 1.924 - 0.0015 * t + sin(PI * u) ** 0.6 * (v - 0.45) * 0.0048
+        return [x, y, at(x, y) + 0.00087, 0.31 + 0.41 * (1 - v)]
+      })
+    } else {
+      g.oval(
+        shadow,
+        s * 0.015,
+        1.932,
+        at(s * 0.015, 1.932) + 0.003,
+        0.00635 * nose,
+        0.00232,
+        0.003,
+        8,
+        4,
+        -0.34 * s,
+      )
+    }
 
     paintEyes(g, s, p, skin, distant, at)
     if (p.mage) paintBrow(g, s, p, at, distant)
@@ -295,26 +305,28 @@ export function sculpt(g, p, distant = false) {
     0.00084 * t -
     0.00073 * bell(t / 0.18) +
     0.00092 * bell((abs(t) - 0.27) / 0.21) +
-    (p.mage ? (p.darkElf ? 0.0051 : p.brine ? -0.0045 : 0.00072) : -0.0015) * t * t
+    (p.mage ? (p.darkElf ? 0.0036 : p.brine ? -0.0045 : p.mage === 'woman' ? 0.0023 : 0.0002) : -0.0015) *
+      t *
+      t
   g.grid(shadow, 22, 4, (u, v) => {
     const t = 2 * u - 1,
       w = 1 - t * t
     return [
       t * 0.042,
       lipLine(t) + 0.0015 - 0.004 * w * v,
-      (p.mage ? 0.168 : 0.1625) - 0.012 * t * t + 0.0014 * v,
+      (p.mage ? 0.165 : 0.1625) - 0.012 * t * t + 0.0014 * v,
       0.58,
       ['head', 'jaw', v * w],
     ]
   })
   for (const upper of [true, false]) {
     const lip = p.darkElf
-      ? [upper ? 0x3e3135 : 0x645054, 0.035, -7]
+      ? [upper ? 0x4c3738 : 0x664948, 0.035, -7]
       : p.brine
       ? [upper ? 0x372736 : 0x6a4950, 0.032, -7]
       : upper
-        ? [0x80483c, 0.033, -7]
-        : [0xaa685c, 0.033, -7]
+      ? [0x80483c, 0.033, -7]
+      : [0xaa685c, 0.033, -7]
     g.grid(lip, p.mage ? 40 : 32, p.mage ? 8 : 6, (u, v) => {
       const t = u * 2 - 1,
         w = 1 - t * t
@@ -322,21 +334,29 @@ export function sculpt(g, p, distant = false) {
       const seam = lipLine(t)
       const fullness = p.darkElf
         ? upper
-          ? 0.0086 + 0.0036 * bell((abs(t) - 0.27) / 0.194)
-          : 0.0122
+          ? 0.0093 + 0.00286 * bell((abs(t) - 0.27) / 0.194)
+          : 0.0133
         : upper
-        ? 0.0075 + 0.0034 * bell((abs(t) - 0.27) / 0.17)
+        ? (p.mage ? 0.0082 : 0.0075) + 0.0034 * bell((abs(t) - 0.27) / 0.17)
+        : p.mage
+        ? 0.01225
         : 0.01
       const y = seam + (upper ? 1 : -1) * w * (0.00042 + fullness * v * (p.mage === 'woman' ? 1.16 : 1))
       const z =
-        (p.mage ? 0.172 - 0.024 * t * t : 0.1676 - 0.021 * t * t) +
+        (p.mage ? 0.1683 - 0.02 * t * t : 0.1676 - 0.021 * t * t) +
         0.000067 * cos(66 * t + 0.64 * sin(42 * t) + 0.32 * v)
+      // Two upper lobes meet at the philtrum. The lower lip rounds over
+      // the teeth and rolls into the shadow above the chin.
+      const relief = p.mage
+        ? (upper ? 0.0056 + 0.0016 * bell((abs(t) - 0.22) / 0.19) : 0.0069) * (1 - 0.21 * v)
+        : 0.0029
+      const shade = p.mage ? 0.36 + 0.66 * sin(v * PI * 0.79) + 0.088 * w : 0.49 + 0.53 * sin(v * PI * 0.75)
       const jaw = upper ? 0 : w * (1 - 0.41 * v)
       return [
         x,
         y,
-        z + (at(x, y) - z) * v + w * 0.0029 * sin(PI * v) - 0.0003 * v ** 3,
-        0.49 + 0.53 * sin(v * PI * 0.75) + 0.033 * cos(73 * t + 0.32 * v),
+        z + (at(x, y) - z) * v + w * relief * sin(PI * v) - 0.0003 * v ** 3,
+        shade + 0.033 * cos(73 * t + 0.32 * v),
         ['head', 'jaw', jaw],
       ]
     })

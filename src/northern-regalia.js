@@ -1,4 +1,5 @@
 import { MathUtils } from 'three'
+import { tuft, hornCurve } from './beast-anatomy.js'
 const { sin, cos, PI } = Math
 const { damp, smoothstep } = MathUtils
 const tau = 2 * PI,
@@ -9,7 +10,6 @@ const iron = [0x24303c, 0.56]
 const silver = [0xadc2c8, 0.58]
 const dusk = [0x142337]
 const wine = [0x4a1923]
-const fur = [0xbab5a8, 0.03, -8]
 const bone = [0xb8a489, 0.06, -4]
 const hollow = [0x08070b]
 const star = [0x83dcff, 0.1, 2.38]
@@ -207,6 +207,214 @@ function organ(g, s) {
   }
 }
 
+function teeth(g, lower) {
+  // Upper and lower rows follow slightly different arcs and travel with
+  // separate bones. Leave gaps where the edge of a crown has broken away.
+  g.bone = lower ? 'jaw' : 'head'
+  const enamel = [0xddc69e, 0.06, -5]
+  for (const s of sides)
+    for (let i = 0; i < 7; i++) {
+      const t = (i + 0.52) / 7
+      const x = s * (0.105 * t - 0.012 * t * t)
+      const z = 0.336 - 0.098 * t * t - (lower ? 0.009 : 0)
+      const y = (lower ? 1.876 : 1.947) + 0.006 * t
+      const h = (lower ? 0.029 : -0.041) + (i === 3 && !lower ? -0.031 : 0.006 * sin(i * 7 + s))
+      const w = 0.0077 + 0.004 * t
+      // Slightly flattened incisors, rounder molars, two pointed canines.
+      const tip = !lower && i === 3 ? 0.031 : 0.74
+      g.shell(
+        !lower && (i === 3 || (s < 0 && i === 1)) ? gold : enamel,
+        x,
+        z,
+        [
+          [y, 0.64 * w, 0.82 * w, 0, -0.009, 0.34],
+          [y + h * 0.44, w, w, 0, 0, 0.77],
+          [y + h * 0.87, w * (0.49 + tip / 2), 0.72 * w, 0, 0, 1.15],
+          [y + h, w * tip, 0.44 * w, 0, -0.004, 0.94],
+          [y + h, 0, 0, 0, -0.006],
+        ],
+        8,
+      )
+    }
+}
+
+function deathMask(g) {
+  g.bone = 'head'
+  g.oval(hollow, 0, 1.975, 0.114, 0.208, 0.249, 0.123, 24, 16)
+  // Narrow the maxilla towards the mouth. The vault of the cranium
+  // overhangs the upper orbits, beneath the double edge of the hood.
+  g.shell(
+    bone,
+    0,
+    0.176,
+    [
+      [1.915, 0.064, 0.131, 0, 0.007, 0.38],
+      [1.935, 0.097, 0.154, 0, 0, 0.71],
+      [1.958, 0.091, 0.149],
+      [1.981, 0.134, 0.126],
+      [2.002, 0.151, 0.13],
+      [2.043, 0.148, 0.111, 0, 0, 0.59],
+      [2.084, 0.154, 0.134],
+      [2.104, 0.165, 0.136],
+      [2.151, 0.153, 0.119],
+      [2.187, 0.127, 0.093],
+      [2.213, 0.08, 0.051],
+      [2.225, 0, 0],
+    ],
+    38,
+  )
+  g.oval(hollow, 0, 1.909, 0.243, 0.094, 0.067, 0.068, 14, 7)
+  for (const s of sides) {
+    // The lower orbit sweeps into the cheek arch. The cool point of light
+    // sits deep behind a ring of blue glass, sheltered under the brow.
+    const orbit = (a) => [
+      s * (0.084 + 0.055 * sin(a)),
+      2.041 + 0.04 * cos(a) + 0.016 * sin(a),
+      0.293 - 0.026 * sin(a) + 0.013 * cos(a),
+    ]
+    g.grid(
+      hollow,
+      24,
+      4,
+      (u, t) => {
+        const [x, y, z] = orbit(u * tau)
+        return [s * 0.084 + (x - s * 0.084) * t, 2.041 + (y - 2.041) * t, 0.288 + (z - 0.288) * t]
+      },
+      true,
+    )
+    g.cord(
+      bone,
+      trace(21, (t) => {
+        const a = t * tau
+        return [...orbit(a), 0.014 + 0.005 * cos(a) + 0.003 * sin(3 * a), 1.023 + 0.217 * cos(a)]
+      }),
+      0.012,
+      8,
+    )
+    g.oval([0x185769, 0.09, 0.21], s * 0.081, 2.042, 0.295, 0.014, 0.016, 0.011, 12, 6)
+    g.oval(star, s * 0.081, 2.042, 0.305, 0.006, 0.009, 0.006, 9, 6)
+    g.cord(
+      bone,
+      hornCurve([
+        [0.001 * s, 2.061, 0.312, 0.013],
+        [0.072 * s, 2.087, 0.309, 0.029],
+        [0.13 * s, 2.115, 0.259, 0.017],
+        [0.161 * s, 2.115, 0.209, 0.006],
+      ]),
+      0.018,
+      8,
+    )
+    g.cord(
+      gold,
+      hornCurve([
+        [0.012 * s, 2.105, 0.316, 0.003],
+        [0.07 * s, 2.133, 0.306, 0.004],
+        [0.133 * s, 2.151, 0.251, 0.003],
+        [0.166 * s, 2.149, 0.188, 0.001],
+      ]),
+      0.008,
+      6,
+    )
+    g.cord(
+      bone,
+      hornCurve([
+        [0.154 * s, 2.056, 0.217, 0.015],
+        [0.144 * s, 2.011, 0.254, 0.026],
+        [0.112 * s, 1.99, 0.269, 0.019],
+        [0.084 * s, 1.966, 0.274, 0.014],
+        [0.072 * s, 1.933, 0.273, 0.017],
+      ]),
+      0.018,
+      8,
+    )
+    // Taper the nasal cavity into the bridge between the two sockets.
+    g.shell(
+      hollow,
+      s * 0.014,
+      0.311,
+      [
+        [1.966, 0.006, 0.014],
+        [1.975, 0.014, 0.019],
+        [1.99, 0.014, 0.019],
+        [2.017, 0.007, 0.011, -s * 0.007],
+        [2.034, 0, 0, -s * 0.012],
+      ],
+      10,
+    )
+    g.cord(
+      bone,
+      [
+        [0, 2.06, 0.297, 0.022],
+        [s * 0.012, 2.023, 0.314, 0.013],
+        [s * 0.034, 1.989, 0.304, 0.011],
+        [s * 0.031, 1.959, 0.31, 0.009],
+      ],
+      0.012,
+      7,
+    )
+    for (const inset of [0, 0.019])
+      g.cord(
+        inset ? bronze : gold,
+        hornCurve([
+          [s * 0.201, 1.786, 0.128, 0.025 - inset],
+          [s * (0.221 + inset), 2.029, 0.191, 0.026 - inset],
+          [s * (0.16 + inset), 2.192, 0.171, 0.024 - inset],
+          [0, 2.321 + inset, 0.077, 0.008],
+        ]),
+        0.018,
+        9,
+      )
+  }
+  compass(g, 0, 2.127, 0.312, 0.032)
+  for (const s of sides) {
+    for (let i = 0; i < 5; i++) {
+      const t = (i + 0.5) / 5
+      g.oval(
+        gold,
+        s * (0.024 + 0.106 * t),
+        2.139 + 0.028 * t,
+        0.298 - 0.064 * t * t,
+        0.004,
+        0.009,
+        0.005,
+        7,
+        5,
+        -s * 0.36,
+      )
+    }
+  }
+  g.bone = 'jaw'
+  for (const s of sides)
+    g.cord(
+      bone,
+      hornCurve([
+        [0.124 * s, 2.032, 0.238, 0.024],
+        [0.125 * s, 1.957, 0.241, 0.02],
+        [0.114 * s, 1.864, 0.254, 0.023],
+        [0.067 * s, 1.844, 0.288, 0.031],
+        [0, 1.842, 0.299, 0.028],
+      ]),
+      0.026,
+      10,
+    )
+  g.shell(
+    bone,
+    0,
+    0.235,
+    [
+      [1.808, 0.013, 0.039, 0, 0.028, 0.62],
+      [1.818, 0.081, 0.081],
+      [1.846, 0.096, 0.097],
+      [1.869, 0.097, 0.091],
+      [1.884, 0.086, 0.081, 0, 0, 0.62],
+      [1.876, 0.04, 0.052, 0, 0, 0.41],
+    ],
+    28,
+  )
+  teeth(g, true)
+  teeth(g, false)
+}
+
 function cantor(g) {
   g.bone = 'spine'
   // Monumental cowl, the gold stole crossing the cuirass.
@@ -249,48 +457,7 @@ function cantor(g) {
       g.oval(i % 3 ? iron : ember, ...edge(i / 17, 0), 0.029, 0.017, 0.009, 4, 4, s * 0.37)
     organ(g, s)
   }
-  g.bone = 'head'
-  g.oval(hollow, 0, 1.975, 0.156, 0.208, 0.249, 0.142, 24, 16)
-  g.oval(bone, 0, 2.054, 0.182, 0.164, 0.155, 0.132, 22, 12)
-  g.oval(hollow, 0, 1.99, 0.306, 0.029, 0.065, 0.037, 5, 5)
-  for (const s of sides) {
-    g.oval(hollow, 0.087 * s, 2.044, 0.292, 0.061, 0.038, 0.036, 10, 8, s * 0.22)
-    g.oval(star, 0.086 * s, 2.041, 0.325, 0.043, 0.009, 0.009, 9, 5, s * 0.16)
-    g.oval(gold, 0.087 * s, 2.092, 0.303, 0.094, 0.031, 0.023, 12, 6, s * 0.27)
-    g.cord(
-      bone,
-      [
-        [0.128 * s, 2.062, 0.27, 0.043],
-        [0.146 * s, 1.989, 0.267, 0.042],
-        [0.083 * s, 1.921, 0.29, 0.02],
-      ],
-      0.028,
-    )
-    g.cord(
-      gold,
-      [
-        [s * 0.201, 1.786, 0.128, 0.03],
-        [s * 0.214, 2.029, 0.191, 0.026],
-        [s * 0.155, 2.196, 0.177, 0.024],
-        [0, 2.321, 0.077, 0.009],
-      ],
-      0.018,
-      8,
-    )
-    for (let i = 0; i < 5; i++) {
-      const x = 0.019 * i + 0.011
-      g.cord(
-        i % 2 ? gold : bone,
-        [
-          [s * x, 1.976, 0.301, 0.014],
-          [s * x, 1.934, 0.323, 0.012],
-          [s * x, 1.842 + 0.021 * (i % 3), 0.295, 0.002],
-        ],
-        0.008,
-        6,
-      )
-    }
-  }
+  deathMask(g)
   ring(g, bronze, 0, 2.041, -0.137, 0.389, 0.036, 42)
   ring(g, ember, 0, 2.041, -0.122, 0.435, 0.008, 42)
   for (let i = 0; i < 21; i++) {
@@ -306,21 +473,6 @@ function cantor(g) {
       5,
     )
   }
-  g.bone = 'jaw'
-  for (const s of sides)
-    g.cord(
-      bone,
-      [
-        [0.132 * s, 1.951, 0.211, 0.024],
-        [0.137 * s, 1.888, 0.242, 0.029],
-        [0.098 * s, 1.856, 0.262, 0.031],
-      ],
-      0.026,
-      7,
-    )
-  g.oval(bone, 0, 1.876, 0.226, 0.139, 0.058, 0.094, 16, 6)
-  for (let i = -5; i <= 5; i++)
-    g.oval(gold, 0.023 * i, 1.889, 0.303 - 0.0016 * i * i, 0.012, 0.038, 0.014, 6, 5)
   g.bone = 'hand1'
   // A massive brass thurible serves as the mace head.
   const x = 0.346,
@@ -356,82 +508,170 @@ function cantor(g) {
   g.oval(gold, x, 2.083, z, 0.057, 0.086, 0.057, 10, 7)
 }
 
+function shoulderPelt(g, s) {
+  g.bone = 'arm' + s
+  const dyes = [0x9b8a72, 0xcbbeaf, 0xddd5cd, 0xb7b9b8, 0xd8d7ce, 0x927c68, 0xcac6b9]
+  for (let i = 0; i < 483; i++) {
+    // Stagger the roots of successive rows around the shoulder socket.
+    const a = (((i % 55) + 0.53 + 0.43 * cos(37 * i)) / 55) * PI
+    const radius = 0.097 + 0.019 * Math.floor(i / 55) + 0.017 * sin(i * 5)
+    const v = 0.96 + 0.33 * cos(i * 23)
+    const width = 0.009 + 0.006 * cos(i * 33)
+    const dy = 0.033 * sin(29 * i) - 0.061 * cos(a) ** 2 - 0.033 * sin(a)
+    tuft(
+      g,
+      dyes[i % 7],
+      [s * (0.214 + radius * sin(a)), 1.772 + dy, (radius + 0.026) * cos(a)],
+      [s * (0.114 * sin(a) + 0.038) * v, -0.163 * v, 0.071 * cos(a) * v],
+      [s * width * cos(a), 0.006 * cos(i * 11), -width * sin(a)],
+      0.027 + 0.023 * sin(i * 33),
+    )
+  }
+}
+
+function visor(g, s) {
+  g.bone = 'head'
+  // Arched ocular slots under a folded silver and bronze rim.
+  g.oval(hollow, s * 0.083, 1.992, 0.185, 0.089, 0.052, 0.042, 18, 8, s * 0.31)
+  g.oval([0x1e6e86, 0.1, 0.41], s * 0.072, 1.984, 0.224, 0.041, 0.011, 0.008, 10, 6, s * 0.37)
+  g.oval(star, s * 0.072, 1.985, 0.229, 0.023, 0.004, 0.006, 10, 6, s * 0.32)
+  const brow = [
+    [0.003, 2.008, 0.231, 0.019],
+    [0.045, 2.028, 0.218, 0.023],
+    [0.109, 2.045, 0.207, 0.021],
+    [0.154, 2.041, 0.171, 0.019],
+    [0.191, 2.045, 0.069, 0.012],
+  ]
+  g.cord(silver, hornCurve(brow.map(([x, y, z, r]) => [s * x, y, z, r])), 0.014, 9)
+  g.cord(bronze, hornCurve(brow.map(([x, y, z, r]) => [s * x, y + 0.022, z, r * 0.39])), 0.014, 7)
+  const cheek = (t, v) => {
+    const a = 0.038 + t * 1.354
+    const z = 0.224 - 0.062 * v + 0.018 * sin(PI * v)
+    return [
+      s * ((0.215 - 0.026 * v) * sin(a)),
+      1.952 + 0.056 * t * t - 0.177 * v - 0.026 * v * cos(a),
+      z * cos(a) + 0.014 + 0.013 * t + 0.011 * sin(t * 7 * PI),
+    ]
+  }
+  g.grid(iron, 32, 7, cheek)
+  for (const v of [0, 0.074, 0.84, 0.93, 1])
+    g.cord(
+      v === 0 || v === 1 ? silver : bronze,
+      trace(32, (t) => cheek(t, v)),
+      v === 0 || v === 1 ? 0.008 : 0.004,
+      6,
+    )
+  for (let i = 0; i < 8; i++) {
+    const u = (i + 0.44) / 8
+    g.cord(
+      i % 2 ? silver : bronze,
+      trace(8, (t) => [...cheek(u, 0.064 + 0.79 * t), 0.003 + 0.005 * sin(PI * t)]),
+      0.006,
+      6,
+    )
+    g.oval(gold, ...cheek(u, 0.89), 0.008, 0.008, 0.008, 8, 4)
+    if (i < 6) {
+      // Blackened, recessed vents between the flutes.
+      g.cord(
+        hollow,
+        trace(9, (t) => {
+          const [x, y, z] = cheek(u + 0.061, 0.133 + 0.621 * t)
+          return [x, y, z + 0.002, 0.003 + 0.004 * sin(t * PI)]
+        }),
+        0.005,
+        6,
+      )
+    }
+  }
+  // Rising ribs anchor the crown to the reinforced eye slit.
+  for (let i = 0; i < 4; i++) {
+    const a = 0.202 + 0.351 * i
+    g.cord(
+      i === 3 ? bronze : silver,
+      hornCurve([
+        [s * 0.196 * sin(a), 2.041, 0.213 * cos(a), 0.004],
+        [s * 0.181 * sin(a), 2.123, 0.188 * cos(a), 0.006],
+        [s * 0.143 * sin(a), 2.185, 0.151 * cos(a), 0.005],
+        [s * 0.083 * sin(a), 2.237, 0.09 * cos(a), 0.003],
+        [s * 0.031 * sin(a), 2.271, 0.03 * cos(a), 0.001],
+      ]),
+      0.006,
+      6,
+    )
+    g.oval(gold, s * 0.194 * sin(a), 2.084, 0.204 * cos(a), 0.008, 0.008, 0.008, 8, 5)
+  }
+  // An iron ferrule, brass wire and a filed ridge secure each tusk.
+  const horn = hornCurve(
+    [
+      [0.151 * s, 2.045, 0.016, 0.068],
+      [0.271 * s, 2.086, -0.013, 0.071],
+      [0.377 * s, 2.211, -0.074, 0.042],
+      [0.371 * s, 2.337, 0.045, 0.023],
+      [0.291 * s, 2.397, 0.092, 0.001],
+    ],
+    6,
+  )
+  g.cord(bone, horn, 0.045, 18)
+  g.cord(
+    iron,
+    horn.slice(0, 7).map(([x, y, z, r]) => [x, y, z, r + 0.004]),
+    0.066,
+    18,
+  )
+  for (const i of [1, 3, 5, 8, 12])
+    g.cord(
+      i === 3 ? silver : bronze,
+      horn.slice(i, i + 2).map(([x, y, z, r], j) => {
+        const t = 0.42 * j
+        const end = horn[i + 1]
+        return [
+          x + (end[0] - x) * t,
+          y + (end[1] - y) * t,
+          z + (end[2] - z) * t,
+          r + (end[3] - r) * t + (i < 6 ? 0.008 : 0.003),
+        ]
+      }),
+      0.064,
+      18,
+    )
+}
+
 function frost(g) {
   g.bone = 'head'
-  // Salt-pitted mask with a single narrow opening and worn mammoth tusks.
   g.shell(
     iron,
     0,
     0,
     [
-      [1.767, 0.129, 0.125],
+      [1.761, 0.134, 0.136],
       [1.857, 0.158, 0.185],
       [2.024, 0.193, 0.21],
-      [2.169, 0.158, 0.161],
-      [2.272, 0.013, 0.02],
+      [2.123, 0.176, 0.184],
+      [2.185, 0.139, 0.146],
+      [2.237, 0.08, 0.087],
+      [2.272, 0.014, 0.019],
     ],
-    17,
+    36,
   )
-  g.oval(hollow, 0, 1.989, 0.194, 0.151, 0.041, 0.036, 13, 6)
   for (const s of sides) {
-    g.oval(star, s * 0.073, 1.986, 0.224, 0.051, 0.009, 0.009, 7, 4, s * 0.243)
-    g.cord(silver, [
-      [0, 2.095, 0.187, 0.041],
-      [s * 0.123, 2.057, 0.172, 0.037],
-      [s * 0.19, 2.036, 0.068, 0.025],
-    ])
-    g.cord(
-      bone,
-      [
-        [0.153 * s, 2.045, 0.016, 0.068],
-        [0.271 * s, 2.086, -0.013, 0.071],
-        [0.377 * s, 2.211, -0.074, 0.042],
-        [0.371 * s, 2.337, 0.045, 0.023],
-        [0.291 * s, 2.397, 0.092, 0.002],
-      ],
-      0.045,
-      9,
-    )
-    for (let i = 0; i < 8; i++) {
-      const x = s * (0.012 + 0.016 * i),
-        z = 0.214 - 0.001 * i * i
-      g.cord(
-        i % 3 ? iron : silver,
-        [
-          [x, 1.956, z, 0.018],
-          [x, 1.876, z + 0.013, 0.014],
-          [x, 1.779 + 0.007 * i, z + 0.019, 0.004],
-        ],
-        0.011,
-        5,
-      )
-    }
-    g.bone = 'arm' + s
-    for (let i = 0; i < 46; i++) {
-      const a = (i / 46) * PI,
-        dy = 0.018 * cos(i * 63.1),
-        reach = 0.095 + 0.046 * sin(i * 3.1)
-      g.cord(
-        i % 3 ? fur : [0x867869, 0.03, -8],
-        trace(5, (t) => [
-          s * (0.239 + (0.183 + 0.114 * t + 0.026 * cos(i * 27)) * sin(a)),
-          1.717 + dy + 0.08 * sin(PI * t) - reach * t,
-          0.224 * cos(a) * (1 + 0.17 * t) + 0.041 * sin(i * 7),
-          0.002 + 0.032 * (1 - t),
-          0.44 + 0.56 * sin(t * PI),
-        ]),
-        0.014,
-        5,
-      )
-    }
-    g.bone = 'head'
+    shoulderPelt(g, s)
+    visor(g, s)
   }
-  g.cord(silver, [
-    [0, 1.907, 0.251, 0.014],
-    [0, 2.098, 0.213, 0.03],
-    [0, 2.221, 0.141, 0.029],
-    [0, 2.312, -0.033, 0.001],
-  ])
+  g.cord(
+    silver,
+    hornCurve([
+      [0, 1.746, 0.181, 0.006],
+      [0, 1.836, 0.222, 0.014],
+      [0, 1.94, 0.242, 0.022],
+      [0, 2.042, 0.228, 0.029],
+      [0, 2.151, 0.183, 0.021],
+      [0, 2.23, 0.11, 0.021],
+      [0, 2.278, 0.003, 0.004],
+    ]),
+    0.01,
+    10,
+  )
+  compass(g, 0, 2.098, 0.215, 0.042)
   g.bone = 'spine'
   // Overlapping linked scales protect the lower stomach.
   for (let i = 0; i < 5; i++) {
@@ -518,6 +758,11 @@ export function cantorMotion(b) {
     b.spine.rotation.y += 0.13 * aim * v
     b.spine.rotation.x -= 0.12 * v
     b.jaw.rotation.x = (0.074 + 0.026 * sin(time * 4.8) + v * (0.59 + 0.049 * sin(time * 32))) * (1 - fall)
+    // The singing skull projects further than the base humanoid jaw.
+    // Rotate around the condyles below its cheekbones during each chord.
+    const hinge = 0.208
+    b.jaw.position.y = b.jaw.userData.rest.y - b.head.userData.rest.y + hinge * sin(b.jaw.rotation.x)
+    b.jaw.position.z = b.jaw.userData.rest.z + hinge * (1 - cos(b.jaw.rotation.x))
     for (const s of sides) {
       const f = echo * (1 - fall)
       b['fin' + s].rotation.set(

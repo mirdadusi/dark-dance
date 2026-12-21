@@ -47,4 +47,4 @@ For capacity work also follow the [load procedure](capacity.md). For animation c
 
 ## Verification
 
-[Release evidence](evidence/where-the-stars-fell.md) · [Workspace tasks](../.vscode/tasks.json)
+[Release evidence](evidence/far-shores.md) · [Walk through DD-019](requirements/DD-019-rehearsal.md) · [Rehearsal steps](../tests/shores-steps.js) · [Workspace tasks](../.vscode/tasks.json)

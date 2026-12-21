@@ -1,0 +1,369 @@
+.seaLayout[hidden],
+.farAtlas[hidden],
+.studySpells[hidden] {
+  display: none !important;
+}
+.seaKey {
+  align-items: center;
+}
+#panel .seaKey [data-future] {
+  margin: 0;
+  min-height: 30px;
+  padding: 3px 11px;
+  background: linear-gradient(100deg, #5c412b70, #201d17);
+  border: 1px solid #af9461;
+  color: #ffe1a0;
+  font: 600 clamp(12px, 1.3vw, 15px) var(--display);
+}
+#panel .seaKey [data-future]:hover {
+  background: #70502d;
+}
+.farAtlas {
+  text-align: left;
+  color: #dfdbd3;
+}
+.farPages,
+.farRoute,
+.farSpread,
+.farActions,
+.farButtons,
+.farRoles {
+  display: grid;
+  gap: 7px;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+.farPages {
+  margin-bottom: 16px;
+}
+#panel .farAtlas button {
+  color: #e2cca7;
+  background: #080e1599;
+  min-height: 42px;
+  padding: 8px 7px;
+  margin: 0;
+  font: 600 15px/1.26 var(--display);
+  border: 1px solid #ae926155;
+  border-radius: 1px;
+}
+#panel .farAtlas button:not(:disabled):hover {
+  border-color: var(--tint);
+}
+#panel .farAtlas button[aria-pressed='true'],
+#panel .farAtlas .lit {
+  color: #fff2dc;
+  border-color: var(--tint);
+  background: linear-gradient(120deg, color-mix(in srgb, var(--tint) 20%, #070d14), #0b151d);
+  box-shadow: inset 0 -2px var(--tint);
+  opacity: 1;
+  filter: none;
+}
+.farAtlas small,
+.farCaption {
+  display: block;
+  text-transform: uppercase;
+  letter-spacing: 0.13em;
+  font: 600 12px/1.3 var(--display);
+  color: var(--tint);
+}
+.farPages small {
+  display: inline;
+  margin-left: 12px;
+  font-size: 11px;
+}
+.farSpread {
+  grid-template-columns: minmax(0, 1.66fr) minmax(312px, 1fr);
+  gap: clamp(16px, 2.1vw, 30px);
+}
+.farPicture {
+  position: relative;
+  aspect-ratio: 2;
+  background: linear-gradient(0deg, #020812ec, transparent 42%),
+    url(/assets/far-shores.webp) center var(--row) / 100% 300% no-repeat;
+  border: 1px solid #b9a070c2;
+}
+.farPicture div {
+  position: absolute;
+  bottom: 5%;
+  left: 5%;
+  text-shadow: 0 2px 6px black;
+}
+.farPicture strong {
+  display: block;
+  color: #ffefcf;
+  letter-spacing: 0.065em;
+  font: 500 clamp(29px, 4.2vw, 55px) / 1.12 var(--display);
+}
+.farRoute {
+  margin-top: 9px;
+}
+.farRoute small {
+  margin-bottom: 5px;
+  font-size: 11px;
+}
+.farLeaf {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: stretch;
+  font: 500 18px/1.32 var(--body);
+  gap: 10px;
+}
+#panel .farLeaf h3 {
+  margin: 0;
+  color: #ffefd4;
+  font: 500 clamp(22px, 2.45vw, 32px) / 1.13 var(--display);
+}
+#panel .farLeaf p {
+  margin: 0 0 5px;
+  color: #e3d8c6;
+  font: italic 600 22px/1.22 'Cormorant Garamond', serif;
+}
+.farLeaf strong {
+  border-top: 1px solid #b599684f;
+  padding-top: 14px;
+  color: var(--tint);
+  font: 500 16px/1.28 var(--display);
+}
+#panel .farAtlas button.framed {
+  background: linear-gradient(120deg, #50351f, #291f1b);
+  border: 1px solid #d5ab73;
+  color: #ffe4af;
+}
+#panel .farLeaf > button {
+  margin-top: 9px;
+}
+.farCaption {
+  text-align: center;
+  color: #c5b28e;
+  margin-top: 16px;
+}
+.farSpread.lesson {
+  grid-template-columns: 1fr 1.12fr;
+}
+.farBoss {
+  position: relative;
+  min-height: clamp(320px, 50dvh, 465px);
+  cursor: grab;
+  touch-action: none;
+  border: 1px solid #b8a0739e;
+  background: radial-gradient(ellipse at 42% 32%, #6a544959, #19253555 55%, #050911cc);
+}
+.farBoss:active {
+  cursor: grabbing;
+}
+.farBoss canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+.farBoss span {
+  position: absolute;
+  left: 8px;
+  bottom: 6px;
+  color: #e8d1a2;
+  font: italic 15px var(--body);
+  text-shadow: 0 0 5px #000;
+}
+.farActions {
+  grid-template-columns: repeat(3, 1fr);
+}
+.farButtons,
+.farRoles {
+  grid-template-columns: 1fr 1.55fr;
+}
+.farButtons {
+  margin-top: 10px;
+}
+.farStatus {
+  display: flex;
+  align-items: center;
+  min-height: 3em;
+  font-size: 19px;
+}
+.farStatus[data-phase='complete'] {
+  color: #97e8c9;
+}
+.farStatus[data-phase='missed'] {
+  color: #ffbca8;
+}
+.farClock {
+  background: #010710;
+  height: 5px;
+}
+.farClock i {
+  display: block;
+  height: 100%;
+  background: var(--tint);
+  transform-origin: left;
+}
+#panel .farActions button {
+  min-height: 55px;
+}
+#panel .farActions button:disabled:not(.lit) {
+  opacity: 0.58;
+}
+#panel .studyTabs [data-self-study] i {
+  display: block;
+  width: 100%;
+  height: 100%;
+  border: 0;
+  border-radius: 0;
+}
+.studySpells {
+  display: flex;
+  gap: 8px;
+  margin: 0 0 10px;
+}
+#panel .studySpells button {
+  width: 40px;
+  height: 40px;
+  padding: 1px;
+  margin: 0;
+  border: 1px solid #ba965855;
+  opacity: 0.76;
+}
+#panel .studySpells button[aria-pressed='true'] {
+  border-color: #ffdc94;
+  opacity: 1;
+}
+.studyCopy:has(.studySpells:not([hidden])) .studyTabs {
+  margin-bottom: 10px;
+}
+@media (max-width: 980px) {
+  .farRoute {
+    grid-template-columns: 1fr 1fr;
+  }
+  .farPages small {
+    display: block;
+    margin: 2px 0 0;
+  }
+  .farLeaf {
+    font-size: 16px;
+    gap: 7px;
+  }
+  #panel .farLeaf p {
+    font-size: 19px;
+  }
+  .farSpread {
+    gap: 14px;
+  }
+  #panel .farAtlas button {
+    font-size: 13px;
+    padding: 5px 3px;
+  }
+}
+@media (max-width: 740px) and (min-height: 541px), (max-width: 609px) {
+  .farPages,
+  .farRoute {
+    gap: 4px;
+  }
+  .farPages {
+    margin-bottom: 9px;
+  }
+  .farSpread,
+  .farSpread.lesson {
+    grid-template-columns: 1fr;
+  }
+  .farBoss {
+    min-height: clamp(165px, 27dvh, 270px);
+  }
+  .farRoute small {
+    margin-bottom: 0;
+  }
+  .farLeaf strong {
+    font-size: 15px;
+    padding-top: 7px;
+  }
+  #panel .farLeaf > button,
+  .farButtons {
+    margin-top: 2px;
+  }
+  .farCaption {
+    font-size: 10px;
+    margin-top: 9px;
+  }
+  .farPages small {
+    font-size: 10px;
+    letter-spacing: 0;
+  }
+  .farStatus {
+    font-size: 17px;
+  }
+  .folio:has(.studySpells:not([hidden])) .studyArt {
+    height: clamp(160px, 26dvh, 280px);
+  }
+}
+@media (min-width: 610px) and (max-height: 540px) {
+  .horizon:has(.farAtlas:not([hidden])) :is(#heading, .rule),
+  .farPages small {
+    display: none;
+  }
+  .farPages {
+    margin: 0 34px 7px 0;
+  }
+  #panel .farAtlas button {
+    min-height: 33px;
+    padding: 3px;
+  }
+  .farSpread {
+    grid-template-columns: minmax(0, 1fr) minmax(282px, 48%);
+  }
+  .farPlate {
+    max-width: 98dvh;
+    align-self: center;
+    justify-self: center;
+    width: 100%;
+  }
+  .farBoss {
+    min-height: 58dvh;
+  }
+  .farLeaf {
+    font-size: 15px;
+    gap: 5px;
+  }
+  #panel .farLeaf h3 {
+    font-size: 19px;
+  }
+  #panel .farLeaf p {
+    font-size: 17px;
+    line-height: 1.12;
+    margin: 0;
+  }
+  .farLeaf strong {
+    padding-top: 4px;
+    font-size: 14px;
+  }
+  .farCaption,
+  .farRoute {
+    margin-top: 5px;
+  }
+  .farCaption,
+  .farRoute small {
+    font-size: 10px;
+    margin-bottom: 0;
+  }
+  .farStatus {
+    font-size: 16px;
+  }
+  .farButtons,
+  #panel .farLeaf > button {
+    margin-top: 3px;
+  }
+  #panel .farActions button {
+    min-height: 40px;
+    font-size: 12px;
+  }
+  .studyCopy:has(.studySpells:not([hidden])) .studyText .tell {
+    display: none;
+  }
+  .studySpells {
+    margin-bottom: 4px;
+  }
+  #panel .studySpells button {
+    width: 34px;
+    height: 34px;
+    min-height: 0;
+  }
+}

@@ -202,7 +202,19 @@ export function attackTrack(kind, chopping) {
   const bow = kind === 'archer'
   let elapsed = 1,
     direction = 1
-  const pose = { step: 0, cross: 0, wind: 0, swing: 0, reach: 0, draw: 0, loose: 0, shaft: 1 }
+  const pose = {
+    step: 0,
+    cross: 0,
+    wind: 0,
+    swing: 0,
+    reach: 0,
+    draw: 0,
+    loose: 0,
+    shaft: 1,
+    direction,
+    coil: 0,
+    drive: 0,
+  }
   return (remaining, dt, cancelled) => {
     const armed = remaining > 0 && !cancelled
     const t = 1 - clamp(remaining, 0, 1)
@@ -213,6 +225,11 @@ export function attackTrack(kind, chopping) {
     const recover = 1 - smoothstep(elapsed, 0.045, heavy ? 0.46 : 0.32)
     pose.step = cancelled ? 0 : smoothstep(t, 0.44, 0.899) * (1 - smoothstep(elapsed, 0.079, 0.341))
     pose.cross = direction * smoothstep(elapsed, 0.035, 0.129) * (1 - smoothstep(elapsed, 0.138, 0.385))
+    // Shift onto the rear foot, then drive through contact. The recoil
+    // starts on the actual release snapshot. Cancellation skips it.
+    pose.direction = direction
+    pose.coil = armed ? smoothstep(t, 0.06, 0.54) * (1 - smoothstep(t, 0.54, 0.96)) : 0
+    pose.drive = smoothstep(t, 0.57, 0.995) * (1 - smoothstep(elapsed, 0.032, heavy ? 0.36 : 0.26))
     pose.reach = raise * recover
     pose.wind = chopping ? raise * (1 - strike) : 0
     pose.swing = chopping ? strike * recover : 0
@@ -379,7 +396,6 @@ export function schoolPose(b, school, power, load) {
 // continue from the previous stance. No blend changes hit timing or aim.
 export function combatMotion(b, kind, abyss) {
   const boss = kind === 'warden',
-    mage = kind === 'mage',
     ghost = kind === 'wraith'
   const grip = spring(0, boss ? 19 : 31, boss ? 19 : 27)
   const trunk = spring(0, 24, 24)
@@ -389,29 +405,17 @@ export function combatMotion(b, kind, abyss) {
   const fin = spring(0, 10, 12)
   // Follow the power envelope, including when a second cast replaces
   // a gesture before it has settled. The uneven arc is visual only.
-  const wrist = (mage || ghost) && spring(0, 25, 28)
-  const fingers = mage && spring(0, 23, 24)
-  let lastCast = 0,
-    sweep = -1
+  const wrist = ghost && spring(0, 25, 28)
   const { smoothstep } = MathUtils
   const impulse = (t, start, peak, finish) => smoothstep(t, start, peak) * (1 - smoothstep(t, peak, finish))
-  return (time, dt, params, speed, fall, stagger, flinch, wind, swing) => {
-    const { cast = 0, spell, phase = 0, intro = 0 } = params
-    const t = 1 - clamp(cast, 0, 1)
+  return (time, dt, params, speed, fall, stagger, flinch, pose) => {
+    const { phase = 0, intro = 0 } = params
+    const { direction, coil, drive, swing: thrust, wind: settle } = pose
     const free = 1 - fall
-    const bolt = mage && spell === 0,
-      fire = mage && spell === 1,
-      nova = mage && spell === 2,
-      blink = mage && spell === 3,
-      tempest = mage && spell === 4
-    if (cast > lastCast + 0.18) sweep *= -1
-    lastCast = cast
-    const force = mage ? (fire ? 1 : bolt ? 0.66 : blink ? 0.64 : 0.84) : ghost ? 0.67 : 1
+    const force = ghost ? 0.67 : 1
     const pause = abyss == null ? 0 : phase === 0 ? smoothstep(intro, 1.94, 3.78) : 0
     const roar =
       abyss == null ? 0 : phase === 0 ? impulse(intro, 0.21, 1.3, 2.88) : impulse(intro, 0, 0.62, 1.2)
-    const thrust = mage ? impulse(t, 0, 0.115, fire ? 0.38 : 0.31) : swing
-    const settle = mage ? impulse(t, 0.23, fire ? 0.55 : 0.48, 1) : wind
     const intent = grip((thrust - 0.66 * settle) * force, dt) * free
     const follow = palm((thrust - 0.25 * settle) * force, dt) * free
     const push = trunk((0.88 * thrust - 0.52 * settle) * force, dt) * free
@@ -423,7 +427,7 @@ export function combatMotion(b, kind, abyss) {
     b.hips.position.z += 0.074 * push - 0.117 * pause
     b.hips.position.x -= 0.042 * push + 0.033 * brace
     b.hips.rotation.y += 0.144 * push - 0.17 * load + 0.137 * pause
-    b.spine.rotation.x += (blink ? 0.52 : tempest ? -0.22 : 0.191) * push + 0.46 * pause - 0.33 * roar
+    b.spine.rotation.x += 0.191 * push + 0.46 * pause - 0.33 * roar
     b.spine.rotation.y -= (slash ? 0.71 : 0.317) * intent + 0.17 * pause
     b.spine.rotation.z += 0.11 * push - 0.1 * load
     b.head.rotation.x += 0.093 * load + 0.274 * pause - 0.221 * roar - 0.13 * push
@@ -432,69 +436,44 @@ export function combatMotion(b, kind, abyss) {
     // Keep the staff's blade tracking the target, with an outward arc for
     // the reaper. Each shoulder leads its own elbow and the hand lags.
     const arm = b.arm1
-    const raised = 0.91 * roar + (tempest ? 0.29 : 0) * follow
+    const raised = 0.91 * roar
     arm.rotation.x += -0.23 * intent - raised + 0.23 * pause + 0.24 * flinch
-    arm.rotation.z += (nova ? 0.62 : 0.191) * intent + 0.28 * roar + 0.085 * load
+    arm.rotation.z += 0.191 * intent + 0.28 * roar + 0.085 * load
     arm.rotation.y += (slash ? 0.68 : 0.27) * intent
     b.elbow1.rotation.x += 0.233 * follow - 0.213 * plant - 0.097 * raised
     b.hand1.rotation.z += (slash ? 0.68 : 0.23) * (intent - follow) - 0.28 * roar
     b.hand1.rotation.x += 0.36 * (intent - follow) + 0.27 * raised
-    b['arm-1'].rotation.x -= (fire ? 0.56 : 0.19) * push + 0.77 * roar - 0.228 * pause
-    b['arm-1'].rotation.z -= (nova ? 0.61 : 0.206) * intent + 0.845 * roar
-    b['elbow-1'].rotation.x += (fire ? 0.72 : 0.32) * intent + 0.21 * load
+    b['arm-1'].rotation.x -= 0.19 * push + 0.77 * roar - 0.228 * pause
+    b['arm-1'].rotation.z -= 0.206 * intent + 0.845 * roar
+    b['elbow-1'].rotation.x += 0.32 * intent + 0.21 * load
     b['hand-1'].rotation.z -= 0.412 * follow + 0.36 * roar
-    b['digits-1'].rotation.z += (mage ? 0.36 : 0.18) * (intent - follow) - 0.43 * roar
-    if (mage) {
-      // Let the fingertips lead the cast. The wrist rolls over a beat
-      // later and the elbow yields during recovery. Wider casts open
-      // the palm outwards, while the bolt drives straight through.
-      const snap = (intent - follow) * free
-      b['arm-1'].rotation.y += (nova ? -0.53 : 0.29) * push
-      b['elbow-1'].rotation.z -= 0.27 * snap
-      b['hand-1'].rotation.x += 0.61 * snap - 0.29 * follow
-      b['hand-1'].rotation.y += (nova || tempest ? 0.64 : -0.36) * follow
-      b['digits-1'].rotation.x = -0.51 * snap + 0.21 * follow
-      b['digits-1'].rotation.z -= 0.39 * push
-      // Turn the empty hand through a different arc on each stroke.
-      // Rotation starts at the shoulder and runs through the wrist to
-      // the fingers. The staff remains aligned with the actual shot.
-      const orbit = impulse(t, 0.012, 0.34, 0.87) * free
-      const angle = nova ? -0.91 : blink ? 0.58 : tempest ? -0.75 : sweep * (fire ? 0.87 : 0.69)
-      const sweepArm = orbit * angle
-      const turn = wrist(sweepArm, dt)
-      const loose = fingers(turn, dt)
-      b['arm-1'].rotation.z -= sweepArm * 0.26
-      b['arm-1'].rotation.y += sweepArm * 0.36
-      b['elbow-1'].rotation.y -= turn * 0.16
-      b['hand-1'].rotation.y += turn * 0.57
-      b['hand-1'].rotation.z -= 0.68 * (turn - loose)
-      b['digits-1'].rotation.x += 0.46 * loose
-      b['digits-1'].rotation.z += 0.24 * (turn - loose)
-      b.spine.rotation.z -= 0.083 * sweepArm
-      b.head.rotation.z += 0.064 * sweepArm
-      // A sharp exhale at release, narrowed eyelids under load.
-      b.jaw.rotation.x += 0.073 * plant + 0.102 * stagger
-      b.lids.scale.y *= 1 - clamp(0.19 * plant + 0.34 * flinch, 0, 0.5)
-      b.brow.position.y -= 0.0025 * plant
-    } else if (ghost) {
+    b['digits-1'].rotation.z += 0.18 * (intent - follow) - 0.43 * roar
+    if (ghost) {
       // Each strike starts at a different shoulder. Fold the wing on
       // the reaching side and extend the opposite one to check the roll.
-      const cross = wrist(sweep * (swing - 0.18 * wind) * free, dt)
-      b.spine.rotation.y += 0.58 * cross + 0.49 * swing
-      b.head.rotation.y -= 0.49 * cross + 0.47 * swing
+      const cross = wrist(-direction * (thrust - 0.18 * settle) * free, dt)
+      b.spine.rotation.y += 0.58 * cross + 0.49 * thrust
+      b.head.rotation.y -= 0.49 * cross + 0.47 * thrust
       b.spine.rotation.z += 0.16 * cross
       b.hips.position.x -= 0.107 * cross
+      // Fold back from the target before the diving stroke. The eyes
+      // stay on the target as the wings carry the reaching claw down.
+      b.hips.position.z += 0.17 * drive - 0.183 * coil
+      b.hips.position.y -= 0.148 * coil + 0.081 * drive
+      b.spine.rotation.x += 0.13 * drive - 0.14 * coil
+      b.head.rotation.x += 0.12 * coil - 0.34 * drive
       const sway = fin(0.47 * push - 0.48 * stagger, dt)
       for (const s of [-1, 1]) {
-        const wind = sin(time * 2.6 + s * 1.5)
-        b['arm' + s].rotation.x += 0.31 * cross * s
+        const beat = sin(time * 2.6 + s * 1.5)
+        b['arm' + s].rotation.x += 0.31 * cross * s + 0.31 * coil
+        b['arm' + s].rotation.z += 0.44 * coil * s
         b['elbow' + s].rotation.x -= 0.39 * cross * s
         b['hand' + s].rotation.z += 0.24 * cross
         b['digits' + s].rotation.z -= 0.27 * cross
         b['fin' + s].rotation.set(
-          sway - 0.18 * speed + 0.066 * wind,
-          s * (0.06 + 0.29 * speed - 0.27 * sway + 0.083 * wind) + 0.3 * cross,
-          s * (0.135 * wind + 0.42 * sway - 0.39 * fall),
+          sway - 0.18 * speed + 0.066 * beat + 0.57 * coil - 0.36 * drive,
+          s * (0.06 + 0.29 * speed - 0.27 * sway + 0.083 * beat + 0.56 * coil - 0.33 * drive) + 0.3 * cross,
+          s * (0.135 * beat + 0.42 * sway - 0.39 * fall),
         )
       }
     } else if (abyss != null) {
@@ -512,6 +491,23 @@ export function combatMotion(b, kind, abyss) {
           s * (0.31 * open - 0.066 + 0.045 * beat - 0.66 * fall),
         )
       }
+    }
+    if (kind === 'knight' || (boss && settle)) {
+      // Cock the blade on the side opposite its planned follow-through.
+      // Keep the edge on the same centreline at contact on either cut.
+      const diagonal = direction * coil * (boss ? 0.53 : 1)
+      const planted = coil * (1 - speed)
+      b.hips.position.x += 0.079 * planted
+      b.hips.position.y -= 0.073 * planted
+      b.hips.position.z -= 0.043 * planted
+      b.spine.rotation.z -= 0.148 * diagonal
+      b.head.rotation.z += 0.127 * diagonal
+      b.arm1.rotation.z += 0.24 * diagonal
+      b.elbow1.rotation.y += 0.315 * diagonal
+      b.hand1.rotateZ(-0.52 * diagonal)
+      b['arm-1'].rotation.x -= 0.38 * coil
+      b['elbow-1'].rotation.x -= 0.33 * coil
+      b['hand-1'].rotation.x += 0.61 * coil
     }
     // Both feet remain in contact through upper-body recoil. Slide the
     // lead ankle out into a wider lunge and let the rear knee take weight.
@@ -539,25 +535,11 @@ export function combatFootwork(b, knight) {
       // Counterbalance the drawing arm, then drive the heel down as the
       // fingers roll open. Heavy blades drag the off-side shoulder back.
       const plant = step * free
-      const recoil = knight ? pose.cross : smoothstep(t, 0.096, 0.27) * (1 - smoothstep(t, 0.31, 0.74))
       b.hips.position.x += lift * 0.044 - plant * 0.038
       b.hips.position.y -= lift * 0.028 + plant * 0.013
       b.hips.rotation.z += 0.076 * lift - 0.048 * plant
       b.spine.rotation.z += 0.029 * plant - 0.054 * lift
-      b['arm-1'].rotation.y += knight ? 0.27 * recoil : 0.34 * lift
-      if (!knight) {
-        const open = spell === 4 || spell === 2
-        b.spine.rotation.y += 0.179 * lift - 0.132 * recoil
-        b.head.rotation.y -= 0.151 * lift - 0.113 * recoil
-        b['arm-1'].rotation.x -= (open ? 0.265 : 0.158) * lift
-        b['elbow-1'].rotation.x += 0.45 * recoil
-        b['hand-1'].rotation.y -= (open ? 0.56 : 0.35) * recoil
-        b['digits-1'].rotation.x -= 0.33 * lift
-        b.arm1.rotation.y += 0.172 * recoil - 0.096 * lift
-        b.elbow1.rotation.x -= 0.23 * lift
-        b.hand1.rotation.z += 0.29 * lift - 0.18 * recoil
-        b.hand1.rotation.x += 0.15 * recoil
-      }
+      if (knight) b['arm-1'].rotation.y += 0.27 * pose.cross
     }
     return stance
   }
@@ -580,7 +562,8 @@ export function shoulderGirdle(b, mage, heavy) {
     const open = mage && (spell === 2 || spell === 4)
     const free = 1 - fall
     for (const { s, arm, rest } of sockets) {
-      const along = s > 0 ? thrust : open ? delayed : -0.62 * delayed
+      const along =
+        s > 0 ? (mage && !open ? 1.33 : 1) * thrust : open ? delayed : (mage ? 0.29 : -0.62) * delayed
       const lift = clamp((-arm.rotation.x - 0.39) / 1.44, 0, 1)
       // The socket follows the arc of a shoulder blade over the ribs.
       // Let the scapula follow the upper arm, then recoil on contact.

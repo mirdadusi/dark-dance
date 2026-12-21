@@ -113,6 +113,7 @@ import './norrveil.css'
 import './eirn.css'
 import { horizonPanel, mountHorizon } from './horizon.js'
 import './horizon.css'
+import './shores.css'
 import { SITES, river } from './land.js'
 import { controls, bindings } from './controls.js'
 import { audio } from './sound.js'
@@ -868,7 +869,7 @@ function open(key, returnTo = '') {
     body
   decorate()
   panel.scrollTop = 0
-  if (key === 'codex') mountCodex(panel, state.view.portrait)
+  if (key === 'codex') mountCodex(panel, state.view.portrait, p)
   if (key === 'horizon') mountHorizon(panel, (n) => {
     townMap = -1
     open('map')
@@ -877,7 +878,7 @@ function open(key, returnTo = '') {
     route.classList.add('seaTarget')
     route.scrollIntoView({ block: 'nearest' })
     route.focus({ preventScroll: true })
-  })
+  }, state.view.portrait)
   if (key === 'help') {
     const credits = $('#licenses')
     credits.ontoggle = async () => {
@@ -1912,7 +1913,9 @@ function frame(now) {
     persist()
     checkpoint = now
   }
-  if (['schools', 'appearance', ...books, 'dialogue', 'street', 'elder'].includes(state.panel) || (state.panel === 'codex' && !$('#panel .studyActor')?.hidden))
+  if (['schools', 'appearance', ...books, 'dialogue', 'street', 'elder'].includes(state.panel) ||
+    (state.panel === 'codex' && !$('#panel .studyActor')?.hidden) ||
+    (state.panel === 'horizon' && $('#panel .farBoss')))
     state.view.portrait.update(now)
   if (!online() && state.panel) return
   // A cross-city route follows the road back to the local waystone.

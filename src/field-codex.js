@@ -1,4 +1,6 @@
-import { BESTIARY, SPELLS } from './sim.js'
+import { turnModel } from './study-controls.js'
+import { likeness } from './lineage.js'
+import { BESTIARY, SPELLS, spellFor } from './sim.js'
 import { castDuration } from './spell-duration.js'
 
 export const entries = [
@@ -66,18 +68,48 @@ export function attackStudy(entry) {
       alert: true,
       spell: entry.spell,
       portrait: true,
+      study: true,
       weapon: entry.weapon,
       armor: entry.armor,
       appearance: entry.art,
+      ...entry.gear,
     }
   }
   play.rate = 1
   return play
 }
 
+export function mageStudy(p, spell) {
+  const { appearance, darkElf, dwarf, school, starMantle, sunMantle, eirnQuest, armor, weapon } = p
+  // Feed only the equipped levels into the forge overlay, never a live inventory.
+  const forged = {
+    armor: { [armor]: p.forged?.armor?.[armor] },
+    weapon: { [weapon]: p.forged?.weapon?.[weapon] },
+  }
+  const gear = { darkElf, dwarf, school, starMantle, sunMantle, eirnQuest, forged, hue: p.hues?.[spell] || 0 }
+  return attackStudy({ kind: 'mage', spell, art: appearance, weapon, armor, gear })
+}
+const motions = [
+  'Watch the wrist turn as the bolt leaves the hand.',
+  'The mage plants a foot and drives the staff forward.',
+  'A broad sweep carries the frost outwards.',
+  'The mage gathers low before slipping through the veil.',
+  'The raised staff draws the storm down through the shoulders.',
+]
+function myEntry(p, spell) {
+  const ability = spellFor(p, spell)
+  return {
+    kind: 'mage',
+    tag: 'Your mage · ' + (p.level < ability.level ? 'Unlocks at Lv. ' + ability.level : 'Equipped gear'),
+    spell,
+    ability,
+    tell: motions[spell],
+    counter: ability.description,
+  }
+}
 export function profile(e) {
   const foe = BESTIARY[e.kind],
-    ability = SPELLS[e.spell]
+    ability = e.ability ?? SPELLS[e.spell]
   const stats = foe
     ? [
         ['Windup', Math.round(foe.delay * 1000) + ' ms'],
@@ -108,7 +140,13 @@ export function codex() {
          e,
        )}"></button>`,
    )
-   .join('')}</div>
+   .join(
+     '',
+   )}<button data-self-study title="Your mage" aria-label="Your mage"><i class="likeness"></i></button></div>
+ <div class="studySpells" hidden role="group" aria-label="Preview your spells">${SPELLS.map(
+   (a, i) =>
+     `<button data-replay="${i}" title="${a.name}" aria-label="${a.name}"><span class="tile" data-tile="${i}"></span></button>`,
+ ).join('')}</div>
  <div aria-live="polite" class="studyText"></div>
  <div class="studyTools">
  <button class="framed" data-model>View attack</button>
@@ -116,30 +154,46 @@ export function codex() {
  </div>
  </div></div>`
 }
-export function mountCodex(panel, studio) {
+export function mountCodex(panel, studio, hero) {
   const find = (s) => panel.querySelector(s)
   const actor = find('.studyActor'),
     art = find('.studyPrint'),
     toggle = find('[data-model]'),
     slow = find('[data-slow]'),
     tabs = panel.querySelectorAll('[data-study]')
+  const self = find('[data-self-study]')
+  const spells = find('.studySpells')
+  const buttons = spells.querySelectorAll('button')
+  self.querySelector('i').className = 'likeness ' + likeness(hero)
+  let spell = 0
   let index = 0,
     showModel = false,
     gear
   function select(i) {
     index = i
-    const e = entries[i]
+    const personal = i === -1
+    self.setAttribute('aria-pressed', String(personal))
+    spells.hidden = !personal
+    buttons.forEach((b, k) => b.setAttribute('aria-pressed', String(k === spell)))
+    const e = personal ? myEntry(hero, spell) : entries[i]
     tabs.forEach((tab, k) => tab.setAttribute('aria-pressed', String(k === i)))
     art.className = 'studyPrint study-' + e.art
     art.setAttribute('aria-label', name(e) + ' illustration')
     find('.studyText').innerHTML = profile(e)
     actor.hidden = !showModel
     art.hidden = showModel
-    toggle.textContent = showModel ? 'View portrait' : 'View attack'
+    toggle.textContent = personal ? 'Replay cast' : showModel ? 'View portrait' : 'View attack'
     toggle.setAttribute('aria-pressed', String(showModel))
     slow.hidden = !showModel
     if (showModel) {
-      gear = { study: attackStudy(e), yaw: -0.32, light: 'studio' }
+      gear = {
+        study: personal ? mageStudy(hero, spell) : attackStudy(e),
+        yaw: personal && gear?.personal ? gear.yaw : -0.32,
+        light: 'studio',
+        personal,
+        dwarf: personal && hero.dwarf,
+        raised: e.spell === 4,
+      }
       gear.study.rate = slow.getAttribute('aria-pressed') === 'true' ? 0.5 : 1
       const canvas = find('canvas')
       canvas.ariaLabel = name(e) + ' · drag or use arrow keys to rotate'
@@ -148,29 +202,25 @@ export function mountCodex(panel, studio) {
     }
   }
   tabs.forEach((tab, i) => (tab.onclick = () => select(i)))
+  self.onclick = () => {
+    showModel = true
+    select(-1)
+  }
+  buttons.forEach(
+    (b, i) =>
+      (b.onclick = () => {
+        spell = i
+        select(-1)
+      }),
+  )
   toggle.onclick = () => {
-    showModel = !showModel
+    showModel = index === -1 || !showModel
     select(index)
   }
   slow.onclick = () => {
     gear.study.rate = gear.study.rate === 1 ? 0.5 : 1
     slow.setAttribute('aria-pressed', String(gear.study.rate === 0.5))
   }
-  let start
-  actor.onpointerdown = (e) => {
-    actor.setPointerCapture(e.pointerId)
-    start = e.clientX
-  }
-  actor.onpointermove = (e) => {
-    if (!actor.hasPointerCapture(e.pointerId)) return
-    gear.yaw += (e.clientX - start) * 0.017
-    start = e.clientX
-  }
-  actor.onkeydown = (e) => {
-    if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') {
-      e.preventDefault()
-      gear.yaw += e.key === 'ArrowLeft' ? -0.24 : 0.24
-    }
-  }
+  turnModel(actor, () => gear)
   select(index)
 }

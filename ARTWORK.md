@@ -1,5 +1,19 @@
 # Dark Dance artwork
 
+## The Far Shores
+
+The [three landscapes](public/assets/far-shores.webp) were created for the Atlas using OpenAI’s built-in ImageGen in text-to-image mode and encoded as WebP. The [Atlas](previews/shores-atlas.jpg) displays one third of the image per continent. The illustration shows proposed destinations. It contains no character art. The [rehearsal](previews/shores-rehearsal.jpg) and [casting](previews/shores-casting.jpg) screenshots use real-time WebGL. The [mage](previews/shores-mages.jpg), [creature](previews/shores-monsters.jpg) and [armor](previews/shores-armor.jpg) sheets use the existing game rigs with staged light and camera placement. The six small HUD portraits were rendered again from the same models. This update adds no third-party meshes, animation clips or face sheets.
+
+### Far Shores landscape prompt
+
+> Create a single environment concept-art triptych for the original dark fantasy roleplaying game Dark Dance, vertical portrait canvas 2:3 containing exactly THREE equally tall horizontal edge-to-edge cinematic landscape panoramas STACKED VERTICALLY, 3 horizontal rows, no margins or frames. Each of the three panoramas should be a complete precisely 2:1 vista with a wide field of view, its own sky and its own foreground, taking up exactly one third of the vertical canvas. The three paintings meet in clean hard horizontal cuts. NO TEXT, symbols, people, animals, creatures, characters, silhouettes of people, UI, borders, black bands or dividers anywhere. Large-scale atmospheric photorealistic architectural landscape photography for a haunting Nordic gothic fantasy, believable weathered stone and geology, subtle film grain, light shafts through mist, intricate detail, deep shadows with luminous highlights, grand and melancholic. Each main landmark within the central 70% of its panorama, narrow tranquil dark foreground along each bottom edge.
+>
+> TOP third: Selka, rain and deep emerald temperate rainforest. Looking across a misty gorge scattered with soaring green conifers and immense moss clad roots. A dramatically tall medieval walled city of dark timber and slate with a Gothic watermill and warm hearthlit windows built into a roaring tiered waterfall glistening in blue-green late dusk rain. A narrow, curved stone viaduct crosses the falls. Long exposure water.
+>
+> MIDDLE third: Dhoram, stark iron-red gorge under distant lightning and thunder clouds. A vast city of brutalist stepped ancient black basalt citadels and lit foundries on a natural high mesa, skeletal chain bridges crossing over a volcanic canyon, ember pinpricks of furnace fires, cinder-red sunset glowing through drifting smoke and rich rust coloured rock layers.
+>
+> BOTTOM third: Lethra, panoramic indigo and silver blue landscape in the high mountains. Still tarn lake reflecting a thousand stars. A beautiful immense medieval lunar observatory with a gigantic physical brass armillary ring and pointed spires perched on a weathered white stone arch atop the lake. Pale crags in the mist beyond. A dark eclipsed moon with a delicate silver corona in a starry blue night sky.
+
 ## Where the Stars Fell
 
 The [dwarf face sheet](public/assets/dwarf-faces.webp) was created for Dark Dance using OpenAI’s built-in ImageGen in text-to-image mode. The game loads a WebP copy. The [skin material](src/visages.js) projects skin and hair color onto articulated heads. The six [HUD portraits](src/portraits) come from rendering the game models. Dwarf braids, armor, hands and the northern monsters use original procedural meshes. The [release previews](previews) use the in-game renderer with staged positions, scripted cameras and selected lighting. The game does not use a recorded film as a background.

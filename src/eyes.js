@@ -7,69 +7,90 @@ const tau = PI * 2
 const pupil = [0x0d0b0a, 0.03, -6]
 const glint = [0xfff1d8, 0.1, 1.16]
 const soot = [0x261815, 0.03, -3]
-const axis = 0.05
-const center = 1.9836
-const dome = (x, y) => 0.1544 - 0.31 * x - 13.32 * (x * x + y * y)
+const axis = 0.051
+const center = 1.9859
 
-function mageEye(g, side, p, distant) {
+// A curved sclera sits inside the orbital rim. Let the corners follow the
+// individual skull, leaving the central dome free to track the gaze.
+const dome = (x, y) => 0.1571 - 0.32 * x - 11.6 * (x * x + y * y)
+const lidMargin = (width) => 0.00055 + 0.00307 * width ** 0.62
+
+function mageEye(g, side, p, distant, at) {
   const high = p.mage === 'woman'
+  const half = p.darkElf ? 0.0303 : 0.028
+  const irisRadius = p.darkElf ? 0.01235 : 0.01168
+  const aperture = (high ? 0.0188 : 0.01735) + (p.darkElf ? 0.00115 : 0)
   const eye = (u, v) => {
-    const x = p.darkElf ? 0.022 + 0.057 * u : 0.025 + 0.0495 * u
+    const dx = (2 * u - 1) * half
+    const x = side * (axis + dx)
     const width = sin(u * PI)
-    const span = (p.darkElf ? (high ? 0.0193 : 0.0179) : high ? 0.0164 : 0.0152) * (1.126 - 0.25 * u)
-    const line = 1.9802 + (p.darkElf ? 0.0066 : high ? 0.0052 : 0.0038) * u + 0.00067 * side * width
-    const y = line + span * (v - 0.445) * width ** 0.79 - 0.0016 * u ** 9
-    const z = dome(x - axis, y - center)
-    const shade = (p.darkElf ? 0.111 + 0.405 * width : 0.108 + 0.36 * width) * (1 - 0.93 * v ** 1.8)
-    const pink = 0.25 * (bell((u - 0.09) / 0.18) + bell((u - 1) / 0.22))
-    return [side * x, y, z, [shade * (1 + pink), shade * (1 - pink), shade * (1 - 0.46 * pink)]]
+    const tilt = p.darkElf ? 0.008 : high ? 0.0048 : 0.0031
+    // A rounder lower lid falls gently below the inner corner and rises
+    // to the lateral canthus. The upper arc peaks closer to the nose.
+    const line = 1.9842 + tilt * (u - 0.5) + 0.00052 * side * width
+    const upper = 0.513 * (1.14 - 0.28 * u) * width ** 0.76
+    const lower = 0.487 * (0.93 + 0.14 * u) * width ** 0.94
+    const y = line + aperture * (upper * v - lower * (1 - v))
+    const z = max(dome(dx, y - center), at(x, y) + 0.00043)
+    // The upper lid occludes skylight. Keep some warm light in the sclera
+    // and tint the corner beside the tear duct separately.
+    const shade = (0.174 + 0.478 * width) * (1 - 0.78 * v ** 1.89)
+    const pink = 0.26 * bell((u - 0.07) / 0.17) + 0.12 * bell((u - 1) / 0.17)
+    return [x, y, z, [shade * (1 + pink), shade * (1 - pink), shade * (1 - 0.51 * pink)]]
   }
   g.bone = 'lids'
   g.grid([0xc3bcb0, 0.03, -5], distant ? 12 : 24, distant ? 4 : 8, eye)
-  const [x, y, z] = eye(0.043, 0.46)
-  g.oval([0x995443, 0.03, -5], x, y, z + 0.0008, 0.0032, 0.0023, 0.0018, 7, 4, 0.2 * side)
-  g.bone = 'pupils'
-  // Concentric rings trace the pupil, amber collarette, radial stromal
-  // fibres and the dark pigment around the outer rim under the clear dome.
-  const steps = distant ? 20 : 54
-  g.grid(
-    [p.iris, 0.03, -6, 'iris'],
-    steps,
-    distant ? 8 : 16,
-    (u, r) => {
-      const a = u * tau
-      const dx = (p.darkElf ? 0.01096 : 0.00961) * r * sin(a)
-      const dy = (p.darkElf ? 0.01155 : 0.01008) * r * cos(a)
-      const bands = 0.048 * sin(13 * a) + 0.036 * cos(9 * a + 3 * r)
-      const glow = bell((r - 0.545 + bands) / 0.149)
-      const streak = 0.22 * sin(19 * a + 0.43 * cos(3 * r)) + 0.17 * cos(11 * a - 2 * r) + 0.1 * sin(6 * a)
-      const mask = Math.min(1, Math.max(0, (r - 0.407) * 16)) * (1 - 0.93 * r ** 7)
-      const shade =
-        (p.darkElf ? 1.14 : 1) *
-        (0.01 + mask * max(0.015, 0.312 + streak - 0.241 * cos(a))) *
-        (1 - 0.66 * max(0, cos(a)))
-      return [
-        side * axis + dx,
-        center + dy,
-        dome(side * dx, dy) + 0.00085 + 0.0019 * (1 - r * r),
-        [shade * (1 + (p.darkElf ? 0.16 : 1.24) * glow), shade, shade * (1 - 0.48 * glow)],
-      ]
-    },
-    true,
+  const [x, y, z] = eye(0.047, 0.46)
+  g.oval(
+    [p.darkElf ? 0x7d5952 : 0x9e5e52, 0.03, -5],
+    x,
+    y,
+    z + 0.0007,
+    0.0035,
+    0.002,
+    0.0015,
+    7,
+    4,
+    0.2 * side,
   )
-  // Small highlights follow the cornea as the pupil shifts in its socket.
+  g.bone = 'pupils'
+  // Keep the angular endpoints separate so the iris fibres interpolate
+  // across a single sector on both sides of the seam. The upper limbus
+  // passes behind the eyelid. A darker pupil grades into the collarette.
+  g.grid([p.iris, 0.03, -6, 'iris'], distant ? 20 : 48, distant ? 8 : 14, (u, r) => {
+    const a = u * tau
+    const dx = irisRadius * r * sin(a)
+    const dy = irisRadius * r * cos(a)
+    const bands = 0.054 * sin(13 * a) + 0.027 * cos(9 * a + 3 * r)
+    const glow = bell((r - 0.526 + bands) / 0.125)
+    const streak = 0.18 * sin(19 * a + 0.43 * cos(3 * r)) + 0.12 * cos(11 * a - 2 * r) + 0.08 * sin(6 * a)
+    const mask = Math.min(1, max(0, (r - 0.398) * 17)) * (1 - 0.98 * r ** 7)
+    const shade =
+      (p.darkElf ? 1.05 : 1.14) *
+      (0.009 + mask * (0.535 + streak - 0.263 * cos(a))) *
+      (1 - 0.62 * max(0, cos(a)))
+    return [
+      side * axis + dx,
+      center + dy,
+      dome(side * dx, dy) + 0.00115 + 0.00148 * (1 - r * r),
+      [shade * (1 + (p.darkElf ? 0.17 : 1.27) * glow), shade, shade * (1 - 0.62 * glow)],
+    ]
+  })
+  // Two small corneal reflections move with the pupils. The material also
+  // contributes a view-dependent highlight from the strongest world light.
+  // Stay below the 0.9 school dye threshold to keep reflected light neutral.
   if (!distant) {
     for (const [dx, dy, rad] of [
-      [0.0031, 0.0031, p.darkElf ? 0.00155 : 0.00124],
-      [0.005, 0.0028, 0.00043],
+      [0.0031, 0.0025, 0.00167],
+      [0.0058, 0.0019, 0.00062],
     ]) {
       g.oval(
-        [0xc3d7e5, 0.087, 0.49],
+        [0xeaf3ff, 0.087, 0.87],
         side * axis + dx,
         center + dy,
-        dome(dx * side, dy) + 0.00287,
+        dome(dx * side, dy) + 0.00273,
         rad,
-        rad,
+        rad * 0.82,
         0.00056,
         6,
         3,
@@ -102,40 +123,45 @@ function townEye(g, side, p) {
 }
 
 export function paintEyes(g, s, p, skin, distant, at) {
-  const eye = p.mage ? mageEye(g, s, p, distant) : townEye(g, s, p)
+  const eye = p.mage ? mageEye(g, s, p, distant, at) : townEye(g, s, p)
   const lady = p.mage === 'woman'
   g.bone = 'lids'
   for (const upper of [false, true]) {
     g.grid(skin, p.mage && !distant ? 28 : 16, p.mage && !distant ? 10 : 6, (u, v) => {
       const [x, y, z] = eye(u, Number(upper))
       const width = sin(u * PI)
-      const spread = (0.0004 + (p.mage ? 0.016 : 0.017) * width ** 0.6) * (upper ? 1 : p.mage ? -0.73 : -0.62)
+      const spread = (0.0004 + (p.mage ? 0.018 : 0.017) * width ** 0.6) * (upper ? 1 : p.mage ? -0.73 : -0.62)
       const yy = y + spread * v
       // Ease into the surrounding skin at both margins. Follow the
       // globe through the tarsal plate, then dip into the orbital fold.
       const crease = bell((v - (upper ? 0.53 : 0.75)) * 9.6) * width
       const surface = at(x, yy)
       const curvature = 1 - v * v * (3 - 2 * v)
+      const creaseDepth = p.mage ? (upper ? 0.00116 : 0.00009) : upper ? 0.0015 : 0.00031
       const depth = p.mage
-        ? surface + (z + 0.00236 - surface) * (1 - v) ** 1.62 * (1 + 0.31 * v) - 0.00081 * v
+        ? surface +
+          (z + lidMargin(width) - surface) * (1 - v) ** (upper ? 1.58 : 2.22) * (1 + 0.56 * v) -
+          0.00048 * v
         : surface + (z + 0.0025 - at(x, y)) * curvature - 0.00067 * v + 0.00069 * width * sin(PI * v)
       const shade = p.mage
-        ? Math.max(0.095, (upper ? 0.123 : 0.327) + 0.38 * v - (0.22 + 0.19 * p.age) * crease)
+        ? max(0.19, (upper ? 0.316 : 0.704) + 0.205 * v - (0.243 + 0.124 * p.age) * crease)
         : (upper ? 0.32 : 0.84) + 0.21 * v - (0.08 + 0.12 * p.age) * crease
       return [
         x,
         yy,
-        depth - (upper ? 0.0015 : 0.00031) * crease,
-        [shade * 1.04, shade * 0.98, shade],
+        depth - creaseDepth * crease,
+        [shade * (p.mage && upper ? 1.16 : 1.04), shade * 0.98, shade],
         ['lids', 'head', v],
       ]
     })
     g.cord(
-      upper ? soot : [0xb47565, 0.03, -5],
+      upper ? soot : [p.darkElf ? 0x795654 : 0xc68575, 0.03, -5],
       Array.from({ length: 18 }, (_, j) => {
         const [x, y, z] = eye(j / 17, Number(upper))
-        const thick = 0.00017 + 0.00125 * sin((PI * j) / 17) ** 0.71
-        return [x, y, z + 0.0028, thick * (upper ? (lady ? 1 : 0.73) : 0.53)]
+        const width = sin((PI * j) / 17)
+        const thick = 0.00017 + 0.00125 * width ** 0.71
+        const lash = p.mage ? (lady ? 1.19 : 0.94) : 0.73
+        return [x, y, z + (p.mage ? lidMargin(width) + 0.00009 : 0.0028), thick * (upper ? lash : 0.53)]
       }),
       0.0016,
       4,
@@ -150,7 +176,7 @@ export function paintEyes(g, s, p, skin, distant, at) {
     g.cord(
       soot,
       [
-        [x, y, z + 0.0028, 0.00054],
+        [x, y, z + (p.mage ? lidMargin(sin(u * PI)) : 0.0028), p.mage ? 0.00073 : 0.00054],
         [x + 0.29 * f, y + 0.0003, z + 0.0047, 0.00046],
         [x + f, y + (0.23 + 0.39 * u) * len, z + 0.003 + len, 0.00006],
       ],
@@ -162,24 +188,30 @@ export function paintEyes(g, s, p, skin, distant, at) {
 
 export function paintBrow(g, s, p, at, distant) {
   const strand = [
-    p.darkElf ? 0x646262 : p.brine ? 0x283137 : p.mage === 'woman' ? 0x42251c : 0x302018,
+    p.darkElf ? 0x86837c : p.dwarf ? 0x733e29 : p.brine ? 0x283137 : p.mage === 'woman' ? 0x593427 : 0x48342c,
     0.03,
     -3,
   ]
   const line = (u, v) => {
-    const x = s * ((p.darkElf ? 0.021 : 0.016) + 0.081 * u + 0.002 * v)
+    const x = s * ((p.darkElf ? 0.021 : 0.017) + 0.082 * u + 0.0017 * v)
     const y =
-      (p.darkElf ? (p.mage === 'man' ? 2.0045 : 2.009) : p.mage === 'man' ? 1.999 : 2.003) +
-      (0.012 + 0.0017 * s) * sin(u * PI * 0.79) +
-      0.003 * u * s -
-      0.006 * u ** 4
-    const width = 0.00054 + 0.0126 * p.brow * (1 - u ** 1.65) * Math.min(1, 0.082 + 7 * u)
+      (p.mage === 'man' ? 2.002 : 2.005) +
+      (p.darkElf ? 0.0018 : 0) +
+      (0.012 + 0.00089 * s) * sin(u * PI * 0.76) +
+      0.0012 * u * s -
+      0.0093 * u ** 4
+    const width = 0.00048 + 0.0132 * p.brow * (1 - u ** 1.92) * Math.min(1, 0.067 + 5.2 * u)
     return [x, y + (v - 0.35) * width]
   }
   g.bone = 'brow'
   g.grid(strand, 18, 4, (u, v) => {
     const [x, y] = line(u, v)
-    return [x, y, at(x, y) + 0.00088 + 0.0007 * sin(v * PI), 1.28 + 0.98 * v]
+    return [
+      x,
+      y,
+      at(x, y) + 0.00088 + 0.0007 * sin(v * PI),
+      0.78 + 0.87 * v + 1.68 * (1 - sin(PI * v)) + 0.88 * (1 - u) ** 4,
+    ]
   })
   const count = distant ? 12 : 56
   for (let i = 0; i < count; i++) {
@@ -196,7 +228,7 @@ export function paintBrow(g, s, p, at, distant) {
         const t = j / 3
         const xx = x + t * (tx - x),
           yy = y + t * (ty - y) + 0.0018 * sin(PI * t)
-        return [xx, yy, at(xx, yy) + 0.0012 + 0.00082 * sin(t * PI), 0.00007 + 0.00057 * (1 - t), tone]
+        return [xx, yy, at(xx, yy) + 0.0012 + 0.00082 * sin(t * PI), 0.00005 + 0.00043 * (1 - t), tone]
       }),
       0.00077,
       3,

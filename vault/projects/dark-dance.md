@@ -9,7 +9,7 @@ tags: [dark-dance, sdd, bdd, tdd]
 
 Open the repository root in VS Code. In **Vaultbench → Projects → Dark Dance**, expand a requirement to follow its design, implementation and verification. Use **Connections** on a source file to trace a change back to its requirements.
 
-**Where the Stars Fell · 0.19.0** has 38 executable examples across 17 requirements. See the [release checks](../evidence/where-the-stars-fell.md). To run one, open its Markdown file and choose **Terminal → Run Task → Dark Dance · Run open requirement**.
+**The Far Shores · 0.20.0** has 45 executable examples across 20 requirements. See the [release checks](../evidence/far-shores.md). To run one, open its Markdown file and choose **Terminal → Run Task → Dark Dance · Run open requirement**.
 
 The ferry to Eirn, barge to Orsava and icebreaker to Norrveil are open. Find all three routes in **World Map → Atlas** outdoors in the Vale.
 
@@ -34,5 +34,8 @@ The ferry to Eirn, barge to Orsava and icebreaker to Norrveil are open. Find all
 | What happens if a lantern bearer disconnects during the relay? | [DD-015 · Norrveil](../requirements/DD-015-norrveil.md) |
 | Can a dwarf keep a mantle and change lineage? | [DD-016 · Dwarves](../requirements/DD-016-dwarves.md) |
 | What must a new expedition preserve? | [DD-017 · Expedition boundaries](../requirements/DD-017-expeditions.md) · [Architecture review](../design/ADR-004-expeditions.md) |
+| Where will the next voyages lead? | [DD-018 · The Far Shores](../requirements/DD-018-far-shores.md) · [Cities and dungeons](../design/far-shores.md) |
+| Can a player practise a boss handoff alone? | [DD-019 · Encounter rehearsals](../requirements/DD-019-rehearsal.md) |
+| How can I inspect the existing cast in motion? | [DD-020 · Combat detail](../requirements/DD-020-combat-detail.md) · [Visual guide](../design/shores-art.md) |
 
-Use the [development guide](../workflow.md) for a change, the [architecture](../design/architecture.md) for boundaries and the [test record](../evidence/where-the-stars-fell.md) for release decisions.
+Use the [development guide](../workflow.md) for a change, the [architecture](../design/architecture.md) for boundaries and the [test record](../evidence/far-shores.md) for release decisions.

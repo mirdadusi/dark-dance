@@ -1,6 +1,6 @@
 import { MathUtils } from 'three'
 
-const { damp, smoothstep, clamp } = MathUtils
+const { smoothstep, clamp } = MathUtils
 const { sin, PI } = Math
 const fingers = ['forefinger', 'middle', 'ring', 'little']
 export const castingJoints = [...fingers, 'thumb']
@@ -61,58 +61,28 @@ export function castingHand(g, hide, metal, trim) {
   g.oval(metal, palmX + 0.058, 0.947, 0.184, 0.015, 0.021, 0.008, 5, 3, 0.44)
 }
 
-// The little finger starts closing first. Force moves up from the pelvis,
-// through the shoulder, then out to the free hand. The wrist keeps rotating
-// after the leading fingertip has reached its mark.
+// A short squeeze precedes release. Open each finger from the index
+// outwards, closing the little finger first as the palm drops.
 export function castPhrase(b) {
   const joints = fingers.map((name) => b[name])
-  const open = new Float32Array(4)
-  const palm = b['hand-1'],
-    leading = b['arm-1']
-  let drive = 0,
-    elbow = 0,
-    release = 0
-  return (dt, p, speed, fall) => {
-    const cast = clamp(p.cast ?? 0, 0, 1)
-    const t = 1 - cast,
-      live = 1 - fall
-    const nova = p.spell === 2,
-      step = p.spell === 3,
-      storm = p.spell === 4
-    const arc = nova || storm
-    const force = (p.spell === 1 ? 1 : step ? 0.59 : 0.81) * live
-    const throwArm = smoothstep(t, 0, 0.19) * (1 - smoothstep(t, 0.21, 0.67)) * force
-    drive = damp(drive, throwArm, 32, dt)
-    elbow = damp(elbow, drive, 19, dt)
-    release = damp(release, elbow, 15, dt)
-    const sense = nova ? -1 : 1
-    const sweep = drive - release
-    const twist = (p.darkElf ? 0.36 : p.dwarf ? 0.18 : 0.27) * sweep * sense
-    b.hips.rotation.y += twist
-    b.hips.position.y -= (p.dwarf ? 0.08 : 0.047) * drive * (1 - 0.83 * speed)
-    b.spine.rotation.y -= twist * 0.46
-    b.head.rotation.y -= twist * 0.5
-    b.spine.rotation.x += (storm ? -0.22 : 0.17) * sweep
-    b.head.rotation.x -= (storm ? -0.11 : 0.14) * sweep
-    leading.rotation.y += sense * (arc ? 0.49 : 0.29) * drive
-    leading.rotation.z -= (arc ? 0.38 : 0.18) * sweep
-    b['elbow-1'].rotation.x += 0.38 * elbow
-    palm.rotation.y += sense * (step ? -0.69 : 0.54) * release
-    palm.rotation.z -= 0.64 * (elbow - release)
-    b.hand1.rotation.y -= 0.28 * twist
-    b.hand1.rotation.x += 0.3 * sweep
+  return (p, speed, fall) => {
+    const t = 1 - clamp(p.dead ? 0 : p.cast ?? 0, 0, 1)
+    const live = 1 - fall
+    const arc = p.spell === 2 || p.spell === 4
+    const squeeze = smoothstep(t, 0, 0.14) * (1 - smoothstep(t, 0.14, 0.32))
+    const release = smoothstep(t, 0.12, 0.36) * (1 - smoothstep(t, 0.52, 0.94))
     for (let i = 0; i < 4; i++) {
-      const delay = i * 0.034
+      const delay = i * 0.021
       const finger = joints[i]
-      const spread = smoothstep(t, delay, 0.21 + delay) * (1 - smoothstep(t, 0.49 - delay, 0.98 - delay))
-      const sign = arc ? 1 : i < 2 ? 1 : i === 2 ? 0.37 : 0.11
-      open[i] = damp(open[i], spread * live * sign, 31 - i * 2.7, dt)
-      const reach = open[i]
-      finger.rotation.z = (0.39 + 0.114 * i + speed * 0.28) * (1 - reach) - 0.19 * reach + 0.21 * fall
+      const spread =
+        smoothstep(t, 0.139 + delay, 0.302 + delay) * (1 - smoothstep(t, 0.56 - delay, 0.98 - delay))
+      const reach = spread * live * (arc || i < 2 ? 1 : i === 2 ? 0.37 : 0.11)
+      const flex = 0.39 + 0.114 * i + speed * 0.28 + 0.31 * squeeze
+      finger.rotation.z = flex * (1 - reach) - 0.19 * reach + 0.21 * fall
       finger.rotation.x = (i - 1.5) * (0.037 + 0.16 * reach)
       finger.rotation.y = 0.097 * reach * (i - 1.5)
     }
-    b.thumb.rotation.z = 0.51 * release - 0.246 * live
-    b.thumb.rotation.y = -0.31 * release + 0.19 * sin(PI * drive)
+    b.thumb.rotation.z = (0.51 * release - 0.246 - 0.22 * squeeze) * live
+    b.thumb.rotation.y = (-0.31 * release + 0.19 * sin(PI * release)) * live
   }
 }

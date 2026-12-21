@@ -34,7 +34,7 @@ import { film } from './film.js'
 import { atmosphere } from './weather.js'
 import { createActor, dungeonColor } from './actors.js'
 import { VILLAGES, INTERIORS, entrance, interiorAt, buildingAt, bossPoint } from './places.js'
-import { hueColors, gearColors } from './palette.js'
+import { hueColors, gearColors, castLight, spellColors } from './palette.js'
 import { height, clearShot } from './land.js'
 import { cameraRig, terrainAim, companionFade, residentFade } from './camera.js'
 import { lensClearance } from './lens-clearance.js'
@@ -104,7 +104,7 @@ function flashLine(points, color, width = 0.035) {
   l.userData.ownGeometry = true
   return l
 }
-const spellColors = [0x37dfff, 0xff621d, 0x68ecff, 0xa36eff, 0xd466ff]
+const staffTint = new T.Color()
 
 export function createView(canvas, labels, settings) {
   const renderer = new T.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' })
@@ -858,6 +858,7 @@ export function createView(canvas, labels, settings) {
       moving: d > 0.008 && d <= 3,
       velocity: (d * moveFraction) / Math.max(0.001, dt),
       spell: a.spell,
+      hue: p.hues?.[a.spell],
       cast: p.frozen > 0 ? 0 : p.kind ? telegraph : action,
       frozen: p.frozen > 0,
       hitAngle: a.hitAngle,
@@ -928,9 +929,10 @@ export function createView(canvas, labels, settings) {
       a.tip.getWorldPosition(staff.position)
       staff.intensity = 7 + p.weapon * 1.25 + sin(t * 3) * 2
       staff.color.set(p.weapon >= 2 ? gearColors[p.weapon] : 0x5dcdff)
-      if (action && a.spell != null) {
-        staff.color.lerp(new T.Color(hueColors[p.hues?.[a.spell]] || spellColors[a.spell]), action)
-        staff.intensity += 15 * action
+      if (action && a.spell != null && !p.frozen) {
+        const glow = castLight(a.spell, action)
+        staff.color.lerp(staffTint.set(hueColors[p.hues?.[a.spell]] || spellColors[a.spell]), glow)
+        staff.intensity += 18 * glow
       }
     }
     a.frozen.visible = p.frozen > 0

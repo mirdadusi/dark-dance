@@ -20,7 +20,7 @@ const edge = [0xf8c982, 0.54]
 const garnet = [0x963b20, 0.09, 0.62]
 const wire = (color) => [color, 0.03, -8]
 const trace = (n, f) => Array.from({ length: n + 1 }, (_, i) => f(i / n))
-const umber = [0x5d2513, 0x844022, 0xb46032, 0x693117, 0x9f4f29]
+const umber = [0x542d21, 0x78422e, 0xa6643f, 0x653722, 0x8d5031]
 const silver = [0x6a5246, 0xc0ad99, 0xe3cdba, 0x9f8773, 0xccb39b]
 
 // Three flattened crossings make one braid. The lower ferrules are flared,
@@ -73,34 +73,60 @@ function beard(g, at, close, colors) {
     const z = at(x, top)
     const bell = sin(PI * v)
     return [
-      x * (1 + 0.11 * bell - 0.58 * v * v) + 0.004 * bell * sin(17 * t + 7 * v),
+      x * (1 + 0.11 * bell - 0.58 * v * v) + 0.0071 * bell * sin(12 * t + 7 * v),
       top + (bottom - top) * v,
-      z * (1 - v) + v * (0.249 - 0.047 * t * t) + 0.042 * bell + d,
+      z * (1 - v) + v * (0.249 - 0.047 * t * t) + (0.042 + 0.005 * sin(16 * t + 7 * v)) * bell + d,
       0.57 + 0.37 * bell,
     ]
   }
   g.grid(wire(colors[0]), close ? 48 : 20, 11, (u, v) => contour(u * 2 - 1, v))
   g.oval(wire(colors[0]), 0, 1.783, 0.106, 0.114, 0.104, 0.051, 18, 8)
-  const count = close ? 96 : 33
-  for (let i = 0; i < count; i++) {
-    const a = (2 * (i + 0.5)) / count - 1
-    const w = close ? 0.0026 : 0.007
-    g.cord(
-      wire(colors[i % 5]),
-      trace(close ? 15 : 8, (t) => {
-        const v = 0.014 + 0.981 * t
-        const [x, y, z, c] = contour(a, v, 0.001 + 0.0046 * sin(PI * t))
-        return [
-          x + 0.003 * sin(i * 8 + t * 10),
-          y + 0.009 * Math.cos(i * 44) * t,
-          z + 0.003 * sin(5 * t + i),
-          0.00018 + w * sin(PI * t) ** 0.52,
-          c,
-        ]
-      }),
-      w,
-      4,
-    )
+  // Shallow, overlapping locks form the volume. Stray guard hairs share
+  // their curved path and peel away over the jaw in the close model.
+  const flow = (t, a, curl, lift) => {
+    const v = 0.004 + 0.991 * t
+    const [x, y, z, shade] = contour(a, v, lift)
+    const swell = sin(PI * t)
+    return [
+      x + swell * (0.0066 * sin(13.4 * a + t * 9.6) + curl * 0.0031 * cos(13 * t + a)),
+      y + 0.011 * t * cos(16 * a + curl * 0.45) + 0.0038 * curl * (1 - t),
+      z + 0.004 * swell * sin(5 * t + 21 * a + curl * 0.47),
+      shade * (0.8 + 0.16 * curl + 0.15 * sin(24 * a + t * 5)),
+    ]
+  }
+  const locks = close ? 39 : 28
+  for (let i = 0; i < locks; i++) {
+    const middle = (2 * (i + 0.5)) / locks - 1
+    const curl = sin(i * 7.9)
+    g.grid(wire(colors[i % 5]), 4, close ? 15 : 8, (u, t) => {
+      const ridge = sin(PI * u)
+      const width = (0.92 + 0.71 * sin(PI * t)) / locks
+      const lift = 0.0007 + (0.0033 + 0.0038 * ridge) * sin(PI * t)
+      const [x, y, z, shade] = flow(t, middle + width * (2 * u - 1), curl, lift)
+      return [x, y - 0.008 * t * ridge, z, shade * (0.51 + 0.58 * ridge)]
+    })
+  }
+  if (close) {
+    for (let i = 0; i < 128; i++) {
+      const a = (i + 0.5 + 0.28 * sin(i * 12.21)) / 64 - 1
+      const curl = sin(i * 2.9)
+      g.cord(
+        wire(colors[(i + 2) % 5]),
+        trace(12, (t) => {
+          const arc = sin(PI * t)
+          const [x, y, z, shade] = flow(t, a, curl, 0.0009 + arc * (0.008 + 0.0041 * sin(i * 18.37)))
+          return [
+            x + 0.0027 * sin(i * 17 + 12 * t),
+            y + 0.009 * sin(7 * i + t),
+            z,
+            0.00014 + 0.00069 * arc,
+            shade * 1.39,
+          ]
+        }),
+        0.001,
+        3,
+      )
+    }
   }
   for (const s of [-1, 1]) {
     braid(
@@ -118,19 +144,20 @@ function beard(g, at, close, colors) {
     g.bone = 'head'
     // The mustache lifts away from the mobile lip and curves back into
     // the beard at the corners of the mouth.
-    const n = close ? 36 : 11
+    const n = close ? 44 : 11
     for (let i = 0; i < n; i++) {
       const t = (i + 0.5) / n
-      const y0 = 1.913 - 0.018 * t * t + 0.002 * sin(i * 31.4)
+      const y0 = 1.913 - 0.018 * t * t + 0.0031 * sin(i * 32.6)
       const x0 = s * (0.001 + 0.041 * t)
       const z0 = at(x0, y0) + 0.0023 * cos(i * 24)
       g.cord(
         wire(colors[i % 5]),
         trace(close ? 11 : 6, (v) => [
-          x0 * (1 - v) + s * (0.006 + 0.089 * t + 0.007 * sin(4 * t) + 0.002 * sin(6 * v + 2 * i)) * v,
-          y0 - (0.021 + 0.042 * t * t + 0.007 * sin(19 * i)) * v ** 1.47 - 0.006 * sin(v * PI),
+          x0 * (1 - v) + s * (0.006 + 0.092 * t + 0.007 * sin(4 * t) + 0.0035 * sin(6 * v + 2 * i)) * v,
+          y0 - (0.021 + 0.046 * t * t + 0.0086 * sin(21.83 * i)) * v ** 1.47 - 0.006 * sin(v * PI),
           z0 * (1 - v) + (0.182 + 0.006 * cos(43 * i)) * v + 0.012 * sin(PI * v),
-          0.00016 + (close ? 0.0031 : 0.008) * sin(PI * v) ** 0.36,
+          0.00016 + (close ? 0.00187 + 0.00078 * cos(i * 2.7) : 0.008) * sin(PI * v) ** 0.36,
+          0.58 + 0.29 * sin(PI * v) + 0.09 * cos(4.23 * i),
         ]),
         0.002,
         4,

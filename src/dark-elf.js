@@ -91,9 +91,9 @@ export function elvenFeatures(g, p, at, distant) {
 // Sweep independent locks from the parting, across the skull and down
 // either side of the cloak. Width and depth taper separately. A guide
 // strand never leaves the lock as the two braid joints move underneath.
-const veil = [0x838388, 0.036, -8],
-  silver = [0xb7bdc6, 0.03, -8],
-  frost = [0xdfe7ed, 0.03, -8]
+const veil = [0x6a6b71, 0.036, -8],
+  silver = [0xadb3bc, 0.03, -8],
+  frost = [0xd3dce2, 0.03, -8]
 const aqua = [0x86edff, 0.079, 0.76]
 const { min, max } = Math
 const shade = (i) => (i % 5 === 1 ? veil : i % 4 === 2 ? frost : silver)
@@ -138,19 +138,23 @@ function tress(g, s, mat, path, n, radius, phase, detail) {
       s * (x + du * right.x + dv * up.x),
       y + du * right.y + dv * up.y,
       z + du * right.z + dv * up.z,
-      0.71 + 0.115 * cos(3 * a) + 0.06 * wave,
+      0.59 + 0.17 * cos(3 * a + phase) + 0.11 * wave + 0.085 * sin(phase * 2.71),
       skin,
     ]
   }
   g.grid(mat, detail ? 7 : 4, n, (u, v, j, i) => section(i, u), true)
   if (detail)
     for (let j = 0; j < 2; j++) {
-      const u = 0.13 + 0.33 * j + 0.053 * sin(phase)
+      const u = 0.19 + 0.42 * j + 0.097 * sin(phase)
       g.cord(
         j ? frost : veil,
         line(n, (t, i) => {
-          const [x, y, z, b, skin] = section(i, u, 0.0025 * sin(t * PI) * sin(t * 9 + phase))
-          return [x, y, z, 0.00009 + 0.00041 * sin(t * PI), b, skin]
+          const [x, y, z, b, skin] = section(
+            i,
+            u + 0.079 * sin(t * 14 + phase),
+            0.0045 * sin(t * PI) * sin(t * 9 + phase),
+          )
+          return [x, y, z, 0.000071 + 0.00054 * sin(t * PI), b, skin]
         }),
         0.0004,
         3,
@@ -160,7 +164,7 @@ function tress(g, s, mat, path, n, radius, phase, detail) {
 
 export function elvenHair(g, lady, close) {
   g.bone = 'head'
-  const part = lady ? -0.009 : 0.018
+  const part = lady ? -0.021 : 0.018
   const crown = (s, t, u, offset = 0) => {
     const a = t * PI
     const front = max(0, cos(a))
@@ -170,10 +174,11 @@ export function elvenHair(g, lady, close) {
     const start =
       1.919 +
       0.069 * cos(a) +
-      0.117 * front ** 0.81 -
-      0.017 * front ** 11 +
+      0.109 * front ** 0.74 -
+      0.014 * front ** 11 +
       0.009 * sin(5.2 * a) * front +
-      0.0024 * cos(37 * a)
+      0.0061 * s * sin(3.9 * a) * front +
+      0.0013 * cos(37 * a)
     const h = Math.asin((start - 2) / 0.204)
     const b = h + (PI / 2 - h) * u
     const r = cos(b) * (0.149 + 0.029 * sin(PI * u) + offset)
@@ -187,9 +192,9 @@ export function elvenHair(g, lady, close) {
     g.grid(veil, close ? 39 : 19, close ? 17 : 9, (u, t) => crown(s, u, t))
     // Broad ribbons lifted off a curved scalp. A fine veil of wisps
     // starts in skin, follows a lock and fans out just past the temple.
-    const layers = close ? 34 : 16
+    const layers = close ? 31 : 16
     for (let i = 0; i < layers; i++) {
-      const origin = (i + 0.27 * sin(i * 5.7)) / layers
+      const origin = (i + 0.26 * sin(i * 5.7 + 0.33 * s)) / layers
       const lift = 0.004 + 0.003 * sin(i * 4.44)
       const lock = (u, t, d = 0) => {
         const arc =
@@ -198,13 +203,13 @@ export function elvenHair(g, lady, close) {
         const width = ((0.42 + 0.47 * top) * (2 * u - 1)) / layers
         const base = origin + width + arc
         const strand = sin(u * PI)
-        const r = (0.012 * strand + lift + 0.0019 * cos(23 * u)) * top ** 0.81 + d
+        const r = (0.009 * strand + lift + 0.0021 * cos(23 * u)) * top ** 0.81 + d
         const [x, y, z] = crown(s, base, t, r)
         return [
           x,
           y,
           z,
-          (0.15 + 0.85 * min(1, t * 5)) *
+          (0.074 + 0.926 * min(1, t * 4.2)) *
             (0.49 + 0.27 * strand + 0.12 * top + 0.11 * cos(i * 7.1) + 0.13 * cos(13 * u + 2 * t)),
         ]
       }
@@ -230,7 +235,31 @@ export function elvenHair(g, lady, close) {
         }
       }
     }
-    const bundles = close ? 19 : 11
+    if (close) {
+      // Sparse shorter growth breaks up the edge of the swept hairline.
+      // Keep these rooted against the forehead when the head turns.
+      for (let i = 0; i < 53; i++) {
+        const a = (i + 0.47 * cos(i * 37.2 + s)) / 182
+        const reach = 0.151 + 0.069 * cos(i * 41.41)
+        g.cord(
+          i % 4 === 1 ? silver : veil,
+          line(8, (t) => {
+            const fan = a + 0.011 * cos(i * 11) * sin(PI * t)
+            const [x, y, z] = crown(s, fan, reach * t, 0.0048 * sin(PI * t))
+            return [
+              x,
+              y - (1 - t) ** 2 * (0.009 + 0.0071 * sin(7.21 * i)),
+              z + 0.009 * (1 - t),
+              0.00004 + 0.00073 * sin(PI * t),
+              0.39 + 0.37 * t,
+            ]
+          }),
+          0.0004,
+          3,
+        )
+      }
+    }
+    const bundles = close ? 15 : 11
     for (let i = 0; i < bundles; i++) {
       const v = i / bundles
       const wave = sin(i * 4.838)
@@ -253,7 +282,7 @@ export function elvenHair(g, lady, close) {
           [0.201 - 0.2 * v + 0.03 * j, 1.395 + 0.03 * j, -0.461 - 0.071 * shift, 0.61, 0.72],
           [0.218 - 0.194 * v + 0.03 * wave, 1.804 - h + 0.14 * j, -0.616 - 0.029 * j, 0.009, 0.97],
         ],
-        close ? 27 : 16,
+        close ? 22 : 16,
         0.024 + 0.004 * wave,
         i * 1.57,
         close,
@@ -262,42 +291,55 @@ export function elvenHair(g, lady, close) {
     const count = close ? 16 : 6
     for (let i = 0; i < count; i++) {
       const u = i / count
-      const wave = sin(i * 4.49)
+      const wave = sin(i * 4.49 + s * 0.75)
+      const drape = sin(i * 1.75 + s * 1.44)
       const z = 0.107 - 0.08 * u
       const x = 0.145 + 0.021 * u
-      const spill = s === -1 ? 0.012 : -0.007
+      const spill = s === -1 ? 0.009 : -0.008
       const end = (lady ? 1.343 : 1.488) + 0.084 * wave + 0.046 * s
-      const fringe = (!lady && s < 0 ? 0.012 : 0.011) * (1 - u)
+      const fringe = (lady && s < 0 ? 0.024 : 0.008) * (1 - u)
       tress(
         g,
         s,
         shade(i + 1),
         [
-          [0.061, 2.11 + 0.022 * u, 0.094 - 0.053 * u, 0.16, 0],
-          [0.09 - 0.011 * u, 2.101 - 0.003 * wave, 0.109 - 0.056 * u, 1.06, 0],
-          [x - 0.005 * wave - fringe, 2.067 - 0.009 * wave, z + 0.014 + fringe, 1.15, 0],
-          [x + 0.004 * wave, 2.01 - 0.014 * wave, z - 0.001 + 0.08 * fringe, 1.05, 0],
-          [x - 0.012 + 0.009 * cos(i * 7), 1.946 + 0.014 * wave, z + 0.015 + 0.012 * wave, 0.94, 0],
+          [0.073 + 0.011 * wave, 2.134 + 0.016 * drape, 0.038 - 0.053 * u, 0.16, 0],
+          [0.101 + 0.016 * u + 0.009 * wave, 2.102 - 0.014 * drape, 0.102 - 0.059 * u, 0.78, 0],
+          [x - 0.013 + 0.009 * wave - fringe, 2.054 - 0.014 * drape, z + 0.019 + 0.65 * fringe, 1.04, 0],
           [
-            x - 0.013 + 0.029 * u + spill + 0.017 * wave,
-            1.849 + 0.021 * wave,
+            x - 0.008 + 0.007 * wave - 0.65 * fringe,
+            2.012 - 0.013 * drape,
+            z + 0.021 + 0.49 * fringe,
+            1.02,
+            0,
+          ],
+          [x - 0.016 + 0.009 * drape, 1.948 + 0.017 * wave, z + 0.032 + 0.009 * wave, 0.94, 0],
+          [
+            x - 0.009 + 0.029 * u + spill + 0.019 * drape,
+            1.864 + 0.021 * wave,
             z + 0.074 + 0.069 * u + 0.016 * wave,
             0.81,
             -0.12,
           ],
-          [x + 0.02 + 0.021 * wave, 1.793, z + 0.189 + 0.067 * u, 0.79, -0.261],
           [
-            x + 0.025 + 0.029 * wave + spill,
+            x + 0.014 + 0.019 * wave,
+            1.783 + 0.017 * drape,
+            z + 0.184 + 0.067 * u + 0.017 * drape,
+            0.79,
+            -0.261,
+          ],
+          [
+            x + 0.028 + 0.021 * drape + spill,
             1.762 + (end - 1.762) * 0.43,
             z + 0.249 + 0.073 * u + 0.013 * wave,
             0.67,
             -0.368,
           ],
-          [x + 0.027 + 0.026 * wave, end, z + 0.278 + 0.019 * wave + 0.05 * u, 0.003, -0.514],
+          [x + 0.019 + 0.028 * wave, end, z + 0.278 + 0.019 * wave + 0.05 * u, 0.003, -0.514],
         ],
-        close ? 26 : 14,
-        i % 3 === 0 ? 0.0011 : 0.009,
-        i * 3.13,
+        close ? 34 : 16,
+        i % 4 === 0 ? 0.00096 : 0.0058 + 0.0016 * wave,
+        i * 4.31,
         close,
       )
     }

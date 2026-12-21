@@ -1,8 +1,26 @@
-# Dark Dance · Where the Stars Fell
+# Dark Dance · The Far Shores
 
 Dark Dance is a dark fantasy action RPG for the browser, Android and iOS. Explore the Vale as a mage, learn one of six schools of magic and defend the cities when the blood moon rises. Play solo, invite a private party or meet other players in one persistent world.
 
 **[Play online](https://relax.inspaired.tech/dark-dance/)** · [Download version 0.10.0](https://github.com/mirdadusi/dark-dance/releases/tag/v0.10.0) · [Controls](#controls) · [Hosting](#host-online) · [Licenses and credits](#licenses-and-credits)
+
+![Selka in the Atlas](previews/shores-atlas.jpg)
+
+## The Far Shores · 0.20.0
+
+Open **World Map → Atlas → The Far Shores** in the Vale. Choose a city or dungeon, then select **Rehearse encounter** on a dungeon page. These are illustrated expedition plans. Travel to the three proposed continents and live cooperative fights there are still in development.
+
+| Plan | Cities | Dungeons and returning bosses |
+| --- | --- | --- |
+| Selka · 26–31 | Reedcross and Highweir | The Drowned Mill with Vessa and Root Vault with Hadrun |
+| Dhoram · 32–37 | Karstwatch and Garn Hold | The Hanging Choir with the Hollow Cantor and Black Crucible with Inara |
+| Lethra · 38–43 | Stillglass and Halion | Vault of Parallax with the Many-Faced One and Crown of Night with Azra |
+
+In a [rehearsal](previews/shores-rehearsal.jpg), drag the boss to turn it or use the arrow keys. Start the sequence and follow each highlighted action before the bar runs out. **Solo** puts you in charge of both roles. **Duo · simulated** takes the second cue for you. Practice costs nothing and grants no rewards. Online play continues while you study.
+
+In **Pause → Combat Codex**, select your portrait to [replay any of the five spells](previews/shores-casting.jpg) with your current gear. Toggle **½ speed** to study the timing. Previewing a locked spell leaves its unlock level unchanged.
+
+[Six existing mage looks](previews/shores-mages.jpg) · [Monster details](previews/shores-monsters.jpg) · [Armor study](previews/shores-armor.jpg) · [Vaultbench project](vault/projects/dark-dance.md) · [Expedition designs](vault/design/far-shores.md) · [Verification](vault/evidence/far-shores.md)
 
 ![Hushwater in Norrveil](previews/norrveil-hushwater.jpg)
 
