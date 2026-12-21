@@ -5,19 +5,19 @@ const { PI, cos, sin, abs, exp, max } = Math
 const tau = 2 * PI
 const woman = {
   mage: 'woman',
-  skin: 0xcd9880,
+  skin: 0xd3a28b,
   hair: 0x442018,
-  iris: 0x588f85,
-  jaw: 0.946,
+  iris: 0x5c8876,
+  jaw: 0.91,
   brow: 0.86,
   age: 0.25,
   nose: 0.88,
 }
 const man = {
   mage: 'man',
-  skin: 0xb8856d,
+  skin: 0xb38a75,
   hair: 0x261714,
-  iris: 0x7394a1,
+  iris: 0x839fb2,
   jaw: 1.079,
   brow: 1.12,
   age: 0.51,
@@ -58,31 +58,32 @@ function coiffure(g, lady, close) {
   // crown. A swept crest exposes the ears and converges at the nape.
   const scalp = (a, v, lift = 0) => {
     const front = max(0, cos(a))
-    const cheek = max(0, 1 - abs(cos(a) - 0.407) * 5.8)
+    const cheek = max(0, 1 - abs(cos(a) - 0.407) * 3.8)
     const edge =
       1.893 +
       0.102 * (0.5 + 0.5 * cos(a)) +
-      0.084 * front ** 0.72 -
-      0.013 * front ** 30 +
-      0.043 * abs(sin(a)) ** 22 -
-      0.045 * cheek +
-      0.007 * sin(a * 8.9)
+      (lady ? 0.106 : 0.101) * front ** 0.72 -
+      0.012 * front ** 30 +
+      0.026 * abs(sin(a)) ** 22 -
+      0.068 * cheek +
+      0.003 * sin(a * 9.3) +
+      0.0025 * sin(a * 22)
     const root = Math.asin((edge - 2) / 0.199)
     const h = root + (PI / 2 - root) * v
     const swell = sin(PI * v) ** 0.81
     const crest = front ** 1.1 * (0.73 + 0.27 * cos(a * 3 + 1.6))
     const comb = a - (lady ? 0.26 : 0.48) * swell + 0.056 * sin(5 * a + 7 * v) * swell
-    const waves = 0.0032 * cos(28 * a - 3 * v) + 0.0023 * sin(13 * a + 5 * v) + 0.0016 * sin(a * 47 + 11 * v)
-    const r = cos(h) * (0.152 + waves + lift + 0.012 * swell + 0.016 * swell * crest)
+    const waves = 0.0015 * cos(28 * a - 3 * v) + 0.0012 * sin(13 * a + 5 * v) + 0.0016 * sin(a * 47 + 11 * v)
+    const r = cos(h) * (0.152 + waves + lift + 0.012 * swell + 0.013 * swell * crest)
     const blend = Math.min(1, v * 7)
     return [
       r * sin(comb) - 0.026 * v ** 2,
-      2 + (0.204 + 0.031 * crest * swell + lift * 0.76) * sin(h) + waves * swell,
+      2 + (0.197 + 0.024 * crest * swell + lift * 0.76) * sin(h) + waves * swell,
       -0.004 + (1.182 + 0.071 * front) * r * cos(comb) - 0.081 * v * v - 0.008 * (1 - blend) * front,
       0.46 + 0.48 * blend + 32 * waves,
     ]
   }
-  g.grid(strand(dark), close ? 92 : 46, close ? 22 : 14, (u, v) => scalp(u * tau, v, -0.0031), true)
+  g.grid(strand(dark), close ? 92 : 46, close ? 22 : 14, (u, v) => scalp(u * tau, v, -0.0009), true)
   // Parallel bundles curve over the scalp. Thin, irregular strands and
   // short wisps grow out of the same bundle, with individually tapered tips.
   const count = close ? 97 : 43
@@ -90,34 +91,31 @@ function coiffure(g, lady, close) {
     const a = (tau * (i + 0.22 * sin(91.4 * i))) / count
     const grey = !lady && abs(cos(a)) < 0.32 && i % 4 === 0
     const color = grey ? 0x675e55 : i % 3 === 0 ? middle : dark
-    const radius = (close ? 0.0077 : 0.015) * (1 + 0.31 * sin(17.16 * i))
-    const rise = 0.005 + 0.007 * sin(47.7 * i)
-    const arch = (t, d = 0) => {
-      const [x, y, z, shade] = scalp(
-        a + d + 0.024 * sin(7 * t + 13.19 * i),
-        Math.min(1, t),
-        rise * sin(PI * t),
-      )
-      return [x, y, z, radius * (0.1 + 0.92 * sin(PI * t) ** 0.54), shade * (0.77 + 0.22 * sin(PI * t))]
-    }
-    g.cord(
-      strand(color),
-      points(close ? 21 : 13, (t) => arch(t)),
-      0.008,
-      close ? 6 : 5,
-    )
+    const radius = (close ? 0.0058 : 0.012) * (1 + 0.31 * sin(17.16 * i))
+    const rise = 0.003 + 0.004 * sin(47.7 * i)
+    // Taper swept ribbons against the skull. Bundles overlap as they
+    // converge at the parting, exposing narrow shaded margins between
+    // lifted hairs instead of the round highlights on a circular tube.
+    g.grid(strand(color), close ? 5 : 4, close ? 21 : 13, (u, t) => {
+      const ridge = sin(u * PI)
+      const spread = (close ? 0.048 : 0.093) * (0.16 + 0.84 * sin(t * PI) ** 0.26)
+      const angle = a + spread * (2 * u - 1) + 0.022 * sin(7 * t + 13.19 * i)
+      const height = (rise + 0.0037 * ridge + 0.00034 * cos(u * 18)) * sin(PI * t)
+      const [x, y, z, shade] = scalp(angle, t, height)
+      return [x, y, z, shade * (0.31 + 0.47 * ridge + 0.16 * cos(u * 11 + 3 * t) + 0.18 * sin(PI * t))]
+    })
     if (!close) continue
     for (let j = 0; j < 2; j++) {
-      const delta = 0.031 * sin(i * 364.48 + j * 2)
-      const strandLength = 0.38 + 0.21 * cos(i * 13.53 + j)
+      const delta = 0.026 * sin(i * 364.48 + j * 2)
+      const strandLength = 0.58 + 0.35 * cos(i * 13.53 + j)
       g.cord(
         strand(i % 5 === 1 ? highlight : middle),
         points(13, (t) => {
           const f = 0.002 + t * strandLength
           const height =
-            rise * sin(PI * f) + radius * (0.066 + 0.925 * sin(PI * f) ** 0.52) + 0.0028 * sin(t * PI)
+            rise * sin(PI * f) + radius * (0.061 + 0.701 * sin(PI * f) ** 0.58) + 0.0011 * sin(t * PI)
           const [x, y, z] = scalp(a + delta + 0.033 * sin(t * 4.9 + j + i), f, height)
-          return [x, y, z, 0.00012 + 0.00061 * sin(t * PI), 0.64 + 0.31 * sin(t * PI)]
+          return [x, y, z, 0.0001 + 0.00041 * sin(t * PI), 0.78 + 0.51 * sin(t * PI)]
         }),
         0.001,
         3,
@@ -135,9 +133,9 @@ function coiffure(g, lady, close) {
         const [x, y, z] = scalp(a + bend * t, t * length, 0.00063 + 0.004 * sin(PI * t))
         return [
           x,
-          y - 0.012 * (1 - t) * (0.54 + 0.5 * cos(17.7 * i)),
+          y - 0.021 * (1 - t) * (0.54 + 0.5 * cos(17.7 * i)),
           z,
-          0.000057 + 0.00079 * t,
+          0.000037 + 0.00056 * t,
           0.71 + 0.33 * t,
         ]
       }),
@@ -151,14 +149,14 @@ function coiffure(g, lady, close) {
       for (let i = 0; i < 15; i++) {
         const u = i / 14
         const curl = 0.0022 * sin(i * 2.7)
-        const length = (lady ? 0.075 : 0.124) + 0.03 * cos(7 * i) + 0.013 * u
+        const length = (lady ? 0.049 : 0.109) + 0.025 * cos(7 * i) + 0.011 * u
         g.cord(
           strand(i % 4 === 0 ? middle : dark),
           points(10, (t) => [
-            side * (0.138 + 0.007 * sin(PI * t) + 0.0023 * cos(i * 27) - 0.009 * t),
+            side * (0.136 + 0.002 * sin(PI * t) + 0.0033 * cos(i * 27) - 0.009 * t),
             2.051 - 0.043 * u - length * t,
-            0.048 + 0.027 * u + 0.008 * sin(PI * t + u) + curl,
-            (0.0028 + 0.001 * cos(8 * i)) * (1 - t ** 1.8) + 0.00013,
+            0.056 + 0.021 * u + 0.008 * sin(PI * t + u) + curl,
+            (0.0035 + 0.0019 * cos(8 * i)) * (1 - t ** 1.8) + 0.00013,
             0.64 + 0.23 * cos(i * 18),
           ]),
           0.002,
@@ -172,18 +170,18 @@ function coiffure(g, lady, close) {
       // keeping the lock continuous as the head shifts over the shoulders.
       for (let i = 0; i < (close ? 27 : 5); i++) {
         const flyaway = i > 4
-        const d = flyaway ? 0.024 * sin(13 * i) : (i - 2) * 0.0069
-        const bend = 0.012 * cos(4.14 * i + s)
-        const width = flyaway ? 0.071 + 0.054 * cos(i * 5) : 1
+        const d = flyaway ? 0.0145 * sin(13 * i) : (i - 2) * 0.0059
+        const bend = 0.008 * cos(4.14 * i + s) + (s === 1 ? 0.005 : -0.006)
+        const width = flyaway ? 0.044 + 0.029 * cos(i * 5) : 0.75
         const tip = 1.703 + 0.025 * s + d + 0.046 * sin(i * 7.7)
         lock(
           g,
           i % 5 === 3 ? highlight : i % 3 ? middle : dark,
           [
             [0.106 * s, 2.107, 0.092, 0.007 * width],
-            [(0.131 + d) * s, 2.032, 0.102, 0.012 * width],
-            [(0.131 + d) * s, 1.951, 0.071 + d, 0.009 * width],
-            [(0.121 + d + bend) * s, 1.898 + bend, 0.138 + d, 0.008 * width],
+            [(0.126 + d) * s, 2.032, 0.102, 0.012 * width],
+            [(0.122 + d) * s, 1.951, 0.123 - 0.34 * d, 0.009 * width],
+            [(0.131 + d + bend) * s, 1.901 + bend, 0.154 - 0.27 * d, 0.008 * width],
             [(0.153 + d) * s, 1.823 + bend, 0.238, 0.006 * width],
             [(0.146 + d - bend) * s, 1.773, 0.268 + bend, 0.004 * width],
             [(0.115 + d - bend) * s, tip, 0.291 + d, 0.00012],
@@ -203,10 +201,10 @@ function beard(g, at, close) {
   const line = (u, f, d = 0) => {
     const t = 2 * u - 1,
       r = abs(t)
-    const top = 1.859 + 0.093 * r ** 2.96 - 0.004 * cos(7 * t) + 0.019 * exp(-52 * t * t) + 0.011 * (1 - r)
+    const top = 1.864 + 0.091 * r ** 2.96 - 0.004 * sin(11 * t) + 0.011 * exp(-52 * t * t) + 0.011 * (1 - r)
     const y = top + (1.793 + 0.038 * r * r - top) * f
     const x = 0.126 * t * (1 - 0.48 * f * f)
-    const z = at(x, y) + 0.0007 + f * f * 0.037 + d
+    const z = at(x, y) + 0.0007 + f * f * 0.029 + d
     return [x, y - f * f * 0.013, z, 0.8 - 0.32 * f]
   }
   g.grid(strand(0x453731), close ? 62 : 34, 12, (u, v) => line(u, v))
@@ -214,17 +212,17 @@ function beard(g, at, close) {
     const count = close ? 87 : 22
     const u = (i) => 0.5 + (0.5 * side * (i + 0.2)) / count
     for (let i = 0; i < count; i++) {
-      const color = i % 7 === 1 ? 0x544639 : i % 3 === 2 ? 0x4b372c : 0x372926
+      const color = i % 7 === 1 ? 0x554943 : i % 3 === 2 ? 0x402c24 : 0x251d1a
       g.cord(
         strand(color),
         points(close ? 11 : 7, (f) => {
           const [x, y, z] = line(u(i), f, 0.00085)
-          const r = (close ? 0.00195 : 0.0046) * sin(f * PI) ** 0.4
+          const r = (close ? 0.00119 : 0.0046) * sin(f * PI) ** 0.4
           return [
-            x - 0.0046 * sin(9 * f + cos(i * 5)) - 0.0017 * sin(i * 19.3),
-            y - 0.006 * f * f * cos(i * 7.9) + 0.014 * (1 - f) * cos(8.7 * i),
+            x - 0.0061 * sin(5.2 * f + cos(i * 5)) + f * 0.002 * cos(i * 4.12) - 0.0017 * sin(i * 19.3),
+            y - 0.006 * f * f * cos(i * 7.9) + 0.011 * (1 - f) * cos(8.7 * i) - 0.0064 * f * sin(i * 31.29),
             z,
-            0.00018 + r,
+            0.00013 + r,
             0.87 + 0.12 * sin(i * 12),
           ]
         }),
@@ -236,18 +234,18 @@ function beard(g, at, close) {
     const strands = close ? 46 : 18
     for (let i = 0; i < strands; i++) {
       const a = i / strands
-      const w = close ? 0.48 : 1
-      const root = 0.00011 + 0.008 * (0.5 + 0.5 * sin(i * 12.22))
-      const lift = 0.0032 * cos(21.3 * i + side)
+      const w = close ? 0.34 : 1
+      const root = 0.0001 + 0.006 * (0.5 + 0.5 * sin(i * 12.22))
+      const lift = 0.0045 * cos(21.3 * i + side)
       lock(
         g,
-        i % 9 === 6 ? 0x66544a : i % 3 ? 0x392621 : 0x281c19,
+        i % 9 === 6 ? 0x695343 : i % 3 ? 0x482f22 : 0x362620,
         [
-          [side * root, 1.925 - 0.019 * a + 0.004 * sin(8 * i), 0.172, 0.00011],
-          [side * 0.012, 1.916 - 0.015 * a + 0.003 * cos(9 * i), 0.173 + lift, 0.0021 * w],
-          [side * 0.039, 1.911 - 0.017 * a + 0.004 * sin(5 * i), 0.162 + lift, 0.0029 * w],
-          [side * 0.055, 1.898 - 0.017 * a + lift, 0.149 + lift, 0.0031 * w],
-          [side * (0.073 - 0.019 * a), 1.861 - 0.006 * a + 0.009 * cos(7 * i), 0.134 + lift, 0.00017],
+          [side * root, 1.913 - 0.012 * a + 0.008 * sin(8 * i), 0.172, 0.00011],
+          [side * 0.012, 1.911 - 0.021 * a + 0.005 * cos(9 * i), 0.173 + lift, 0.0021 * w],
+          [side * 0.039, 1.904 - 0.018 * a + 0.008 * sin(5 * i), 0.162 + lift, 0.0019 * w],
+          [side * 0.055, 1.892 - 0.014 * a + lift, 0.149 + lift, 0.0022 * w],
+          [side * (0.073 - 0.019 * a), 1.86 - 0.009 * a + 0.009 * cos(7 * i), 0.134 + lift, 0.00017],
         ],
         12,
         4,

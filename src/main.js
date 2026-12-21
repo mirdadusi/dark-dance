@@ -1,3 +1,5 @@
+import { codex, mountCodex } from './field-codex.js'
+import './field-codex.css'
 import {
   approach,
   recommended,
@@ -17,6 +19,7 @@ import { academy, schoolLink, ultimateButton } from './grimoire.js'
 import { riteOf, rites } from './disciplines.js'
 import { climate, skyNames } from './climate.js'
 import { controlChannel } from './control-channel.js'
+import { decodeEffects } from './packed.js'
 import { readState } from './stream.js'
 import { elderTalk, elderJournal, rankSummary, ascentPanel, riverside, riverGoal } from './echoes.js'
 import { elderAt } from './pilgrimage.js'
@@ -102,6 +105,8 @@ import {
   xpFor,
 } from './sim.js'
 import { drawMap } from './chart.js'
+import { horizonPanel, mountHorizon } from './horizon.js'
+import './horizon.css'
 import { SITES, river } from './land.js'
 import { controls, bindings } from './controls.js'
 import { audio } from './sound.js'
@@ -402,7 +407,7 @@ function open(key, returnTo = '') {
   if (state.chat) social.minimize()
   if (key === 'realmGate') key = read('accountName') ? 'login' : 'register'
   if (key === 'rifts' && state.panel !== 'rifts') selectedRift = recommended(self(), state.riftGoal)
-  if (key === 'map' && state.panel !== 'map') townMap = fallAt(self()) >= 0 ? 2 : -1
+  if (key === 'map' && !['map', 'horizon'].includes(state.panel)) townMap = fallAt(self()) >= 0 ? 2 : -1
   if (key === 'elder' && elderAt(self()) < 0) key = ''
   if (key === 'dialogue' && speakerAt(self()) < 0) key = ''
   if (key === 'street' && state.panel !== 'street') {
@@ -566,6 +571,7 @@ function open(key, returnTo = '') {
       cmd('done', 'Resume', 'primary') +
       cmd('map', 'World Map') +
       cmd('hunts', 'World Hunts') +
+      cmd('codex', 'Combat Codex') +
       cmd('rifts', 'Rifts & Spell Marks') +
       cmd('scrolls', 'Travel Scrolls') +
       cmd('quests', 'Village Quests') +
@@ -715,10 +721,15 @@ function open(key, returnTo = '') {
     mode = 'riftPanel'
     body = riftPanel(w, p, selectedRift, tile)
   }
+  if (key === 'codex') {
+    heading = 'Combat Codex'
+    mode = 'codex'
+    body = codex()
+  }
   if (key === 'hunts') {
     heading = 'World Hunts'
     mode = 'huntPanel'
-    body = huntJournal(w, p, online()) + cmd('rifts', 'Rifts & Spell Marks', 'framed')
+    body = huntJournal(w, p, online()) + cmd('rifts', 'Rifts & Spell Marks', 'framed') + cmd('codex', 'Combat Codex', 'framed')
   }
   if (key === 'scrolls') {
     heading = 'Travel Scrolls'
@@ -782,6 +793,11 @@ function open(key, returnTo = '') {
       '<small>Keep this file private. It restores your mage on another device or when the host’s address changes.</small></div>' +
       cmd('home', 'Leave Party')
   }
+  if (key === 'horizon') {
+    heading = 'Drowned Horizon'
+    mode = 'horizon'
+    body = horizonPanel()
+  }
   if (key === 'map') {
     const room = interiorAt(p.x),
       b = buildingAt(p.x)
@@ -835,6 +851,16 @@ function open(key, returnTo = '') {
     body
   decorate()
   panel.scrollTop = 0
+  if (key === 'codex') mountCodex(panel, state.view.portrait)
+  if (key === 'horizon') mountHorizon(panel, (n) => {
+    townMap = -1
+    open('map')
+    const route = panel.querySelectorAll('.route')[n]
+    if (!route) return
+    route.classList.add('seaTarget')
+    route.scrollIntoView({ block: 'nearest' })
+    route.focus({ preventScroll: true })
+  })
   if (key === 'help') {
     const credits = $('#licenses')
     credits.ontoggle = async () => {
@@ -1146,7 +1172,7 @@ async function connect(create, importedToken, account) {
     ws.send(
       JSON.stringify(
         account
-          ? { ...account, appearance: newMage(), stream: 2 }
+          ? { ...account, appearance: newMage(), stream: 2, packed: 1 }
           : {
               type: 'join',
               conduct: true,
@@ -1205,6 +1231,7 @@ async function connect(create, importedToken, account) {
     if (m.type === 'state') {
       const prev = self(),
         before = state.world
+      decodeEffects(m)
       m.world = readState(before, m, state.me)
       state.world = m.world
       const now = self()
@@ -1848,7 +1875,7 @@ function frame(now) {
     persist()
     checkpoint = now
   }
-  if (['schools', 'appearance', 'dialogue', 'street', 'elder'].includes(state.panel))
+  if (['schools', 'appearance', 'dialogue', 'street', 'elder'].includes(state.panel) || (state.panel === 'codex' && !$('#panel .studyActor')?.hidden))
     state.view.portrait.update(now)
   if (!online() && state.panel) return
   // A cross-city route follows the road back to the local waystone.

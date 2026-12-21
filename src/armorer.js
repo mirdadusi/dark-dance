@@ -6,7 +6,6 @@ const leather = [0x4a2d21, 0.034, -1],
   welt = [0x925930, 0.033, -1],
   dark = [0x28252c, 0.47]
 const silver = [0xb8c6c7, 0.51],
-  bone = [0xc0ad8e, 0.04, -4],
   gold = [0xd5a561, 0.52]
 const points = (n, point) => Array.from({ length: n + 1 }, (_, i) => point(i / n))
 
@@ -192,65 +191,6 @@ function baldric(g) {
   }
 }
 
-function hawkShield(g, trim, gem) {
-  g.bone = 'hand-1'
-  for (const s of [-1, 1]) {
-    for (let j = 0; j < 4; j++) {
-      g.grid(j % 2 ? dark : trim, 4, 8, (u, v) => {
-        const x = 0.032 + 0.16 * v + 0.012 * j
-        return [
-          -0.346 + s * x,
-          1.21 - 0.071 * j + 0.129 * v + 0.067 * u * sin(PI * v),
-          0.297 - 0.487 * x + 0.018 * sin(u * PI),
-          0.64 + 0.46 * u,
-        ]
-      })
-    }
-    // Deep scar from a chipped corner of the shield.
-    for (let j = 0; j < 3; j++)
-      g.cord(
-        dark,
-        [
-          [-0.346 + s * 0.248, 1.27 + 0.024 * j, 0.175, 0.001],
-          [-0.346 + s * 0.209, 1.224 + 0.018 * j, 0.192, 0.005],
-          [-0.346 + s * 0.1, 1.15 + 0.017 * j, 0.246, 0.001],
-        ],
-        0.005,
-        3,
-      )
-  }
-  g.cord(
-    trim,
-    points(24, (t) => [-0.346 + 0.096 * sin(TAU * t), 0.998 + 0.117 * cos(TAU * t), 0.318]),
-    0.009,
-  )
-  g.bone = 'hand1'
-  for (const s of [-1, 1]) {
-    g.grid(silver, 2, 12, (u, v) => {
-      const w = 0.101 - 0.028 * Math.min(v * 10, 1) - 0.034 * v
-      return [
-        0.346 + s * w * (0.64 + 0.36 * u),
-        1.239 + v * 1.011,
-        0.124 - 0.016 * u - 0.012 * v,
-        0.4 + 1.12 * u,
-      ]
-    })
-    for (let i = 0; i < 6; i++) {
-      const t = 1.38 + i * 0.122
-      g.cord(
-        gem,
-        [
-          [0.346, t - 0.039, 0.141 - 0.002 * i, 0.009],
-          [0.346 + 0.028 * s, t, 0.136 - 0.002 * i, 0.004],
-          [0.346 + 0.035 * s, t + 0.056, 0.125 - 0.002 * i, 0.001],
-        ],
-        0.005,
-        4,
-      )
-    }
-  }
-}
-
 function shroud(g, s, gem) {
   g.bone = 'head'
   const tarnish = [0x745a45, 0.44]
@@ -305,7 +245,6 @@ export function fittings(g, kind, trim, plate, gem, tier) {
     }
     if (kind === 'wraith') shroud(g, s, gem)
   }
-  if (knight) hawkShield(g, trim, gem)
   if (kind === 'archer') baldric(g)
   if (kind === 'mage') flasks(g)
 }

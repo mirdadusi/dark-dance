@@ -3,6 +3,8 @@
 import { readFileSync, readdirSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import { resolve } from 'node:path'
+import { horizonSteps } from './horizon-steps.js'
+import { atlasSteps } from './atlas-steps.js'
 import { examples } from './specifications.js'
 import { createActor } from '../src/actors.js'
 import { inspectionGeometry } from '../src/inspection.js'
@@ -23,6 +25,8 @@ function receive(peer, encode) {
 }
 
 const steps = {
+  ...atlasSteps,
+  ...horizonSteps,
   'a mage running north'(ctx) {
     ctx.send = controlChannel()
     assert.ok(ctx.send({ x: 0, z: -1 }, 0))

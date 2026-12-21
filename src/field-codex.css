@@ -1,0 +1,267 @@
+#panel.codex {
+  width: min(94vw, 804px);
+  background: linear-gradient(110deg, #161a1eeb, #081119f9 69%),
+    url('/assets/rock_wall_08_diff_1k.jpg') center/cover;
+  padding: 21px 28px 28px;
+}
+.folio {
+  display: grid;
+  grid-template-columns: 41% 1fr;
+  gap: clamp(16px, 3vw, 34px);
+  text-align: left;
+}
+.studyArt {
+  position: relative;
+  overflow: hidden;
+  min-height: 420px;
+  border: 1px solid #a68c5d;
+  background: radial-gradient(ellipse at 30% 25%, #54403980, #141b23 60%, #070b0e);
+}
+.studyArt::after {
+  content: '';
+  position: absolute;
+  inset: 5px;
+  pointer-events: none;
+  border: 1px solid #dbb87460;
+}
+.studyPrint,
+.studyActor {
+  position: absolute;
+  inset: 0;
+}
+.studyPrint,
+.studyTabs button {
+  background-image: var(--painting);
+  background-position: var(--center) 40%;
+  background-size: var(--span, 303%) auto;
+  background-repeat: no-repeat;
+}
+.study-knight,
+.study-archer,
+.study-wraith {
+  --painting: url(/assets/sentries.webp);
+}
+.study-man,
+.study-woman {
+  --painting: url(/assets/keepers.webp);
+  --span: 202%;
+}
+.study-knight,
+.study-woman {
+  --center: 0%;
+}
+.study-archer {
+  --center: 50%;
+}
+.study-wraith,
+.study-man {
+  --center: 100%;
+}
+.studyPrint {
+  box-shadow: inset 0 0 65px #0b090f77;
+}
+.studyActor {
+  cursor: grab;
+  touch-action: none;
+}
+.studyActor:active {
+  cursor: grabbing;
+}
+.studyActor:focus-visible {
+  outline: 1px solid #f1ce8b;
+  outline-offset: -2px;
+}
+.studyActor canvas {
+  position: absolute;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  inset: 0;
+}
+.studyCopy {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: stretch;
+}
+.studyTabs,
+.studyTools {
+  display: flex;
+  gap: 10px;
+}
+.studyTabs {
+  margin: 0 0 20px;
+  align-items: center;
+}
+#panel .studyTabs button {
+  height: clamp(44px, 6.6vw, 63px);
+  flex: 1;
+  max-width: 67px;
+  padding: 0;
+  border: 1px solid #9a8b7066;
+  filter: brightness(0.7) saturate(0.7);
+  border-radius: 2px;
+}
+#panel .studyTabs button[aria-pressed='true'],
+#panel .studyTabs button:hover {
+  filter: none;
+  border-color: #ffe7b0;
+  outline: 1px solid #bb8d53;
+  outline-offset: 2px;
+}
+.studyText small,
+.studyText strong {
+  display: block;
+  color: #cfa96c;
+  text-transform: uppercase;
+  letter-spacing: 0.16em;
+  font: 600 12px/1.35 var(--display);
+}
+#panel .studyText h3 {
+  color: var(--cream);
+  margin: 2px 0 12px;
+  font: 550 clamp(21px, 3.8vw, 33px) / 1.1 var(--display);
+}
+.studyText dl {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  margin: 0;
+  border-block: 1px solid #c4a66f4d;
+  padding: 9px 0;
+  background: #01060b47;
+}
+.studyText dl div {
+  text-align: center;
+}
+.studyText dl div + div {
+  border-left: 1px solid #c4a66f4d;
+}
+.studyText dt {
+  color: #b4babd;
+  font-size: 14px;
+}
+.studyText dd {
+  margin: 2px 0 0;
+  color: #e5c994;
+  font: 500 16px var(--display);
+}
+#panel .studyText p {
+  line-height: 1.28;
+  margin: 5px 0 13px;
+  font-size: 17px;
+}
+#panel .studyText p.tell {
+  margin: 13px 0 17px;
+  color: #ebded0;
+  font: italic 600 21px/1.18 'Cormorant Garamond', serif;
+}
+.studyTools {
+  margin-top: auto;
+}
+#panel .studyTools button {
+  margin: 0;
+  flex: 1;
+  padding: 8px 4px;
+  min-height: 41px;
+  font-size: 14px;
+}
+#panel .studyTools [hidden] {
+  display: none;
+}
+#panel .studyTools [data-slow][aria-pressed='true'] {
+  border-color: #f3be74;
+  background: #63452575;
+  color: #ffdd93;
+}
+@media (max-width: 680px) and (orientation: portrait) {
+  #panel.codex {
+    padding: 12px 16px 16px;
+  }
+  #panel.codex #heading {
+    font-size: 21px;
+  }
+  #panel.codex .rule {
+    margin-bottom: 10px;
+  }
+  .folio {
+    grid-template-columns: 1fr;
+    gap: 14px;
+  }
+  .studyArt {
+    height: clamp(195px, 31dvh, 300px);
+    min-height: 0;
+  }
+  .studyPrint {
+    background-position: var(--center) 30%;
+  }
+  .studyTabs {
+    gap: 8px;
+    margin-bottom: 12px;
+  }
+  #panel .studyTabs button {
+    height: 44px;
+    max-width: none;
+  }
+  #panel .studyText p.tell {
+    margin-block: 9px;
+    font-size: 19px;
+  }
+  #panel .studyText h3 {
+    margin-bottom: 6px;
+  }
+  .studyText dl {
+    padding: 4px 0;
+  }
+  .studyText dt {
+    font-size: 13px;
+  }
+  #panel .studyText p {
+    font-size: 16px;
+  }
+}
+@media (max-height: 550px) and (orientation: landscape) {
+  #panel.codex {
+    padding: 14px 20px;
+  }
+  .codex #heading,
+  .codex .rule {
+    display: none;
+  }
+  .folio {
+    grid-template-columns: min(39%, 33dvh + 115px) 1fr;
+    gap: 20px;
+  }
+  .studyArt {
+    min-height: 278px;
+  }
+  .studyTabs {
+    gap: 7px;
+    margin: 2px 36px 10px 0;
+  }
+  #panel .studyTabs button {
+    height: 40px;
+    max-width: 48px;
+  }
+  #panel .studyText h3 {
+    font-size: 21px;
+    margin: 2px 0 6px;
+  }
+  .studyText dl {
+    padding: 4px 0;
+  }
+  .studyText dt,
+  .studyText dd {
+    display: inline;
+    margin: 0 2px;
+    font-size: 13px;
+  }
+  #panel .studyText p,
+  #panel .studyText p.tell {
+    font-size: 15px;
+    margin-block: 6px;
+  }
+  #panel .studyTools button {
+    min-height: 35px;
+    padding: 4px;
+  }
+}

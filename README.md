@@ -1,8 +1,18 @@
-# Dark Dance · Iron Vigil
+# Dark Dance · Drowned Horizon
 
 Dark Dance is a dark fantasy action RPG for the browser, Android and iOS. Explore the Vale as a mage, learn one of six schools of magic and defend the cities when the blood moon rises. Play solo, invite a private party or meet other players in one persistent world.
 
 **[Play online](https://relax.inspaired.tech/dark-dance/)** · [Download version 0.10.0](https://github.com/mirdadusi/dark-dance/releases/tag/v0.10.0) · [Controls](#controls) · [Hosting](#host-online) · [Licenses and credits](#licenses-and-credits)
+
+![A mage faces the undead at the ritual circle](previews/drowned-horizon.jpg)
+
+## Drowned Horizon · 0.16.0
+
+Open **Menu → Combat Codex**. Choose a mage or one of the three guards, switch from the [portrait](previews/vale-codex.jpg) to the live model, rotate it and play the action at half speed. Watch a knight shift weight behind the shield or interrupt a spell mid-cast. **C → Appearance** lets you inspect [your armor](previews/warden-armor.jpg). The still portraits aim for photographic detail. The [live characters](previews/ashen-guard.jpg) use sculpted, articulated models.
+
+Outdoors, open **World Map → Atlas** for the [sea chart](previews/sea-chart.jpg). Explore nine proposed stops across Eirn, Orsava and Norrveil and find each departure point in the Vale. Read the [expansion design](vault/design/continents.md) for the routes, bosses and quests. The overseas regions are planned. The Vale remains the playable world.
+
+The public limit stays at **200 simultaneous players**. The highest passing one-minute encrypted test was 450. Delivery fell below target at 500. See the [capacity measurements](vault/evidence/drowned-horizon.md) for the 1,000-player result and test conditions.
 
 ![A knight winds up a strike during the eclipse](previews/iron-vigil.jpg)
 
@@ -443,9 +453,13 @@ See [ARTWORK.md](ARTWORK.md) for asset provenance, generation prompts, texture l
 
 ## Test scope
 
-### Iron Vigil
+### Drowned Horizon
 
-See the [current test record](vault/evidence/iron-vigil.md) and [reproduction guide](vault/capacity.md). Run `node tests/realm-capacity.mjs 1000 60 30 --play` to sample at the browser cadence and send inputs with the same filtering as the client. A successful direct connection test alone cannot establish encrypted hosting capacity.
+Run `npm run check:vault` and `npm run test:bdd` for the ten requirements. Use `node tests/codex-browser.mjs` and `node tests/atlas-browser.mjs` for the two new interfaces. See the [test record](vault/evidence/drowned-horizon.md) and [survey procedure](vault/capacity.md) to reproduce the delivery measurements.
+
+### Iron Vigil · 0.15
+
+See the [previous test record](vault/evidence/iron-vigil.md) and [reproduction guide](vault/capacity.md). Run `node tests/realm-capacity.mjs 1000 60 30 --play` to sample at the browser cadence and send inputs with the same filtering as the client. A successful direct connection test alone cannot establish encrypted hosting capacity.
 
 ### Earlier host tests · 0.13 and 0.14
 

@@ -591,3 +591,23 @@
     width: 27vw;
   }
 }
+
+/* Each half of the plate is a separate mage. Size to cover either a narrow
+   sign-in column or a short banner without crossing the centre seam. */
+@media (min-width:621px) {
+  .gateArt {
+    --portrait-x: 91%;
+    background:
+      linear-gradient(0deg,#02080fdf,transparent 37%),
+      url(/assets/keepers.webp) var(--portrait-x) 33% / cover;
+  }
+  .gateArt[data-mage="woman"], #panel.gate:has(.mageChoice [data-appearance="woman"][aria-pressed=true]) .gateArt { --portrait-x: 9%; }
+  #panel.gate:has(.mageChoice [data-appearance="man"][aria-pressed=true]) .gateArt { --portrait-x: 91%; }
+}
+@media (max-width:620px) {
+  #panel .gateArt {
+    background:
+      linear-gradient(#07101988 0%, #09121c08 40%, #07131bef 99%),
+      url(/assets/keepers.webp) center 30% / cover;
+  }
+}

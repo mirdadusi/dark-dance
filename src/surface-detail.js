@@ -1,7 +1,10 @@
+import { dermis } from './dermis.js'
+
 // The same mesh carries all materials. Surface xy encodes the metal mix and
 // finish, zw is an oblique projection of bind space. Details travel with the
 // bones and use ordinary trilinear filtering down to the distant crowd LOD.
 export function finishShader(shader) {
+  shader.uniforms.dermis = { value: dermis() }
   shader.vertexShader =
     'attribute vec4 finish; varying vec4 vSurface; varying vec2 vPattern; varying vec3 vBind;\n' +
     shader.vertexShader.replace(
@@ -12,7 +15,7 @@ export function finishShader(shader) {
       vSurface = vec4(finish.xy,position.xy+position.z*vec2(.49,-.74));`,
     )
   shader.fragmentShader =
-    `uniform sampler2D weave, crest;
+    `uniform sampler2D weave, crest, dermis;
     uniform vec3 orderDye, orderLight;
     uniform float enlisted;
     varying vec2 vPattern;
@@ -67,6 +70,15 @@ const materials = `
   vec3 hammer = texture2D(weave, weaveUV*.39).rgb-.5;
   float oxide = metal*smoothstep(.15,.43,hammer.x+grain.x*.41);
   float etch = max(0.,.78-patina.a)*(.73+.59*grain.x)*metal;
+  // Distinct directions of abrasion around a hammered plate. In bright
+  // light the cut edges reflect while the groove stays dark with oxide.
+  vec2 fileUV = mat2(.28,.96,-.96,.28) * uvRest + hammer.rb*.019;
+  vec4 satin = texture2D(weave, fileUV*vec2(.81,3.98));
+  float scrape = max(0.,.89-satin.a)*metal;
+  float striation = (satin.b-.5)*metal;
+  float bloom = smoothstep(.075,.31,hammer.r+.58*fibers.r)*metal;
+  diffuseColor.rgb *= 1.+.45*striation-.62*scrape;
+  diffuseColor.rgb = mix(diffuseColor.rgb,vec3(.125,.075,.039),bloom*.39);
   float warp = cloth*(.54*detail.b+.46*detail.g-.5);
 
   float nick = (1.-patina.a)*metal;
@@ -86,7 +98,22 @@ const materials = `
   metalnessFactor = clamp(.05*hide + metal*(.78+.14*lustre-.34*bruise-.17*nick-.62*pits),0.,.94);
   roughnessFactor = .88-.29*hide-.22*bone-.49*jewels;
   roughnessFactor = mix(roughnessFactor, .44-.18*lustre+.19*bruise+.37*pits+.19*nick+.1*wear,metal);
-  roughnessFactor += .22*fibers.x+.14*grain.x+.19*oxide+.086*etch;
+  roughnessFactor += .22*fibers.x+.14*grain.x+.19*oxide+.086*etch+.2*scrape+.12*striation+.12*bloom;
+
+  // Fossil bone. Broad stains sit under a broken layer of pale cortex.
+  // Local warping splits some old cracks into short, dark branches.
+  float boneCracks = 0.;
+  float flake = 0.;
+  if(bone>.5 && !(abs(vBind.x)<.036 && abs(vBind.y-1.89)<.013 && vBind.z>.14)){
+    vec2 weatherUV = weaveUV*1.72 + .013*vec2(fibers.x,hammer.x);
+    vec4 relic = texture2D(weave,weatherUV);
+    float weather = smoothstep(.44,.67,relic.r+fibers.x*.36);
+    flake = smoothstep(.47,.52,relic.b+.37*grain.x)*weather;
+    boneCracks = clamp(1.2*(1.-relic.a)+.69*(1.-patina.a),0.,1.);
+    diffuseColor.rgb *= mix(vec3(1.09,1.05,1.),vec3(.62,.44,.28),weather);
+    diffuseColor.rgb *= 1.-.39*flake-.62*boneCracks;
+    roughnessFactor += .18*weather;
+  }
 
   // Directional filament highlights along the curve of each lock.
   float along = vPattern.x * (50.+19.*lock) + .68*sin(vPattern.y*17.)+.211*grain.y;
@@ -110,6 +137,7 @@ const materials = `
   // Localised capillary colour, sun spots and specular variation across
   // the nose and cheekbones. No facial masks are projected down the neck.
   float pores = .0;
+  float skinDepth = .0;
   if(skin+lips>.5){
     vec2 printUV = vBind.xy + vec2(.23,-.27)*vBind.z;
     vec3 speckle = texture2D(weave,printUV*7.26).rgb-.5;
@@ -120,7 +148,23 @@ const materials = `
       float nose = 1.-smoothstep(.015,.05,abs(vBind.x));
       float front = smoothstep(.055,.13,vBind.z);
       oil=front*(.79*nose+.51*cheek*(1.-nose));
-      float spots = smoothstep(.12,.29,grain.x+.19*grain.y);
+      vec2 faceUV = vec2(vBind.x*2.83+.5,(vBind.y-1.771)*2.34);
+      vec4 micro = texture2D(dermis,faceUV)-.5;
+      float freckles = 1.-smoothstep(.012,.035,abs(vBind.y-1.948));
+      float spots = smoothstep(.08,.27,micro.g+.15*grain.x)*(.32+.68*freckles);
+      float follicles = front*(.38+.17*oil);
+      float coarse = smoothstep(.033,.037,vSurface.x);
+      float beard = coarse * front * (1.-smoothstep(1.86,1.936,vBind.y-4.*vBind.x*vBind.x));
+      float stubble = max(0.,micro.b)*beard;
+      float red = micro.a*.29 + .34*micro.g - .18*micro.r;
+      diffuseColor.rgb *= max(vec3(.13),vec3(1.)-red*vec3(.16,.57,.53)-stubble*vec3(1.84,1.69,1.56));
+      skinDepth = follicles*(.48*micro.r-.15*micro.g+.11*micro.a)+.68*stubble;
+      // The bony orbit shades the upper eyelid, which is lifted back
+      // under the rim when the eyes are open.
+      vec2 socket = (vec2(abs(vBind.x),vBind.y) - vec2(.05,1.995))/vec2(.042,.018);
+      float eyeShadow = front*(1.-smoothstep(.27,1.23,dot(socket,socket)));
+      diffuseColor.rgb *= 1.-vec3(.27,.34,.29)*eyeShadow;
+      pores += skinDepth*.83;
       // A low-frequency layer of capillaries softens the transition
       // between the warm cheeks and the cooler skin under the eyes.
       float temple = smoothstep(.093,.14,abs(vBind.x));
@@ -128,11 +172,16 @@ const materials = `
       float cavity = smoothstep(2.011,2.095,vBind.y)+temple*.48;
       diffuseColor.rgb *= (1.-.34*cavity)*mix(vec3(1.),vec3(.91,.957,1.12),veins*temple);
       float blush = front*cheek*(.61+fibers.x+grain.z);
-      diffuseColor.rgb *= 1. - vec3(.238,.36,.41)*spots - vec3(.014,.092,.103)*blush;
+      diffuseColor.rgb *= 1. - vec3(.38,.51,.55)*spots - vec3(.014,.079,.086)*blush;
       diffuseColor.rgb *= 1. + vec3(.064,.22,.28)*(grain.x+fibers.z);
     }
     diffuseColor.rgb *= 1.+.22*pores+.13*grain.y+.27*fibers.x;
-    roughnessFactor=.66-.121*oil+.26*pores+.13*grain.x-.17*lips;
+    roughnessFactor=.651-.103*oil+.227*pores+.13*grain.x-.17*lips;
+    if(lips>.5){
+      float furrow = .5+.5*sin(vBind.x*2410.+.48*grain.x+vBind.y*130.);
+      diffuseColor.rgb*=.87+.22*furrow;
+      skinDepth+=.125*furrow;
+    }
   }
   roughnessFactor=clamp(mix(roughnessFactor,.28-.086*iris,wet),.15,.97);
 
@@ -140,9 +189,9 @@ const materials = `
   // surface smoothly approaches its geometric normal.
   float heightMM = (.57*fibers.x+.43*ridge)*cloth
     + hide*(.73*fibers.x+.61*grain.y-.42*(1.-patina.a))
-    + metal*(.38*fibers.x+.14*grain.y-.63*etch-.18*wear-.48*pits+.37*hammer.z)
-    + bone*(.7*fibers.x+.24*grain.x)
-    + thread*.58 + hairLine*.121 + (skin+lips)*pores*.264 + warp*.44;
+    + metal*(.38*fibers.x+.14*grain.y-.63*etch-.72*scrape+.29*striation-.18*wear-.48*pits+.37*hammer.z)
+    + bone*(.7*fibers.x+.24*grain.x-1.3*boneCracks-.59*flake)
+    + thread*.58 + hairLine*.121 + (skin+lips)*(pores*.19+skinDepth) + warp*.44;
 `
 
 const relief = `
@@ -183,13 +232,19 @@ const relief = `
       float lobe = pow(max(0.,1.-alignment*alignment),34.);
       float scatter = .23+.77*max(0.,dot(normal,lightDir));
       totalEmissiveRadiance += directionalLights[0].color*vec3(.91,.71,.58)
-        *(.63+.46*hairLine)*scatter*lobe*.027*hair;
+        *(.63+.46*hairLine)*scatter*lobe*.011*hair;
+    }
+    // A soft key reflection travels over the cornea with the viewer.
+    if(iris>.5){
+      vec3 halfEye = normalize(directionalLights[0].direction+eye);
+      float glint = pow(max(0.,dot(normal,halfEye)),475.);
+      totalEmissiveRadiance += directionalLights[0].color*glint*.24;
     }
     // Warm light wraps tightly around skin shadow boundaries.
     if(skin+lips>.5){
       float incidence = dot(normal,directionalLights[0].direction);
       float band = max(0.,1.-abs(incidence)*1.8);
-      totalEmissiveRadiance += vec3(.065,.033,.019)*directionalLights[0].color*diffuseColor.rgb*band*band;
+      totalEmissiveRadiance += vec3(.135,.059,.029)*directionalLights[0].color*diffuseColor.rgb*band*band;
     }
   #endif
   // A soft warm rim through ears and lips, with a subtler scatter over
@@ -198,6 +253,6 @@ const relief = `
   totalEmissiveRadiance += diffuseColor.rgb*(max(0.,code)*.75+.031+edge*.074)
     + (skin+lips)*diffuseColor.rgb*vec3(.084,.046,.039)
     + scatter*diffuseColor.rgb*vec3(.68,.27,.11)*edge
-    + iris*upper*.038 + orderLight*herald.g*.81+rim*(.014+.092*metal+.033*hair+.046*wet)
+    + iris*upper*.068 + orderLight*herald.g*.81+rim*(.014+.092*metal+.033*hair+.046*wet)
     + (upper+embers)*metal*polish*(.036+diffuseColor.rgb*.76);
 `

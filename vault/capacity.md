@@ -26,8 +26,16 @@ Capture standard output in a local log and run `npm run report:capacity -- path/
 
 The generator requests two spell taps per second at the target sample rate. Each activity entry counts distinct mages observed moving or casting in a complete ten-second interval. At least 950 must move and at least 950 must cast in every interval. An input sample is a control reading. Packets per second show how often a sample crosses the socket. Clock percent compares elapsed world time with monotonic time. The 95th percentile measures the gap between received world updates. Round-trip latency is a separate measure. The stage and comparison modes reuse players and evolving world state. Run client and raw workloads separately for independent fresh worlds. The roster check counts all restored records. It does not compare the contents of every inventory.
 
-Use the [release record](evidence/iron-vigil.md) to compare conditions. The generator and proxy share CPU with the server in loopback mode. A production decision also needs a separate generator, real network conditions, a sustained boss fight and a longer soak. Record CPU, memory, bandwidth, connected count, slow recipients and disconnects alongside playability.
+Use the [release record](evidence/drowned-horizon.md) to compare conditions. The generator and proxy share CPU with the server in loopback mode. A production decision also needs a separate generator, real network conditions, a sustained boss fight and a longer soak. Record CPU, memory, bandwidth, connected count, slow recipients and disconnects alongside playability.
 
 ## Verification
 
 [DD-006](requirements/DD-006-capacity.md) · [Benchmark](../tests/realm-capacity.mjs) · [Encrypted proxy](../tests/loopback-proxy.mjs) · [Report](../tools/capacity-report.mjs)
+
+## Find a measured ceiling
+
+On an isolated Linux test machine run `node tests/realm-capacity.mjs 1000 60 30 --play --tls --survey`. Save standard output and inspect the exit code. This uses the same fixed-step simulation, sample filtering, normal accounts, travel and chat as the other encrypted test. It tries 200, 300, 350, 400, 450, 500, 600 and 750 for one minute each. At the first missed intermediate stage it stops adding intermediate populations. It always attempts the final 1,000-player measurement and a checkpoint reload. A failed gameplay objective results in a nonzero exit. The output contains aggregate measurements only.
+
+Use `npm run report:capacity -- path/to/log` on the complete output. It scales required activity to 95% of the stage population. It checks every full ten-second interval, the slowest client's update count and the pooled p95 gap. The generator and proxy share the host. A later fast stage cannot erase a slower earlier one. The final roster must match the largest stage. The report never edits service settings.
+
+For a matched payload comparison run `npm run profile:realm -- --plain` followed by `npm run profile:realm`. For an end-to-end comparison add `--plain` to a separate capacity run with the same options. Record the version and run order. The [wire format](design/ADR-003-delivery.md) retains support for older tabs.

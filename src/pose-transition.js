@@ -41,6 +41,9 @@ export function poseTransition(b, mage, heavy, ghost) {
       dying = dead
     } else if (frozen) begin(0.165)
     else if (mage && cast > 0 && lastPower > 0.07 && lastSpell !== spell) begin(0.126)
+    // Ease into a cast even when an incoming snapshot starts at full
+    // strength. A queued spell inherits the existing wrist trajectory.
+    else if (mage && !dead && cast > 0 && lastPower <= 0) begin(0.096)
     frozen = false
     lastPower = cast
     lastSpell = spell

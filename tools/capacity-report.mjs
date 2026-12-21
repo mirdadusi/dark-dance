@@ -3,24 +3,42 @@
 import { readFileSync } from 'node:fs'
 import { pathToFileURL } from 'node:url'
 
-export function capacityIssues(row, final) {
+function issuesAt(row, final, target, total) {
+  const active = Math.ceil(target * 0.95)
   const checks = {
     transport: row.transport === 'loopback WSS + Caddy',
-    online: row.count === 1000 && row.online === 1000 && row.unexpected === 0,
+    online: row.count === target && row.online === target && row.unexpected === 0,
     elapsed: row.elapsed >= 60,
     clock: row.clockPercent >= 99 && row.clockPercent <= 101,
     delivery:
       row.minFrames >= 8 * row.elapsed && Number.isFinite(row.p95FrameGapMs) && row.p95FrameGapMs < 200,
     controls: row.samplesHz >= 27 && row.perPlayerInputHz >= (row.input === 'client' ? 4 : 27),
-    gameplay: row.moved >= 950 && row.cast >= 950 && row.chat === 1000,
+    gameplay: row.moved >= active && row.cast >= active && row.chat === target,
     activity:
       Array.isArray(row.activity) &&
       row.activity.length >= Math.floor(row.elapsed / 10) &&
-      row.activity.every((window) => window.moved >= 950 && window.cast >= 950),
-    restore: final?.restored === 1000,
+      row.activity.every((window) => window.moved >= active && window.cast >= active),
+    restore: final?.restored === total,
     benchmark: row.pass === true,
   }
   return Object.keys(checks).filter((key) => !checks[key])
+}
+export const capacityIssues = (row, final) => issuesAt(row, final, 1000, 1000)
+
+// Keep every connected account through the entire ramp. The final roster
+// must match the largest stage, including when a larger stage was slow.
+export function stageSurvey(rows, final) {
+  const total = Math.max(...rows.map((r) => r.count))
+  let ceiling = 0,
+    firstMiss = null
+  const stages = rows.map((row) => {
+    if (!Number.isInteger(row.count) || row.count < 2 || row.count > 1000) throw Error('Invalid population')
+    const issues = issuesAt(row, final, row.count, total)
+    if (issues.length) firstMiss ??= row.count
+    else if (firstMiss === null) ceiling = Math.max(ceiling, row.count)
+    return { count: row.count, issues }
+  })
+  return { ceiling, firstMiss, stages }
 }
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
   const data = readFileSync(process.argv[2] ?? 0, 'utf8')
@@ -30,6 +48,16 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
     .map((s) => JSON.parse(s))
   const rows = data.filter((row) => row.count === 1000)
   const final = data.at(-1)
+  const survey = stageSurvey(
+    data.filter((r) => r.count && r.input === 'client'),
+    final,
+  )
+  if (survey.stages.length) {
+    for (const s of survey.stages)
+      console.log(s.count, s.issues.length ? 'Missed ' + s.issues.join(', ') : 'Passed')
+    console.log('Highest passing stage before first miss', survey.ceiling)
+    if (survey.firstMiss != null) process.exitCode = 1
+  }
   if (!rows.length) throw Error('Missing 1,000-player measurement.')
   for (const row of rows) {
     const issues = capacityIssues(row, final)

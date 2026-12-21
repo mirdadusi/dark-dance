@@ -1,3 +1,4 @@
+import { readProjectile, readEquipped } from './packed.js'
 // Diffs are computed once on the sanitized public view, never on a save or a private hero.
 // WebSockets keep message order. After backpressure the sender restarts with a full frame.
 export function streamFrame(view, prior) {
@@ -44,7 +45,11 @@ function readLocalFrame(before, patch) {
   }
   for (const row of patch.players) {
     if (Array.isArray(row)) {
-      const [id, x, z, yaw, hp, hurt, frozen, combat, safe, rescue, respawn] = row
+      if (row.length === 22) {
+        players[row[0]] = readEquipped(row)
+        continue
+      }
+      const [id, x, z, yaw, hp, hurt = 0, frozen = 0, combat = 0, safe = 0, rescue = 0, respawn = 0] = row
       players[id] = { ...players[id], x, z, yaw, hp, hurt, frozen, combat, safe, rescue, respawn }
     } else players[row.id] = row
   }
@@ -54,6 +59,10 @@ function readLocalFrame(before, patch) {
   ]) {
     for (const row of patch[key]) {
       if (Array.isArray(row)) {
+        if (key === 'bolts' && row.length === 13) {
+          table.set(row[0], readProjectile(row))
+          continue
+        }
         const [id, x, z, value, hp, hurt, frozen, windup, tx, tz, aggro] = row
         const update =
           key === 'bolts'
@@ -71,7 +80,7 @@ export function readState(before, message, id) {
   if (message.hero) {
     w.players[id] =
       message.patch?.v === 2 && !message.hero.id ? { ...before.players[id], ...message.hero } : message.hero
-    w.drops = message.drops
+    w.drops = message.drops ?? before.drops
   }
   return w
 }

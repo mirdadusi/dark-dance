@@ -1,6 +1,7 @@
 // Field gear, trophies and horn growths. All surfaces are part of the one
 // skinned enemy mesh. A rank changes the silhouette even without a glow.
 const { sin, cos, PI, abs } = Math
+const tau = PI * 2
 const path = (n, fn) => Array.from({ length: n + 1 }, (_, i) => fn(i / n, i))
 const steel = [0x9caab2, 0.53]
 const gilt = [0xcf9d5a, 0.52]
@@ -54,8 +55,8 @@ function revenant(g, s, rank, rim) {
   // Each pair shares one fin joint; strips near the body blend into the spine.
   g.bone = 'fin' + s
   for (let i = 0; i < 3 + rank; i++) {
-    const span = 0.46 + 0.092 * i
-    const length = 0.94 - i * 0.134 + 0.088 * sin(i * 19.7 + s)
+    const span = 0.51 + 0.115 * i
+    const length = 1.12 - i * 0.169 + 0.129 * sin(i * 19.7 + s)
     const segment = (v, w = 0) => {
       const t = sin(v * PI * 0.5)
       const curve = 0.16 * sin(PI * v)
@@ -108,7 +109,7 @@ function hunter(g, s, rank, rim) {
   // Grouse and raven feathers tied to the cowl, with split vanes on
   // both sides of each pale shaft. Veterans keep a trophy on one side.
   g.bone = 'head'
-  const count = rank === 2 ? 8 : rank && s > 0 ? 6 : 0
+  const count = rank === 2 ? 6 : rank && s > 0 ? 5 : 0
   for (let i = 0; i < count; i++) {
     const lift = sin(0.23 + i * 0.177)
     const feather = (t, w) => {
@@ -168,9 +169,9 @@ function bevor(g, s, rank, rim) {
   for (let i = 0; i < 6; i++) {
     const lt = i * 0.164
     const flap = (u, v) => mask(lt + u * (0.128 + 0.018 * v), v, 0.008 * sin(PI * u) + 0.003)
-    g.grid(plate, 5, 7, flap)
-    g.grid(rim, 5, 1, (u, v) => flap(u, 0.84 + 0.024 * v))
-    g.oval(rim, ...flap(0.42, 0.71).slice(0, 3), 0.0055, 0.006, 0.006, 5, 3)
+    g.grid(plate, 4, 4, flap)
+    g.grid(rim, 4, 1, (u, v) => flap(u, 0.84 + 0.024 * v))
+    g.oval(rim, ...flap(0.42, 0.71).slice(0, 3), 0.0055, 0.006, 0.006, 5, 2)
   }
   for (const v of [0.05, 0.91]) {
     g.grid(plate, 20, 2, (u, w) => mask(u, v + 0.093 * (w - 0.5), 0.016 + 0.002 * sin(w * PI)))
@@ -236,9 +237,9 @@ function ashKnight(g, s, rank, rim) {
         0.43 + v * 0.71 - abs(w) * 0.13,
       ]
     }
-    g.grid(hide, 4, 4, (u, v) => flap(u, v))
-    g.grid(j % 2 ? dark : rim, 3, 5, (u, v) => flap(0.22 + 0.56 * u, v * 0.94, 0.007))
-    g.oval(rim, ...flap(0.5, 0.82, 0.01).slice(0, 3), 0.011, 0.011, 0.011, 6, 3)
+    g.grid(hide, 3, 3, (u, v) => flap(u, v))
+    g.grid(j % 2 ? dark : rim, 2, 4, (u, v) => flap(0.22 + 0.56 * u, v * 0.94, 0.007))
+    g.oval(rim, ...flap(0.5, 0.82, 0.01).slice(0, 3), 0.011, 0.011, 0.011, 5, 2)
   }
 }
 
@@ -248,5 +249,172 @@ export function warband(g, kind, rank) {
     if (kind === 'wraith') revenant(g, s, rank, rim)
     if (kind === 'archer') hunter(g, s, rank, rim)
     if (kind === 'knight') ashKnight(g, s, rank, rim)
+  }
+}
+
+// A rotten maxilla has torn through the veil. The tendons under the
+// mandible are skinned to both the jaw and the upper chest. The middle ones
+// stretch first as the mouth opens and fall over the cowl.
+export function drownedFace(g, ghost) {
+  const tendon = [0x622827, 0.04, -1]
+  const aged = [0x94735a, 0.04, -4]
+  const leather = [0x3c221d, 0.035, -1]
+  for (const s of [-1, 1]) {
+    g.bone = 'head'
+    // Scalloped orbital ridges sit over the eye sockets.
+    const arch = (v, d = 0) => {
+      const x = 0.014 + 0.127 * v
+      return [s * x, 1.996 + 0.033 * sin(v * PI * 0.74) + 0.014 * v, 0.245 - 0.084 * v * v + d]
+    }
+    g.cord(
+      aged,
+      path(9, (t) => [...arch(t), 0.007 + 0.009 * sin(t * PI), 0.45 + 0.53 * sin(t * PI)]),
+      0.012,
+      6,
+    )
+    if (ghost) {
+      for (let j = 0; j < 3; j++) {
+        const [x, y, z] = arch(0.23 + 0.25 * j)
+        const height = 0.104 + 0.044 * j
+        g.cord(
+          j === 1 ? horn : aged,
+          [
+            [x, y, z, 0.015, 0.42],
+            [x + s * 0.021, y + 0.043, z + 0.012, 0.018, 0.96],
+            [x + s * 0.049, y + height * 0.69, z + 0.014, 0.008, 0.87],
+            [x + s * 0.08, y + height, z - 0.069, 0.0005, 1.17],
+          ],
+          0.013,
+          6,
+        )
+      }
+      // Socket-level talons follow the orbital arch back into the cowl.
+      g.cord(
+        aged,
+        [
+          [s * 0.064, 1.93, 0.185, 0.012, 0.36],
+          [s * 0.121, 1.944, 0.191, 0.02, 0.68],
+          [s * 0.163, 1.965, 0.167, 0.012],
+          [s * 0.205, 1.979, 0.118, 0.004],
+          [s * 0.214, 2, 0.084, 0.0005],
+        ],
+        0.013,
+        7,
+      )
+      for (let j = 0; j < 8; j++) {
+        const a = 0.008 + 0.0064 * j
+        const reach = 0.234 + 0.027 * cos(j * 32 + s) + 0.025 * j
+        const depth = 0.141 + 0.031 * sin(j * 12.23)
+        g.cord(
+          j % 2 ? tendon : horn,
+          path(8, (t) => {
+            const x = a + 0.025 * sin(t * PI) + 0.017 * sin(t * tau + j) * t
+            const y = 1.81 - t * reach
+            const z =
+              0.19 +
+              depth * sin(t * PI * 0.82) +
+              0.085 * t +
+              0.035 * t * t +
+              0.052 * sin(PI * Math.min(t * 3, 0.5))
+            return [
+              s * x,
+              y,
+              z,
+              0.009 * (1.01 - t) ** 0.41,
+              0.4 + 0.52 * t,
+              ['jaw', 'spine', Math.min(1, t * 1.9)],
+            ]
+          }),
+          0.009,
+          4,
+        )
+      }
+      g.bone = 'jaw'
+      g.cord(
+        ivory,
+        [
+          [s * 0.079, 1.825, 0.121, 0.023, 0.34],
+          [s * 0.104, 1.817, 0.174, 0.022, 0.7],
+          [s * 0.129, 1.838, 0.219, 0.013],
+          [s * 0.138, 1.896, 0.214, 0.006],
+          [s * 0.126, 1.918, 0.187, 0.0005],
+        ],
+        0.012,
+        7,
+      )
+      continue
+    }
+    // A stitched leather half-mask, split at the lips. The lower edge
+    // follows the jaw while the cheek stays stitched into the cowl.
+    const mask = (u, v, d = 0) => {
+      const angle = 0.079 + u * 1.39
+      const x = 0.157 * sin(angle)
+      const scale = 1 - 0.39 * (1 - v) * u * u
+      const z = 0.103 + (0.137 + 0.006 * sin(23 * v + 0.37 * u) + d) * cos(angle)
+      return [
+        s * x * scale,
+        1.787 + 0.138 * v + 0.038 * u - 0.067 * (1 - v) * (1 - u),
+        z,
+        0.33 + 0.44 * v + 0.15 * sin(v * 23 + 0.37 * u),
+        ['jaw', 'head', v * v],
+      ]
+    }
+    g.grid(leather, 12, 10, (u, v) => mask(u, v))
+    for (const y of [0.056, 0.921]) g.grid(hide, 12, 1, (u, v) => mask(u, y + v * 0.061, 0.004))
+    for (let i = 0; i < 5; i++) {
+      const v = 0.22 + 0.126 * i
+      const a = mask(0.1, v, 0.007)
+      const b = mask(0.1, v + 0.13, 0.007)
+      g.cord(
+        i === 3 ? dark : horn,
+        [
+          [a[0], a[1], a[2], 0.004, 0.76, a[4]],
+          [0, (a[1] + b[1]) * 0.5, 0.252, 0.004, 0.94, a[4]],
+          [-b[0], b[1], b[2], 0.004, 0.82, b[4]],
+        ],
+        0.005,
+        4,
+      )
+    }
+    for (const t of [0.44, 0.73]) {
+      const [x, y, z] = mask(t, 0.97, 0.008)
+      g.cord(
+        aged,
+        [
+          [x, y, z, 0.014, 0.31],
+          [x + s * 0.01, y - 0.019, z + 0.025, 0.018, 0.57, ['head', 'jaw', 0.2]],
+          [x + s * 0.012, y - 0.08, z + 0.041, 0.009, 0.73, ['head', 'jaw', 0.57]],
+          [x - s * 0.01, y - 0.123, z + 0.051, 0.001, 1.12, 'jaw'],
+        ],
+        0.012,
+        6,
+      )
+      g.oval(gilt, x, y, z + 0.016, 0.008, 0.008, 0.008, 5, 3)
+    }
+    g.bone = 'head'
+    // Antler velvet on the hood runs behind the ear to keep the nock clear.
+    const beam = (t) => [
+      s * (0.147 + 0.224 * t + 0.056 * sin(t * PI)),
+      2.017 + 0.511 * t * t,
+      -0.001 - 0.119 * t - 0.142 * sin(PI * t),
+      0.047 * (1 - t) ** 0.46 + 0.0005,
+      0.46 + 0.56 * t + 0.09 * cos(39 * t),
+    ]
+    g.cord(horn, path(12, beam), 0.04, 7)
+    for (const t of [0.26, 0.54, 0.73]) {
+      const [x, y, z] = beam(t)
+      const curve = 0.72 + t * 0.36
+      g.cord(
+        aged,
+        [
+          [x, y, z, 0.029, 0.53],
+          [x + 0.062 * s, y + 0.031, z - 0.004, 0.018, 0.63],
+          [x + 0.109 * s, y + 0.103, z + 0.029, 0.009],
+          [x + 0.097 * s, y + 0.196 * curve, z + 0.089, 0.0006],
+        ],
+        0.018,
+        6,
+      )
+    }
   }
 }

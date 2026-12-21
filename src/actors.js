@@ -1,7 +1,9 @@
 import * as T from 'three'
+import { fieldArms, fieldCollar, weatherSuit } from './field-harness.js'
+import { guard } from './guard.js'
 import { poseTransition } from './pose-transition.js'
 import { archerPose, bow } from './hunter.js'
-import { warband } from './warbands.js'
+import { drownedFace, warband } from './warbands.js'
 import { riftMantles, riftRegalia } from './rift-regalia.js'
 import { abyssSuit, underCourt } from './under-court.js'
 import { neckWrap, marchingMage, warMantle, tailored, sabaton, villageStaff, forgeInlay } from './plating.js'
@@ -574,8 +576,10 @@ function hood(g, cloth, trim, gem, ghost, archer) {
       g.oval(gem, s * 0.23, 2.156, 0.04, 0.019, 0.027, 0.015, 6, 4)
     }
   }
-  if (archer || ghost) skull(g, ghost, gem)
-  else {
+  if (archer || ghost) {
+    skull(g, ghost, gem)
+    drownedFace(g, ghost)
+  } else {
     face(g, [0x98603f, 0.035, -2], [0x2a1812, 0.035, -3], gem, true)
     // Layered silk face wrapping beneath the shadow of the hood.
     const wrap = [0x282731]
@@ -647,7 +651,10 @@ function helmet(g, trim, gem, boss, hunt) {
       ],
       0.017,
     )
-    g.oval(gem, s * 0.071, 1.961, 0.179, 0.065, 0.016, 0.018, 8, 4, s * 0.24)
+    // A real slit cuts into the dark padding, with a tiny point of light inside.
+    g.oval(recess, s * 0.071, 1.961, 0.184, 0.064, 0.02, 0.014, 8, 4, s * 0.24)
+    g.oval([gem[0],0.04,0.68], s * 0.066, 1.962, 0.196, 0.034, 0.007, 0.007, 8, 4, s * 0.24)
+    g.oval(gem, s * 0.061, 1.961, 0.203, 0.006, 0.01, 0.003, 5, 3)
     g.oval(iron, s * 0.175, 1.962, 0, 0.052, 0.161, 0.116)
     for (let i = 1; i <= 3; i++)
       g.cord(
@@ -836,7 +843,8 @@ function torso(g, cloth, trim, plate, gem, mage, ghost, armored, boss, tier, civ
       return p
     },
   )
-  neckWrap(g, cloth, trim, gem, mage)
+  if (mage) neckWrap(g, cloth, trim, gem, mage)
+  else fieldCollar(g, cloth, armored, ghost)
 }
 
 // Two split, embroidered lappets sit over the robe. Each is bound to the
@@ -1508,119 +1516,40 @@ function staff(g, tier) {
 }
 
 function warGear(g, boss, edge = ember) {
+  if (!boss) return fieldArms(g, edge)
   g.bone = 'hand1'
-  const x = 0.346,
-    z = 0.099
-  const high = boss ? 1.959 : 1.224
-  g.shell(
-    leather,
-    x,
-    z,
-    [
-      [boss ? -0.163 : 0.684, 0.038],
-      [high, 0.041],
-    ],
-    9,
-  )
-  g.oval(brass, x, boss ? -0.125 : 0.682, z, 0.074, 0.09, 0.07, 8, 4)
-  if (boss) {
-    // Axe blades with a pronounced concave inner edge.
-    for (const s of [-1, 1])
-      for (const f of [-1, 1]) {
-        function blade(u, v) {
-          const r = 0.05 + 0.56 * u - 0.135 * (1 - (v * 2 - 1) ** 2)
-          return [
-            x + s * r,
-            1.973 + (v - 0.5) * (0.233 + 0.644 * u * u),
-            z + f * 0.102 * (1 - u),
-            0.5 + u * 0.85,
-          ]
-        }
-        g.grid(steel, 7, 12, (u, v) => blade(u * 0.937, v))
-        g.grid(edge, 1, 12, (u, v) => blade(0.937 + u * 0.063, v))
+  const x = 0.346, z = 0.099
+  g.shell(leather, x, z, [[-0.163, 0.038], [1.959, 0.041]], 9)
+  g.oval(brass, x, -0.125, z, 0.074, 0.09, 0.07, 8, 4)
+  // Axe blades with a pronounced concave inner edge.
+  for (const s of [-1, 1])
+    for (const f of [-1, 1]) {
+      function blade(u, v) {
+        const r = 0.05 + 0.56 * u - 0.135 * (1 - (v * 2 - 1) ** 2)
+        return [
+          x + s * r,
+          1.973 + (v - 0.5) * (0.233 + 0.644 * u * u),
+          z + f * 0.102 * (1 - u),
+          0.5 + u * 0.85,
+        ]
       }
-    g.oval(iron, x, 2, z, 0.177, 0.196, 0.137, 8, 4)
-    g.oval(edge, x, 2, z + 0.111, 0.072, 0.122, 0.056, 6, 2)
-    g.cord(iron, [
-      [x, 1.95, z, 0.087],
-      [x, 2.2, z, 0.067],
-      [x, 2.475, z, 0.001],
-    ])
-  } else {
-    g.cord(brass, [
-      [x - 0.264, 1.293, z, 0.001],
-      [x - 0.16, 1.231, z, 0.032],
-      [x, 1.193, z, 0.052],
-      [x + 0.16, 1.231, z, 0.032],
-      [x + 0.264, 1.293, z, 0.001],
-    ])
-    g.shell(
-      bright,
-      x,
-      z,
-      [
-        [1.224, 0.106, 0.043],
-        [1.359, 0.082, 0.032],
-        [2.237, 0.06, 0.021],
-        [2.445, 0],
-      ],
-      4,
-    )
-    g.cord(edge, [
-      [x, 1.292, z + 0.04, 0.018],
-      [x, 1.618, z + 0.038, 0.011],
-      [x, 2.306, z + 0.022, 0.001],
-    ])
-  }
+      g.grid(steel, 7, 12, (u, v) => blade(u * 0.937, v))
+      g.grid(edge, 1, 12, (u, v) => blade(0.937 + u * 0.063, v))
+    }
+  g.oval(iron, x, 2, z, 0.177, 0.196, 0.137, 8, 4)
+  g.oval(edge, x, 2, z + 0.111, 0.072, 0.122, 0.056, 6, 2)
+  g.cord(iron, [
+    [x, 1.95, z, 0.087],
+    [x, 2.2, z, 0.067],
+    [x, 2.475, z, 0.001],
+  ])
   g.bone = 'hand-1'
-  if (boss) {
-    for (const i of [-1, 0, 1])
-      g.cord(iron, [
-        [-x + i * 0.049, 1.03, z, 0.026],
-        [-x + i * 0.069, 0.946, z + 0.131, 0.025],
-        [-x + i * 0.095, 0.77, z + 0.24, 0.001],
-      ])
-    return
-  }
-  const shield = (u, v, d = 0) => [
-    -x + (u - 0.5) * (0.58 - 0.52 * (1 - v) ** 3),
-    0.395 + v * 1.08 - 0.087 * abs(2 * u - 1),
-    0.266 - 0.129 * abs(u * 2 - 1) + d,
-  ]
-  g.grid(gunmetal, 8, 10, (u, v) => shield(u, v))
-  for (const s of [0, 0.95]) {
-    g.grid(brass, 1, 10, (u, v) => shield(s + 0.05 * u, v, 0.013))
-    g.grid(brass, 8, 1, (u, v) => shield(u, s + 0.05 * v, 0.013))
-  }
-  // Hooked ridges and rivets give the shield a legible silhouette.
-  for (const s of [-1, 1]) {
-    for (let i = 0; i < 6; i++) {
-      const [a, b, c] = shield(0.5 + s * 0.46, 0.24 + i * 0.137, 0.015)
-      g.oval(iron, a, b, c, 0.014, 0.014, 0.018, 6, 3)
-    }
-    for (let i = 0; i < 3; i++) {
-      g.cord(
-        i === 1 ? iron : brass,
-        [
-          [-x, 0.635 + 0.17 * i, 0.273, 0.014],
-          [-x + s * (0.134 + 0.034 * i), 0.854 + 0.142 * i, 0.202 - 0.012 * i, 0.025],
-          [-x + s * (0.158 + 0.036 * i), 1.072 + 0.151 * i, 0.19 - 0.017 * i, 0.001],
-        ],
-        0.015,
-        5,
-      )
-    }
-  }
-  g.oval(iron, -x, 0.998, 0.244, 0.145, 0.176, 0.093, 8, 4)
-  g.oval(edge, -x, 0.998, 0.33, 0.041, 0.085, 0.02, 4, 2)
-  g.cord(
-    brass,
-    [
-      [-x, 0.49, 0.281],
-      [-x, 1.385, 0.281],
-    ],
-    0.019,
-  )
+  for (const i of [-1, 0, 1])
+    g.cord(iron, [
+      [-x + i * 0.049, 1.03, z, 0.026],
+      [-x + i * 0.069, 0.946, z + 0.131, 0.025],
+      [-x + i * 0.095, 0.77, z + 0.24, 0.001],
+    ])
 }
 
 const residents = {
@@ -2335,6 +2264,7 @@ function outfit(kind, weapon, armor, hunt, accent, dungeon, wing, cave, rift, ab
   if (court && !boss) deepCourt(g, kind, cave)
   if (hunt != null) huntRegalia(g, hunt, trim, gem)
   if (rift != null) riftRegalia(g, rift)
+  if (!mage) weatherSuit(g)
   const geometry = g.geometry()
   if (mage) geometry.userData.garmentIndices = garmentIndices
   patterns.set(key, geometry)
@@ -2449,7 +2379,7 @@ export function createActor(kind, hunt, accent, dungeon, wing, cave, rift, abyss
   else if (!ghost) tip.position.set(0, boss ? 1.09 : 1.35, 0.021)
   const magic = halo(mage ? 0x24cdff : accent || 0xff360d, mage ? 1.037 : 0.52)
   if (mage || archer || boss) tip.add(magic)
-  const gaze = halo(mage ? 0x249cff : accent || 0xff2805, mage ? 0.196 : 0.382)
+  const gaze = halo(mage ? 0x249cff : accent || 0xff2805, mage ? 0.196 : 0.246)
   if (!trader && !mage && hunt !== 2) b.head.add(gaze)
   if (archer) {
     gaze.scale.setScalar(0.135)
@@ -2468,6 +2398,7 @@ export function createActor(kind, hunt, accent, dungeon, wing, cave, rift, abyss
   const combat = (mage || ghost || boss || kind === 'knight') && combatMotion(b, kind, abyss)
   const chopping = (boss || kind === 'knight') && (abyss != null || wing !== 0)
   const strike = !mage && !trader && attackTrack(kind, chopping || ghost)
+  const ready = (mage || ghost || kind === 'knight') && guard(kind)
   const advance = locomotion(phase, model.scale.y, boss)
   const follow = followThrough(boss || kind === 'knight')
   const transition = poseTransition(b, mage, boss || kind === 'knight', ghost)
@@ -2793,6 +2724,7 @@ export function createActor(kind, hunt, accent, dungeon, wing, cave, rift, abyss
     }
     if (mage && tailored && tempest) schoolPose(b, tailored, tempest, load)
     const lungeStep = combat ? combat(time, dt, params, speed, fall, stagger, flinch, wind, swing) : 0
+    if (ready) ready(b, dt, params.alert, attack, fall, stagger)
     const stance = footwork && footwork(cast, spell, pose, speed, fall)
     if (feet) feet(stride, speed, fall, distance, brace, across, ahead, lungeStep, params.ground, dt, stance)
     if (kind === 'knight' && pose.cross) {

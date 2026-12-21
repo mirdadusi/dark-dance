@@ -13,7 +13,7 @@ export function journalTabs(city) {
 }
 export function mapTabs(town, falls = false) {
   return `<nav class="districtTabs" aria-label="Atlas">
-  ${['World', ...VILLAGES.map((v) => v.name), ...(falls ? ['Falls'] : [])].map((name, i) => `<button aria-pressed="${town === i - 1}" data-do="atlas:${i - 1}">${name}</button>`).join('')}</nav>`
+  ${['World', ...VILLAGES.map((v) => v.name), ...(falls ? ['Falls'] : [])].map((name, i) => `<button aria-pressed="${town === i - 1}" data-do="atlas:${i - 1}">${name}</button>`).join('')}<button data-do="horizon">Atlas</button></nav>`
 }
 
 function route(action, name, detail, color, symbol = '◇', lock = false) {

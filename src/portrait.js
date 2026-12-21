@@ -193,8 +193,8 @@ export function skull(g, wraith, gem) {
     // Inside the orbital cavity, a sliver of light behind a dark lid.
     if (wraith || s > 0) {
       g.oval(dark, s * 0.06, 1.98, 0.166, 0.046, 0.032, 0.018, 14, 7, s * 0.29)
-      g.oval([gem[0], 0.02, 0.63], s * 0.06, 1.98, 0.183, 0.026, 0.008, 0.005, 12, 5, s * 0.33)
-      g.oval(gem, s * 0.059, 1.981, 0.189, 0.006, 0.011, 0.003, 8, 4, s * 0.16)
+      g.oval([gem[0], 0.02, 0.63], s * 0.06, 1.98, 0.183, 0.018, 0.009, 0.007, 12, 5, s * 0.33)
+      g.oval(gem, s * 0.059, 1.981, 0.189, 0.007, 0.009, 0.003, 8, 4, s * 0.16)
       g.oval(glint, s * 0.058, 1.985, 0.193, 0.0025, 0.004, 0.0015, 6, 3)
     }
     g.oval(dark, s * 0.011, 1.93, 0.185, 0.011, 0.024, 0.012, 8, 5, -s * 0.29)
@@ -239,6 +239,7 @@ export function skull(g, wraith, gem) {
       0.012,
       8,
     )
+    if (!wraith) continue
     for (let i = 0; i < 6; i++) {
       const x = s * (0.008 + i * 0.014)
       const z = 0.209 - x * x * 5

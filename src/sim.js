@@ -236,7 +236,7 @@ export const validAction = (action) =>
     passages.has(action) ||
     validWarAction(action))
 
-const BESTIARY = {
+export const BESTIARY = {
   wraith: {
     name: 'Hollow',
     health: 54,

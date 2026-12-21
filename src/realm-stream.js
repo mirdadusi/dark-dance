@@ -101,6 +101,7 @@ function encode(next, previous, row, shot = false) {
   return {
     id,
     row,
+    shot,
     full: null,
     ready: false,
     prepare() {
@@ -117,8 +118,8 @@ function encode(next, previous, row, shot = false) {
       const motion = JSON.stringify(tuple)
       const shape = staticFields(row, shot)
       next.set(id, { shape, motion })
-      this.delta =
-        old?.shape !== shape ? (this.full = JSON.stringify(row)) : old.motion === motion ? null : motion
+      this.replace = old?.shape !== shape
+      this.delta = old?.motion === motion ? null : motion
     },
   }
 }
@@ -289,11 +290,14 @@ export function realmBroadcast(room, events) {
     if (!peer.rows) peer.cold = null
     const globalsJSON = peer.rows ? globals : (resetWorld ??= JSON.stringify(world))
     const drops = ownDrops.get(peer.id)
+    const loot = drops ? JSON.stringify(drops) : '[]'
+    const reuse = peer.packed && peer.rows && peer.lastLoot === loot
+    if (peer.packed) peer.lastLoot = loot
     return (
       '{"type":"state","hero":' +
       JSON.stringify(personal(hero, peer)) +
-      ',"drops":' +
-      (drops ? JSON.stringify(drops) : '[]') +
+      (peer.packed ? ',"packed":1' : '') +
+      (reuse ? '' : ',"drops":' + loot) +
       scene.delta(peer, extra, personalEvents.get(peer.id), globalsJSON)
     )
   }

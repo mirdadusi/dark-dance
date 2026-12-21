@@ -216,7 +216,13 @@ export function attachRooms(
       }
       return
     }
-    Object.assign(peer, { room: realm, id, hash, stream: data.stream === 2 ? 2 : data.stream === 1 })
+    Object.assign(peer, {
+      room: realm,
+      id,
+      hash,
+      packed: data.stream === 2 && data.packed === 1,
+      stream: data.stream === 2 ? 2 : data.stream === 1,
+    })
     realm.members.add(peer)
     const world = battlefield(realm.world, id)
     world.players[id] = realm.world.players[id]

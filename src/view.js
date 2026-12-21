@@ -1,3 +1,4 @@
+import { castDuration } from './spell-duration.js'
 import { breakableArt } from './breakable-art.js'
 import { rifts } from './rifts.js'
 import { riftArt, riftEffects } from './rift-art.js'
@@ -425,7 +426,7 @@ export function createView(canvas, labels, settings) {
       if (a) {
         a.cast = t
         a.spell = e.spell
-        a.windup = [0.328, 0.451, 0.611, 0.299, 0.741][e.spell]
+        a.windup = castDuration(e.spell)
         a.facing = e.yaw
       }
       // A spell starts at the current staff tip while the caster turns.
@@ -844,6 +845,7 @@ export function createView(canvas, labels, settings) {
       fade,
       distant: a.distant,
       yaw: heading,
+      alert: p.kind ? p.aggro : p.combat > 0,
       movingAngle,
       moving: d > 0.008 && d <= 3,
       velocity: (d * moveFraction) / Math.max(0.001, dt),

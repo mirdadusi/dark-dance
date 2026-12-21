@@ -47,4 +47,4 @@ For capacity work also follow the [load procedure](capacity.md). For animation c
 
 ## Verification
 
-[Release evidence](evidence/iron-vigil.md) · [Workspace tasks](../.vscode/tasks.json)
+[Release evidence](evidence/drowned-horizon.md) · [Workspace tasks](../.vscode/tasks.json)

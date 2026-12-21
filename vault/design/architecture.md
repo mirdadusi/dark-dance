@@ -52,7 +52,7 @@ The command queue, fixed-step loop and per-recipient projections have different 
 
 ## Decisions
 
-[Simulation and delivery](ADR-001-realm.md) · [Character animation](ADR-002-rigs.md)
+[Simulation and delivery](ADR-001-realm.md) · [Character animation](ADR-002-rigs.md) · [Compact records](ADR-003-delivery.md) · [Continents and crossings](continents.md)
 
 ## Verification
 

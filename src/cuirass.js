@@ -15,12 +15,12 @@ export function cuirass(g, tier, plate, trim) {
       const front = Math.max(0, cos(a))
       const hem = 0.058 * front ** 4 + 0.018 * front ** 26
       const center = Math.pow(front, 72)
-      const ridge = 0.004 * cos(16 * a) * front ** 2 * sin(v * PI) ** 2
+      const ridge = 0.006 * cos(16 * a) * front ** 2 * sin(v * PI) ** 2
       const r = 0.009 * sin(PI * v) + 0.002 * center + ridge + offset
       const x = (0.232 + 0.018 * i + r) * sin(a)
       const y = 1.293 + 0.111 * i + 0.165 * v - hem
       const z = (0.174 + 0.019 * i + r + 0.007 * center) * cos(a)
-      const shade = 0.48 + 0.42 * sin(v * PI) + 0.17 * center + 0.22 * cos(a * 16) * front ** 2
+      const shade = 0.42 + 0.51 * sin(v * PI) + 0.17 * center + 0.22 * cos(a * 16) * front ** 2
       return [x, y, z, shade]
     }
     const rolled = (u, v) => layer(tau * u, 0.083 * v, 0.003 + 0.003 * sin(PI * v))
@@ -35,6 +35,20 @@ export function cuirass(g, tier, plate, trim) {
         const a = 0.205 + 0.285 * j
         const [x, y, z] = layer(s * a, 0.14, 0.003)
         g.oval(tier === 0 ? brass : trim, x, y, z, 0.0072, 0.0072, 0.0072, 6, 3)
+        // Dark undercut around the rivet head and a raised brass seat.
+        // Following the bend gives the fasteners a flush contact shadow.
+        g.grid(
+          tier ? iron : leather,
+          8,
+          2,
+          (u, v) =>
+            layer(
+              s * (a + (0.024 + 0.029 * v) * sin(tau * u)),
+              0.14 + (0.034 + 0.035 * v) * cos(tau * u),
+              0.0014 + 0.0029 * (1 - v),
+            ),
+          true,
+        )
         if (!tier) continue
         for (const dir of [-1, 1]) {
           const leaf = (u, v) => {
@@ -46,6 +60,16 @@ export function cuirass(g, tier, plate, trim) {
             )
           }
           g.grid(j % 2 ? brass : trim, 9, 2, leaf)
+          if (tier < 6 && i < 2) {
+            // Chase a second cut across the first for a braided knot.
+            g.grid(j % 2 ? trim : brass, 13, 2, (u, v) =>
+              layer(
+                s * (a + 0.028 + 0.204 * u),
+                0.228 + 0.14 * u + dir * (0.72 * sweep * sin(u * tau) + 0.014 * (2 * v - 1)),
+                0.0039 + 0.0021 * dir * cos(u * PI),
+              ),
+            )
+          }
         }
       }
       if (tier === 0) {
@@ -91,6 +115,18 @@ export function celestialPlate(g, lunar, plate, trim) {
           0.005 + 0.001 * sin(u * PI),
         ),
       )
+    }
+    // Paired arcs scallop the bezel around the celestial relic. Relief
+    // rises at midspan so each arch picks up the key light separately.
+    for (const side of [-1, 1]) {
+      g.grid(i % 2 === 0 ? trim : brass, 7, 2, (u, v) => {
+        const sweep = sin(u * PI)
+        return relief(
+          angle + (u * tau) / 26,
+          0.551 + side * 0.033 * sweep + 0.014 * (v - 0.5),
+          0.0056 + 0.0017 * sweep + 0.001 * sin(v * PI),
+        )
+      })
     }
     const [x, y, z] = relief(angle, 0.53, 0.003)
     g.oval(i % 2 ? brass : trim, x, y, z, 0.005, 0.005, 0.006, 5, 3)

@@ -1,15 +1,25 @@
+import { visualEvent, projectile, equipped } from './packed.js'
 // A projection is valid for one broadcast only. Neighbours may reuse it if
 // and only if the previous public row IDs are the very same set. Changing
 // cells, dropping a packet, and joining mid-stream each get the right base.
-function rowJSON(entry) {
+const idleStatuses = ',0,0,0,0,0,0]'
+function rowJSON(entry, packed) {
+  if (packed && (entry.shot || !entry.row.kind)) {
+    return (entry.birth ??= JSON.stringify(entry.shot ? projectile(entry.row) : equipped(entry.row)))
+  }
   return (entry.full ??= JSON.stringify(entry.row))
 }
-function project(idSet, previous, players, foes, shots) {
+function project(idSet, previous, players, foes, shots, packed) {
   function encode(list) {
     const changes = []
     for (const entry of list) {
       entry.prepare()
-      const change = previous?.has(entry.id) ? entry.delta : rowJSON(entry)
+      let change
+      if (entry.replace || !previous?.has(entry.id)) change = rowJSON(entry, packed)
+      else if (packed && !entry.row.kind && entry.delta?.endsWith(idleStatuses)) {
+        // The fixed six trailing status flags default to zero on the reader.
+        change = entry.short ??= entry.delta.slice(0, -idleStatuses.length) + ']'
+      } else change = entry.delta
       if (change) changes.push(change)
     }
     return changes.join(',')
@@ -42,14 +52,20 @@ export function sceneDelta(scene, shots, actions) {
     if (shots.has(id)) missiles.push(...shots.get(id))
     if (actions.has(id)) events.push(...actions.get(id))
   }
-  const publicEvents = JSON.stringify(events).slice(1, -1)
+  let plainEvents, compactEvents
   const base = ids(players, scene.foes, missiles)
-  const cache = new Map()
+  const plainCache = new Map(),
+    compactCache = new Map()
   return (peer, extra, privateEvents, world) => {
     const prior = peer.rows
+    const packed = peer.packed
+    const cache = packed ? compactCache : plainCache
+    const publicEvents = packed
+      ? (compactEvents ??= JSON.stringify(events.map(visualEvent)).slice(1, -1))
+      : (plainEvents ??= JSON.stringify(events).slice(1, -1))
     let visible = cache.get(prior?.base)
     if (!visible) {
-      visible = project(base, prior?.base, players, scene.foes, missiles)
+      visible = project(base, prior?.base, players, scene.foes, missiles, packed)
       cache.set(prior?.base, visible)
     }
     // When ownership switches between layers, the old ID is removed first
@@ -67,13 +83,13 @@ export function sceneDelta(scene, shots, actions) {
       }
       if (add.length || bolts.length) {
         local = ids(add, bolts)
-        own = project(local, prior?.local, add, [], bolts)
+        own = project(local, prior?.local, add, [], bolts, packed)
       }
     }
     if (local === none && prior?.local.size) own = project(none, prior.local, [], [], [])
     peer.rows = { base, local }
     if (privateEvents) (extras ??= []).push(...privateEvents)
-    const added = extras ? JSON.stringify(extras).slice(1, -1) : ''
+    const added = extras ? JSON.stringify(packed ? extras.map(visualEvent) : extras).slice(1, -1) : ''
     return (
       ',"events":[' +
       join(publicEvents, added) +

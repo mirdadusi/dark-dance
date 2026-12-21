@@ -6,8 +6,8 @@ import { inspectionGeometry } from './inspection.js'
 // Keep the studio neutral for dye comparisons. Dawn lights the face from
 // above the horizon, while the forge has a low fire and a skylight behind.
 const lights = {
-  studio: { key: 0xffe6d0, at: [2.4, 2.08, 2.65], sky: 0xc3deff, rim: 0xa2d7ff, power: 2.64, fire: 0.33 },
-  dawn: { key: 0xffbc76, at: [-3.1, 0.95, 1.94], sky: 0xb2caff, rim: 0xffdb9c, power: 3.94, fire: 0.2 },
+  studio: { key: 0xfff1de, at: [2.4, 2.83, 2.46], sky: 0xc3deff, rim: 0xa2d7ff, power: 3.03, fire: 0.24 },
+  dawn: { key: 0xffc28e, at: [-3.1, 1.69, 1.94], sky: 0xb2caff, rim: 0xffdb9c, power: 3.94, fire: 0.2 },
   forge: { key: 0xff8a50, at: [2.1, -0.75, 1.45], sky: 0x7d9de8, rim: 0x8dd2ff, power: 2.94, fire: 2.38 },
 }
 
@@ -37,7 +37,7 @@ export function conversation() {
   key.shadow.bias = -0.00023
   key.shadow.normalBias = 0.0026
   key.shadow.radius = 3
-  key.shadow.intensity = 0.7
+  key.shadow.intensity = 0.78
   Object.assign(key.shadow.camera, { near: 0.2, far: 7, left: -1.55, right: 1.55, top: 1.55, bottom: -1.55 })
   key.shadow.camera.updateProjectionMatrix()
   scene.add(key, key.target, fill, edge, candle)
@@ -64,7 +64,10 @@ export function conversation() {
         actor.dispose()
       }
       kind = id
-      actor = createActor(id)
+      actor =
+        gear?.study && id !== 'mage'
+          ? createActor(id, undefined, true, undefined, undefined, undefined, undefined, undefined, 2)
+          : createActor(id)
       const eyes = id === 'mage' ? 1.45 : npcEyes(id)
       camera.position.set(0.12, eyes, 2.53)
       camera.lookAt(0, eyes - 0.105, 0)
@@ -76,21 +79,26 @@ export function conversation() {
     const radius = focus ? 0.65 : 1.55
     Object.assign(key.shadow.camera, { left: -radius, right: radius, top: radius, bottom: -radius })
     key.shadow.camera.updateProjectionMatrix()
-    key.shadow.normalBias = focus ? 0.0012 : 0.0026
+    key.shadow.radius = focus ? 5 : 3
+    key.shadow.normalBias = focus ? 0.00096 : 0.0026
     key.target.position.y = focus ? 1.933 : 1.26
     key.position.set(...light.at).add(key.target.position)
     key.color.setHex(light.key)
     key.intensity = light.power
     fill.color.setHex(light.sky)
-    fill.intensity = 0.77
+    fill.intensity = focus ? 0.64 : 0.77
     edge.position.set(light.at[0] > 0 ? -2.2 : 2.2, 1.3, -1.7)
     edge.color.setHex(light.rim)
-    edge.intensity = 3.03
-    scene.environmentIntensity = gear?.light === 'forge' ? 0.16 : 0.28
+    edge.intensity = focus ? 3.94 : 3.03
+    scene.environmentIntensity = gear?.light === 'forge' ? 0.16 : focus ? 0.19 : 0.28
     renderer.toneMappingExposure = 1.03
     camera.zoom = 1
     camera.updateProjectionMatrix()
-    if (id === 'mage') {
+    if (gear?.study) {
+      const wide = id === 'wraith' || id === 'mage'
+      camera.position.set(0, 1.46, wide || id === 'knight' ? 6.95 : 6.02)
+      camera.lookAt(0, wide ? 1.28 : 1.12, 0)
+    } else if (id === 'mage') {
       if (gear?.framing === 'face') {
         const crown = gear.armor >= 4
         const height = (gear.appearance === 'woman' ? 1.864 : 1.912) - (crown ? 0 : 0.04)
@@ -122,6 +130,11 @@ export function conversation() {
     if (display) actor.root.rotation.y = display.yaw ?? 2.84 + Math.sin((ms - started) * 0.0004) * 3.1
     const [mesh] = actor.root.children
     const inspect = display?.framing === 'face' || display?.framing === 'armor'
+    if (display?.study) {
+      const pose = display.study(t, dt)
+      actor.animate(display.study.time, dt * display.study.rate, pose)
+      return renderer.render(scene, camera)
+    }
     actor.animate(
       t,
       dt,

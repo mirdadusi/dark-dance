@@ -12,6 +12,7 @@ import { setTimeout as pause } from 'node:timers/promises'
 import { WebSocket } from 'ws'
 import { controlChannel } from '../src/control-channel.js'
 import { attachRooms } from '../src/rooms.js'
+import { decodeEffects } from '../src/packed.js'
 import { readState } from '../src/stream.js'
 import { REALM_SIZE } from '../src/citizens.js'
 import { partyStore } from '../src/party-store.js'
@@ -68,6 +69,7 @@ async function serve(dataDir, tls) {
 }
 
 async function run(count, seconds, hz) {
+  const packed = !process.argv.includes('--plain')
   const tls = process.argv.includes('--tls')
   const play = process.argv.includes('--play')
   const stages = process.argv.includes('--stages')
@@ -116,6 +118,8 @@ async function run(count, seconds, hz) {
           if (m.type === 'chat') c.chat++
           if (m.type === 'state') {
             assert.equal(m.patch.v, 2)
+            assert.equal(m.packed, packed ? 1 : undefined)
+            decodeEffects(m)
             if (c.world) {
               c.world = readState(c.world, m, c.id)
               assert.equal(c.world.players[c.id].id, c.id)
@@ -162,6 +166,7 @@ async function run(count, seconds, hz) {
         JSON.stringify({
           type: 'account',
           stream: 2,
+          packed: packed ? 1 : undefined,
           name: 'Guest' + i,
           action: 'register',
           conduct: true,
@@ -259,6 +264,7 @@ async function run(count, seconds, hz) {
       const spent = process.cpuUsage(cpu)
       const report = await command('sample')
       const result = {
+        packed,
         transport: tls ? 'loopback WSS + Caddy' : 'direct WS',
         count,
         input: sampleControls ? 'client' : 'raw',
@@ -293,6 +299,24 @@ async function run(count, seconds, hz) {
         packets / count / elapsed >= (sampleControls ? 4 : hz * 0.9)
       results.push(result)
       console.log(JSON.stringify(result))
+    }
+    // Bound a host survey by stopping intermediate steps at the first
+    // missed objective. The requested full population is still exercised.
+    if (process.argv.includes('--survey')) {
+      assert.ok(play && hz === 30 && !stages && seconds >= 60)
+      for (const total of [200, 300, 350, 400, 450, 500, 600, 750]) {
+        if (total >= count) break
+        await addUntil(total)
+        await measure(total, 60, hz)
+        const r = results.at(-1)
+        if (
+          !r.pass ||
+          r.clockPercent < 99 ||
+          r.clockPercent > 101 ||
+          r.activity.some((w) => w.cast < total * 0.95 || w.moved < total * 0.95)
+        )
+          break
+      }
     }
     if (stages)
       for (const total of play ? [200, 350, 500, 750] : [100, 150, 200, 250, 350, 500, 750]) {

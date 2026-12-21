@@ -1,3 +1,4 @@
+import { skull, relief } from './mage-profile.js'
 import { paintBrow, paintEyes } from './eyes.js'
 // Anatomy for close-up dialogue. All details are part of the one skinned
 // mesh, so an expression doesn't require a new set of materials or textures.
@@ -28,16 +29,16 @@ const profile = [
   [2.166, 0.041, 0.046, -0.007],
   [2.172, 0.003, 0.003, 0],
 ]
-function ring(y) {
+function ring(y, shape = profile) {
   let i = 0
-  while (i < profile.length - 2 && profile[i + 1][0] < y) i++
-  const a = profile[i],
-    b = profile[i + 1]
+  while (i < shape.length - 2 && shape[i + 1][0] < y) i++
+  const a = shape[i],
+    b = shape[i + 1]
   const t = saturate((y - a[0]) / (b[0] - a[0]))
   // Hermite interpolation with tangents measured in head space. A straight
   // interpolation leaves visible horizontal ridges at the cheek and jaw.
-  const prev = profile[max(i - 1, 0)]
-  const next = profile[min(i + 2, profile.length - 1)]
+  const prev = shape[max(i - 1, 0)]
+  const next = shape[min(i + 2, shape.length - 1)]
   const curve = (j) => {
     const delta = b[0] - a[0]
     const left = ((b[j] - prev[j]) * delta) / (b[0] - prev[0])
@@ -46,13 +47,13 @@ function ring(y) {
   }
   return [curve(1), curve(2), curve(3)]
 }
-function cheeks({ jaw, age, brow, nose, mage }, x, y) {
+function cheeks({ jaw, age, brow, nose }, x, y) {
   const r = abs(x)
   // Eye sockets, cheek bones and nasolabial folds.
   const orbit = bell((r - 0.055) / 0.038) * bell((y - 1.986) / 0.019)
   const arch = bell((r - 0.046) / 0.057) * bell((y - 2.015 - r * 0.13) / 0.015)
   const cheek = bell((r - 0.071) / 0.049) * bell((y - 1.949) / 0.031)
-  const saddle = bell((r - 0.042 + (y - 1.927) * 0.54) / (mage ? 0.009 : 0.005)) * bell((y - 1.915) / 0.03)
+  const saddle = bell((r - 0.042 + (y - 1.927) * 0.54) / 0.005) * bell((y - 1.915) / 0.03)
   const crease = bell((r - 0.053) / 0.033) * bell((y - 1.964 + r * 0.065) / 0.005)
   const lip = bell(r / 0.046) * bell((y - 1.892) / 0.017)
   const chin = bell(r / 0.046) * bell((y - 1.839) / 0.02)
@@ -65,28 +66,24 @@ function cheeks({ jaw, age, brow, nose, mage }, x, y) {
   const jowl = bell((r - 0.064 + 0.19 * (y - 1.888)) / 0.006) * bell((y - 1.885) / 0.027)
   const hollow = bell((r - 0.087) / 0.028) * bell((y - 1.919) / 0.022)
   // Bridge, bulb and wings of the nose form a continuous contour.
-  const ridge = bell(x / ((mage ? 0.023 : 0.0155) * nose)) * bell((y - 1.972) / 0.048)
-  const tip = bell(x / (mage ? 0.021 : 0.018)) * bell((y - 1.943) / (mage ? 0.016 : 0.012))
+  const ridge = bell(x / (0.0155 * nose)) * bell((y - 1.972) / 0.048)
+  const tip = bell(x / 0.018) * bell((y - 1.943) / 0.012)
   const wings = bell((r - 0.02) / 0.011) * bell((y - 1.937) / 0.011)
   const nostril = bell((r - 0.014) / 0.008) * bell((y - 1.932) / 0.004)
   const maxilla = bell((r - 0.01) / 0.008) * bell((y - 1.915) / 0.014)
   const z =
     senior * (0.0047 * pouch - 0.003 * frown - 0.0038 * jowl - 0.008 * hollow) +
     0.011 * cheek -
-    (mage ? 0.006 : 0.009) * orbit +
+    0.009 * orbit +
     0.006 * brow * arch -
-    ((mage ? 0.0007 : 0.002) + 0.005 * age) * saddle -
+    (0.002 + 0.005 * age) * saddle -
     0.003 * crease * age -
     0.00135 * age * forehead +
-    nose *
-      ((mage ? 0.027 : 0.038) * ridge +
-        (mage ? 0.018 : 0.03) * tip +
-        (mage ? 0.022 : 0.017) * wings -
-        0.003 * nostril) +
-    (mage ? 0.0023 : 0.0035) * maxilla -
+    nose * (0.038 * ridge + 0.03 * tip + 0.017 * wings - 0.003 * nostril) +
+    0.0035 * maxilla -
     0.0034 * lip -
     0.004 * bell((y - 1.865 - r * 0.2) / 0.008) * bell(r / 0.039) +
-    (mage ? 0.007 : 0.012) * chin * jaw
+    0.012 * chin * jaw
   const light =
     0.97 -
     senior * (0.19 * frown + 0.19 * jowl + 0.105 * hollow - 0.073 * pouch + 0.078 * forehead) +
@@ -97,61 +94,22 @@ function cheeks({ jaw, age, brow, nose, mage }, x, y) {
     0.64 * nostril -
     0.36 * lip +
     0.067 * arch
-  if (mage) {
-    // Tint the hollow beneath the cheekbone, orbital rim and temples. The
-    // beard line follows the jaw rather than projecting out of the cheeks.
-    const sockets = bell((r - 0.056) / 0.044) * bell((y - 1.996) / 0.023)
-    const outer = bell((r - 0.104) / 0.037)
-    const hollows = outer * bell((y - 1.907 - r * 0.21) / 0.026)
-    const beard = mage === 'man' ? saturate((1.861 + 0.119 * (r / 0.134) ** 2.8 - y) * 41 + 0.54) : 0
-    const moustache = mage === 'man' ? bell((y - 1.913 + 6.3 * r * r) / 0.011) * bell(r / 0.065) : 0
-    const stubble = (1 - 0.7 * moustache) * (1 - beard * (0.81 + 0.09 * sin(3183 * x) * sin(2186 * y)))
-    const b = 0.128 * cheek + 0.108 * tip + 0.076 * wings + 0.22 * lip
-    const warm = 0.092 * bell((y - 2.043) / 0.057) * outer
-    const shade =
-      light -
-      0.198 * sockets -
-      0.16 * frown -
-      0.027 * crease -
-      0.05 * forehead -
-      0.042 * hollows -
-      warm -
-      0.213 * bell((r - 0.017) / 0.01) * bell((y - 1.998) / 0.025)
-    return [
-      z -
-        0.0025 * hollows -
-        0.0049 * cheek -
-        0.0015 * frown -
-        0.0007 * forehead +
-        0.0037 * pouch -
-        0.00058 * crease +
-        0.003 * arch +
-        0.001 * tip +
-        0.004 * bell(r / 0.037) * bell((y - 1.905) / 0.026) -
-        0.00098 * bell(x / 0.005) * bell((y - 1.912) / 0.013),
-      [
-        shade * stubble,
-        shade * (1 - b) * stubble,
-        shade * (1 - 0.54 * b + 0.065 * sockets + beard * 0.2) * stubble,
-      ],
-    ]
-  }
   const blush = 0.12 * cheek + 0.135 * tip + 0.09 * wings + 0.21 * lip
   return [z, [light, light * (1 - blush), light * (1 - blush * 0.61)]]
 }
 export function sculpt(g, p, distant = false) {
   const { skin: base, hair, age, brow, jaw, nose } = p
-  const skin = [base, 0.03, p.mage ? -2.14 : -2]
+  const skin = [base, p.mage === 'man' ? 0.038 : 0.03, p.mage ? -2.14 : -2]
   const strand = [hair, 0.03, -3]
+  const surface = p.mage ? relief : cheeks
+  const shape = p.mage ? skull : profile
   const profileWidth = (y) =>
-    1 +
-    (jaw - 1) * saturate((1.955 - y) * 8) +
-    (p.mage === 'woman' ? 0.024 * bell((y - 1.887) / 0.048) - 0.015 * bell((y - 1.967) / 0.039) : 0)
+    1 + (jaw - 1) * saturate((1.955 - y) * 8) + (p.mage === 'woman' ? 0.02 * bell((y - 1.887) / 0.048) : 0)
   const at = (x, y) => {
-    const [rx, rz, z] = ring(y)
+    const [rx, rz, z] = ring(y, shape)
     const q = x / (rx * profileWidth(y))
     const c = sqrt(max(0, 1 - q * q))
-    return z + rz * c + cheeks(p, x, y)[0] * c * saturate(2 * c)
+    return z + rz * c + surface(p, x, y)[0] * c * saturate(2 * c)
   }
   g.bone = 'head'
   g.grid(
@@ -163,14 +121,14 @@ export function sculpt(g, p, distant = false) {
       const beta = (u - 0.5) * tau
       const a = beta - 0.626 * sin(beta)
       const y = 1.781 + 0.391 * v
-      const [rx, rz, z] = ring(y)
+      const [rx, rz, z] = ring(y, shape)
       const x = rx * sin(a) * profileWidth(y)
       const face = cos(a) > 0
-      const [shift, shade] = face ? cheeks(p, x, y) : [0, 0.74]
+      const [shift, shade] = face ? surface(p, x, y) : [0, 0.74]
       const weight = saturate((1.894 - y) / 0.034) * saturate((cos(a) + 0.11) * 1.5)
       return [
         x,
-        y + (p.mage === 'woman' ? 0.013 * bell((y - 1.785) / 0.055) * saturate(cos(a)) : 0),
+        y + (p.mage === 'woman' ? 0.011 * bell((y - 1.785) / 0.048) * saturate(cos(a)) : 0),
         z + rz * cos(a) + shift * saturate(2 * cos(a)) * saturate(cos(a)),
         shade,
         ['head', 'jaw', weight],
@@ -217,11 +175,12 @@ export function sculpt(g, p, distant = false) {
       g.oval([0x4a251b, 0.03, -2], s * 0.143, 1.959, 0.033, 0.0032, 0.0061, 0.0013, 6, 3)
       g.oval(skin, s * 0.141, 1.949, 0.035, 0.0051, 0.0086, 0.0039, 7, 5)
     }
+    const nostrilY = p.mage ? 1.924 : 1.932
     g.oval(
       shadow,
       s * 0.015,
-      1.932,
-      at(s * 0.015, 1.932) + (p.mage ? 0.00125 : 0.003),
+      nostrilY,
+      at(s * 0.015, nostrilY) + (p.mage ? 0.00245 : 0.003),
       0.006 * nose,
       0.0027,
       0.003,
@@ -304,11 +263,12 @@ export function sculpt(g, p, distant = false) {
     }
   }
   // A small band of enamel stays tucked just inside the upper lip.
+  const mouthY = p.mage ? 1.885 : 1.892
   g.grid([0xc3ac86, 0.04, -4], 16, 2, (u, v) => {
     const x = 2 * u - 1
     return [
       x * 0.034,
-      1.892 - 0.0032 * (1 - x * x) * v,
+      mouthY - 0.0032 * (1 - x * x) * v,
       0.1632 - 0.013 * x * x,
       0.58 - 0.042 * cos(u * PI * 12),
     ]
@@ -316,18 +276,18 @@ export function sculpt(g, p, distant = false) {
   // The lips part over a dark oral cavity. Weight both corners to the
   // cheeks so speech opens at the centre, without stretching the corners.
   const lipLine = (t) =>
-    1.892 +
+    mouthY +
     0.00084 * t -
     0.00073 * bell(t / 0.18) +
     0.00092 * bell((abs(t) - 0.27) / 0.21) +
-    (p.mage ? 0.00052 : -0.0015) * t * t
+    (p.mage ? 0.0037 : -0.0015) * t * t
   g.grid(shadow, 22, 4, (u, v) => {
     const t = 2 * u - 1,
       w = 1 - t * t
     return [
       t * 0.042,
       lipLine(t) + 0.0015 - 0.004 * w * v,
-      0.1625 - 0.012 * t * t + 0.0014 * v,
+      (p.mage ? 0.168 : 0.1625) - 0.012 * t * t + 0.0014 * v,
       0.58,
       ['head', 'jaw', v * w],
     ]
@@ -337,17 +297,17 @@ export function sculpt(g, p, distant = false) {
     g.grid(lip, p.mage ? 40 : 32, p.mage ? 8 : 6, (u, v) => {
       const t = u * 2 - 1,
         w = 1 - t * t
-      const x = (p.mage ? 0.049 : 0.046) * t
+      const x = (p.mage ? 0.0465 : 0.046) * t
       const seam = lipLine(t)
-      const fullness = upper ? 0.0079 + 0.0024 * bell((abs(t) - 0.27) / 0.17) : 0.0091
-      const y = seam + (upper ? 1 : -1) * w * (0.00042 + fullness * v * (p.mage === 'woman' ? 1.13 : 1))
-      const z = 0.1676 - 0.021 * t * t + 0.00018 * cos(86 * t + 0.32 * v)
+      const fullness = upper ? 0.0085 + 0.0028 * bell((abs(t) - 0.27) / 0.17) : 0.01
+      const y = seam + (upper ? 1 : -1) * w * (0.00042 + fullness * v * (p.mage === 'woman' ? 1.16 : 1))
+      const z = (p.mage ? 0.172 - 0.024 * t * t : 0.1676 - 0.021 * t * t) + 0.00018 * cos(86 * t + 0.32 * v)
       const jaw = upper ? 0 : w * (1 - 0.41 * v)
       return [
         x,
         y,
         z + (at(x, y) - z) * v + w * 0.0038 * sin(PI * v) - 0.0003 * v ** 3,
-        0.61 + 0.37 * sin(v * PI) + 0.088 * cos(86 * t + 0.32 * v),
+        0.52 + 0.44 * sin(v * PI) + 0.07 * cos(86 * t + 0.32 * v),
         ['head', 'jaw', jaw],
       ]
     })
