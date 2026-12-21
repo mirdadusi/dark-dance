@@ -8,7 +8,7 @@ import { tmpdir } from 'node:os'
 import { join as joinPath } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { chromium } from 'playwright'
-import { createWorld, join, saveWorld, step, STOCK, WEAPONS, ARMORS } from '../src/sim.js'
+import { createWorld, join, saveWorld, step, STOCK, WEAPONS, ARMORS } from '../src/core/sim.js'
 import {
   CASTLES,
   DUNGEONS,
@@ -18,7 +18,7 @@ import {
   entrance,
   throne,
   bossPoint,
-} from '../src/places.js'
+} from '../src/world/places.js'
 
 const cwd = fileURLToPath(new URL('../', import.meta.url))
 const output = joinPath(cwd, 'test-results')

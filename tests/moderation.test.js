@@ -4,11 +4,11 @@ import { randomBytes, randomUUID } from 'node:crypto'
 import { mkdtempSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join as pathJoin } from 'node:path'
-import { deleteAccount } from '../src/account-deletion.js'
-import { admitCitizens, indexCitizens, REALM_SIZE } from '../src/citizens.js'
-import { moderate, pruneSafety, reportPlayer, validReports } from '../src/moderation.js'
-import { changeClan, partyStore } from '../src/party-store.js'
-import { join, step } from '../src/sim.js'
+import { deleteAccount } from '../src/server/account-deletion.js'
+import { admitCitizens, indexCitizens, REALM_SIZE } from '../src/server/citizens.js'
+import { moderate, pruneSafety, reportPlayer, validReports } from '../src/server/moderation.js'
+import { changeClan, partyStore } from '../src/server/party-store.js'
+import { join, step } from '../src/core/sim.js'
 
 const random = (size) => randomBytes(size).toString('hex')
 function setup(t) {

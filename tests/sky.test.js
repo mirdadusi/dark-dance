@@ -1,9 +1,9 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { cameraRig, relative, terrainAim } from '../src/camera.js'
-import { SELKA, flooded, waterLevel } from '../src/selka-plan.js'
-import { selkaHeight } from '../src/selka-terrain.js'
-import { lensClearance } from '../src/lens-clearance.js'
+import { cameraRig, relative, terrainAim } from '../src/render/camera.js'
+import { SELKA, flooded, waterLevel } from '../src/expeditions/selka/selka-plan.js'
+import { selkaHeight } from '../src/expeditions/selka/selka-terrain.js'
+import { lensClearance } from '../src/render/lens-clearance.js'
 
 const flat = () => 0
 const pose = (rig, mode, ground = flat, q = 1, aspect = 1.6) =>

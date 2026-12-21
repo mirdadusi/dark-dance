@@ -1,8 +1,8 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { Scene } from 'three'
-import { fauna, deerRuns } from '../src/fauna.js'
-import { height, walkable } from '../src/land.js'
+import { fauna, deerRuns } from '../src/render/world/fauna.js'
+import { height, walkable } from '../src/world/land.js'
 
 test('All deer trails clear obstructions and stay above the riverbed', () => {
   for (const [a, b, c, d] of deerRuns) {

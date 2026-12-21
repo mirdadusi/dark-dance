@@ -23,7 +23,7 @@ The projection cache lasts one broadcast. The cold snapshot costs memory per pee
 
 ## Implementation
 
-[Clock](../../src/realm-clock.js) · [Command consumption](../../src/realm-input.js) · [Projection](../../src/scene-delta.js) · [Private snapshot](../../src/hero-snapshot.js)
+[Clock](../../src/server/realm-clock.js) · [Command consumption](../../src/server/realm-input.js) · [Projection](../../src/net/scene-delta.js) · [Private snapshot](../../src/net/hero-snapshot.js)
 
 ## Verification
 

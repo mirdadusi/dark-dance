@@ -10,10 +10,10 @@ import { createServer } from 'node:http'
 import { setTimeout as sleep } from 'node:timers/promises'
 import { WebSocket } from 'ws'
 import { attachRooms } from '../src/rooms.js'
-import { BUILDINGS } from '../src/houses.js'
-import { buildingAt, doorAt, WAYPOINTS } from '../src/places.js'
-import { speakers, storyProps } from '../src/stories.js'
-import { walkGuide, followGuide } from '../src/paths.js'
+import { BUILDINGS } from '../src/world/houses.js'
+import { buildingAt, doorAt, WAYPOINTS } from '../src/world/places.js'
+import { speakers, storyProps } from '../src/world/stories.js'
+import { walkGuide, followGuide } from '../src/world/paths.js'
 
 const dataDir = mkdtempSync(join(tmpdir(), 'dark-dance-city-'))
 const http = createServer()

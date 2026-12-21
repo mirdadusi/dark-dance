@@ -3,11 +3,11 @@ import { mkdtempSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join as pathJoin } from 'node:path'
 import { test } from 'node:test'
-import { createWorld, join, loadWorld, profileOf, saveWorld, step } from '../src/sim.js'
-import { WAYPOINTS, entrance } from '../src/places.js'
-import { huntLanding, schedule } from '../src/almanac.js'
-import { SCROLL_CAP, scrolls } from '../src/rewards.js'
-import { depart, enterParty, partyStore } from '../src/party-store.js'
+import { createWorld, join, loadWorld, profileOf, saveWorld, step } from '../src/core/sim.js'
+import { WAYPOINTS, entrance } from '../src/world/places.js'
+import { huntLanding, schedule } from '../src/core/almanac.js'
+import { SCROLL_CAP, scrolls } from '../src/core/rewards.js'
+import { depart, enterParty, partyStore } from '../src/server/party-store.js'
 
 const checkpoint = (w) => loadWorld(JSON.parse(JSON.stringify(saveWorld(w))))
 const at = (p, target) => Math.hypot(p.x - target.x, p.z - target.z) < 0.01

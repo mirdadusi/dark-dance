@@ -30,7 +30,7 @@ Scenario: Read a break in the ward
 
 ## Implementation
 
-[conversation.js](../../src/conversation.js) · [expression.js](../../src/expression.js) · [river-motion.js](../../src/river-motion.js) · [river-finish.js](../../src/river-finish.js) · [hadrun.js](../../src/hadrun.js) · [bride.js](../../src/bride.js)
+[conversation.js](../../src/render/conversation.js) · [expression.js](../../src/render/motion/expression.js) · [river-motion.js](../../src/render/motion/river-motion.js) · [river-finish.js](../../src/render/actors/river-finish.js) · [hadrun.js](../../src/render/actors/hadrun.js) · [bride.js](../../src/render/actors/bride.js)
 
 ## Verification
 

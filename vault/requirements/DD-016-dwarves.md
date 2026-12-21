@@ -35,7 +35,7 @@ Scenario: Keep the mantle attached
 
 ## Implementation
 
-[Lineage selection](../../src/lineage.js) · [Mirror](../../src/mage-choice.js) · [Braids and beard](../../src/dwarven-groom.js) · [Northern equipment](../../src/northern-regalia.js) · [Public rows](../../src/realm-stream.js)
+[Lineage selection](../../src/core/lineage.js) · [Mirror](../../src/client/mage-choice.js) · [Braids and beard](../../src/render/actors/dwarven-groom.js) · [Northern equipment](../../src/render/actors/northern-regalia.js) · [Public rows](../../src/server/realm-stream.js)
 
 ## Verification
 

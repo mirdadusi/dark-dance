@@ -5,7 +5,7 @@ import { tmpdir } from 'node:os'
 import { join as pathJoin } from 'node:path'
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync } from 'node:fs'
 import { strict as assert } from 'node:assert'
-import { createWorld, join, saveWorld } from '../src/sim.js'
+import { createWorld, join, saveWorld } from '../src/core/sim.js'
 
 const port = process.env.TEST_PORT || '4789'
 const root = 'http://127.0.0.1:' + port

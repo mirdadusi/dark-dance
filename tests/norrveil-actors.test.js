@@ -1,7 +1,7 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { createActor, npcEyes } from '../src/actors.js'
-import { locomotion } from '../src/motion.js'
+import { createActor, npcEyes } from '../src/render/actors/actors.js'
+import { locomotion } from '../src/render/motion/motion.js'
 
 function subject(t, kind = 'mage', variant) {
   const actor = createActor(

@@ -1,6 +1,6 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { stick, padReader } from '../src/gamepad.js'
+import { stick, padReader } from '../src/client/gamepad.js'
 
 function device(index = 1) {
   return {

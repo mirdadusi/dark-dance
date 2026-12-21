@@ -1,10 +1,10 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { floors, floorAt, abyssHeight } from '../src/abyss-plan.js'
-import { floorPrompt, floorTask, floorBoss, checkpoint, phaseHit } from '../src/abyss.js'
-import { paving } from '../src/abyss-art.js'
-import { directBoss } from '../src/abyss-film.js'
-import { interaction, objective, atlas } from '../src/expansion.js'
+import { floors, floorAt, abyssHeight } from '../src/expeditions/abyss/abyss-plan.js'
+import { floorPrompt, floorTask, floorBoss, checkpoint, phaseHit } from '../src/expeditions/abyss/abyss.js'
+import { paving } from '../src/expeditions/abyss/abyss-art.js'
+import { directBoss } from '../src/expeditions/abyss/abyss-film.js'
+import { interaction, objective, atlas } from '../src/client/expansion.js'
 import {
   createWorld,
   join,
@@ -14,10 +14,10 @@ import {
   profileOf,
   validAction,
   advanceTime,
-} from '../src/sim.js'
-import { pathTo } from '../src/paths.js'
-import { walkable, height } from '../src/land.js'
-import { atExit, interiorAt } from '../src/places.js'
+} from '../src/core/sim.js'
+import { pathTo } from '../src/world/paths.js'
+import { walkable, height } from '../src/world/land.js'
+import { atExit, interiorAt } from '../src/world/places.js'
 
 const act = (w, action, id = 'me') => step(w, { [id]: { action } })
 function setup(i, depths = 0) {

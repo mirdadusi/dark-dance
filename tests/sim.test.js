@@ -1,7 +1,7 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { SITES, walkable, clearShot, river } from '../src/land.js'
-import { grove } from '../src/grove.js'
+import { SITES, walkable, clearShot, river } from '../src/world/land.js'
+import { grove } from '../src/render/world/grove.js'
 import {
   createWorld,
   join,
@@ -14,7 +14,7 @@ import {
   WEAPONS,
   ARMORS,
   MAX_LEVEL,
-} from '../src/sim.js'
+} from '../src/core/sim.js'
 
 const tick = (w, input = {}, seconds = 1 / 30) => step(w, { me: input }, seconds)
 const distance = (a, b) => Math.hypot(a.x - b.x, a.z - b.z)

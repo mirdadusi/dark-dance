@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { Vector3 } from 'three'
-import { createActor } from '../src/actors.js'
+import { createActor } from '../src/render/actors/actors.js'
 
 function subject(t, kind, variant) {
   const a = createActor(kind, null, null, null, null, null, null, null, 0, variant)

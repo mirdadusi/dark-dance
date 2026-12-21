@@ -1,8 +1,8 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { Vector3 } from 'three'
-import { createActor } from '../src/actors.js'
-import { prepareVisages } from '../src/visages.js'
+import { createActor } from '../src/render/actors/actors.js'
+import { prepareVisages } from '../src/render/actors/visages.js'
 
 const creature = (variant) =>
   createActor(variant === 'hound' ? 'wraith' : 'warden', null, null, null, null, null, null, null, 0, variant)

@@ -35,7 +35,7 @@ Scenario: Bound the work after a long pause
 
 ## Implementation
 
-[Fixed step clock](../../src/realm-clock.js) · [Room adapter](../../src/rooms.js)
+[Fixed step clock](../../src/server/realm-clock.js) · [Room adapter](../../src/rooms.js)
 
 ## Verification
 

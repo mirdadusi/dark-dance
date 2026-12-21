@@ -5,8 +5,8 @@ import { existsSync, mkdirSync, mkdtempSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { chromium, webkit } from 'playwright'
-import { createWorld, join as mage, saveWorld } from '../src/sim.js'
-import { reeds, selkaZone } from '../src/selka-plan.js'
+import { createWorld, join as mage, saveWorld } from '../src/core/sim.js'
+import { reeds, selkaZone } from '../src/expeditions/selka/selka-plan.js'
 const safari = process.env.WEBKIT_BIN
 const prefix = safari ? 'dd021-safari' : 'dd021-selka'
 const data = mkdtempSync(join(tmpdir(), 'dark-dance-selka-'))

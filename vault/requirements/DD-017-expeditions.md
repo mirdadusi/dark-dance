@@ -35,7 +35,7 @@ Scenario: Keep the simulation portable
 
 ## Implementation
 
-[Catalog](../../src/regions.js) · [Command registry](../../src/expedition-actions.js) · [Encounter strategies](../../src/expedition-combat.js) · [Lifecycle](../../src/expedition-state.js) · [Client adapters](../../src/expedition-ui.js) · [Regional frames](../../src/region-stream.js)
+[Catalog](../../src/expeditions/regions.js) · [Command registry](../../src/expeditions/expedition-actions.js) · [Encounter strategies](../../src/expeditions/expedition-combat.js) · [Lifecycle](../../src/expeditions/expedition-state.js) · [Client adapters](../../src/expeditions/expedition-ui.js) · [Regional frames](../../src/server/region-stream.js)
 
 ## Verification
 

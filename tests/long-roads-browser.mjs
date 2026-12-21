@@ -1,5 +1,5 @@
-import { ROOMS } from '../src/places.js'
-import { step } from '../src/sim.js'
+import { ROOMS } from '../src/world/places.js'
+import { step } from '../src/core/sim.js'
 import { strict as assert } from 'node:assert'
 import { spawn } from 'node:child_process'
 import { once } from 'node:events'
@@ -7,7 +7,7 @@ import { existsSync, mkdirSync, mkdtempSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join as path } from 'node:path'
 import { chromium } from 'playwright'
-import { createWorld, join, saveWorld, advanceTime } from '../src/sim.js'
+import { createWorld, join, saveWorld, advanceTime } from '../src/core/sim.js'
 
 const data = mkdtempSync(path(tmpdir(), 'dark-dance-roads-'))
 const port = 5072

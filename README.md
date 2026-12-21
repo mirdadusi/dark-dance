@@ -170,7 +170,7 @@ Your first mark equips automatically. Use **N** or **Spellbook → Rift marks** 
 
 - In the Android and iOS 0.11 apps, open **Settings → Device settings & haptics**. Set graphics, sound and combat feedback. See the [device guide](mobile/native.md) for hardware checks. Touch devices can adjust scene resolution during combat. Turn off **Adaptive resolution** to keep a fixed detail level.
 - Pair a standard controller supported by your browser or web view. Press a button, release it and open the **Controller guide** in Settings. Use the left stick to move and the right stick to look around. **RT** casts Arc Bolt, **A** interacts and **Menu** pauses or goes back.
-- Open **Friends → Privacy & safety** for chat and invitation controls. Use **Report** beside a message or player to send a private report. Blocking also hides that player’s messages. Server operators should monitor the [private review queue](src/MODERATION.md).
+- Open **Friends → Privacy & safety** for chat and invitation controls. Use **Report** beside a message or player to send a private report. Blocking also hides that player’s messages. Server operators should monitor the [private review queue](src/server/MODERATION.md).
 - Read the [privacy information](https://relax.inspaired.tech/dark-dance/?privacy=1). To remove your public mage, use **Settings → Privacy & safety → Delete public account** or the [web deletion page](https://relax.inspaired.tech/dark-dance/?delete=1). You need your password. This permanently deletes the public account, including equipment, progress, social links, listings and related reports. Private parties and solo saves remain separate.
 
 ## The Long Roads · 0.10.0

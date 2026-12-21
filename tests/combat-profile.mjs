@@ -2,7 +2,7 @@
 // authentication, or wall-clock pacing. Use realm-capacity.mjs for those
 // parts of multiplayer that depend on the transport and host scheduler.
 import assert from 'node:assert/strict'
-import { createWorld, join, step } from '../src/sim.js'
+import { createWorld, join, step } from '../src/core/sim.js'
 
 const count = Number(process.argv[2] ?? 1000)
 const seconds = Number(process.argv[3] ?? 60)

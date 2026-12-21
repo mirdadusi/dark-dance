@@ -1,6 +1,6 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { adaptiveGraphics, mobileDevice, renderScale, nativeBridge } from '../src/mobile-runtime.js'
+import { adaptiveGraphics, mobileDevice, renderScale, nativeBridge } from '../src/client/mobile-runtime.js'
 
 test('dynamic detail reacts to sustained slowdowns, handles backgrounding and respects the selected ceiling', () => {
   const governor = adaptiveGraphics()

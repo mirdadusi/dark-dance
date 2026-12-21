@@ -35,7 +35,7 @@ Scenario: Keep the shield up
 
 ## Implementation
 
-[Rehearsal clock](../../src/rehearsal.js) · [Boss poses](../../src/shores-ui.js)
+[Rehearsal clock](../../src/client/atlas/rehearsal.js) · [Boss poses](../../src/client/atlas/shores-ui.js)
 
 ## Verification
 

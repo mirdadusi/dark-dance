@@ -4,8 +4,8 @@ import { randomUUID } from 'node:crypto'
 import { mkdtempSync, rmSync, statSync } from 'node:fs'
 import { join } from 'node:path'
 import { tmpdir } from 'node:os'
-import { admitCitizens, indexCitizens, PUBLIC_CODE, MAX_ACCOUNTS } from '../src/citizens.js'
-import { partyStore, depart } from '../src/party-store.js'
+import { admitCitizens, indexCitizens, PUBLIC_CODE, MAX_ACCOUNTS } from '../src/server/citizens.js'
+import { partyStore, depart } from '../src/server/party-store.js'
 const dir = mkdtempSync(join(tmpdir(), 'dark-dance-population-'))
 try {
   const store = partyStore(dir)

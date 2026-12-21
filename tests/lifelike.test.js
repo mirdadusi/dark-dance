@@ -1,8 +1,8 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { createActor } from '../src/actors.js'
+import { createActor } from '../src/render/actors/actors.js'
 import { Vector3 } from 'three'
-import { inspectionGeometry } from '../src/inspection.js'
+import { inspectionGeometry } from '../src/render/inspection.js'
 
 test('Each mage has rounded, shaded corneas that close with the eyelids at both distances', () => {
   const actor = createActor('mage')

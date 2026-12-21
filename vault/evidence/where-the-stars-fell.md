@@ -28,7 +28,7 @@ The arrival camera needed a ship cutaway. Check both the landscape and tactical 
 
 ## Local processing comparison
 
-The first Norrveil build assembled a profile and appended spawn fields individually. At 64 properties V8 used dictionary storage. A repeatable slowdown in [the CPU benchmark](../../tests/replica-profile.mjs) led to composing the full live record on admission in [join](../../src/sim.js). Revive and world restart retain the existing player reference.
+The first Norrveil build assembled a profile and appended spawn fields individually. At 64 properties V8 used dictionary storage. A repeatable slowdown in [the CPU benchmark](../../tests/replica-profile.mjs) led to composing the full live record on admission in [join](../../src/core/sim.js). Revive and world restart retain the existing player reference.
 
 The final comparison used Node 26.15.1 on one development machine. Each run warmed up for 20 rounds and measured 60 rounds of two 50 ms simulation ticks plus projection and serialization for 1,000 synthetic mages at twelve Vale waystones. The order was 0.18, 0.19, 0.19, 0.18, 0.18, 0.19. Times are milliseconds per round.
 

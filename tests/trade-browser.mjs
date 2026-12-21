@@ -5,8 +5,8 @@ import { existsSync, mkdirSync, mkdtempSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { chromium } from 'playwright'
-import { enterParty, partyStore } from '../src/party-store.js'
-import { WEAPONS, ARMORS } from '../src/sim.js'
+import { enterParty, partyStore } from '../src/server/party-store.js'
+import { WEAPONS, ARMORS } from '../src/core/sim.js'
 
 const port = process.env.TEST_TRADE_PORT || '4843'
 const url = 'http://127.0.0.1:' + port

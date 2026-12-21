@@ -1,12 +1,12 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import * as T from 'three'
-import { BUILDINGS } from '../src/houses.js'
-import { walkable } from '../src/land.js'
-import { speakers, storyProps } from '../src/stories.js'
-import { VILLAGES } from '../src/places.js'
-import { masonryKit } from '../src/masonry.js'
-import { furnish } from '../src/interiors.js'
+import { BUILDINGS } from '../src/world/houses.js'
+import { walkable } from '../src/world/land.js'
+import { speakers, storyProps } from '../src/world/stories.js'
+import { VILLAGES } from '../src/world/places.js'
+import { masonryKit } from '../src/render/world/masonry.js'
+import { furnish } from '../src/render/world/interiors.js'
 
 // Flood a half-metre walking grid, checking the midpoint of each step too.
 // Outdoor tests stay within town bounds so a blocked street can't be bypassed

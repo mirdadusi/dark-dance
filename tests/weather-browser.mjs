@@ -1,4 +1,4 @@
-import { CAVES } from '../src/caverns.js'
+import { CAVES } from '../src/world/caverns.js'
 // Isolate the renderer from save data and public accounts, then sample the
 // actual WebGL framebuffer at fixed points on the simulation clock.
 import assert from 'node:assert/strict'
@@ -31,9 +31,9 @@ async function check(touch) {
   const port = server.httpServer.address().port
   await page.goto('http://127.0.0.1:' + port + '/preview.html')
   await page.evaluate(async () => {
-    const { createView } = await import('/src/view.js')
-    const { createWorld, join } = await import('/src/sim.js')
-    const { climate } = await import('/src/climate.js')
+    const { createView } = await import('/src/render/view.js')
+    const { createWorld, join } = await import('/src/core/sim.js')
+    const { climate } = await import('/src/world/climate.js')
     const canvas = document.querySelector('#world')
     const settings = { quality: 1.25 }
     const view = createView(canvas, document.querySelector('#labels'), settings)

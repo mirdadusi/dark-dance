@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
-import { createWorld, join, step, leave, loadWorld, saveWorld, resumeHero } from '../src/sim.js'
-import { beacons } from '../src/norrveil-plan.js'
-import { northAction, northLord } from '../src/norrveil.js'
+import { createWorld, join, step, leave, loadWorld, saveWorld, resumeHero } from '../src/core/sim.js'
+import { beacons } from '../src/expeditions/norrveil/norrveil-plan.js'
+import { northAction, northLord } from '../src/expeditions/norrveil/norrveil.js'
 
 function team(c, northQuest, count = 2) {
   c.world = createWorld()

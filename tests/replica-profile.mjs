@@ -1,7 +1,7 @@
 // CPU-only projection benchmark. Warm up 20 cycles, then measure 60 rounds of
 // two 50 ms combat ticks plus a shared view and all recipient-specific packets.
-import { createWorld, join, step } from '../src/sim.js'
-import { realmBroadcast } from '../src/realm-stream.js'
+import { createWorld, join, step } from '../src/core/sim.js'
+import { realmBroadcast } from '../src/server/realm-stream.js'
 const n = 1000
 const world = createWorld()
 world.publicRealm = true

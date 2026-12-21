@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { createActor } from '../src/actors.js'
+import { createActor } from '../src/render/actors/actors.js'
 
 test('Facial materials share a rig, remain in gamut and carry local strand coordinates', () => {
   const mage = createActor('mage')

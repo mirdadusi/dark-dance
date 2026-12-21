@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
-import { continents, crossing, expedition } from '../src/horizon.js'
-import { WAYPOINTS } from '../src/places.js'
-import { createWorld, join } from '../src/sim.js'
+import { continents, crossing, expedition } from '../src/client/atlas/horizon.js'
+import { WAYPOINTS } from '../src/world/places.js'
+import { createWorld, join } from '../src/core/sim.js'
 
 export const atlasSteps = {
   'a level one mage in the Vale'(ctx) {

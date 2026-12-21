@@ -1,8 +1,8 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { Vector3 } from 'three'
-import { createActor, npcEyes } from '../src/actors.js'
-import { weightShift, expression } from '../src/motion.js'
+import { createActor, npcEyes } from '../src/render/actors/actors.js'
+import { weightShift, expression } from '../src/render/motion/motion.js'
 
 function inspect(actor) {
   const mesh = actor.root.children.find((child) => child.isSkinnedMesh)

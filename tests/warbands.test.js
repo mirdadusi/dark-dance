@@ -1,8 +1,8 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { Vector3 } from 'three'
-import { createActor } from '../src/actors.js'
-import { attackTrack, reaction } from '../src/motion.js'
+import { createActor } from '../src/render/actors/actors.js'
+import { attackTrack, reaction } from '../src/render/motion/motion.js'
 
 const enemy = (kind, rank) =>
   createActor(kind, undefined, undefined, undefined, undefined, undefined, undefined, undefined, rank)

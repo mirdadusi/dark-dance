@@ -1,9 +1,9 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { createActor } from '../src/actors.js'
-import { riverFinish, riverLight } from '../src/river-finish.js'
-import { riverPose } from '../src/river-motion.js'
-import { waterLevel, SELKA } from '../src/selka-plan.js'
+import { createActor } from '../src/render/actors/actors.js'
+import { riverFinish, riverLight } from '../src/render/actors/river-finish.js'
+import { riverPose } from '../src/render/motion/river-motion.js'
+import { waterLevel, SELKA } from '../src/expeditions/selka/selka-plan.js'
 import { Vector3 } from 'three'
 
 function subject(t, kind, variant) {

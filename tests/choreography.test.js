@@ -1,10 +1,10 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { Line3, Vector3 } from 'three'
-import { createActor } from '../src/actors.js'
-import { castDuration } from '../src/spell-duration.js'
-import { BESTIARY } from '../src/sim.js'
-import { mageStudy } from '../src/field-codex.js'
+import { createActor } from '../src/render/actors/actors.js'
+import { castDuration } from '../src/core/spell-duration.js'
+import { BESTIARY } from '../src/core/sim.js'
+import { mageStudy } from '../src/client/codex/field-codex.js'
 
 const joint = (a, name) => a.root.getObjectByName(name)
 const point = (a, name) => joint(a, name).getWorldPosition(new Vector3())

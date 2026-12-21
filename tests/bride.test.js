@@ -1,7 +1,7 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { Vector3 } from 'three'
-import { createActor } from '../src/actors.js'
+import { createActor } from '../src/render/actors/actors.js'
 
 const bride = () => createActor('warden', undefined, '#84f6ef', null, null, null, null, null, 0, 'vessa')
 test('Vessa owns a moving veil and a distinct, shared suit bound to the warden skeleton', (t) => {

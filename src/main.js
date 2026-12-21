@@ -1,5 +1,5 @@
-import { codex, mountCodex } from './field-codex.js'
-import './field-codex.css'
+import { codex, mountCodex } from './client/codex/field-codex.js'
+import './client/codex/field-codex.css'
 import {
   approach,
   recommended,
@@ -8,23 +8,23 @@ import {
   riftPanel,
   riftHud,
   updateRiftPanel,
-} from './rift-ui.js'
-import { rifts, riftLevel } from './rifts.js'
-import { weaves, WEAVE_WINDOW } from './attunement.js'
-import { vaultJournal, vaultDestination } from './vault-ui.js'
-import { floorAt, floors } from './abyss-plan.js'
-import { floorDestination } from './abyss-ui.js'
-import { cartNear, threatened, roadTarget } from './vigil.js'
-import { academy, schoolLink, ultimateButton } from './grimoire.js'
-import { riteOf, rites } from './disciplines.js'
-import { climate, skyNames } from './climate.js'
-import { controlChannel } from './control-channel.js'
-import { decodeEffects } from './packed.js'
-import { readState } from './stream.js'
-import { elderTalk, elderJournal, rankSummary, ascentPanel, riverside, riverGoal } from './echoes.js'
-import { elderAt } from './pilgrimage.js'
-import { caveAt, fallAt, elders, FALLS } from './caverns.js'
-import { masteryAvailable, milestones, talentCap } from './ascent.js'
+} from './expeditions/rifts/rift-ui.js'
+import { rifts, riftLevel } from './expeditions/rifts/rifts.js'
+import { weaves, WEAVE_WINDOW } from './core/attunement.js'
+import { vaultJournal, vaultDestination } from './expeditions/vaults/vault-ui.js'
+import { floorAt, floors } from './expeditions/abyss/abyss-plan.js'
+import { floorDestination } from './expeditions/abyss/abyss-ui.js'
+import { cartNear, threatened, roadTarget } from './world/vigil.js'
+import { academy, schoolLink, ultimateButton } from './client/grimoire.js'
+import { riteOf, rites } from './core/disciplines.js'
+import { climate, skyNames } from './world/climate.js'
+import { controlChannel } from './net/control-channel.js'
+import { decodeEffects } from './net/packed.js'
+import { readState } from './net/stream.js'
+import { elderTalk, elderJournal, rankSummary, ascentPanel, riverside, riverGoal } from './client/echoes.js'
+import { elderAt } from './core/pilgrimage.js'
+import { caveAt, fallAt, elders, FALLS } from './world/caverns.js'
+import { masteryAvailable, milestones, talentCap } from './core/ascent.js'
 import {
   mapTabs,
   cityPanel,
@@ -33,38 +33,38 @@ import {
   journalTabs,
   floorPanel,
   destination,
-} from './districts.js'
-import { BUILDINGS } from './houses.js'
-import { walkGuide } from './paths.js'
-import { storyJournal, dialogue } from './story-ui.js'
-import { activeStory, speakers, speakerAt } from './stories.js'
-import { passerby, streetPeople } from './streets.js'
-import './base.css'
-import './gamepad.css'
-import { adaptiveGraphics, mobileDevice, nativeBridge } from './mobile-runtime.js'
-import { lineageOf, likeness, mageLook, traits } from './lineage.js'
-import { mageChoice, mountChoice, mirrorLink, mirrorPanel, mountMirror } from './mage-choice.js'
-import './hud.css'
-import './panels.css'
-import './expansion.css'
-import './chronicle.css'
-import './frontiers.css'
-import { createMarket } from './market-ui.js'
-import { deletionPending, conduct, privacyPanel, deletePanel, reportPanel, mountSafety } from './safety-ui.js'
-import { gateway, mountGateway, community } from './community.js'
-import { invited, inviteKey, hostKey, isLocal, invitation, backupMage, restoreMage } from './online.js'
-import { questJournal } from './quest-ui.js'
-import { activeQuest, villagerAt } from './quests.js'
-import { createExchange } from './exchange.js'
-import { isFighter } from './siege.js'
-import { warPanel, updateWar } from './war-ui.js'
-import { dial, huntJournal, updateJournal, workshop, scrollCase, passage } from './chronicle.js'
-import { hunts } from './almanac.js'
-import { SCROLL_CAP, scrolls } from './rewards.js'
-import { esc, interaction, objective, equipment, trader, book, atlas, dominion } from './expansion.js'
-import { districtAt } from './plan.js'
-import { LIMIT, VILLAGES, INTERIORS, ROOMS, buildingAt, interiorAt, regionAt } from './places.js'
-import { hueColors } from './palette.js'
+} from './client/districts.js'
+import { BUILDINGS } from './world/houses.js'
+import { walkGuide } from './world/paths.js'
+import { storyJournal, dialogue } from './client/story-ui.js'
+import { activeStory, speakers, speakerAt } from './world/stories.js'
+import { passerby, streetPeople } from './world/streets.js'
+import './client/styles/base.css'
+import './client/gamepad.css'
+import { adaptiveGraphics, mobileDevice, nativeBridge } from './client/mobile-runtime.js'
+import { lineageOf, likeness, mageLook, traits } from './core/lineage.js'
+import { mageChoice, mountChoice, mirrorLink, mirrorPanel, mountMirror } from './client/mage-choice.js'
+import './client/styles/hud.css'
+import './client/styles/panels.css'
+import './client/expansion.css'
+import './client/chronicle.css'
+import './client/styles/frontiers.css'
+import { createMarket } from './client/market-ui.js'
+import { deletionPending, conduct, privacyPanel, deletePanel, reportPanel, mountSafety } from './client/safety-ui.js'
+import { gateway, mountGateway, community } from './client/community.js'
+import { invited, inviteKey, hostKey, isLocal, invitation, backupMage, restoreMage } from './net/online.js'
+import { questJournal } from './client/quest-ui.js'
+import { activeQuest, villagerAt } from './core/quests.js'
+import { createExchange } from './client/exchange.js'
+import { isFighter } from './core/siege.js'
+import { warPanel, updateWar } from './client/war-ui.js'
+import { dial, huntJournal, updateJournal, workshop, scrollCase, passage } from './client/chronicle.js'
+import { hunts } from './core/almanac.js'
+import { SCROLL_CAP, scrolls } from './core/rewards.js'
+import { esc, interaction, objective, equipment, trader, book, atlas, dominion } from './client/expansion.js'
+import { districtAt } from './world/plan.js'
+import { LIMIT, VILLAGES, INTERIORS, ROOMS, buildingAt, interiorAt, regionAt } from './world/places.js'
+import { hueColors } from './render/palette.js'
 import {
   createElement,
   Backpack,
@@ -104,21 +104,21 @@ import {
   loadWorld,
   step,
   xpFor,
-} from './sim.js'
-import { drawMap } from './chart.js'
-import { expeditionAt } from './regions.js'
-import { books, chartChanged, journeyAt, voyageTarget } from './expedition-ui.js'
-import { expeditionCommand } from './expedition-actions.js'
-import './orsava.css'
-import './norrveil.css'
-import './selka.css'
-import './eirn.css'
-import { horizonPanel, mountHorizon } from './horizon.js'
-import './horizon.css'
-import './shores.css'
-import { SITES, river } from './land.js'
-import { controls, bindings } from './controls.js'
-import { audio } from './sound.js'
+} from './core/sim.js'
+import { drawMap } from './client/chart.js'
+import { expeditionAt } from './expeditions/regions.js'
+import { books, chartChanged, journeyAt, voyageTarget } from './expeditions/expedition-ui.js'
+import { expeditionCommand } from './expeditions/expedition-actions.js'
+import './expeditions/orsava/orsava.css'
+import './expeditions/norrveil/norrveil.css'
+import './expeditions/selka/selka.css'
+import './expeditions/eirn/eirn.css'
+import { horizonPanel, mountHorizon } from './client/atlas/horizon.js'
+import './client/atlas/horizon.css'
+import './client/styles/shores.css'
+import { SITES, river } from './world/land.js'
+import { controls, bindings } from './client/controls.js'
+import { audio } from './audio/sound.js'
 
 const $ = (s) => document.querySelector(s)
 const show = (s, on) => ($(s).hidden = !on)
@@ -887,7 +887,7 @@ function open(key, returnTo = '') {
       if (!credits.open) return
       const target = credits.querySelector('div')
       try {
-        const { showCredits } = await import('./credits.js')
+        const { showCredits } = await import('./client/credits.js')
         showCredits(target)
         credits.ontoggle = null
       } catch {
@@ -1103,7 +1103,7 @@ async function initialize() {
   state.loading = true
   show('#loading', true)
   try {
-    const { createView, assets } = await import('./view.js')
+    const { createView, assets } = await import('./render/view.js')
     const ready = new Promise((resolve) => {
       assets.onLoad = resolve
     })

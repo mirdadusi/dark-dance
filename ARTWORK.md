@@ -20,7 +20,7 @@ The [three landscapes](public/assets/far-shores.webp) were created for the Atlas
 
 ## Where the Stars Fell
 
-The [dwarf face sheet](public/assets/dwarf-faces.webp) was created for Dark Dance using OpenAI’s built-in ImageGen in text-to-image mode. The game loads a WebP copy. The [skin material](src/visages.js) projects skin and hair color onto articulated heads. The six [HUD portraits](src/portraits) come from rendering the game models. Dwarf braids, armor, hands and the northern monsters use original procedural meshes. The [release previews](previews) use the in-game renderer with staged positions, scripted cameras and selected lighting. The game does not use a recorded film as a background.
+The [dwarf face sheet](public/assets/dwarf-faces.webp) was created for Dark Dance using OpenAI’s built-in ImageGen in text-to-image mode. The game loads a WebP copy. The [skin material](src/render/actors/visages.js) projects skin and hair color onto articulated heads. The six [HUD portraits](src/portraits) come from rendering the game models. Dwarf braids, armor, hands and the northern monsters use original procedural meshes. The [release previews](previews) use the in-game renderer with staged positions, scripted cameras and selected lighting. The game does not use a recorded film as a background.
 
 ### Dwarf face sheet prompt
 
@@ -28,7 +28,7 @@ The [dwarf face sheet](public/assets/dwarf-faces.webp) was created for Dark Danc
 
 ## The Second Sun
 
-The in-game portrait and combat models use articulated geometry, eyes, hair and fitted equipment. [The mage head material](src/visages.js) projects facial details from [two human faces](public/assets/visages.webp) and [two dark elf faces](public/assets/elf-graphite.webp). The built-in imagegen tool created the human sheet and the first elf sheet from text. Two color edits of the elf sheet preserved the composition. Only the final graphite version ships. Both plates were encoded as WebP with cwebp. The selection screen also shows the graphite plate directly. The round portraits are renders made by [the portrait tool](tools/mage-portraits.mjs).
+The in-game portrait and combat models use articulated geometry, eyes, hair and fitted equipment. [The mage head material](src/render/actors/visages.js) projects facial details from [two human faces](public/assets/visages.webp) and [two dark elf faces](public/assets/elf-graphite.webp). The built-in imagegen tool created the human sheet and the first elf sheet from text. Two color edits of the elf sheet preserved the composition. Only the final graphite version ships. Both plates were encoded as WebP with cwebp. The selection screen also shows the graphite plate directly. The round portraits are renders made by [the portrait tool](tools/mage-portraits.mjs).
 
 The city, character and encounter previews were staged with the game renderer, including controlled positions, lighting and cameras. The scene and character images show the 3D results. The source sheets show the texture input.
 
@@ -62,7 +62,7 @@ The [journal portraits](public/assets/eirn.webp) are a still portrait sheet crea
 
 Built-in imagegen, text-to-image mode, generated two still portrait sheets from the prompts below. The game uses WebP copies encoded with cwebp. The selection screen and Combat Codex crop individual portraits from these sheets. The portrait art is a visual reference for the characters.
 
-The moving combat studies, equipment and both HUD portraits use game geometry and materials. The battle preview uses a staged encounter with a prepared camera. The armor and monster studies use controlled studio lighting. Neither the still portrait sheets nor motion capture drive the rigs. Skin detail, eyes and gear use `src/dermis.js`, `src/eyes.js`, `src/field-harness.js` and `src/cuirass.js`. The atlas uses original vector artwork in `src/sea-chart.js`. Existing texture credits remain in the notices.
+The moving combat studies, equipment and both HUD portraits use game geometry and materials. The battle preview uses a staged encounter with a prepared camera. The armor and monster studies use controlled studio lighting. Neither the still portrait sheets nor motion capture drive the rigs. Skin detail, eyes and gear use `src/render/actors/dermis.js`, `src/render/actors/eyes.js`, `src/render/actors/field-harness.js` and `src/render/actors/cuirass.js`. The atlas uses original vector artwork in `src/client/atlas/sea-chart.js`. Existing texture credits remain in the notices.
 
 ### [sentries](public/assets/sentries.webp)
 
@@ -76,25 +76,25 @@ The moving combat studies, equipment and both HUD portraits use game geometry an
 
 The live rigs supply both mage portraits, the armor studies and the three-monster lineup. The equipment and face comparisons use staged studio poses. The eclipse battle uses a prepared encounter and camera with the HUD hidden. Lighting, materials, movement and spell effects come from the game renderer.
 
-The eyes and blinking lids are modeled in `src/eyes.js`. The breastplate and settings are built in `src/cuirass.js`. The close-up views share the full model’s vertex buffers through `src/inspection.js`. The archer’s bow and interrupted poses use `src/hunter.js` and `src/pose-transition.js`. The existing surface photographs retain their original credits. No additional third-party models, textures, animation clips or libraries were introduced.
+The eyes and blinking lids are modeled in `src/render/actors/eyes.js`. The breastplate and settings are built in `src/render/actors/cuirass.js`. The close-up views share the full model’s vertex buffers through `src/render/inspection.js`. The archer’s bow and interrupted poses use `src/render/actors/hunter.js` and `src/render/motion/pose-transition.js`. The existing surface photographs retain their original credits. No additional third-party models, textures, animation clips or libraries were introduced.
 
 ## Veil of Ashes
 
-The new detail uses original geometry, existing surface photographs and procedural shaders. `src/features.js` and `src/mage-court.js` build facial features and hair. `src/plating.js`, `src/warbands.js` and `src/surface-detail.js` provide clothing, weapons, armor, rank silhouettes and surface relief. `src/motion.js` animates the skinned rigs. The portraits in `src/portraits/` are rendered directly from these characters. Run `node tools/mage-portraits.mjs` to regenerate the two WebP stills.
+The new detail uses original geometry, existing surface photographs and procedural shaders. `src/render/actors/features.js` and `src/render/actors/mage-court.js` build facial features and hair. `src/render/actors/plating.js`, `src/render/actors/warbands.js` and `src/render/actors/surface-detail.js` provide clothing, weapons, armor, rank silhouettes and surface relief. `src/render/motion/motion.js` animates the skinned rigs. The portraits in `src/portraits/` are rendered directly from these characters. Run `node tools/mage-portraits.mjs` to regenerate the two WebP stills.
 
-`src/escarpment.js`, `src/granite.js` and `src/wilds.js` build mountains, textured outcrops and conifer branches. River, sky and weather lighting share the existing world clock. No external model, animation clip, texture pack or new runtime dependency was added.
+`src/render/world/escarpment.js`, `src/render/world/granite.js` and `src/render/world/wilds.js` build mountains, textured outcrops and conifer branches. River, sky and weather lighting share the existing world clock. No external model, animation clip, texture pack or new runtime dependency was added.
 
 The mountain and river previews are frames of the WebGL world with HUD overlays hidden and prepared camera and encounter states. The armor study shows the in-game Appearance panel. The warband lineup uses the live enemy models in a separate studio scene.
 
 ## Reign of the Underking
 
-Original procedural models and animation in `src/under-court.js`, `src/plating.js`, `src/motion.js` and the existing character builders use the game’s skinned mesh system. The six underworld floors, flowing water and lava, clockwork gates and cinematic framing are defined in the abyss modules. The city residents, shattering props, debris simulation and impact sounds are original extensions to the existing game. The environment uses the materials and texture sources credited below.
+Original procedural models and animation in `src/render/actors/under-court.js`, `src/render/actors/plating.js`, `src/render/motion/motion.js` and the existing character builders use the game’s skinned mesh system. The six underworld floors, flowing water and lava, clockwork gates and cinematic framing are defined in the abyss modules. The city residents, shattering props, debris simulation and impact sounds are original extensions to the existing game. The environment uses the materials and texture sources credited below.
 
 `previews/underking.jpg` shows Kharon’s in-game introduction from a prepared character at the dais. `previews/vesper.jpg` shows the second phase of a browser playthrough of the Pearl Ossuary.
 
 ## Rifts of the Vale
 
-The three rift gateways, animated vortex, danger circles, shards, ice and thorns are procedural geometry and shaders in `src/rift-art.js`. The bosses use original equipment meshes in `src/rift-regalia.js`. The stone and metalwork use the game’s existing materials and credited textures. The spell marks use inline vector paths in `src/rift-ui.js`. The sounds are synthesized in `src/rift-sound.js`.
+The three rift gateways, animated vortex, danger circles, shards, ice and thorns are procedural geometry and shaders in `src/expeditions/rifts/rift-art.js`. The bosses use original equipment meshes in `src/render/actors/rift-regalia.js`. The stone and metalwork use the game’s existing materials and credited textures. The spell marks use inline vector paths in `src/expeditions/rifts/rift-ui.js`. The sounds are synthesized in `src/audio/rift-sound.js`.
 
 The journal banners `public/assets/rift-0.jpg`, `rift-1.jpg` and `rift-2.jpg` are landscape captures of the three in-game sites with their own weather and clock settings. The Bellkeeper preview in `previews/rifts-lantern.jpg` comes from a solo browser playthrough.
 
@@ -153,12 +153,12 @@ The terrain and masonry use 1K color and OpenGL normal maps from Poly Haven unde
 
 ## In-game art and sound
 
-- The Long Roads uses original geometry and materials from `src/skyline.js`, `src/palace.js` and `src/vault-signs.js`. The two WebP portraits in `src/portraits/` were rendered from the game’s mage sculpts in `src/mage-court.js` and `src/features.js`. The Long Roads previews are in-game Chromium screenshots. The new terrain, paths, foliage colors, mountain silhouettes and bird flight are procedural.
-- The markets, castle halls, thrones and crypts use the building plans and procedural geometry in `src/plan.js`, `src/village.js`, `src/masonry.js` and `src/architecture.js`.
+- The Long Roads uses original geometry and materials from `src/render/world/skyline.js`, `src/render/world/palace.js` and `src/expeditions/vaults/vault-signs.js`. The two WebP portraits in `src/portraits/` were rendered from the game’s mage sculpts in `src/render/actors/mage-court.js` and `src/render/actors/features.js`. The Long Roads previews are in-game Chromium screenshots. The new terrain, paths, foliage colors, mountain silhouettes and bird flight are procedural.
+- The markets, castle halls, thrones and crypts use the building plans and procedural geometry in `src/world/plan.js`, `src/render/world/village.js`, `src/render/world/masonry.js` and `src/render/world/architecture.js`.
 
-- The mage's skeleton, armor, staff, enemy silhouettes and equipment variants are procedural meshes in `src/actors.js`.
-- Branching trees, plant cards, rocks, leaf litter and bark patterns come from `src/wilds.js` and `src/grove.js`. The cartography is drawn from world coordinates in `src/chart.js`.
-- The original ambient score, wind, and spell sounds are synthesized in `src/sound.js`.
+- The mage's skeleton, armor, staff, enemy silhouettes and equipment variants are procedural meshes in `src/render/actors/actors.js`.
+- Branching trees, plant cards, rocks, leaf litter and bark patterns come from `src/render/world/wilds.js` and `src/render/world/grove.js`. The cartography is drawn from world coordinates in `src/client/chart.js`.
+- The original ambient score, wind, and spell sounds are synthesized in `src/audio/sound.js`.
 - Fonts come from Fontsource. The OFL licenses for Cinzel, Cormorant Garamond and Alegreya Sans are under `public/licenses/`. See `dist/licenses.md` for Lucide and Three.js and `node_modules/ws/LICENSE` for the WebSocket server.
 
 ### [Village Oaths portraits and legendary gear](public/assets/oaths.webp)

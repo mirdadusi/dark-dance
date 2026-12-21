@@ -7,8 +7,8 @@ import { existsSync, mkdtempSync, mkdirSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { chromium } from 'playwright'
-import { createWorld, join as mage, saveWorld, advanceTime } from '../src/sim.js'
-import { rifts } from '../src/rifts.js'
+import { createWorld, join as mage, saveWorld, advanceTime } from '../src/core/sim.js'
+import { rifts } from '../src/expeditions/rifts/rifts.js'
 const data = mkdtempSync(join(tmpdir(), 'dark-dance-rift-touch-'))
 const root = 'http://127.0.0.1:5096/'
 const server = spawn(process.execPath, ['server.js'], {

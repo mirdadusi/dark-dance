@@ -10,12 +10,12 @@ import { randomUUID } from 'node:crypto'
 import { createServer } from 'node:http'
 import { setTimeout as pause } from 'node:timers/promises'
 import { WebSocket } from 'ws'
-import { controlChannel } from '../src/control-channel.js'
+import { controlChannel } from '../src/net/control-channel.js'
 import { attachRooms } from '../src/rooms.js'
-import { decodeEffects } from '../src/packed.js'
-import { readState } from '../src/stream.js'
-import { REALM_SIZE } from '../src/citizens.js'
-import { partyStore } from '../src/party-store.js'
+import { decodeEffects } from '../src/net/packed.js'
+import { readState } from '../src/net/stream.js'
+import { REALM_SIZE } from '../src/server/citizens.js'
+import { partyStore } from '../src/server/party-store.js'
 
 const capacity = Number(process.env.DARK_DANCE_REALM_SIZE ?? REALM_SIZE)
 assert.ok(Number.isInteger(capacity) && capacity >= 2 && capacity <= REALM_SIZE)

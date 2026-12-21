@@ -6,8 +6,8 @@ import { join as pathJoin } from 'node:path'
 import { createServer } from 'node:http'
 import { once } from 'node:events'
 import { WebSocket } from 'ws'
-import { throne } from '../src/places.js'
-import { partyStore } from '../src/party-store.js'
+import { throne } from '../src/world/places.js'
+import { partyStore } from '../src/server/party-store.js'
 import { attachRooms } from '../src/rooms.js'
 
 // Listen only on a temporary loopback port. Queue packets immediately so tests

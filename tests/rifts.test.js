@@ -4,7 +4,7 @@ import { createServer } from 'node:http'
 import { randomUUID } from 'node:crypto'
 import { WebSocket } from 'ws'
 import { attachRooms } from '../src/rooms.js'
-import { admitCitizens, indexCitizens } from '../src/citizens.js'
+import { admitCitizens, indexCitizens } from '../src/server/citizens.js'
 import assert from 'node:assert/strict'
 import { mkdtempSync, rmSync } from 'node:fs'
 import { join as pathJoin } from 'node:path'
@@ -18,10 +18,10 @@ import {
   loadWorld,
   saveWorld,
   profileOf,
-} from '../src/sim.js'
-import { rifts, riftAt, RIFT_RANGE, RIFT_COOLDOWN } from '../src/rifts.js'
-import { partyStore, enterParty } from '../src/party-store.js'
-import { walkable, clearShot } from '../src/land.js'
+} from '../src/core/sim.js'
+import { rifts, riftAt, RIFT_RANGE, RIFT_COOLDOWN } from '../src/expeditions/rifts/rifts.js'
+import { partyStore, enterParty } from '../src/server/party-store.js'
+import { walkable, clearShot } from '../src/world/land.js'
 
 function move(p, i, offset = 0) {
   Object.assign(p, { x: rifts[i].x + offset, z: rifts[i].z })

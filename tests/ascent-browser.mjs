@@ -5,8 +5,8 @@ import { existsSync, mkdirSync, mkdtempSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { chromium } from 'playwright'
-import { createWorld, join as joinWorld, saveWorld } from '../src/sim.js'
-import { rifts } from '../src/rifts.js'
+import { createWorld, join as joinWorld, saveWorld } from '../src/core/sim.js'
+import { rifts } from '../src/expeditions/rifts/rifts.js'
 
 const data = mkdtempSync(join(tmpdir(), 'dark-dance-ascent-'))
 const port = '4964'

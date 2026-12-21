@@ -30,7 +30,7 @@ Scenario: Reach the reflection alone
 
 ## Implementation
 
-[selka-encounters.js](../../src/selka-encounters.js) · [selka.js](../../src/selka.js) · [expedition-actions.js](../../src/expedition-actions.js)
+[selka-encounters.js](../../src/expeditions/selka/selka-encounters.js) · [selka.js](../../src/expeditions/selka/selka.js) · [expedition-actions.js](../../src/expeditions/expedition-actions.js)
 
 ## Verification
 

@@ -1,8 +1,8 @@
 import { test } from 'node:test'
 import { strict as assert } from 'node:assert'
-import { createWorld, join, step, saveWorld, loadWorld, advanceTime, spellFor } from '../src/sim.js'
-import { clearShot, walkable, SITES } from '../src/land.js'
-import { DUNGEONS, bossPoint, wingPoint, interiorAt, atExit } from '../src/places.js'
+import { createWorld, join, step, saveWorld, loadWorld, advanceTime, spellFor } from '../src/core/sim.js'
+import { clearShot, walkable, SITES } from '../src/world/land.js'
+import { DUNGEONS, bossPoint, wingPoint, interiorAt, atExit } from '../src/world/places.js'
 
 const realm = () => ({ ...createWorld(), publicRealm: true, lootSeed: 121 })
 const dist = (a, b) => Math.hypot(a.x - b.x, a.z - b.z)

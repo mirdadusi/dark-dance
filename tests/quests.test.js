@@ -13,12 +13,12 @@ import {
   saveWorld,
   step,
   validAction,
-} from '../src/sim.js'
-import { activeQuest, progress, questLabel, villagers, villagerAt } from '../src/quests.js'
-import { SITES, walkable } from '../src/land.js'
-import { throne } from '../src/places.js'
-import { enterParty, depart, partyStore } from '../src/party-store.js'
-import { createActor } from '../src/actors.js'
+} from '../src/core/sim.js'
+import { activeQuest, progress, questLabel, villagers, villagerAt } from '../src/core/quests.js'
+import { SITES, walkable } from '../src/world/land.js'
+import { throne } from '../src/world/places.js'
+import { enterParty, depart, partyStore } from '../src/server/party-store.js'
+import { createActor } from '../src/render/actors/actors.js'
 
 function game(initial = {}) {
   const w = createWorld()

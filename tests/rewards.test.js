@@ -8,7 +8,7 @@ import {
   rewardAction,
   rollLoot,
   scrolls,
-} from '../src/rewards.js'
+} from '../src/core/rewards.js'
 
 const mage = () => ({
   ...restoreRewards(),

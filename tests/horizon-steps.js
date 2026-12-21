@@ -1,8 +1,8 @@
 import assert from 'node:assert/strict'
-import { attackStudy, entries } from '../src/field-codex.js'
-import { createWorld, join } from '../src/sim.js'
-import { realmBroadcast } from '../src/realm-stream.js'
-import { readState } from '../src/stream.js'
+import { attackStudy, entries } from '../src/client/codex/field-codex.js'
+import { createWorld, join } from '../src/core/sim.js'
+import { realmBroadcast } from '../src/server/realm-stream.js'
+import { readState } from '../src/net/stream.js'
 import { stageSurvey } from '../tools/capacity-report.mjs'
 import { stage } from './survey-fixture.js'
 

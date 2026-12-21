@@ -15,7 +15,7 @@ import {
   spellFor,
   step,
   validAction,
-} from '../src/sim.js'
+} from '../src/core/sim.js'
 import {
   CASTLES,
   DUNGEONS,
@@ -25,8 +25,8 @@ import {
   throne,
   bossPoint,
   interiorAt,
-} from '../src/places.js'
-import { clearShot, walkable } from '../src/land.js'
+} from '../src/world/places.js'
+import { clearShot, walkable } from '../src/world/land.js'
 
 const dist = (a, b) => Math.hypot(a.x - b.x, a.z - b.z)
 const roundTrip = (data) => JSON.parse(JSON.stringify(data))

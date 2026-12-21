@@ -9,13 +9,13 @@ import {
   advanceTime,
   profileOf,
   validAction,
-} from '../src/sim.js'
-import { climate } from '../src/climate.js'
-import { rites } from '../src/disciplines.js'
-import { readFrame, streamFrame } from '../src/stream.js'
-import { threatened, caravan, cartNear, troves, hiddenDoors } from '../src/vigil.js'
-import { passerby, streetPosition } from '../src/streets.js'
-import { walkable } from '../src/land.js'
+} from '../src/core/sim.js'
+import { climate } from '../src/world/climate.js'
+import { rites } from '../src/core/disciplines.js'
+import { readFrame, streamFrame } from '../src/net/stream.js'
+import { threatened, caravan, cartNear, troves, hiddenDoors } from '../src/world/vigil.js'
+import { passerby, streetPosition } from '../src/world/streets.js'
+import { walkable } from '../src/world/land.js'
 
 const play = (w, action) => step(w, { me: { action } }, 0.05)
 const setup = (level = 20, other = {}) => {

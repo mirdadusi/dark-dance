@@ -5,7 +5,7 @@ import { existsSync, mkdirSync, mkdtempSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { chromium } from 'playwright'
-import { continents, crossing } from '../src/horizon.js'
+import { continents, crossing } from '../src/client/atlas/horizon.js'
 
 const data = mkdtempSync(join(tmpdir(), 'dark-dance-atlas-'))
 const port = '4975'

@@ -1,6 +1,6 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { createActor } from '../src/actors.js'
+import { createActor } from '../src/render/actors/actors.js'
 
 // Inspect the same rig that runs in the world. The iris has angular UVs
 // around a radial grid. Sharing the seam vertex would interpolate all the

@@ -3,9 +3,9 @@ import assert from 'node:assert/strict'
 import { mkdtempSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join as pathJoin } from 'node:path'
-import { BUILDINGS } from '../src/houses.js'
-import { regionAt, interiorAt, wingPoint, WILDS } from '../src/places.js'
-import { walkable } from '../src/land.js'
+import { BUILDINGS } from '../src/world/houses.js'
+import { regionAt, interiorAt, wingPoint, WILDS } from '../src/world/places.js'
+import { walkable } from '../src/world/land.js'
 import {
   createWorld,
   join,
@@ -16,8 +16,8 @@ import {
   loadWorld,
   xpFor,
   MAX_LEVEL,
-} from '../src/sim.js'
-import { enterParty, partyStore } from '../src/party-store.js'
+} from '../src/core/sim.js'
+import { enterParty, partyStore } from '../src/server/party-store.js'
 import {
   speakers,
   stories,
@@ -31,7 +31,7 @@ import {
   speakerLabel,
   storyTargets,
   speakerAt,
-} from '../src/stories.js'
+} from '../src/world/stories.js'
 
 function move(p, point, dz = 0) {
   p.x = point.x

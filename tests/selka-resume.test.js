@@ -1,9 +1,9 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { createWorld, join, leave, resumeHero, step } from '../src/sim.js'
-import { SELKA, reeds } from '../src/selka-plan.js'
-import { walkable } from '../src/land.js'
-import { pathTo } from '../src/paths.js'
+import { createWorld, join, leave, resumeHero, step } from '../src/core/sim.js'
+import { SELKA, reeds } from '../src/expeditions/selka/selka-plan.js'
+import { walkable } from '../src/world/land.js'
+import { pathTo } from '../src/world/paths.js'
 
 const sentries = (w) => w.enemies.filter((e) => e.selkaPack === 1)
 

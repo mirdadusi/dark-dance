@@ -1,8 +1,8 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { Vector3 } from 'three'
-import { createActor } from '../src/actors.js'
-import { footfall, locomotion } from '../src/motion.js'
+import { createActor } from '../src/render/actors/actors.js'
+import { footfall, locomotion } from '../src/render/motion/motion.js'
 
 const joint = (a, name) => a.root.children[0].skeleton.getBoneByName(name)
 const point = (a, name) => joint(a, name).getWorldPosition(new Vector3())
@@ -140,7 +140,7 @@ test('the legs of an airborne wraith cannot accumulate rotation while dying', ()
 })
 
 test('off-axis spells face their target along the shortest arc, including through north', async () => {
-  const { turnTowards } = await import('../src/pose-transition.js')
+  const { turnTowards } = await import('../src/render/motion/pose-transition.js')
   for (const hz of [20, 30, 60, 120]) {
     let heading = Math.PI - 0.3
     const target = -Math.PI + 0.3

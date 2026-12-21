@@ -59,4 +59,4 @@ The server snapshots the opener’s level for all three waves and any checkpoint
 
 Run `node --test tests/ascent.test.js tests/pilgrimage.test.js tests/rifts.test.js tests/rooms.test.js` and `node tests/ascent-browser.mjs --dev`. The [progression tests](../../tests/ascent.test.js) exercise old saves, the last real kill, server-side budgets, locked choices and full fights at 25, 55 and 99. The [browser checks](../../tests/ascent-browser.mjs) cover the final talent and mastery controls, the guide and the optional replay in desktop and touch layouts.
 
-[Curve and masteries](../../src/ascent.js) · [Simulation](../../src/sim.js) · [Rifts](../../src/rifts.js) · [Rank view](../../src/echoes.js)
+[Curve and masteries](../../src/core/ascent.js) · [Simulation](../../src/core/sim.js) · [Rifts](../../src/expeditions/rifts/rifts.js) · [Rank view](../../src/client/echoes.js)

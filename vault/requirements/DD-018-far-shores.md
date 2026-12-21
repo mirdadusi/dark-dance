@@ -30,7 +30,7 @@ Scenario: Reuse the cast
 
 ## Implementation
 
-[Atlas](../../src/horizon.js) · [Route data](../../src/far-shores.js) · [Preview](../../src/shores-ui.js)
+[Atlas](../../src/client/atlas/horizon.js) · [Route data](../../src/client/atlas/far-shores.js) · [Preview](../../src/client/atlas/shores-ui.js)
 
 ## Verification
 

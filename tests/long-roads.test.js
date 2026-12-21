@@ -1,13 +1,13 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { createWorld, join, resumeHero, saveWorld, loadWorld, step, validAction } from '../src/sim.js'
-import { vaults, vaultTask, vaultBoss, vaultInteraction } from '../src/vaults.js'
-import { vaultDestination } from '../src/vault-ui.js'
-import { walkable, height } from '../src/land.js'
-import { entrance, LIMIT, WAYPOINTS, INTERIORS } from '../src/places.js'
-import { roomShift, migrateHero } from '../src/geography.js'
-import { farRoads, reaches, biome, frontierPosts } from '../src/frontier.js'
-import { rookPass } from '../src/fauna.js'
+import { createWorld, join, resumeHero, saveWorld, loadWorld, step, validAction } from '../src/core/sim.js'
+import { vaults, vaultTask, vaultBoss, vaultInteraction } from '../src/expeditions/vaults/vaults.js'
+import { vaultDestination } from '../src/expeditions/vaults/vault-ui.js'
+import { walkable, height } from '../src/world/land.js'
+import { entrance, LIMIT, WAYPOINTS, INTERIORS } from '../src/world/places.js'
+import { roomShift, migrateHero } from '../src/world/geography.js'
+import { farRoads, reaches, biome, frontierPosts } from '../src/world/frontier.js'
+import { rookPass } from '../src/render/world/fauna.js'
 
 const place = (p, { x, z }) => Object.assign(p, { x, z })
 const use = (w, p, slot) => step(w, { [p.id]: { action: 'vow:' + slot } })

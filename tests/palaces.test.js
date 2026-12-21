@@ -1,12 +1,12 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import * as T from 'three'
-import { BUILDINGS } from '../src/houses.js'
-import { CASTLES, entrance } from '../src/places.js'
-import { palaceFloors, cathedralFloors, insideFloor } from '../src/palace-plan.js'
-import { walkable, clearShot, height } from '../src/land.js'
-import { pathTo } from '../src/paths.js'
-import { createArchitecture } from '../src/architecture.js'
+import { BUILDINGS } from '../src/world/houses.js'
+import { CASTLES, entrance } from '../src/world/places.js'
+import { palaceFloors, cathedralFloors, insideFloor } from '../src/world/palace-plan.js'
+import { walkable, clearShot, height } from '../src/world/land.js'
+import { pathTo } from '../src/world/paths.js'
+import { createArchitecture } from '../src/render/world/architecture.js'
 
 for (const [i, hall] of [...CASTLES, BUILDINGS[0]].entries()) {
   test(hall.name + ' connects both wings, Hall of Oaths, dungeon and escape route', () => {

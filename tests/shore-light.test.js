@@ -1,9 +1,9 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { createActor } from '../src/actors.js'
-import { hueColors, spellColors, castLight } from '../src/palette.js'
-import { rehearsal } from '../src/rehearsal.js'
-import { shores } from '../src/far-shores.js'
+import { createActor } from '../src/render/actors/actors.js'
+import { hueColors, spellColors, castLight } from '../src/render/palette.js'
+import { rehearsal } from '../src/client/atlas/rehearsal.js'
+import { shores } from '../src/client/atlas/far-shores.js'
 
 test('A spell briefly lights its own staff without recoloring idle mages', () => {
   const a = createActor('mage'),

@@ -1,12 +1,12 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { cameraRig, relative, terrainAim, companionFade, residentFade } from '../src/camera.js'
-import { lensClearance } from '../src/lens-clearance.js'
-import { masonryKit } from '../src/masonry.js'
-import { terrainCache } from '../src/terrain-cache.js'
-import { CASTLES, LIMIT } from '../src/places.js'
-import { BUILDINGS } from '../src/houses.js'
-import { palaceHeight } from '../src/palace-plan.js'
+import { cameraRig, relative, terrainAim, companionFade, residentFade } from '../src/render/camera.js'
+import { lensClearance } from '../src/render/lens-clearance.js'
+import { masonryKit } from '../src/render/world/masonry.js'
+import { terrainCache } from '../src/render/terrain-cache.js'
+import { CASTLES, LIMIT } from '../src/world/places.js'
+import { BUILDINGS } from '../src/world/houses.js'
+import { palaceHeight } from '../src/world/palace-plan.js'
 const near = (a, b, eps = 1e-8) => assert.ok(Math.abs(a - b) < eps, a + ' vs ' + b)
 const flat = () => 0
 

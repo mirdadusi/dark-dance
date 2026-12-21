@@ -1,8 +1,8 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { createActor } from '../src/actors.js'
-import { locomotion, reaction } from '../src/motion.js'
-import { lightning, shockwave, stream } from '../src/sorcery.js'
+import { createActor } from '../src/render/actors/actors.js'
+import { locomotion, reaction } from '../src/render/motion/motion.js'
+import { lightning, shockwave, stream } from '../src/core/sorcery.js'
 
 test('footwork follows lateral and backward movement independently of facing', () => {
   const walk = locomotion(0, 1, false)

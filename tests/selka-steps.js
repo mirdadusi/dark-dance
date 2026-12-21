@@ -1,12 +1,12 @@
-import { bootClearance, riverPose, submersion } from '../src/river-motion.js'
+import { bootClearance, riverPose, submersion } from '../src/render/motion/river-motion.js'
 import assert from 'node:assert/strict'
-import { cameraRig } from '../src/camera.js'
-import { createWorld, join, step, saveWorld, loadWorld } from '../src/sim.js'
-import { height, walkable } from '../src/land.js'
-import { pathTo } from '../src/paths.js'
-import { expeditionSpeed } from '../src/expedition-state.js'
-import { selkaCommand } from '../src/selka.js'
-import { SELKA, reeds, cutter, waterPhase, waterLevel } from '../src/selka-plan.js'
+import { cameraRig } from '../src/render/camera.js'
+import { createWorld, join, step, saveWorld, loadWorld } from '../src/core/sim.js'
+import { height, walkable } from '../src/world/land.js'
+import { pathTo } from '../src/world/paths.js'
+import { expeditionSpeed } from '../src/expeditions/expedition-state.js'
+import { selkaCommand } from '../src/expeditions/selka/selka.js'
+import { SELKA, reeds, cutter, waterPhase, waterLevel } from '../src/expeditions/selka/selka-plan.js'
 
 const move = (p, { x, z }) => Object.assign(p, { x, z })
 const act = (w, p, action) => step(w, { [p.id]: { action } })

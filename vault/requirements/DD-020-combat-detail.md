@@ -30,7 +30,7 @@ Scenario: Change playback speed
 
 ## Implementation
 
-[Casting study](../../src/field-codex.js) · [Shared actors](../../src/actors.js) · [Inspection](../../src/conversation.js)
+[Casting study](../../src/client/codex/field-codex.js) · [Shared actors](../../src/render/actors/actors.js) · [Inspection](../../src/render/conversation.js)
 
 ## Verification
 

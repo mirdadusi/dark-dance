@@ -6,7 +6,7 @@ import { existsSync, mkdirSync, mkdtempSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { chromium } from 'playwright'
-import { partyStore } from '../src/party-store.js'
+import { partyStore } from '../src/server/party-store.js'
 
 const port = process.env.TEST_WAR_PORT || '4916'
 const base = 'http://127.0.0.1:' + port

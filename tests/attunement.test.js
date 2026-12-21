@@ -1,11 +1,11 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { createWorld, join, step, saveWorld, loadWorld, spellFor } from '../src/sim.js'
-import { weaves, WEAVE_WINDOW } from '../src/attunement.js'
-import { riftSites } from '../src/rift-sites.js'
-import { WAYPOINTS } from '../src/places.js'
-import { walkable } from '../src/land.js'
-import { pathTo } from '../src/paths.js'
+import { createWorld, join, step, saveWorld, loadWorld, spellFor } from '../src/core/sim.js'
+import { weaves, WEAVE_WINDOW } from '../src/core/attunement.js'
+import { riftSites } from '../src/expeditions/rifts/rift-sites.js'
+import { WAYPOINTS } from '../src/world/places.js'
+import { walkable } from '../src/world/land.js'
+import { pathTo } from '../src/world/paths.js'
 
 function run(mark, level = 14) {
   const w = createWorld()

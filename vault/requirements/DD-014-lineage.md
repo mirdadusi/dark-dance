@@ -35,7 +35,7 @@ Scenario: Keep equipment bound during a change
 
 ## Implementation
 
-[Character selection](../../src/mage-choice.js) · [Sculpted ear and brow details](../../src/dark-elf.js) · [Actor meshes](../../src/actors.js) · [Authoritative appearance](../../src/sim.js) · [Public representation](../../src/realm-stream.js) · [Compact frames](../../src/scene-delta.js)
+[Character selection](../../src/client/mage-choice.js) · [Sculpted ear and brow details](../../src/render/actors/dark-elf.js) · [Actor meshes](../../src/render/actors/actors.js) · [Authoritative appearance](../../src/core/sim.js) · [Public representation](../../src/server/realm-stream.js) · [Compact frames](../../src/net/scene-delta.js)
 
 ## Verification
 

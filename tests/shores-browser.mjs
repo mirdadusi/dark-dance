@@ -5,7 +5,7 @@ import { existsSync, mkdirSync, mkdtempSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { chromium, webkit } from 'playwright'
-import { shores } from '../src/far-shores.js'
+import { shores } from '../src/client/atlas/far-shores.js'
 
 const data = mkdtempSync(join(tmpdir(), 'dark-dance-shores-'))
 const safari = process.env.WEBKIT_BIN

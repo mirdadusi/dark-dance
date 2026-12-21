@@ -30,7 +30,7 @@ Scenario: An item is collected between frames
 
 ## Implementation
 
-[Handshake](../../src/rooms.js) · [Shared projection](../../src/scene-delta.js) · [Compact records](../../src/packed.js) · [Receiver](../../src/stream.js)
+[Handshake](../../src/rooms.js) · [Shared projection](../../src/net/scene-delta.js) · [Compact records](../../src/net/packed.js) · [Receiver](../../src/net/stream.js)
 
 ## Verification
 

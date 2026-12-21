@@ -25,7 +25,7 @@ Scenario: Switch between armor and full figure
 
 ## Implementation
 
-[src/eyes.js](../../src/eyes.js) · [src/cuirass.js](../../src/cuirass.js) · [src/inspection.js](../../src/inspection.js) · [src/surface-detail.js](../../src/surface-detail.js)
+[src/render/actors/eyes.js](../../src/render/actors/eyes.js) · [src/render/actors/cuirass.js](../../src/render/actors/cuirass.js) · [src/render/inspection.js](../../src/render/inspection.js) · [src/render/actors/surface-detail.js](../../src/render/actors/surface-detail.js)
 
 ## Verification
 

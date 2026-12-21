@@ -69,7 +69,7 @@ See [DD-013](../requirements/DD-013-orsava.md) and the [verification record](../
 
 ## Design constraints for future crossings
 
-- Introduce stable region identifiers before adding coordinates. Existing saves resolve to the Vale. Preserve all [waystone indices and interior ranges](../../src/places.js). A chart coordinate never resolves a combat position.
+- Introduce stable region identifiers before adding coordinates. Existing saves resolve to the Vale. Preserve all [waystone indices and interior ranges](../../src/world/places.js). A chart coordinate never resolves a combat position.
 - Keep one authority for each mage. Validate the crossing, party destination and combat lock on the server. Store departure, destination and a unique crossing ID in one checkpoint. A retried request resolves to that same crossing. Restore the last safe departure after an incomplete transfer.
 - Use the realm clock for tide, shadow and floe schedules. Never make a player wait through a full cycle to return home. Give each landing a permanent, free route back to its departure stone. Preserve quest choices, equipment and prior Vale progress.
 - Separate a mage’s permanent quest flags from a group’s encounter state. Award cosmetics once per eligible account character. A late join receives a fresh local snapshot and current encounter phase before controlling the character.

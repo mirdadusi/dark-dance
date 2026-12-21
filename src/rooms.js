@@ -1,19 +1,19 @@
 // One process hosts persistent worlds. The simulation only sees online mages.
 // The invitation code identifies a world. A private key identifies one mage.
-import { deliveryDue, realmClock, STEP_MS } from './realm-clock.js'
-import { expeditionAt } from './regions.js'
-import { publicScope } from './region-stream.js'
-import { streamFrame } from './stream.js'
-import { realmBroadcast, privateEvent, publicMage, publicEnemy, visibleEffect, worldNews } from './realm-stream.js'
+import { deliveryDue, realmClock, STEP_MS } from './server/realm-clock.js'
+import { expeditionAt } from './expeditions/regions.js'
+import { publicScope } from './server/region-stream.js'
+import { streamFrame } from './net/stream.js'
+import { realmBroadcast, privateEvent, publicMage, publicEnemy, visibleEffect, worldNews } from './server/realm-stream.js'
 import { isIP } from 'node:net'
 import { randomBytes } from 'node:crypto'
-import { crossing } from './expedition-actions.js'
-import { trade, trading, checkTrades } from './trade.js'
+import { crossing } from './expeditions/expedition-actions.js'
+import { trade, trading, checkTrades } from './core/trade.js'
 import { WebSocket, WebSocketServer } from 'ws'
-import { market, refreshMarket } from './market.js'
-import { deleteAccount } from './account-deletion.js'
-import { moderate, pruneSafety, reportPlayer } from './moderation.js'
-import { reviewInbox } from './review-inbox.js'
+import { market, refreshMarket } from './client/market.js'
+import { deleteAccount } from './server/account-deletion.js'
+import { moderate, pruneSafety, reportPlayer } from './server/moderation.js'
+import { reviewInbox } from './server/review-inbox.js'
 import {
   admitCitizens,
   chat,
@@ -24,10 +24,10 @@ import {
   PUBLIC_CODE,
   REALM_SIZE,
   sendPeer,
-} from './citizens.js'
-import { advanceTime, step } from './sim.js'
-import { acceptInput, inputForStep } from './realm-input.js'
-import { changeClan, depart, enterParty, partyStore } from './party-store.js'
+} from './server/citizens.js'
+import { advanceTime, step } from './core/sim.js'
+import { acceptInput, inputForStep } from './server/realm-input.js'
+import { changeClan, depart, enterParty, partyStore } from './server/party-store.js'
 
 const ROOM_LIMIT = 24
 const PARTY_SIZE = 8

@@ -30,7 +30,7 @@ Scenario: Reach the final rank
 
 ## Implementation
 
-[Experience curve](../../src/ascent.js) · [Rifts](../../src/rifts.js) · [Authoritative awards](../../src/sim.js)
+[Experience curve](../../src/core/ascent.js) · [Rifts](../../src/expeditions/rifts/rifts.js) · [Authoritative awards](../../src/core/sim.js)
 
 ## Verification
 

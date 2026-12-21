@@ -7,9 +7,9 @@ import { mkdtempSync, rmSync } from 'node:fs'
 import { join } from 'node:path'
 import { tmpdir } from 'node:os'
 import { attachRooms } from '../src/rooms.js'
-import { partyStore } from '../src/party-store.js'
-import { cutter, reeds } from '../src/selka-plan.js'
-import { atGullwatch, nearReed, selkaFight, selkaLord, selkaCommand } from '../src/selka.js'
+import { partyStore } from '../src/server/party-store.js'
+import { cutter, reeds } from '../src/expeditions/selka/selka-plan.js'
+import { atGullwatch, nearReed, selkaFight, selkaLord, selkaCommand } from '../src/expeditions/selka/selka.js'
 import { enter } from './realm-client.js'
 
 test(

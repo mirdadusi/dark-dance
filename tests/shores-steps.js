@@ -1,13 +1,13 @@
 import assert from 'node:assert/strict'
-import { continents, crossing } from '../src/horizon.js'
-import { floors } from '../src/abyss-plan.js'
-import { expeditions } from '../src/regions.js'
-import { createWorld, join, SPELLS } from '../src/sim.js'
-import { lineages, traits, likeness } from '../src/lineage.js'
-import { shores } from '../src/far-shores.js'
-import { rehearsal } from '../src/rehearsal.js'
-import { shorePage } from '../src/shores-ui.js'
-import { mageStudy } from '../src/field-codex.js'
+import { continents, crossing } from '../src/client/atlas/horizon.js'
+import { floors } from '../src/expeditions/abyss/abyss-plan.js'
+import { expeditions } from '../src/expeditions/regions.js'
+import { createWorld, join, SPELLS } from '../src/core/sim.js'
+import { lineages, traits, likeness } from '../src/core/lineage.js'
+import { shores } from '../src/client/atlas/far-shores.js'
+import { rehearsal } from '../src/client/atlas/rehearsal.js'
+import { shorePage } from '../src/client/atlas/shores-ui.js'
+import { mageStudy } from '../src/client/codex/field-codex.js'
 
 const saved = () => structuredClone({ routes: continents.map((_, i) => crossing(i)), rooms: expeditions })
 const fights = () => shores.flatMap((s) => s.stops.filter((a) => a.boss))

@@ -1,10 +1,10 @@
-import { EIRN, ports } from '../src/eirn-plan.js'
+import { EIRN, ports } from '../src/expeditions/eirn/eirn-plan.js'
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { createWorld, join, step } from '../src/sim.js'
-import { realmBroadcast } from '../src/realm-stream.js'
-import { readState } from '../src/stream.js'
-import { floors } from '../src/abyss-plan.js'
+import { createWorld, join, step } from '../src/core/sim.js'
+import { realmBroadcast } from '../src/server/realm-stream.js'
+import { readState } from '../src/net/stream.js'
+import { floors } from '../src/expeditions/abyss/abyss-plan.js'
 
 function town(count = 2) {
   const world = createWorld()
@@ -128,7 +128,7 @@ test('older sessions stay bounded as population grows and still see nearby scene
 })
 
 test('broad-phase lookup keeps every target in reach in simulation order, including across negative grid edges', async () => {
-  const { battleGrid } = await import('../src/battle-grid.js')
+  const { battleGrid } = await import('../src/core/battle-grid.js')
   const rows = Array.from({ length: 250 }, (_, i) => ({
     x: ((i % 17) - 8) * 0.81,
     z: (Math.floor(i / 17) - 7) * 0.81,
@@ -182,7 +182,7 @@ test('shared projection preserves private patches and bolt identity across inter
 })
 
 test('private snapshots detect optional key replacements and simultaneous deep mutations', async () => {
-  const { personal } = await import('../src/hero-snapshot.js')
+  const { personal } = await import('../src/net/hero-snapshot.js')
   const peer = {}
   const player = { id: 'p', x: 0, gold: 2, items: [{ gems: [2] }], optional: undefined }
   assert.equal(personal(player, peer), player)

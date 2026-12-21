@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { controlChannel } from '../src/control-channel.js'
-import { deliveryDue } from '../src/realm-clock.js'
+import { controlChannel } from '../src/net/control-channel.js'
+import { deliveryDue } from '../src/server/realm-clock.js'
 
 test('movement starts, reverses and stops immediately, idle does not poll the server', () => {
   const send = controlChannel()
@@ -43,7 +43,7 @@ test('under pressure simulation drains debt before another fan-out, with a bound
 })
 
 test('a stale stick cannot cancel queued orders and the same tap never fires twice', async () => {
-  const { acceptInput, inputForStep } = await import('../src/realm-input.js')
+  const { acceptInput, inputForStep } = await import('../src/server/realm-input.js')
   const peer = { input: {}, actions: [], lastInput: 0 }
   for (let i = 0; i < 9; i++)
     acceptInput(peer, { type: 'input', x: 1, action: 'travel:' + i, cast: i === 0 ? 2 : -1 }, 100)
@@ -58,7 +58,7 @@ test('a stale stick cannot cancel queued orders and the same tap never fires twi
 })
 
 test('short stalls repay every elapsed tick over multiple turns before the next deadline', async () => {
-  const { realmClock } = await import('../src/realm-clock.js')
+  const { realmClock } = await import('../src/server/realm-clock.js')
   const clock = realmClock(0)
   assert.deepEqual(clock(515), { steps: 4, deadline: 250 })
   assert.deepEqual(clock(530), { steps: 4, deadline: 450 })

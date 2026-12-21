@@ -30,7 +30,7 @@ Scenario: Restore the horizon
 
 ## Implementation
 
-[camera.js](../../src/camera.js) · [view.js](../../src/view.js) · [controls.js](../../src/controls.js)
+[camera.js](../../src/render/camera.js) · [view.js](../../src/render/view.js) · [controls.js](../../src/client/controls.js)
 
 ## Verification
 

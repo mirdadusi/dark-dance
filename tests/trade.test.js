@@ -7,10 +7,10 @@ import { createServer } from 'node:http'
 import { once } from 'node:events'
 import { WebSocket, createWebSocketStream } from 'ws'
 import { attachRooms } from '../src/rooms.js'
-import { enterParty, partyStore } from '../src/party-store.js'
-import { checkTrades, trade } from '../src/trade.js'
-import { emptyOffer } from '../src/barter.js'
-import { createWorld, join, saveWorld } from '../src/sim.js'
+import { enterParty, partyStore } from '../src/server/party-store.js'
+import { checkTrades, trade } from '../src/core/trade.js'
+import { emptyOffer } from '../src/core/barter.js'
+import { createWorld, join, saveWorld } from '../src/core/sim.js'
 
 const staff = { slot: 'weapon', tier: 7, rank: 3 }
 const coat = { slot: 'armor', tier: 6, rank: 2 }

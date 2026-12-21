@@ -9,7 +9,7 @@ import { once } from 'node:events'
 import { createServer } from 'node:http'
 import { WebSocket } from 'ws'
 import { attachRooms } from '../src/rooms.js'
-import { PUBLIC_CODE } from '../src/citizens.js'
+import { PUBLIC_CODE } from '../src/server/citizens.js'
 
 const password = randomUUID()
 const sign = (name, action = 'register', pass = password) => ({
@@ -298,7 +298,7 @@ test('privacy changes cancel unwanted contact, gate incoming chat and persist ac
 
 test('only delivered chat is reportable and private owner actions affect live and future sessions', { timeout: 20000 }, async (t) => {
   const r = await world(t)
-  const admin = (...args) => execFileSync(process.execPath, ['src/moderate.js', ...args], {
+  const admin = (...args) => execFileSync(process.execPath, ['src/server/moderate.js', ...args], {
     env: { ...process.env, DARK_DANCE_DATA_DIR: r.dataDir }, encoding: 'utf8',
   })
   const a = await r.client(sign('Caster')), b = await r.client(sign('Healer')), c = await r.client(sign('Bard'))

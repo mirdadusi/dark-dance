@@ -16,8 +16,8 @@ try {
   )
   await page.goto((port ? 'http://127.0.0.1:' + port + '/' : server.resolvedUrls.local[0]) + 'portrait.html')
   const stills = await page.evaluate(async () => {
-    const { conversation } = await import('/src/conversation.js')
-    const { prepareVisages } = await import('/src/visages.js')
+    const { conversation } = await import('/src/render/conversation.js')
+    const { prepareVisages } = await import('/src/render/actors/visages.js')
     if (!(await prepareVisages())) throw Error('Cannot load mage skin texture')
     const portrait = conversation()
     const canvas = document.querySelector('canvas')

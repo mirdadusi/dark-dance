@@ -32,7 +32,7 @@ Scenario: Find the northern expedition's starting point
 
 ## Implementation
 
-[Expeditions and display](../../src/horizon.js) · [Nautical chart](../../src/sea-chart.js) · [World map](../../src/districts.js) · [Panel navigation](../../src/main.js)
+[Expeditions and display](../../src/client/atlas/horizon.js) · [Nautical chart](../../src/client/atlas/sea-chart.js) · [World map](../../src/client/districts.js) · [Panel navigation](../../src/main.js)
 
 ## Verification
 

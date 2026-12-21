@@ -1,8 +1,8 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { createWorld, join, loadWorld, profileOf, saveWorld, step, validAction } from '../src/sim.js'
-import { combatXP, milestones, MAX_LEVEL, xpFor } from '../src/ascent.js'
-import { rifts, inRift } from '../src/rifts.js'
+import { createWorld, join, loadWorld, profileOf, saveWorld, step, validAction } from '../src/core/sim.js'
+import { combatXP, milestones, MAX_LEVEL, xpFor } from '../src/core/ascent.js'
+import { rifts, inRift } from '../src/expeditions/rifts/rifts.js'
 
 test('99 increasingly expensive steps retain the XP bank of every earlier mage', () => {
   assert.equal(MAX_LEVEL, 100)

@@ -9,9 +9,9 @@ import { tmpdir } from 'node:os'
 import { join as pathJoin } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { chromium } from 'playwright'
-import { createWorld, join, saveWorld } from '../src/sim.js'
-import { WAYPOINTS } from '../src/places.js'
-import { quests, villagers } from '../src/quests.js'
+import { createWorld, join, saveWorld } from '../src/core/sim.js'
+import { WAYPOINTS } from '../src/world/places.js'
+import { quests, villagers } from '../src/core/quests.js'
 
 const cwd = fileURLToPath(new URL('../', import.meta.url))
 const output = pathJoin(cwd, 'test-results')

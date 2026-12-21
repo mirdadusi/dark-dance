@@ -1,0 +1,300 @@
+import { mageLook } from '../core/lineage.js'
+import { migrateHero } from '../world/geography.js'
+import { INTERIORS } from '../world/places.js'
+// Only the host opens these files. Each party has one atomic checkpoint of its
+// empty map and its private hero records. Never attach a record to world.
+import { createHash, randomBytes, randomInt } from 'node:crypto'
+import {
+  mkdirSync,
+  readFileSync,
+  readdirSync,
+  realpathSync,
+  renameSync,
+  rmSync,
+  statSync,
+  writeFileSync,
+} from 'node:fs'
+import { homedir } from 'node:os'
+import { join as pathJoin, resolve, sep } from 'node:path'
+import { fileURLToPath } from 'node:url'
+import { validMarket } from '../client/market.js'
+import { PUBLIC_CODE, validProfile, MAX_ACCOUNTS } from './citizens.js'
+import { acceptableContent, validReports } from './moderation.js'
+import { clanLocked } from '../core/siege.js'
+import { advanceTime, createWorld, join, leave, loadWorld, resumeHero, saveWorld } from '../core/sim.js'
+
+const ALPHABET = 'ABCDEFGHJKMNPQRSTUVWXYZ'
+const CODE = /^[ABCDEFGHJKMNPQRSTUVWXYZ]{5}$/
+const TOKEN = /^[A-Za-z0-9_-]{43}$/
+const DIGEST = /^[a-f0-9]{64}$/
+const PLAYER = /^p[a-f0-9]{16}$/
+const SUFFIX = '.dd-world.json'
+const SCHEMA = 1
+const MAX_WORLDS = 256
+const MAX_HEROES = 64
+const maxBytes = (code) => (code === PUBLIC_CODE ? 32 * 1024 * 1024 : 1024 * 1024)
+const MAX_CLANS = 8
+const CLAN = /^c[a-f0-9]{12}$/
+const COLOR = /^#[a-f0-9]{6}$/i
+const freshCode = () => Array.from({ length: 5 }, () => ALPHABET[randomInt(ALPHABET.length)]).join('')
+const digest = (token) => createHash('sha256').update(token).digest('hex')
+
+function cleanName(value, limit) {
+  if (typeof value !== 'string') return ''
+  const name = value.normalize('NFC').trim().replace(/ +/g, ' ')
+  if (name.length > limit || !/^[\p{L}\p{M}\p{N} ’'_-]+$/u.test(name) || !/[\p{L}\p{N}]/u.test(name))
+    return ''
+  return name
+}
+
+function archive(room) {
+  const { world, accounts, code } = room
+  // Dormant mages cannot be attacked or receive rewards. Keep their unclaimed
+  // drops private until they return. Shots from absent mages expire on exit.
+  const snapshot = saveWorld({ ...world, players: {}, bolts: world.bolts.filter((b) => b.hostile) })
+  const roster = []
+  for (const [hash, entry] of accounts) {
+    const current = world.players[entry.hero.id]
+    roster.push({
+      hash,
+      profile: entry.profile,
+      hero: current || entry.hero,
+      cycle: current ? world.cycle : entry.cycle,
+    })
+    if (!current && entry.cycle === world.cycle) snapshot.world.drops.push(...entry.drops)
+  }
+  return JSON.stringify({
+    schema: SCHEMA,
+    code,
+    savedAt: Date.now(),
+    invite: room.invite,
+    market: room.market,
+    reports: room.reports?.length ? room.reports : undefined,
+    snapshot,
+    roster,
+  })
+}
+
+function check(condition) {
+  if (!condition) throw new Error('Invalid party checkpoint.')
+}
+
+function restore(code, file) {
+  const { schema, code: savedCode, snapshot, roster, savedAt, invite, market, reports } = JSON.parse(file)
+  check(
+    schema === SCHEMA &&
+      savedCode === code &&
+      Array.isArray(roster) &&
+      (roster.length > 0 || code === PUBLIC_CODE) &&
+      roster.length <= (code === PUBLIC_CODE ? MAX_ACCOUNTS : MAX_HEROES),
+  )
+  const world = loadWorld(snapshot, { party: true })
+  check(world && !Object.keys(world.players).length)
+  const accounts = new Map(),
+    heroes = new Map()
+  const names = new Set()
+  const byOwner = new Map()
+  for (const drop of world.drops) {
+    if (!byOwner.has(drop.owner)) byOwner.set(drop.owner, [])
+    byOwner.get(drop.owner).push(drop)
+  }
+  for (const { hash, hero, cycle, profile } of roster) {
+    check(DIGEST.test(hash) && !accounts.has(hash) && PLAYER.test(hero.id) && !heroes.has(hero.id))
+    check(cleanName(hero.name, 16) && Number.isSafeInteger(cycle) && cycle >= 0 && cycle <= world.cycle)
+    if (!snapshot.world.expanse) migrateHero(hero,INTERIORS)
+    const drops = byOwner.get(hero.id) || []
+    if (code === PUBLIC_CODE) {
+      check(validProfile(profile, hero.name) && !names.has(hero.name.toLowerCase()))
+      names.add(hero.name.toLowerCase())
+    }
+    accounts.set(hash, { hero, cycle, drops, profile })
+    heroes.set(hero.id, hero)
+  }
+  check(
+    world.drops.every((d) => heroes.has(d.owner) && typeof d.id === 'string' && typeof d.name === 'string'),
+  )
+  if (code === PUBLIC_CODE) {
+    world.publicRealm = true
+    check(validMarket(market, accounts))
+    check(validReports(reports, heroes))
+    for (const { profile } of accounts.values()) {
+      for (const ids of [profile.friends, profile.requests, profile.blocked])
+        check(ids.every((id) => heroes.has(id)))
+    }
+  } else check(!world.publicRealm && market === undefined && reports === undefined)
+  world.drops = []
+  check(world.clans && Object.keys(world.clans).length <= (world.publicRealm ? 64 : MAX_CLANS))
+  const claimed = new Set()
+  for (const [id, clan] of Object.entries(world.clans)) {
+    check(CLAN.test(id) && clan.id === id && cleanName(clan.name, 24) && COLOR.test(clan.color))
+    check(Array.isArray(clan.members) && clan.members.length)
+    for (const member of clan.members) {
+      check(heroes.get(member)?.clan === id && !claimed.has(member))
+      claimed.add(member)
+    }
+  }
+  for (const hero of heroes.values()) check(!hero.clan || claimed.has(hero.id))
+  check(invite === undefined || (typeof invite === 'string' && TOKEN.test(invite)))
+  // Run the calendar exactly once on wake, even if the host was stopped for months.
+  // Simulation of fighting and capture stays suspended until players return.
+  if (Number.isSafeInteger(savedAt) && savedAt > 0) {
+    const elapsed = Math.max(0, Date.now() - savedAt) / 1000
+    advanceTime(world, elapsed)
+    if (world.war?.phase === 'challenge') {
+      world.war.remaining -= elapsed
+      if (world.war.remaining <= 0) world.war = null
+    }
+  }
+  return { code, world, accounts, invite, market, reports }
+}
+
+// A host runs one writer per data directory. At most MAX_WORLDS files can
+// be allocated, including archived parties. Full storage never evicts a save.
+export function partyStore(
+  dataDir = process.env.DARK_DANCE_DATA_DIR || pathJoin(homedir(), '.dark-dance', 'worlds'),
+) {
+  const root = fileURLToPath(new URL('../../', import.meta.url))
+  const directory = resolve(dataDir)
+  mkdirSync(directory, { recursive: true, mode: 0o700 })
+  const dir = realpathSync(directory)
+  for (const part of ['dist', 'public']) {
+    const web = pathJoin(root, part)
+    if (dir === web || dir.startsWith(web + sep)) throw new Error('Store Dark Dance data outside web assets.')
+  }
+  const codes = new Set()
+  for (const file of readdirSync(dir)) {
+    const code = file.slice(0, 5)
+    if (CODE.test(code) && file === code + SUFFIX) codes.add(code)
+  }
+  return {
+    directory: dir,
+    realm() {
+      const file = pathJoin(dir, PUBLIC_CODE + SUFFIX)
+      try {
+        check(statSync(file).size <= maxBytes(PUBLIC_CODE))
+        return restore(PUBLIC_CODE, readFileSync(file, 'utf8'))
+      } catch (error) {
+        if (error.code !== 'ENOENT') throw error
+      }
+      const world = createWorld()
+      world.publicRealm = true
+      return { code: PUBLIC_CODE, world, accounts: new Map() }
+    },
+    create() {
+      if (codes.size >= MAX_WORLDS) return null
+      let code
+      do {
+        code = freshCode()
+      } while (codes.has(code))
+      return { code, world: createWorld(), accounts: new Map() }
+    },
+    read(code) {
+      if (!CODE.test(code) || !codes.has(code)) return null
+      const file = pathJoin(dir, code + SUFFIX)
+      check(statSync(file).size <= maxBytes(code))
+      return restore(code, readFileSync(file, 'utf8'))
+    },
+    save(room) {
+      check(CODE.test(room.code) || (room.code === PUBLIC_CODE && room.world.publicRealm))
+      const file = pathJoin(dir, room.code + SUFFIX)
+      const temp = file + '.tmp'
+      const json = archive(room)
+      check(Buffer.byteLength(json) <= maxBytes(room.code))
+      // A stale temporary can remain after a power cut. The previous good
+      // save stays in place until the replacement has been written and synced.
+      rmSync(temp, { force: true })
+      writeFileSync(temp, json, { mode: 0o600, flag: 'wx', flush: true })
+      renameSync(temp, file)
+      if (room.code !== PUBLIC_CODE) codes.add(room.code)
+    },
+  }
+}
+
+export function enterParty(room, data, full) {
+  const { world, accounts } = room
+  const noSpace = { error: 'This party is full.', reason: 'full' }
+  if (data.token != null) {
+    const token = data.token
+    const hash = typeof token === 'string' && TOKEN.test(token) && digest(token)
+    const account = hash && accounts.get(hash)
+    if (!account) return { error: 'This mage key is not valid for this party.', reason: 'invalidToken' }
+    const { hero, drops, cycle } = account
+    if (world.players[hero.id]) {
+      return {
+        error: 'This mage is already playing. Close the other tab or wait for it to disconnect.',
+        reason: 'inUse',
+      }
+    }
+    if (full) return noSpace
+    const p =
+      cycle === world.cycle
+        ? resumeHero(world, hero.id, hero)
+        : join(world, hero.id, hero.name, { ...hero, potions: Math.max(3, hero.potions) })
+    if (!p) return { error: 'The saved mage could not be loaded.' }
+    p.clan = hero.clan ?? null
+    if (cycle === world.cycle) world.drops.push(...drops)
+    return { token, id: p.id, hash }
+  }
+  if (full) return noSpace
+  if (accounts.size >= MAX_HEROES) return { error: 'This world has reached its limit of saved mages.' }
+  const name = cleanName(data.name ?? 'Mage', 16)
+  if (!name) return { error: 'Use a mage name of 1–16 letters or numbers.' }
+  if (!acceptableContent(name)) return { error: 'Choose a different mage name.' }
+  const token = randomBytes(32).toString('base64url')
+  const id = 'p' + randomBytes(8).toString('hex')
+  // An invitation admits a new level-one mage, never client-supplied progress.
+  const hero = join(world, id, name, mageLook(data))
+  hero.clan = null
+  const hash = digest(token)
+  accounts.set(hash, { hero, drops: [], cycle: world.cycle })
+  return { id, token, hash, fresh: true }
+}
+
+export function depart(room, id, hash) {
+  const { world, accounts } = room
+  const hero = world.players[id]
+  if (!hero) return
+  const drops = world.drops.filter((d) => d.owner === id)
+  Object.assign(accounts.get(hash), { hero, drops, cycle: world.cycle })
+  leave(world, id)
+}
+
+export function changeClan(world, hero, data) {
+  if (clanLocked(world, hero, data)) return 'Wait for the current war to end before changing sides.'
+  const clans = world.clans
+  if (data.action === 'leave') {
+    const clan = clans[hero.clan]
+    if (!clan) return 'You are not in a clan.'
+    clan.members = clan.members.filter((id) => id !== hero.id)
+    hero.clan = null
+    if (!clan.members.length) {
+      world.crowns = world.crowns.map((c) => (c?.clan === clan.id ? null : c))
+      delete clans[clan.id]
+    }
+    return 'Left ' + clan.name + '.'
+  }
+  if (hero.clan) return 'Leave your current clan first.'
+  let clan
+  if (data.action === 'create') {
+    if (Object.keys(clans).length >= (world.publicRealm ? 64 : MAX_CLANS))
+      return world.publicRealm
+        ? 'The realm has reached its clan limit.'
+        : 'This world already has eight clans.'
+    const name = cleanName(data.name, 24)
+    if (name.length < 2) return 'Use a clan name of 2–24 letters or numbers.'
+    if (!acceptableContent(name)) return 'Choose a different clan name.'
+    if (Object.values(clans).some((c) => c.name.toLowerCase() === name.toLowerCase()))
+      return 'That clan name is taken.'
+    if (typeof data.color !== 'string' || !COLOR.test(data.color)) return 'Choose a banner color.'
+    const id = 'c' + randomBytes(6).toString('hex')
+    clan = { id, name, color: data.color, members: [] }
+    clans[id] = clan
+  } else if (data.action === 'join') {
+    if (typeof data.id !== 'string' || !CLAN.test(data.id) || !Object.hasOwn(clans, data.id))
+      return 'Clan not found.'
+    clan = clans[data.id]
+  } else return 'Unknown clan action.'
+  clan.members.push(hero.id)
+  hero.clan = clan.id
+  return 'Joined ' + clan.name + '.'
+}

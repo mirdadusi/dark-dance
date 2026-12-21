@@ -9,9 +9,9 @@ import {
   restoreHunts,
   schedule,
   untilHunt,
-} from '../src/almanac.js'
-import { clearShot, trail, walkable } from '../src/land.js'
-import { createWorld, join, loadWorld, nextHunt, saveWorld, spellFor, step } from '../src/sim.js'
+} from '../src/core/almanac.js'
+import { clearShot, trail, walkable } from '../src/world/land.js'
+import { createWorld, join, loadWorld, nextHunt, saveWorld, spellFor, step } from '../src/core/sim.js'
 
 const day = 720
 const start = [37.5, 277.5, 517.5]

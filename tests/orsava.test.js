@@ -10,13 +10,13 @@ import {
   validAction,
   leave,
   resumeHero,
-} from '../src/sim.js'
-import { WAYPOINTS } from '../src/places.js'
-import { pathTo } from '../src/paths.js'
-import { stops, ORSAVA, KILN, COURT, orsavaZone } from '../src/orsava-plan.js'
-import { nearStop, atScar, sunLord, guideSafe, mirrorsAligned, sunSpeed } from '../src/orsava.js'
-import { realmBroadcast } from '../src/realm-stream.js'
-import { readState } from '../src/stream.js'
+} from '../src/core/sim.js'
+import { WAYPOINTS } from '../src/world/places.js'
+import { pathTo } from '../src/world/paths.js'
+import { stops, ORSAVA, KILN, COURT, orsavaZone } from '../src/expeditions/orsava/orsava-plan.js'
+import { nearStop, atScar, sunLord, guideSafe, mirrorsAligned, sunSpeed } from '../src/expeditions/orsava/orsava.js'
+import { realmBroadcast } from '../src/server/realm-stream.js'
+import { readState } from '../src/net/stream.js'
 
 const scar = WAYPOINTS.findIndex((v) => v.name === 'The Red Scar')
 const act = (w, p, action) => step(w, { [p.id]: { action } })

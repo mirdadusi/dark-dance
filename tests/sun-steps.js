@@ -1,11 +1,11 @@
 import assert from 'node:assert/strict'
-import { createWorld, join, step, saveWorld, loadWorld } from '../src/sim.js'
-import { stops, KILN } from '../src/orsava-plan.js'
-import { scar, atScar, nearStop, mirrorsAligned, sunLord } from '../src/orsava.js'
-import { WAYPOINTS } from '../src/places.js'
-import { createActor } from '../src/actors.js'
-import { realmBroadcast } from '../src/realm-stream.js'
-import { readState } from '../src/stream.js'
+import { createWorld, join, step, saveWorld, loadWorld } from '../src/core/sim.js'
+import { stops, KILN } from '../src/expeditions/orsava/orsava-plan.js'
+import { scar, atScar, nearStop, mirrorsAligned, sunLord } from '../src/expeditions/orsava/orsava.js'
+import { WAYPOINTS } from '../src/world/places.js'
+import { createActor } from '../src/render/actors/actors.js'
+import { realmBroadcast } from '../src/server/realm-stream.js'
+import { readState } from '../src/net/stream.js'
 
 function at(p, i) {
   Object.assign(p, { x: stops[i].x, z: stops[i].z })

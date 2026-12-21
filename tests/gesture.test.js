@@ -1,6 +1,6 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { createActor } from '../src/actors.js'
+import { createActor } from '../src/render/actors/actors.js'
 import { Vector3 } from 'three'
 
 const position = (a, name) => a.root.getObjectByName(name).getWorldPosition(new Vector3())

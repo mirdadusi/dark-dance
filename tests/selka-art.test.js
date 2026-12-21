@@ -1,11 +1,11 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import * as T from 'three'
-import { reeds, SELKA, selkaCenters, flooded, waterLevel } from '../src/selka-plan.js'
-import { bankHeight, selkaHeight } from '../src/selka-terrain.js'
-import { insideSelka, selkaObstacles } from '../src/selka-obstacles.js'
-import { floodMesh, sprayCurtain } from '../src/selka-water.js'
-import { alarmBounds } from '../src/selka-halls.js'
+import { reeds, SELKA, selkaCenters, flooded, waterLevel } from '../src/expeditions/selka/selka-plan.js'
+import { bankHeight, selkaHeight } from '../src/expeditions/selka/selka-terrain.js'
+import { insideSelka, selkaObstacles } from '../src/expeditions/selka/selka-obstacles.js'
+import { floodMesh, sprayCurtain } from '../src/expeditions/selka/selka-water.js'
+import { alarmBounds } from '../src/expeditions/selka/selka-halls.js'
 
 test('Selka has a dry path connecting both tiers at peak flood and a submerged ford', () => {
   for (let z = 164; z >= -160; z -= 0.25) {

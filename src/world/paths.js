@@ -1,0 +1,123 @@
+import { SELKA, selkaZone } from '../expeditions/selka/selka-plan.js'
+import { expeditionAt } from '../expeditions/regions.js'
+import { walkable } from './land.js'
+import { interiorAt } from './places.js'
+import { floorAt } from '../expeditions/abyss/abyss-plan.js'
+
+const distance = (a, b) => Math.hypot(a.x - b.x, a.z - b.z)
+const stride = 0.5
+
+// This pathfinder gives directions only. Every step still goes through
+// normal movement prediction, collision tests and the authoritative server.
+function straight(a, b) {
+  const count = Math.ceil(distance(a, b) / 0.15)
+  for (let i = 1; i <= count; i++) {
+    const x = a.x + ((b.x - a.x) * i) / count,
+      z = a.z + ((b.z - a.z) * i) / count
+    if (!walkable(x, z)) return false
+  }
+  return true
+}
+
+export function pathTo(start, goal, range = 1.15) {
+  // Use the dry spine between the two city streets. Only the short
+  // approaches need a search grid, even when both ends are off the road.
+  if (selkaZone(start.x) === 0 && selkaZone(goal.x) === 0 && Math.abs(start.z - goal.z) > 55) {
+    // At Highweir the central street ends in front of the north tower.
+    // Search around its footprint before joining the road from either flank.
+    const a = { x: SELKA, z: Math.max(-160, start.z) }
+    const b = { x: SELKA, z: Math.max(-160, goal.z) }
+    const toRoad = pathTo(start, a, 0.6)
+    const fromRoad = pathTo(b, goal, range)
+    if (!toRoad || !fromRoad || !straight(a, b)) return null
+    return [...toRoad, b, ...fromRoad]
+  }
+  const abyss = floorAt(start.x)
+  // The deep halls are much longer than wide. Bound the two axes
+  // separately so their route buffers stay as small as a city search.
+  const across = abyss ? 148 : 228
+  const longRoad = abyss || expeditionAt(start.x)?.zone === 0
+  const along = longRoad ? 378 : 228
+  const width = 2 * across + 1
+  const center = along * width + across
+  if (
+    interiorAt(start.x) !== interiorAt(goal.x) ||
+    distance(start, goal) > (longRoad ? 192 : interiorAt(start.x) >= 0 ? 111 : 60)
+  )
+    return null
+  if (distance(start, goal) <= range) return []
+  if (selkaZone(start.x) >= 0 && straight(start, goal)) return [{ x: goal.x, z: goal.z }]
+  // A bounded flood fills the current city only. The actor is always the
+  // origin of the lattice, even if they are pressed up against furniture.
+  const prev = new Int32Array(width * (2 * along + 1))
+  const queue = new Int32Array(prev.length)
+  const at = (i) => ({
+    x: start.x + ((i % width) - across) * stride,
+    z: start.z + (Math.floor(i / width) - along) * stride,
+  })
+  queue[0] = prev[center] = center
+  let end = 1
+  for (let k = 0; k < end; k++) {
+    const u = queue[k],
+      a = at(u)
+    if (distance(a, goal) <= range) {
+      const points = []
+      for (let index = u; index !== center; index = prev[index]) points.push(at(index))
+      const path = []
+      let current = start
+      // Keep turns around the stonework, discard the straight grid steps.
+      for (let i = points.length - 1; i >= 0; ) {
+        let j = 0
+        while (j < i && !straight(current, points[j])) j++
+        current = points[j]
+        path.push(current)
+        i = j - 1
+      }
+      return path
+    }
+    for (const step of [1, -1, width, -width]) {
+      const v = u + step
+      if (prev[v] || v < width || v >= prev.length - width || v % width === 0 || v % width === width - 1)
+        continue
+      const b = at(v)
+      if (!walkable(b.x, b.z)) {
+        prev[v] = -1
+        continue
+      }
+      if (!walkable((a.x + b.x) / 2, (a.z + b.z) / 2)) continue
+      queue[end++] = v
+      prev[v] = u
+    }
+  }
+  return null
+}
+
+// When following a guide, slow down at a corner to accommodate the server
+// tick. Stale movement is cancelled if combat starts or a door changes rooms.
+export function followGuide(p, g, now) {
+  if (!g || p.hp <= 0 || p.combat > 0 || g.room !== interiorAt(p.x)) return null
+  while (g.steps.length && distance(p, g.steps[0]) < 0.24) {
+    g.steps.shift()
+    g.best = Infinity
+  }
+  if (!g.steps.length || distance(p, g.goal) <= g.range) return null
+  const next = g.steps[0],
+    d = distance(p, next)
+  if (d < g.best - 0.035) {
+    g.best = d
+    g.last = now
+  }
+  if (now - g.last > 1500) {
+    const path = pathTo(p, g.goal, g.range)
+    if (g.retry || !path?.length) return null
+    Object.assign(g, { steps: path, retry: true, best: Infinity, last: now })
+    return followGuide(p, g, now)
+  }
+  return { x: (next.x - p.x) / Math.max(0.92, d), z: (next.z - p.z) / Math.max(0.92, d) }
+}
+
+export function walkGuide(p, goal, range, name) {
+  const steps = pathTo(p, goal, range)
+  if (!steps?.length) return null
+  return { goal, steps, range, name, room: interiorAt(p.x), best: Infinity, steer: true }
+}

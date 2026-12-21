@@ -25,7 +25,7 @@ Scenario: Learn the knight's timing
 
 ## Implementation
 
-[Combat Codex](../../src/field-codex.js) · [Portrait renderer](../../src/conversation.js) · [Spell gestures](../../src/spell-duration.js) · [Guard](../../src/guard.js)
+[Combat Codex](../../src/client/codex/field-codex.js) · [Portrait renderer](../../src/render/conversation.js) · [Spell gestures](../../src/core/spell-duration.js) · [Guard](../../src/render/actors/guard.js)
 
 ## Verification
 

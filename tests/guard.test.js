@@ -1,7 +1,7 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { Vector3 } from 'three'
-import { createActor } from '../src/actors.js'
+import { createActor } from '../src/render/actors/actors.js'
 const position = (a, id) => a.root.children[0].skeleton.getBoneByName(id).getWorldPosition(new Vector3())
 
 test('an alert knight raises the shield and covers its centre before a cut, then lowers its guard', () => {

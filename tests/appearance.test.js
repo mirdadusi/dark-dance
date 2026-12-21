@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { createActor } from '../src/actors.js'
-import { createWorld, join, saveWorld, loadWorld, profileOf, step } from '../src/sim.js'
+import { createActor } from '../src/render/actors/actors.js'
+import { createWorld, join, saveWorld, loadWorld, profileOf, step } from '../src/core/sim.js'
 
 test('Appearance is cosmetic and survives solo reloads, including older saves', () => {
   const w = createWorld()

@@ -1,9 +1,9 @@
 import assert from 'node:assert/strict'
-import { createWorld, join, step, saveWorld, loadWorld } from '../src/sim.js'
-import { COMBAT_RATE, MAX_LEVEL, xpFor, xpUntil } from '../src/ascent.js'
-import { ports } from '../src/eirn-plan.js'
-import { nearPort, fen, bride } from '../src/eirn.js'
-import { WAYPOINTS } from '../src/places.js'
+import { createWorld, join, step, saveWorld, loadWorld } from '../src/core/sim.js'
+import { COMBAT_RATE, MAX_LEVEL, xpFor, xpUntil } from '../src/core/ascent.js'
+import { ports } from '../src/expeditions/eirn/eirn-plan.js'
+import { nearPort, fen, bride } from '../src/expeditions/eirn/eirn.js'
+import { WAYPOINTS } from '../src/world/places.js'
 
 function pair(c) {
   c.w = createWorld()

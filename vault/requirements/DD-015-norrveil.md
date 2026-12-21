@@ -42,7 +42,7 @@ Scenario: Share credit for defeating the Cantor
 
 ## Implementation
 
-[Landmarks](../../src/norrveil-plan.js) · [Shared puzzles and personal rewards](../../src/norrveil.js) · [Boss phases](../../src/norrveil-encounters.js) · [Travel and trade rules](../../src/expedition-actions.js) · [Terrain and collision](../../src/norrveil-obstacles.js)
+[Landmarks](../../src/expeditions/norrveil/norrveil-plan.js) · [Shared puzzles and personal rewards](../../src/expeditions/norrveil/norrveil.js) · [Boss phases](../../src/expeditions/norrveil/norrveil-encounters.js) · [Travel and trade rules](../../src/expeditions/expedition-actions.js) · [Terrain and collision](../../src/expeditions/norrveil/norrveil-obstacles.js)
 
 ## Verification
 

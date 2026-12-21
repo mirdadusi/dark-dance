@@ -40,7 +40,7 @@ Scenario: Hold an anchor through a checkpoint
 
 ## Implementation
 
-[Stops](../../src/orsava-plan.js) · [Combat rules](../../src/orsava.js) · [Shade and collision](../../src/orsava-obstacles.js) · [Cities](../../src/orsava-cities.js) · [Dungeons](../../src/orsava-temples.js) · [Glass compass](../../src/orsava-ui.js) · [Realm delivery](../../src/realm-stream.js)
+[Stops](../../src/expeditions/orsava/orsava-plan.js) · [Combat rules](../../src/expeditions/orsava/orsava.js) · [Shade and collision](../../src/expeditions/orsava/orsava-obstacles.js) · [Cities](../../src/expeditions/orsava/orsava-cities.js) · [Dungeons](../../src/expeditions/orsava/orsava-temples.js) · [Glass compass](../../src/expeditions/orsava/orsava-ui.js) · [Realm delivery](../../src/server/realm-stream.js)
 
 ## Verification
 

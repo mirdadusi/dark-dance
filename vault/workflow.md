@@ -23,7 +23,7 @@ Save the requirement, keep its editor active and choose **Terminal → Run Task 
 
 1. **Red.** Write the smallest failing test at the relevant boundary. For example, queue eight orders, stop sending input and advance eight 50 ms ticks. Inspect the final order. This uncovered a bug where idle expiry erased accepted orders.
 2. **Green.** Implement the smallest rule that passes. Run the focused suite, such as `node --test tests/traffic.test.js`. Keep real sockets and wall time out of deterministic tests.
-3. **Refactor.** Extract the stable rule and rerun the scenario and related tests. The movement lease now lives in [realm input](../src/realm-input.js). Follow the [clock specification](requirements/DD-001-clock.md) when changing server timing.
+3. **Refactor.** Extract the stable rule and rerun the scenario and related tests. The movement lease now lives in [realm input](../src/server/realm-input.js). Follow the [clock specification](requirements/DD-001-clock.md) when changing server timing.
 
 In **Terminal → Run Task** choose the requirements check, examples, focused watch, or all tests. The watch task runs Node tests in watch mode. Rerun the examples after editing Markdown because Node watches imported modules.
 

@@ -1,9 +1,9 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { createWorld, join, step, saveWorld, loadWorld, profileOf } from '../src/sim.js'
-import { CAVES, caveAt, elders } from '../src/caverns.js'
-import { springs, shrines, chapters } from '../src/pilgrimage.js'
-import { combatXP, xpFor, milestones } from '../src/ascent.js'
+import { createWorld, join, step, saveWorld, loadWorld, profileOf } from '../src/core/sim.js'
+import { CAVES, caveAt, elders } from '../src/world/caverns.js'
+import { springs, shrines, chapters } from '../src/core/pilgrimage.js'
+import { combatXP, xpFor, milestones } from '../src/core/ascent.js'
 
 function move(p, { x, z }) {
   Object.assign(p, { x, z })

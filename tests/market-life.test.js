@@ -1,14 +1,14 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import * as T from 'three'
-import { streetPeople, streetPosition } from '../src/streets.js'
-import { workers } from '../src/market-life.js'
-import { interaction } from '../src/expansion.js'
-import { walkable } from '../src/land.js'
-import { floors } from '../src/abyss-plan.js'
-import { breakables, REPAIR_SECONDS, shatterArea, shatterBolt } from '../src/breakables.js'
-import { breakableArt } from '../src/breakable-art.js'
-import { leave, advanceTime, createWorld, join, step, saveWorld, loadWorld } from '../src/sim.js'
+import { streetPeople, streetPosition } from '../src/world/streets.js'
+import { workers } from '../src/world/market-life.js'
+import { interaction } from '../src/client/expansion.js'
+import { walkable } from '../src/world/land.js'
+import { floors } from '../src/expeditions/abyss/abyss-plan.js'
+import { breakables, REPAIR_SECONDS, shatterArea, shatterBolt } from '../src/core/breakables.js'
+import { breakableArt } from '../src/render/world/breakable-art.js'
+import { leave, advanceTime, createWorld, join, step, saveWorld, loadWorld } from '../src/core/sim.js'
 
 test('All fourteen new residents rest at work, move on the realm clock and offer accessible conversations', () => {
   const w = createWorld()

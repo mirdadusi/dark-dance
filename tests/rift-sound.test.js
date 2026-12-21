@@ -1,7 +1,7 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { createRiftSound } from '../src/rift-sound.js'
-import { rifts } from '../src/rifts.js'
+import { createRiftSound } from '../src/audio/rift-sound.js'
+import { rifts } from '../src/expeditions/rifts/rifts.js'
 
 function listener(i = 0) {
   const tones = []

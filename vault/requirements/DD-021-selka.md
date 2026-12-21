@@ -35,7 +35,7 @@ Scenario: Follow every leg
 
 ## Implementation
 
-[selka-plan.js](../../src/selka-plan.js) · [selka-ui.js](../../src/selka-ui.js) · [selka-map.js](../../src/selka-map.js) · [selka-art.js](../../src/selka-art.js) · [selka-roots.js](../../src/selka-roots.js) · [selka.js](../../src/selka.js)
+[selka-plan.js](../../src/expeditions/selka/selka-plan.js) · [selka-ui.js](../../src/expeditions/selka/selka-ui.js) · [selka-map.js](../../src/expeditions/selka/selka-map.js) · [selka-art.js](../../src/expeditions/selka/selka-art.js) · [selka-roots.js](../../src/expeditions/selka/selka-roots.js) · [selka.js](../../src/expeditions/selka/selka.js)
 
 ## Verification
 

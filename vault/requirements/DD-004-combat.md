@@ -25,7 +25,7 @@ Scenario: Freeze a knight in the middle of a sword attack
 
 ## Implementation
 
-[src/motion.js](../../src/motion.js) · [src/hunter.js](../../src/hunter.js) · [src/pose-transition.js](../../src/pose-transition.js) · [src/actors.js](../../src/actors.js) · [src/view.js](../../src/view.js)
+[src/render/motion/motion.js](../../src/render/motion/motion.js) · [src/render/actors/hunter.js](../../src/render/actors/hunter.js) · [src/render/motion/pose-transition.js](../../src/render/motion/pose-transition.js) · [src/render/actors/actors.js](../../src/render/actors/actors.js) · [src/render/view.js](../../src/render/view.js)
 
 ## Verification
 

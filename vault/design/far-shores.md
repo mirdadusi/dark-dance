@@ -9,7 +9,7 @@ status: active
 
 **Selka opened in 0.21.** See the [implemented route, distances, quest rewards and cooperative rules](selka.md). The launch version uses one continuous valley, one winch and two dungeon halls. The table and planning notes below preserve the original proposals for comparison. Dhoram and Lethra remain design studies.
 
-**Atlas in 0.20.** Open **World Map → Atlas → The Far Shores** in the Vale to read the twelve stops, turn the six existing bosses and try the timing patterns. These [plans](../../src/far-shores.js) have no travel commands, character records, loot or map positions. [DD-018](../requirements/DD-018-far-shores.md) covers the guide. [DD-019](../requirements/DD-019-rehearsal.md) covers local practice.
+**Atlas in 0.20.** Open **World Map → Atlas → The Far Shores** in the Vale to read the twelve stops, turn the six existing bosses and try the timing patterns. These [plans](../../src/client/atlas/far-shores.js) have no travel commands, character records, loot or map positions. [DD-018](../requirements/DD-018-far-shores.md) covers the guide. [DD-019](../requirements/DD-019-rehearsal.md) covers local practice.
 
 **Proposed for exploration.** One mystery links all three continents. A river runs uphill, a bell sounds without being struck, and the noon sky loses an hour. Three expeditions recover the direction of flow, the sequence of sounds and finally the missing time. The instruments in the dungeons can replay encounters the expedition leaders have recorded. A returning boss is the same adversary. Leave its existing location and quest history intact. The crew, quest givers, appearance options and bestiary all come from [current adventures](continents.md).
 
@@ -50,7 +50,7 @@ The eclipse repeats every 180 seconds. The ring casts a shadow across the north 
 
 ## Timing score
 
-Read each cell left to right. Each number is the maximum time in seconds **after the previous success**, with a fresh clock for the first cue. Every pattern ends with a personal strike. In the [local rehearsal](../../src/rehearsal.js) a simulated partner takes only cue two, one second into its window. Solo practice expects every input. An early strike, wrong control or expired window ends the attempt. Restart clears pending cues. Changing pages discards the attempt. The exercise never grants XP or encounter credit.
+Read each cell left to right. Each number is the maximum time in seconds **after the previous success**, with a fresh clock for the first cue. Every pattern ends with a personal strike. In the [local rehearsal](../../src/client/atlas/rehearsal.js) a simulated partner takes only cue two, one second into its window. Solo practice expects every input. An early strike, wrong control or expired window ends the attempt. Restart clears pending cues. Changing pages discards the attempt. The exercise never grants XP or encounter credit.
 
 | Dungeon and returning boss | Cues and windows | Proposed live failure and counterplay |
 | --- | --- | --- |

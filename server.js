@@ -1,5 +1,5 @@
 import { randomBytes } from 'node:crypto'
-import { openTunnel } from './src/tunnel.js'
+import { openTunnel } from './src/server/tunnel.js'
 import http from 'node:http'
 import { createReadStream, existsSync, statSync } from 'node:fs'
 import { join, extname, resolve, sep } from 'node:path'

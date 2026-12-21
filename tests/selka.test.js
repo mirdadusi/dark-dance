@@ -1,6 +1,6 @@
-import { realmBroadcast } from '../src/realm-stream.js'
-import { decodeEffects } from '../src/packed.js'
-import { readState } from '../src/stream.js'
+import { realmBroadcast } from '../src/server/realm-stream.js'
+import { decodeEffects } from '../src/net/packed.js'
+import { readState } from '../src/net/stream.js'
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {
@@ -13,9 +13,9 @@ import {
   profileOf,
   validAction,
   resumeHero,
-} from '../src/sim.js'
-import { crossing } from '../src/expedition-actions.js'
-import { expeditionSpeed } from '../src/expedition-state.js'
+} from '../src/core/sim.js'
+import { crossing } from '../src/expeditions/expedition-actions.js'
+import { expeditionSpeed } from '../src/expeditions/expedition-state.js'
 import {
   selkaAction,
   selkaCommand,
@@ -24,10 +24,10 @@ import {
   selkaRewards,
   atGullwatch,
   nearReed,
-} from '../src/selka.js'
-import { SELKA, MILL, ROOT, cutter, reeds, waterPhase } from '../src/selka-plan.js'
-import { pathTo } from '../src/paths.js'
-import { shores } from '../src/far-shores.js'
+} from '../src/expeditions/selka/selka.js'
+import { SELKA, MILL, ROOT, cutter, reeds, waterPhase } from '../src/expeditions/selka/selka-plan.js'
+import { pathTo } from '../src/world/paths.js'
+import { shores } from '../src/client/atlas/far-shores.js'
 
 const mage = { level: 29, talents: [9, 10, 9], weapons: [5], armors: [5], version: 2 }
 const gap = (p, q) => Math.hypot(p.x - q.x, p.z - q.z)

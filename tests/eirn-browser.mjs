@@ -5,9 +5,9 @@ import { existsSync, mkdirSync, mkdtempSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { chromium } from 'playwright'
-import { createWorld, join as mage, saveWorld } from '../src/sim.js'
-import { atFen } from '../src/eirn.js'
-import { onEirn, ports } from '../src/eirn-plan.js'
+import { createWorld, join as mage, saveWorld } from '../src/core/sim.js'
+import { atFen } from '../src/expeditions/eirn/eirn.js'
+import { onEirn, ports } from '../src/expeditions/eirn/eirn-plan.js'
 
 const data = mkdtempSync(join(tmpdir(), 'dark-dance-eirn-'))
 const port = '4979'

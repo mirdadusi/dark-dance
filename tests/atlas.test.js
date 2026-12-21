@@ -1,8 +1,8 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { MAX_LEVEL } from '../src/ascent.js'
-import { WAYPOINTS } from '../src/places.js'
-import { crossing, expedition, continents } from '../src/horizon.js'
+import { MAX_LEVEL } from '../src/core/ascent.js'
+import { WAYPOINTS } from '../src/world/places.js'
+import { crossing, expedition, continents } from '../src/client/atlas/horizon.js'
 
 test('three independent expeditions with unique areas lead to distinct boss fights within the level cap', () => {
   assert.equal(continents.length, 3)

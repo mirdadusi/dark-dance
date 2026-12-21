@@ -3,11 +3,11 @@ import assert from 'node:assert/strict'
 import { mkdtempSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join as pathJoin } from 'node:path'
-import { createWorld, join, step, saveWorld, loadWorld, leave, resumeHero, validAction } from '../src/sim.js'
-import { clanLocked, isFighter, opponent, siegeTarget } from '../src/siege.js'
-import { changeClan, depart, enterParty, partyStore } from '../src/party-store.js'
-import { CASTLES, interiorAt, throne } from '../src/places.js'
-import { walkable } from '../src/land.js'
+import { createWorld, join, step, saveWorld, loadWorld, leave, resumeHero, validAction } from '../src/core/sim.js'
+import { clanLocked, isFighter, opponent, siegeTarget } from '../src/core/siege.js'
+import { changeClan, depart, enterParty, partyStore } from '../src/server/party-store.js'
+import { CASTLES, interiorAt, throne } from '../src/world/places.js'
+import { walkable } from '../src/world/land.js'
 
 const play = (w, p, action) => step(w, { [p.id]: { action } }, 0.05)
 const command = (w, p, verb) => play(w, p, 'war:' + verb + ':' + w.war.id)

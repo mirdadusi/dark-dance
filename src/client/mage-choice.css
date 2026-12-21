@@ -1,0 +1,258 @@
+.likeness,
+.portrait .tile[data-appearance] {
+  flex: 0 0 auto;
+  aspect-ratio: 1;
+  background: var(--likeness) center 38% / 124% auto,
+    radial-gradient(ellipse at 75% 30%, #845f43, #0d141e 78%);
+}
+.likeness {
+  width: 36px;
+  border-radius: 50%;
+  border: 1px solid #a48b628a;
+}
+.likeness.woman,
+.portrait [data-appearance='woman'] {
+  --likeness: url('../portraits/woman.webp');
+}
+.likeness.man,
+.portrait [data-appearance='man'] {
+  --likeness: url('../portraits/man.webp');
+}
+#panel .mageChoice {
+  display: grid;
+  align-items: center;
+  grid-template-columns: auto 1fr 1fr;
+  gap: 7px;
+  margin: 11px auto;
+  max-width: 425px;
+}
+.mageChoice > span {
+  color: #b7c8d3;
+  font-size: 15px;
+  padding-right: 6px;
+}
+#panel .mageChoice button,
+#panel .mirrorZoom button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  min-height: 45px;
+  margin: 0;
+  padding: 4px;
+  border: 1px solid #7f827d62;
+  color: #c9d6d8;
+  font: 520 14px var(--display);
+  background: #070d158a;
+}
+#panel .mageChoice [aria-pressed='true'],
+#panel .mirrorZoom [aria-pressed='true'] {
+  color: #ffdda0;
+  border-color: #dfb666;
+  background: linear-gradient(90deg, #59472f8c, #b1823a13);
+}
+#panel .mageChoice [aria-pressed='true'] i {
+  border-color: #e7c793;
+}
+#panel .studyMagic.mirrorLink {
+  --flame: #eed6aa;
+  padding: 6px 12px;
+}
+#panel.appearance {
+  width: min(94vw, 735px);
+}
+.mirror {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  align-items: center;
+  gap: 24px;
+}
+.mirror .regalia {
+  --flame: #d2a062;
+  width: 100%;
+  margin: 0;
+  float: none;
+  background-blend-mode: normal;
+  background: linear-gradient(90deg, #041425c7, #19131cb8),
+    radial-gradient(ellipse at 68% 28%, #ba8f508e, transparent 53%),
+    url(/assets/rock_wall_08_diff_1k.jpg) center/cover;
+  cursor: grab;
+  touch-action: none;
+}
+.mirror .regalia:active {
+  cursor: grabbing;
+}
+.mirrorZoom,
+#panel .mirror .mageChoice {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px;
+}
+.mirror .mageChoice > span {
+  display: none;
+}
+.mirrorControls p {
+  color: #bac9d0;
+}
+@media (max-width: 670px) {
+  #panel.appearance {
+    padding: 18px;
+  }
+  .mirror {
+    gap: 12px;
+  }
+}
+@media (max-width: 570px) {
+  .mirror {
+    grid-template-columns: 1fr;
+  }
+  .mirror .regalia canvas {
+    max-height: clamp(150px, 92dvh - 393px, 350px);
+  }
+}
+@media (max-width: 390px), (max-height: 520px) {
+  #panel .mageChoice {
+    grid-template-columns: 1fr 1fr;
+    margin: 6px 0;
+  }
+  .mageChoice > span {
+    display: none;
+  }
+}
+.mirror .regalia[data-light='dawn'] {
+  --flame: #f9cc95;
+  background: linear-gradient(120deg, #f8b36850, #384560ce 55%, #111422),
+    url(/assets/rock_wall_08_diff_1k.jpg) center/cover;
+}
+.mirror .regalia[data-light='forge'] {
+  --flame: #ed7134;
+  background: radial-gradient(ellipse at right bottom, #d9541f7a, #130909d9 64%, #162030),
+    url(/assets/rock_wall_08_diff_1k.jpg) center/cover;
+}
+.mirrorZoom {
+  grid-template-columns: repeat(3, 1fr);
+}
+#panel .mirror .mirrorZoom button {
+  font-size: clamp(12px, 2vw, 14px);
+  gap: 5px;
+  min-height: 40px;
+  white-space: nowrap;
+}
+.mirrorZoom [data-light]::before {
+  content: '';
+  border-radius: 50%;
+  width: 12px;
+  height: 12px;
+  background: linear-gradient(145deg, #fffdfa, #89a5c2);
+  box-shadow: 0 0 8px #fff3;
+}
+.mirrorZoom [data-light='dawn']::before {
+  background: linear-gradient(145deg, #ffe4a8, #d88d4c);
+}
+.mirrorZoom [data-light='forge']::before {
+  background: linear-gradient(145deg, #ffb466, #be3821);
+}
+#panel .mirrorFocus {
+  display: grid;
+  grid-template-columns: auto 1fr 3em;
+  align-items: center;
+  gap: 10px;
+  min-height: 44px;
+  margin: 6px 0;
+  font: 14px var(--display);
+  color: #dec8a3;
+  font-variant-numeric: tabular-nums;
+}
+#panel .mirrorFocus input {
+  width: 100%;
+  min-width: 0;
+  accent-color: #e8bc78;
+  cursor: pointer;
+}
+.mirrorFocus output {
+  text-align: right;
+}
+@media (max-height: 730px), (max-width: 570px) {
+  #panel .mirrorControls p {
+    display: none;
+  }
+  #panel .mirrorFocus {
+    margin: 0;
+  }
+}
+
+@media (min-width: 571px) and (max-height: 560px) {
+  #panel.appearance {
+    padding: 14px 22px;
+  }
+  #panel.appearance #heading {
+    font-size: 19px;
+    margin: 2px 0 6px;
+  }
+  #panel.appearance .rule {
+    margin-bottom: 10px;
+  }
+  .mirror .regalia canvas {
+    max-height: max(175px, 92dvh - 90px);
+  }
+  #panel .mirrorControls .primary {
+    margin: 4px auto;
+    min-height: 44px;
+  }
+}
+@media (max-width: 570px) and (max-height: 700px) {
+  #panel .mirrorControls .primary {
+    margin: 4px auto;
+    min-height: 44px;
+  }
+  .mirror .regalia canvas {
+    max-height: max(145px, 92dvh - 385px);
+  }
+}
+.mageChoice > span {
+  grid-row: span 2;
+}
+#panel .mageChoice [data-lineage] {
+  min-height: 34px;
+  letter-spacing: 0.04em;
+}
+@media (max-height: 560px) {
+  #panel .mirror .mageChoice {
+    margin: 3px auto;
+  }
+  #panel .mirror .mageChoice button {
+    min-height: 31px;
+    padding: 2px;
+  }
+  .mirror .likeness {
+    width: 28px;
+  }
+}
+.likeness.elf-woman,
+.portrait [data-appearance='elf-woman'] {
+  --likeness: url('../portraits/elf-woman.webp');
+}
+.likeness.elf-man,
+.portrait [data-appearance='elf-man'] {
+  --likeness: url('../portraits/elf-man.webp');
+}
+.lineageOptions {
+  display: grid;
+  grid-template-columns: repeat(3,minmax(0,1fr));
+  gap: 5px;
+  grid-column: -3 / -1;
+}
+#panel .lineageOptions [data-lineage] {
+  font-size: clamp(12px,1.8vw,14px);
+  padding: 3px;
+  white-space: nowrap;
+  letter-spacing: 0;
+}
+.likeness.dwarf-woman,
+.portrait [data-appearance='dwarf-woman'] {
+  --likeness: url('../portraits/dwarf-woman.webp');
+}
+.likeness.dwarf-man,
+.portrait [data-appearance='dwarf-man'] {
+  --likeness: url('../portraits/dwarf-man.webp');
+}

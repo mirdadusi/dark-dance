@@ -1,7 +1,7 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { entries, attackStudy, profile } from '../src/field-codex.js'
-import { BESTIARY, SPELLS } from '../src/sim.js'
+import { entries, attackStudy, profile } from '../src/client/codex/field-codex.js'
+import { BESTIARY, SPELLS } from '../src/core/sim.js'
 
 test('the three enemy studies release at the real simulation windup, including in slow motion', () => {
   assert.equal(entries.length, 5)

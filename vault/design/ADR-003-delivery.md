@@ -23,7 +23,7 @@ Keep the existing ordered WebSocket path and version 2 patches. Request `packed:
 | Hit and cast | Ordered tagged arrays retain actor, source or spell, customization and visual position. Other effects keep their original objects. Convert fractional visual coordinates and timing to thousandths. |
 | Loot | Each peer remembers its own last serialized list. Omit an identical list only with a valid baseline. Send an explicit empty array after the final pickup. A reset always resends the full list. |
 
-The producer keys the projection cache by scene, encoding and previous public membership. Only the public part can be shared. The client expands effects before audio, particles or pose selection. Actor state is reconstructed separately. Keep tuple ordering synchronized in the [codec](../../src/packed.js). Extend the negotiation marker if an incompatible layout is needed. A new combat effect should remain an object until a round-trip test covers the new layout.
+The producer keys the projection cache by scene, encoding and previous public membership. Only the public part can be shared. The client expands effects before audio, particles or pose selection. Actor state is reconstructed separately. Keep tuple ordering synchronized in the [codec](../../src/net/packed.js). Extend the negotiation marker if an incompatible layout is needed. A new combat effect should remain an object until a round-trip test covers the new layout.
 
 ## Consequences
 
@@ -31,7 +31,7 @@ The [projection profile](../../tests/replica-profile.mjs) can compare `--plain` 
 
 ## Implementation
 
-[Delivery adapter](../../src/rooms.js) · [Client](../../src/main.js) · [Projection](../../src/realm-stream.js) · [Cell cache](../../src/scene-delta.js) · [State merge](../../src/stream.js)
+[Delivery adapter](../../src/rooms.js) · [Client](../../src/main.js) · [Projection](../../src/server/realm-stream.js) · [Cell cache](../../src/net/scene-delta.js) · [State merge](../../src/net/stream.js)
 
 ## Verification
 

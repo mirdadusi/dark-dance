@@ -1,8 +1,8 @@
 import assert from 'node:assert/strict'
 import { once } from 'node:events'
 import { WebSocket } from 'ws'
-import { readState } from '../src/stream.js'
-import { decodeEffects } from '../src/packed.js'
+import { readState } from '../src/net/stream.js'
+import { decodeEffects } from '../src/net/packed.js'
 
 // Exercise both compact and standard v2 clients on the same disposable public realm.
 // Wait on incoming authoritative frames rather than fixed wall-clock sleeps.

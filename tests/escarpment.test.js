@@ -1,7 +1,7 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { mountainBelt } from '../src/escarpment.js'
-import { LIMIT } from '../src/geography.js'
+import { mountainBelt } from '../src/render/world/escarpment.js'
+import { LIMIT } from '../src/world/geography.js'
 
 for (const coarse of [true, false]) {
   test(`outer mountain ring closes around the playable corners (${coarse ? 'touch' : 'desktop'})`, () => {

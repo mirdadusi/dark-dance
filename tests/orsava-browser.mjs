@@ -5,9 +5,9 @@ import { existsSync, mkdirSync, mkdtempSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { chromium } from 'playwright'
-import { createWorld, join as mage, saveWorld } from '../src/sim.js'
-import { atScar } from '../src/orsava.js'
-import { orsavaZone, stops } from '../src/orsava-plan.js'
+import { createWorld, join as mage, saveWorld } from '../src/core/sim.js'
+import { atScar } from '../src/expeditions/orsava/orsava.js'
+import { orsavaZone, stops } from '../src/expeditions/orsava/orsava-plan.js'
 
 const data = mkdtempSync(join(tmpdir(), 'dark-dance-orsava-'))
 const port = '4981'

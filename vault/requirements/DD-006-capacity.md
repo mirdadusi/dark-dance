@@ -30,7 +30,7 @@ Scenario: Detect idle accounts after an initial burst
 
 ## Implementation
 
-[src/rooms.js](../../src/rooms.js) · [src/realm-clock.js](../../src/realm-clock.js) · [tools/capacity-report.mjs](../../tools/capacity-report.mjs)
+[src/rooms.js](../../src/rooms.js) · [src/server/realm-clock.js](../../src/server/realm-clock.js) · [tools/capacity-report.mjs](../../tools/capacity-report.mjs)
 
 ## Verification
 

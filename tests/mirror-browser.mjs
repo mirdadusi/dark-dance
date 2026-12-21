@@ -5,7 +5,7 @@ import { existsSync, mkdirSync, mkdtempSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join as path } from 'node:path'
 import { chromium } from 'playwright'
-import { createWorld, join, saveWorld, advanceTime } from '../src/sim.js'
+import { createWorld, join, saveWorld, advanceTime } from '../src/core/sim.js'
 
 const data = mkdtempSync(path(tmpdir(), 'dark-dance-mirror-'))
 const port = 5093

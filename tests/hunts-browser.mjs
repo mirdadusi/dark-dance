@@ -8,10 +8,10 @@ import { tmpdir } from 'node:os'
 import { join as pathJoin } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { chromium } from 'playwright'
-import { createWorld, join, saveWorld } from '../src/sim.js'
-import { clock, huntLanding, hunts } from '../src/almanac.js'
-import { entrance, WAYPOINTS } from '../src/places.js'
-import { improvement, rates, scrolls } from '../src/rewards.js'
+import { createWorld, join, saveWorld } from '../src/core/sim.js'
+import { clock, huntLanding, hunts } from '../src/core/almanac.js'
+import { entrance, WAYPOINTS } from '../src/world/places.js'
+import { improvement, rates, scrolls } from '../src/core/rewards.js'
 
 const cwd = fileURLToPath(new URL('../', import.meta.url))
 const output = pathJoin(cwd, 'test-results')

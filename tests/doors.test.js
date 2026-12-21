@@ -1,12 +1,12 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { createWorld, join, step, saveWorld, loadWorld, atWaystone } from '../src/sim.js'
-import { BUILDINGS } from '../src/houses.js'
-import { WAYPOINTS, entrance, atExit, buildingAt, interiorAt, doorAt } from '../src/places.js'
-import { walkable } from '../src/land.js'
-import { walkGuide, followGuide, pathTo } from '../src/paths.js'
-import { speakers, storyProps, storyInteraction } from '../src/stories.js'
-import { streetPeople, streetPosition, passerby } from '../src/streets.js'
+import { createWorld, join, step, saveWorld, loadWorld, atWaystone } from '../src/core/sim.js'
+import { BUILDINGS } from '../src/world/houses.js'
+import { WAYPOINTS, entrance, atExit, buildingAt, interiorAt, doorAt } from '../src/world/places.js'
+import { walkable } from '../src/world/land.js'
+import { walkGuide, followGuide, pathTo } from '../src/world/paths.js'
+import { speakers, storyProps, storyInteraction } from '../src/world/stories.js'
+import { streetPeople, streetPosition, passerby } from '../src/world/streets.js'
 
 function guide(w, p, target, r, dt) {
   const g = walkGuide(p, target, r, target.name)

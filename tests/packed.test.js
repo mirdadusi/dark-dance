@@ -1,9 +1,9 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { createWorld, join, step } from '../src/sim.js'
-import { realmBroadcast } from '../src/realm-stream.js'
-import { readState } from '../src/stream.js'
-import { decodeEffects } from '../src/packed.js'
+import { createWorld, join, step } from '../src/core/sim.js'
+import { realmBroadcast } from '../src/server/realm-stream.js'
+import { readState } from '../src/net/stream.js'
+import { decodeEffects } from '../src/net/packed.js'
 
 function town() {
   const world = createWorld()

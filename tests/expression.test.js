@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { expression } from '../src/motion.js'
+import { expression } from '../src/render/motion/motion.js'
 
 test('conversation has a brief stressed vowel, closed lips between words and a longer breath', () => {
   for (const hz of [30, 60, 120]) {

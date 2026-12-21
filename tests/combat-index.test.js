@@ -1,9 +1,9 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import * as combat from '../src/battle-grid.js'
-import { createWorld, join, step } from '../src/sim.js'
-import { interiorAt, LIMIT, ROOMS } from '../src/places.js'
-import { clearShot, walkable } from '../src/land.js'
+import * as combat from '../src/core/battle-grid.js'
+import { createWorld, join, step } from '../src/core/sim.js'
+import { interiorAt, LIMIT, ROOMS } from '../src/world/places.js'
+import { clearShot, walkable } from '../src/world/land.js'
 
 test('Given a stationary pass, only local targets are visited and exact ties keep their original order', () => {
   const targets = Array.from({ length: 240 }, (_, i) => ({ id: i, x: i * 4 - 120, z: (i % 5) * 2 - 8 }))

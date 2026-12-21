@@ -25,7 +25,7 @@ Scenario: Stop and cast between movement renewals
 
 ## Implementation
 
-[src/control-channel.js](../../src/control-channel.js) · [src/main.js](../../src/main.js) · [src/rooms.js](../../src/rooms.js)
+[src/net/control-channel.js](../../src/net/control-channel.js) · [src/main.js](../../src/main.js) · [src/rooms.js](../../src/rooms.js)
 
 ## Verification
 

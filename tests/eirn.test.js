@@ -10,11 +10,11 @@ import {
   validAction,
   leave,
   resumeHero,
-} from '../src/sim.js'
-import { ports, EIRN, tideLevel, inShallows, TIDE_SECONDS } from '../src/eirn-plan.js'
-import { WAYPOINTS, interiorAt } from '../src/places.js'
-import { pathTo } from '../src/paths.js'
-import { height, walkable } from '../src/land.js'
+} from '../src/core/sim.js'
+import { ports, EIRN, tideLevel, inShallows, TIDE_SECONDS } from '../src/expeditions/eirn/eirn-plan.js'
+import { WAYPOINTS, interiorAt } from '../src/world/places.js'
+import { pathTo } from '../src/world/paths.js'
+import { height, walkable } from '../src/world/land.js'
 
 const fen = WAYPOINTS.findIndex((p) => p.name === 'Fen of Bells')
 const at = (p, i) => Object.assign(p, { x: ports[i].x, z: ports[i].z })

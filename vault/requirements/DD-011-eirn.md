@@ -35,7 +35,7 @@ Scenario: Break the veil
 
 ## Implementation
 
-[Shared terrain](../../src/eirn-plan.js) · [Encounter](../../src/eirn.js) · [Journal](../../src/eirn-ui.js) · [Coast](../../src/eirn-art.js) · [Vessa](../../src/bride.js)
+[Shared terrain](../../src/expeditions/eirn/eirn-plan.js) · [Encounter](../../src/expeditions/eirn/eirn.js) · [Journal](../../src/expeditions/eirn/eirn-ui.js) · [Coast](../../src/expeditions/eirn/eirn-art.js) · [Vessa](../../src/render/actors/bride.js)
 
 ## Verification
 

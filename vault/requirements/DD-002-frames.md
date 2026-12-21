@@ -30,7 +30,7 @@ Scenario: Recover a slow connection
 
 ## Implementation
 
-[Public scene](../../src/realm-stream.js) · [Local state reader](../../src/stream.js)
+[Public scene](../../src/server/realm-stream.js) · [Local state reader](../../src/net/stream.js)
 
 ## Verification
 

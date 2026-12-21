@@ -1,8 +1,8 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { Vector3 } from 'three'
-import { createActor, dungeonColor } from '../src/actors.js'
-import { locomotion } from '../src/motion.js'
+import { createActor, dungeonColor } from '../src/render/actors/actors.js'
+import { locomotion } from '../src/render/motion/motion.js'
 
 function mesh(actor) {
   return actor.root.children.find((child) => child.isSkinnedMesh)

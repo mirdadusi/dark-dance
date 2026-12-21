@@ -10,12 +10,12 @@ import {
   profileOf,
   validAction,
   resumeHero,
-} from '../src/sim.js'
-import { WAYPOINTS } from '../src/places.js'
-import { pathTo } from '../src/paths.js'
-import { beacons, ABBEY, MERIDIAN } from '../src/norrveil-plan.js'
-import { ridge, atRidge, nearBeacon, northLord, starSafe } from '../src/norrveil.js'
-import { crossing } from '../src/expedition-actions.js'
+} from '../src/core/sim.js'
+import { WAYPOINTS } from '../src/world/places.js'
+import { pathTo } from '../src/world/paths.js'
+import { beacons, ABBEY, MERIDIAN } from '../src/expeditions/norrveil/norrveil-plan.js'
+import { ridge, atRidge, nearBeacon, northLord, starSafe } from '../src/expeditions/norrveil/norrveil.js'
+import { crossing } from '../src/expeditions/expedition-actions.js'
 
 const route = 'travel:' + WAYPOINTS.indexOf(ridge)
 const mage = { level: 25, talents: [8, 8, 8], version: 2, weapons: [5], armors: [5] }

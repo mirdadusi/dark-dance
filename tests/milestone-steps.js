@@ -1,16 +1,16 @@
 import assert from 'node:assert/strict'
 import { execFileSync } from 'node:child_process'
 import { fileURLToPath } from 'node:url'
-import { createWorld, join, step, saveWorld, loadWorld } from '../src/sim.js'
-import { createActor } from '../src/actors.js'
-import { likeness } from '../src/lineage.js'
-import { realmBroadcast } from '../src/realm-stream.js'
-import { readState } from '../src/stream.js'
-import { expeditions, expeditionAt, regionKeys } from '../src/regions.js'
-import { journeys } from '../src/expedition-ui.js'
-import { ROOMS, interiorAt, entrance } from '../src/places.js'
-import { ABBEY, MERIDIAN } from '../src/norrveil-plan.js'
-import { KILN } from '../src/orsava-plan.js'
+import { createWorld, join, step, saveWorld, loadWorld } from '../src/core/sim.js'
+import { createActor } from '../src/render/actors/actors.js'
+import { likeness } from '../src/core/lineage.js'
+import { realmBroadcast } from '../src/server/realm-stream.js'
+import { readState } from '../src/net/stream.js'
+import { expeditions, expeditionAt, regionKeys } from '../src/expeditions/regions.js'
+import { journeys } from '../src/expeditions/expedition-ui.js'
+import { ROOMS, interiorAt, entrance } from '../src/world/places.js'
+import { ABBEY, MERIDIAN } from '../src/expeditions/norrveil/norrveil-plan.js'
+import { KILN } from '../src/expeditions/orsava/orsava-plan.js'
 
 function receive(c) {
   const packet = JSON.parse(realmBroadcast(c, [])(c.peer))
@@ -158,7 +158,7 @@ export const milestoneSteps = {
     )
   },
   'the authoritative simulation and public replication entry points'(c) {
-    c.roots = ['sim.js', 'realm-stream.js']
+    c.roots = ['core/sim.js', 'server/realm-stream.js']
   },
   'their static module dependencies are traced'(c) {
     const check = fileURLToPath(new URL('./static-dependencies.mjs', import.meta.url))
@@ -169,7 +169,7 @@ export const milestoneSteps = {
     )
   },
   'no reachable module imports a renderer or client interface'({ deps }) {
-    assert.ok(deps.includes('expedition-combat.js') && deps.includes('region-stream.js'))
+    assert.ok(deps.includes('expeditions/expedition-combat.js') && deps.includes('server/region-stream.js'))
     assert.deepEqual(
       deps.filter((path) =>
         /^(?:three|@|\.\.)|(?:^|[-/])(?:chart|view|art|ui|actors|main|map|book|screen)\.js$|\.css$/.test(

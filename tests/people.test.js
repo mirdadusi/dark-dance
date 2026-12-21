@@ -1,9 +1,9 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { streetPeople } from '../src/streets.js'
+import { streetPeople } from '../src/world/streets.js'
 import { Vector3 } from 'three'
-import { createActor, npcEyes } from '../src/actors.js'
-import { followThrough } from '../src/motion.js'
+import { createActor, npcEyes } from '../src/render/actors/actors.js'
+import { followThrough } from '../src/render/motion/motion.js'
 
 const villagers = ['sister', 'astronomer', 'innkeeper', 'chronicler', 'weaver', 'armorer']
 const model = (actor) => actor.root.children.find((child) => child.isSkinnedMesh)

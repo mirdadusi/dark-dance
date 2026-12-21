@@ -1,6 +1,6 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { createActor } from '../src/actors.js'
+import { createActor } from '../src/render/actors/actors.js'
 
 test('both portrait meshes have a continuous nose, lower jaw and gently recessed temples', () => {
   const avatar = createActor('mage')
@@ -30,7 +30,7 @@ test('both portrait meshes have a continuous nose, lower jaw and gently recessed
 })
 
 test('all mages reuse one mipmapped microdetail field with separate pigment, relief, hair and undertone', async () => {
-  const { dermis } = await import('../src/dermis.js')
+  const { dermis } = await import('../src/render/actors/dermis.js')
   const field = dermis()
   assert.equal(dermis(), field)
   assert.ok(field.generateMipmaps)

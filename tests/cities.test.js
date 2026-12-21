@@ -1,13 +1,13 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import * as T from 'three'
-import { cityZones, walks } from '../src/city.js'
-import { clearShot, height, roads, walkable } from '../src/land.js'
-import { masonryKit } from '../src/masonry.js'
-import { VILLAGES, WAYPOINTS } from '../src/places.js'
-import { cityRoads, districtAt, houses, wards } from '../src/plan.js'
-import { villagers } from '../src/quests.js'
-import { createWorld, join, saveWorld, loadWorld } from '../src/sim.js'
+import { cityZones, walks } from '../src/render/world/city.js'
+import { clearShot, height, roads, walkable } from '../src/world/land.js'
+import { masonryKit } from '../src/render/world/masonry.js'
+import { VILLAGES, WAYPOINTS } from '../src/world/places.js'
+import { cityRoads, districtAt, houses, wards } from '../src/world/plan.js'
+import { villagers } from '../src/core/quests.js'
+import { createWorld, join, saveWorld, loadWorld } from '../src/core/sim.js'
 
 function checkStreet(path) {
   for (let i = 1; i < path.length; i++) {

@@ -14,7 +14,7 @@ The 0.11.0 clients also load the 0.21.0 Against the River update. Choose **World
 
 The [native settings guide](native.md) covers the loading screen, device controls and combat feedback. **Settings → Controller guide** explains standard controller mappings. Touch profiles start at Balanced. Adaptive resolution reduces scene detail below 27 frames per second over a sustained interval. Text and touch targets retain their layout.
 
-**Friends → Privacy & safety** controls incoming chat, new friend requests and trades. Reports can include a message that the server delivered to the reporting player. The [moderation guide](../src/MODERATION.md) covers private review and sanctions. The [web deletion page](https://relax.inspaired.tech/dark-dance/?delete=1) also works without installing an app.
+**Friends → Privacy & safety** controls incoming chat, new friend requests and trades. Reports can include a message that the server delivered to the reporting player. The [moderation guide](../src/server/MODERATION.md) covers private review and sanctions. The [web deletion page](https://relax.inspaired.tech/dark-dance/?delete=1) also works without installing an app.
 
 ## Android
 

@@ -6,7 +6,7 @@ import { existsSync, mkdirSync, mkdtempSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { chromium } from 'playwright'
-import { WAYPOINTS } from '../src/places.js'
+import { WAYPOINTS } from '../src/world/places.js'
 
 const data = mkdtempSync(join(tmpdir(), 'dark-dance-camera-'))
 const port = '4938'

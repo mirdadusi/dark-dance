@@ -5,9 +5,9 @@ import { existsSync, mkdirSync, mkdtempSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { chromium } from 'playwright'
-import { createWorld, join as mage, saveWorld } from '../src/sim.js'
-import { atRidge } from '../src/norrveil.js'
-import { northZone, beacons } from '../src/norrveil-plan.js'
+import { createWorld, join as mage, saveWorld } from '../src/core/sim.js'
+import { atRidge } from '../src/expeditions/norrveil/norrveil.js'
+import { northZone, beacons } from '../src/expeditions/norrveil/norrveil-plan.js'
 
 const data = mkdtempSync(join(tmpdir(), 'dark-dance-norrveil-'))
 const port = process.env.NORRVEIL_TEST_PORT || '4983'
