@@ -1,5 +1,9 @@
 # Dark Dance artwork
 
+## Against the River
+
+The Selka [sky](previews/selka-sky.jpg), [cities](previews/selka-reedcross.jpg), [aqueduct](previews/selka-highweir.jpg), [river](previews/selka-water.jpg), [mill](previews/selka-mill.jpg) and [vault](previews/selka-vault.jpg) are WebGL captures with staged lighting, encounter state and camera placement. Terrain, buildings, water, mechanisms and animation use original game code and the existing licensed materials. This release adds no external meshes, artwork, motion clips or character designs.
+
 ## The Far Shores
 
 The [three landscapes](public/assets/far-shores.webp) were created for the Atlas using OpenAI’s built-in ImageGen in text-to-image mode and encoded as WebP. The [Atlas](previews/shores-atlas.jpg) displays one third of the image per continent. The illustration shows proposed destinations. It contains no character art. The [rehearsal](previews/shores-rehearsal.jpg) and [casting](previews/shores-casting.jpg) screenshots use real-time WebGL. The [mage](previews/shores-mages.jpg), [creature](previews/shores-monsters.jpg) and [armor](previews/shores-armor.jpg) sheets use the existing game rigs with staged light and camera placement. The six small HUD portraits were rendered again from the same models. This update adds no third-party meshes, animation clips or face sheets.

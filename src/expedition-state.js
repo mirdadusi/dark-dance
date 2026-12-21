@@ -1,3 +1,6 @@
+import { createSelka, wakeSelka, validSelka, tickSelka, selkaRest } from './selka.js'
+import { restoreSelkaRun } from './selka-encounters.js'
+import { flooded } from './selka-plan.js'
 import { inNave, inShallows, onEirn } from './eirn-plan.js'
 import { createCoast, tickCoast, validCoast, nearPort } from './eirn.js'
 import { createOrsava, validOrsava, restoreSun, tickOrsava, sunRest, sunSpeed } from './orsava.js'
@@ -13,13 +16,15 @@ export function createExpeditions(previous) {
     eirn: { ...createCoast(), run: previous?.eirn?.run ?? 0 },
     orsava: createOrsava(previous?.orsava),
     norrveil: createNorrveil(previous?.norrveil),
+    selka: createSelka(previous?.selka),
   }
 }
-export const validExpeditions = (w) => validCoast(w) && validOrsava(w) && validNorrveil(w)
+export const validExpeditions = (w) => validCoast(w) && validOrsava(w) && validNorrveil(w) && validSelka(w)
 export function restoreExpeditions(w, party) {
   w.eirn ??= createCoast()
   w.orsava ??= createOrsava()
   w.norrveil ??= createNorrveil()
+  w.selka ??= createSelka()
   if (party) releaseLantern(w)
 }
 
@@ -31,6 +36,7 @@ export function expeditionProgress(profile) {
     eirnQuest: stage(profile?.eirnQuest),
     sunQuest: stage(profile?.sunQuest),
     northQuest: stage(profile?.northQuest),
+    selkaQuest: stage(profile?.selkaQuest),
   }
 }
 export function expeditionBonuses(p) {
@@ -40,18 +46,29 @@ export function expeditionBonuses(p) {
   p.starMantle = p.northQuest === 6
   if (p.starMantle) p.power += 7
 }
-export const emptyRuns = Object.freeze({ bridalRun: 0, sunRun: 0, northRun: 0, tether: false, tetherBeat: 0 })
+export const emptyRuns = Object.freeze({
+  bridalRun: 0,
+  sunRun: 0,
+  northRun: 0,
+  selkaRun: 0,
+  tether: false,
+  tetherBeat: 0,
+})
 export function resumeExpeditions(w, hero, player) {
   if (w.eirn.fighting && inNave(hero) && player.bridalRun === w.eirn.run) hero.bridalRun = player.bridalRun
   restoreSun(w, hero, player)
   restoreNorthRun(w, hero, player)
+  wakeSelka(w, hero)
+  restoreSelkaRun(w, hero, player)
 }
 
 export const expeditionRest = (p) =>
-  northRest(p) || sunRest(p) || (onEirn(p.x) && (nearPort(p, 1) || nearPort(p, 3)))
-export const expeditionSpeed = (p, time) => (inShallows(p, time) ? 3.65 : sunSpeed(p, time))
+  selkaRest(p) || northRest(p) || sunRest(p) || (onEirn(p.x) && (nearPort(p, 1) || nearPort(p, 3)))
+export const expeditionSpeed = (p, time) =>
+  flooded(p, time) ? 3.4 : inShallows(p, time) ? 3.65 : sunSpeed(p, time)
 export function tickExpeditions(w, players, dt, events, damage, spawn) {
   if (w.eirn.renew || w.eirn.fighting) tickCoast(w, players, dt, events, damage, spawn)
   tickOrsava(w, players, dt, events, damage, spawn)
   tickNorrveil(w, players, dt, events, damage, spawn)
+  tickSelka(w, players, dt, events, damage, spawn)
 }

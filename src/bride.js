@@ -1,3 +1,4 @@
+import { drawCurrent } from './river-motion.js'
 // The Brine Bride wears one opaque suit. A second draw drapes the tulle
 // over the same skeleton. Only its uniforms belong to an individual boss.
 import * as T from 'three'
@@ -598,6 +599,8 @@ export function bridalMotion(b, veil, magic, gaze, brine, sun) {
     )
     b.hand1.quaternion.multiplyQuaternions(b.arm1.quaternion, b.elbow1.quaternion).invert().multiply(pose)
     b.digits1.rotation.x = -0.57
+    b['digits-1'].rotation.x=0
+    if(params.mill) drawCurrent(b,params.mill.phase,params.mill.remaining,alive)
     veil.update(time, open, fall)
     magic.material = gaze.material = broken ? sun : brine
     magic.scale.setScalar(0.81 + 0.107 * breath + 1.276 * wind + 0.37 * push)

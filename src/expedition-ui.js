@@ -31,6 +31,18 @@ import {
 } from './norrveil-ui.js'
 import { drawNorth, northPlaces } from './norrveil-map.js'
 
+import { cutter, reeds, selkaRegion } from './selka-plan.js'
+import {
+  riverObjective,
+  riverPrompt,
+  riverBook,
+  riverSpeaker,
+  riverRoutes,
+  riverSignature,
+  riverUpdate,
+} from './selka-ui.js'
+import { drawSelka, riverPlaces } from './selka-map.js'
+
 export const journeys = {
   eirn: {
     departure: atFen,
@@ -41,7 +53,7 @@ export const journeys = {
     objective: eirnObjective,
     routes: coastRoutes,
     guide: 'port',
-    points: ports,
+    points: [...ports, cutter],
     panel: 'logbook',
     title: 'The Ship’s Journal',
     book: logbook,
@@ -97,12 +109,30 @@ export const journeys = {
       put('#northHint', northTask(w, p).hint)
     },
   },
+  selka: {
+    region: selkaRegion,
+    prompt: riverPrompt,
+    objective: riverObjective,
+    routes: riverRoutes,
+    guide: 'reed',
+    points: reeds,
+    panel: 'soundings',
+    title: 'The River Journal',
+    book: riverBook,
+    speaker: riverSpeaker,
+    draw: drawSelka,
+    places: riverPlaces,
+    signature: riverSignature,
+    update: riverUpdate,
+  },
 }
+// Selka has a connecting vessel at Gullwatch. Only departures from a
+// waystone may add cards to the Vale. Route IDs keep their original order.
 const all = Object.values(journeys)
 export const books = all.map((j) => j.panel)
 export const journeyAt = (p) => p && journeys[expeditionAt(p.x)?.key]
-export const departureAt = (p) => all.find((j) => j.departure(p))
-export const voyageCards = (p, free) => all.map((j) => j.board(p, free)).join('')
+export const departureAt = (p) => all.find((j) => j.departure?.(p))
+export const voyageCards = (p, free) => all.map((j) => j.board?.(p, free)).join('')
 export function voyageTarget(p, id) {
   const room = expeditionAt(p.x)
   const j = room && journeys[room.key]

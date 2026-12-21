@@ -14,15 +14,16 @@ export function travelCard(p, free, here, { dock, command, style, destination, c
 
 export function travelBook(
   p,
-  { style, speaker, continent, chapter, title, dialogue, hint, reward, claimed, action, goal },
+  { style, speaker, continent, chapter, chapters = 3, title, dialogue, hint, reward, claimed, action, goal },
 ) {
+  const roman = ['I', 'II', 'III', 'IV']
   const [gold, xp, power] = reward
   const earned = Math.min(xp, xpUntil(p))
   const prize =
     gold + ' gold' + (earned ? ' · ' + earned + ' XP' : '') + (power ? ' · +' + power + ' power' : '')
   return `<section class="seaStory sunStory ${style}Story">
     <div class="ePortrait sunPortrait"><canvas id="speaker" width="456" height="512" aria-label="Animated portrait"></canvas><strong>${speaker}</strong></div>
-    <div class="eText"><small>${continent} &nbsp; / &nbsp; ${['I', 'II', 'III'][chapter]} of III</small>
+    <div class="eText"><small>${continent} &nbsp; / &nbsp; ${roman[chapter]} of ${roman[chapters - 1]}</small>
     <h3>${title}</h3><p>“${dialogue}”</p>
     <div>${hint}</div><small>${claimed || prize}</small>
     ${

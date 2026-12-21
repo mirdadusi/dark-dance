@@ -1,3 +1,4 @@
+import { submersion } from './river-motion.js'
 import { MathUtils } from 'three'
 import { tuft, hornCurve, throat } from './beast-anatomy.js'
 import { quadruped } from './quadruped.js'
@@ -537,7 +538,7 @@ function motion(b, mesh) {
     howl = damp(howl, phase === 'wake' ? 1 : 0, 4.7, dt)
     under =
       phase === 'dive' && Number.isFinite(seconds)
-        ? 1 - smoothstep(seconds, 9.58, 10)
+        ? submersion(seconds,state.duration)
         : damp(under, phase === 'dive' ? 1 : 0, 5.6, dt)
     // An intake of breath just before each two-second lane pulse gives
     // both the current party and joining clients the same warning.

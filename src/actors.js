@@ -2855,7 +2855,7 @@ export function createActor(kind, hunt, accent, dungeon, wing, cave, rift, abyss
       gestureTrack(params, speed, fall)
       if (tailored && tempest) schoolPose(b, tailored, 0.59 * tempest, load)
     }
-    if (feet) feet(stride, speed, fall, distance, brace, across, ahead, lungeStep, params.ground, dt, stance)
+    if (feet) feet(stride, speed, fall, distance, brace, across, ahead, lungeStep, params.ground, dt, stance, params.waterDepth)
     if (kind === 'knight' && pose.cross) {
       // The wrist rolls over after contact as the body turns through the
       // cut. The shield checks the rotation and the head tracks the mark.

@@ -1,4 +1,4 @@
-// Design data only. Reuse the names and appearances of existing encounters.
+// Atlas summaries and practice only. Reuse the names of existing encounters.
 // No waystone numbers, map coordinates, spawn records or travel commands.
 import { continents } from './crossings.js'
 import { floors } from './abyss-plan.js'
@@ -13,6 +13,7 @@ function dungeon(name, level, place, task, boss, rig, actions, plan) {
 export const shores = [
   {
     name: 'Selka',
+    live: true,
     climate: 'The rain coast',
     color: '#91d9bc',
     origin: 'Gullwatch',
@@ -23,7 +24,7 @@ export const shores = [
         'Reedcross',
         26,
         'At low water, the roofs of the old city rise through the millpond. Every chimney leaks a little smoke.',
-        'Follow Linn’s soundings from the ferry steps to the submerged tollhouse. Winch the old flood key out of the silt.',
+        'Sail to Eirn, then choose Selka on the map in Eirn. Board the cutter at Gullwatch and read Linn’s soundings on the quay.',
       ),
       dungeon(
         'The Drowned Mill',

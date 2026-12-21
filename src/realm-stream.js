@@ -4,7 +4,7 @@ import { personal } from './hero-snapshot.js'
 import { sceneDelta } from './scene-delta.js'
 import { inRift, rifts } from './rifts.js'
 import { expeditionAt } from './regions.js'
-import { publicScope, regionFrames } from './region-stream.js'
+import { publicScope, regionFrames, regionState } from './region-stream.js'
 import { floorAt } from './abyss-plan.js'
 import { tradePartner } from './trade.js'
 
@@ -331,7 +331,7 @@ export function realmBroadcast(room, events) {
         events: localEvents,
         world: {
           ...world,
-          ...(scene.region ? { [scene.region.key]: room.world[scene.region.key] } : {}),
+          ...(scene.region ? { [scene.region.key]: regionState(room.world, scene.region) } : {}),
           players: nearbyPlayers,
           enemies: scene.foes.map((e) => e.row),
           bolts: nearbyBolts,

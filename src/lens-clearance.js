@@ -1,3 +1,4 @@
+import { selkaObstacles } from './selka-obstacles.js'
 import { northObstacles } from './norrveil-obstacles.js'
 import { sunObstacles } from './orsava-obstacles.js'
 import { coastObstacles } from './eirn-obstacles.js'
@@ -42,6 +43,7 @@ export function lensClearance(
     (add) => coastObstacles.forEach(add),
     (add) => sunObstacles.forEach(add),
     (add) => northObstacles.forEach(add),
+    (add) => selkaObstacles.forEach(add),
   ],
 ) {
   const objects = []

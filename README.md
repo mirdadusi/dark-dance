@@ -1,14 +1,31 @@
-# Dark Dance · The Far Shores
+# Dark Dance · Against the River
 
 Dark Dance is a dark fantasy action RPG for the browser, Android and iOS. Explore the Vale as a mage, learn one of six schools of magic and defend the cities when the blood moon rises. Play solo, invite a private party or meet other players in one persistent world.
 
 **[Play online](https://relax.inspaired.tech/dark-dance/)** · [Download version 0.10.0](https://github.com/mirdadusi/dark-dance/releases/tag/v0.10.0) · [Controls](#controls) · [Hosting](#host-online) · [Licenses and credits](#licenses-and-credits)
 
+![The eclipse over Reedcross](previews/selka-sky.jpg)
+
+## Against the River · 0.21.0
+
+**To reach Selka**, choose **Eirn** on the World Map in the Vale, board the ferry in the Fen of Bells, then choose **Selka** on the map in Eirn. At Gullwatch press **T** or tap **Board the river cutter to Selka**. The cutter is free both ways. Bring a level 26–31 mage for the fights.
+
+1. In [Reedcross](previews/selka-reedcross.jpg), open the map and find **Linn’s soundings**. Retrieve the flood key at the tollhouse. [Floodwater](previews/selka-water.jpg) slows you on low ground every two minutes. The raised road stays dry.
+2. Enter [The Drowned Mill](previews/selka-mill.jpg). Open the west inlet and have a partner drain the east pit. Attack Vessa while the ward is down. Step away from the centre when the wave flashes.
+3. In [Highweir](previews/selka-highweir.jpg), repair the two-way lift with the axle and align Yrsa’s chart.
+4. In [Root Vault](previews/selka-vault.jpg), cross the west ford, have a partner drop the east gate, then cross back. Attack Hadrun’s reflection. Keep to the centre during a divided wake.
+
+**Playing solo** gives you a lever at the west station for the east action. In a group a missed handoff unlocks this lever for one retry. Survive and contribute a control or damage to earn the reward.
+
+**Look up** by dragging upward with the right mouse button or swiping upward on open ground in either view. In landscape you can also hold **↑**. The bearing shows your elevation up to 86°. Press **Home** or tap the bearing to reset. Watch the wet hem rise on your mage’s cloak, Vessa brace into the current and Hadrun dive.
+
+[Selka design and quest rewards](vault/design/selka.md) · [Vaultbench project](vault/projects/dark-dance.md) · [Verification](vault/evidence/against-the-river.md)
+
 ![Selka in the Atlas](previews/shores-atlas.jpg)
 
 ## The Far Shores · 0.20.0
 
-Open **World Map → Atlas → The Far Shores** in the Vale. Choose a city or dungeon, then select **Rehearse encounter** on a dungeon page. These are illustrated expedition plans. Travel to the three proposed continents and live cooperative fights there are still in development.
+Open **World Map → Atlas → The Far Shores** in the Vale. Choose a city or dungeon, then select **Rehearse encounter** on a dungeon page. Selka opened in 0.21. Dhoram and Lethra remain illustrated expedition plans with playable rehearsals.
 
 | Plan | Cities | Dungeons and returning bosses |
 | --- | --- | --- |

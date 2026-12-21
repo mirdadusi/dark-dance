@@ -266,7 +266,9 @@ export function controls(state, open, back) {
       g.drag = true
       canvas.classList.add('orbiting')
       const scale = Math.PI / Math.min(780, Math.max(300, innerWidth * 0.58))
-      rotate(dx * scale, dy * scale * 0.61)
+      // Preserve turn rates but let short landscape screens reach the sky.
+      const vertical = (Math.PI * 0.65) / Math.max(300, Math.min(560, innerHeight * 0.82))
+      rotate(dx * scale, dy * vertical)
       g.x = e.clientX
       g.y = e.clientY
     } else if (!g?.drag && e.pointerType !== 'touch') {
@@ -327,7 +329,7 @@ export function controls(state, open, back) {
         releaseGesture()
         if (name === 'pointerup' && playing() && !g.firing && !g.drag && !g.shift) {
           aimAt(e)
-          if (g.button === 1 || (g.touch && !hover)) moveGoal = pointer
+          if (g.button === 1 || (g.touch && !hover)) moveGoal = pointer?.sky ? null : pointer
           else press(e.pointerId, g.button === 2 ? 1 : 0, false)
         }
       }

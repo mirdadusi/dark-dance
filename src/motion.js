@@ -1,3 +1,4 @@
+import { bootClearance } from './river-motion.js'
 import { MathUtils, Vector3, Quaternion, Euler } from 'three'
 
 const { sin, cos, atan2, abs, PI } = Math
@@ -100,7 +101,7 @@ export function footfall(b, root, scale) {
     }
   })
   const hips = b.hips
-  return (stride, speed, fall, distance, crouch, across, ahead, lunge, ground, dt, stance) => {
+  return (stride, speed, fall, distance, crouch, across, ahead, lunge, ground, dt, stance, depth) => {
     const support = lerp(0.485, 0.285, speed)
     const facing = root.rotation.y
     const cs = cos(facing),
@@ -115,7 +116,7 @@ export function footfall(b, root, scale) {
       const swing = sin(PI * lift)
       const forward =
         phase < support ? (0.5 - phase / support) * 0.79 : -0.395 * cos(PI * lift) - 0.107 * sin(tau * lift)
-      const rise = swing ** 1.3 * (0.29 + 0.131 * cos(PI * lift))
+      const rise = swing ** 1.3 * (0.29 + 0.131 * cos(PI * lift)) + bootClearance(depth,lift)
       const strafe = (forward * distance * speed * across * scale.y) / scale.x
       const span = 0.224 + 0.047 * Math.abs(across) - 0.058 * speed
       const x = side * Math.max(0.11, span + side * strafe * 0.79)
@@ -270,38 +271,7 @@ export function locomotion(phase, scale, boss) {
   }
 }
 
-// A blink consists of a fast closing stroke and a softer recovery. Speech
-// uses short clusters with breath rests. The chin leads the gesture while
-// attention settles first at the eyes, then at the neck and shoulders.
-export function expression(phase) {
-  let speech = 0,
-    focus = 0,
-    phrase = 0,
-    gesture = 0
-  const follow = spring(0, 12, 16)
-  return (time, dt, talking, gaze = 0) => {
-    const t = time + phase
-    const cycle = t + sin(0.83 * t) * 0.35
-    const blinkAt = (p) => Math.max(0, 1 - Math.abs(p) / 0.118) ** 1.4
-    const blink = Math.max(blinkAt((cycle % 4.17) - 2.27), blinkAt((cycle % 9.27) - 6.82))
-    // Start the first phrase on a fresh breath, independent of how long
-    // the character has been walking or how late the conversation began.
-    phrase = talking ? phrase + dt : 0
-    const voice = phrase + 0.036 * sin(phase)
-    const syllable =
-      0.5 + 0.31 * sin(24.4 * voice) + 0.21 * sin(15.7 * voice + 0.3) + 0.12 * sin(36.8 * voice - 0.24)
-    const breath = clamp(0.65 + 0.88 * cos(2 * phrase - 0.31 * sin(phrase * 3.1)), 0, 1)
-    speech = damp(speech, talking ? 1 : 0, 12, dt)
-    focus = damp(focus, clamp(gaze, -0.71, 0.71), 18, dt)
-    const look = follow(focus, dt)
-    const jaw = speech * breath * clamp(syllable, 0, 1)
-    const nod = speech * (0.049 * sin(t * 4.3) + 0.036 * sin(t * 2.7 + 0.23))
-    const brow = speech * (0.004 * cos(t * 4.26) + 0.002 * breath)
-    const shift = clamp(6 * sin(1.82 * t) + 0.36, -1, 1) * 0.0011 + clamp(focus - look, -0.2, 0.2) * 0.012
-    gesture = damp(gesture, speech * clamp(0.2 + 0.81 * cos(t * 2.5 + 0.61 * sin(t * 1.3)), 0, 1), 6.5, dt)
-    return { blink, speech, jaw, nod, brow, shift, gesture, look }
-  }
-}
+export { expression } from './expression.js'
 
 // The hand trails a committed stroke. Compare driver and spring to get
 // a signed load as the arm accelerates, then the opposite on release.

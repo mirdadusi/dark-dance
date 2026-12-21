@@ -1342,7 +1342,9 @@ function interact(w, p, action, events) {
   const command = expeditionCommand(action)
   if (command) {
     if (w.won || isFighter(w, p)) return notice('Finish the current battle first.')
-    return command.handler(w, p, command.index, events, { spawn, relocate, notice, gainXP, stats })
+    return command.handler(w, p, command.index, events, {
+      spawn, relocate, notice, gainXP, stats, nonce: command.nonce,
+    })
   }
   if (verb === 'rift' || verb === 'attune') {
     if (w.won || isFighter(w, p)) return notice('Finish the current battle first.')

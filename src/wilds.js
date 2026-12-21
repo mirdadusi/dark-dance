@@ -66,7 +66,11 @@ function surface(wood) {
 
 // Four cutout textures share one drawing surface. Each blade, leaflet,
 // berry and spray of needles is drawn once at startup.
-function plants() {
+let plantAtlas
+export function plants() {
+  return (plantAtlas ??= drawPlants())
+}
+function drawPlants() {
   const canvas = document.createElement('canvas')
   canvas.width = canvas.height = 1024
   const ctx = canvas.getContext('2d')

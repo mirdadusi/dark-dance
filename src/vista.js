@@ -26,6 +26,7 @@ export function panorama(scene, key) {
         front: { value: new T.Vector4() },
         electric: { value: new T.Vector2() },
         drift: { value: 0 },
+        daylight: { value: 0 },
       },
       vertexShader: `
         varying vec2 uvSky;
@@ -43,7 +44,53 @@ export function panorama(scene, key) {
         uniform sampler2D cloudNoise, flashMap;
         uniform vec4 front;
         uniform vec2 electric;
-        uniform float ready, drift;
+        uniform float ready, drift, daylight;
+
+        // A stereographic star field has no seam or singularity at the pole.
+        // Jitter centres in world coordinates and widen to one pixel on mobile.
+        float stars(vec2 cells, float cutoff, float footprint){
+          vec2 index=floor(cells)+.5;
+          float seed=textureLod(cloudNoise,index/256.,0.).b;
+          vec2 axis=fract(vec2(seed*79.74,seed*43.87))-.5;
+          vec2 distance=fract(cells)-.5-.64*axis;
+          float radius=.038+.3*footprint;
+          float power=smoothstep(cutoff,1.,seed);
+          float spot=dot(distance,distance)/(radius*radius);
+          return power*(.64*exp(-spot)+.026*exp(-.09*spot));
+        }
+        // The two horizon panels end near 56 degrees. Continue their
+        // cloud ceiling with wind-sheared wisps and light on the north edge.
+        vec3 ceiling(vec3 ray,vec2 plane,vec3 high,vec3 low,float footprint){
+          vec2 pole=ray.xz/(1.+ray.y);
+          vec3 sky=mix(vec3(.002,.006,.02),vec3(.012,.036,.069),daylight);
+          sky*=1.+.88*(1.-ray.y);
+
+          // Dust lanes in a fixed band across the sky, independent of wind.
+          vec2 orbit=mat2(.8,.6,-.6,.8)*pole;
+          vec2 dust=texture2D(cloudNoise,orbit*vec2(.78,1.43)).rg;
+          float band=abs(orbit.y+.052+.078*(dust.x-.5));
+          float veil=exp(-9.*band)*smoothstep(.31,.77,dust.x+.24*dust.y);
+          float pin=stars(pole*233.,.966,233.*footprint)+.32*stars(pole*421.,.974,421.*footprint);
+          sky+=(.12+.88*(1.-daylight))*(vec3(.77,.92,1.29)*pin*(.58+1.6*veil)
+             +vec3(.029,.044,.067)*veil);
+
+          vec2 wind=vec2(1.,.37)*drift;
+          vec2 q=plane*.29-wind+.092*(high.rg-.5);
+          vec2 plume=texture2D(cloudNoise,q).rg;
+          vec2 curl=texture2D(cloudNoise,q*2.7+.036*plume-wind*.57).rg;
+          vec2 thread=texture2D(cloudNoise,q*7.1+.05*curl-wind*1.7).rg;
+          float mass=.49*low.r+.27*plume.r+.12*curl.r+.08*thread.r+.04*thread.g;
+          float cloud=smoothstep(.382,.564,mass+front.x*.11);
+          float offset=texture2D(cloudNoise,q+vec2(.009,-.029)).r;
+          float rim=clamp(.19+1.8*(plume.r-offset)+.4*(curl.r-.5)+.37*(thread.r-.5),0.,1.);
+          float edge=cloud*(1.-smoothstep(.45,.66,mass));
+          float north=clamp(.45-.8*ray.z,.0,1.);
+          vec3 grey=mix(vec3(.025,.035,.057),vec3(.085,.116,.153),daylight);
+          vec3 copper=mix(vec3(.067,.098,.16),vec3(.43,.227,.166),north);
+          vec3 color=grey*(.39+rim*.81);
+          color+=copper*edge*(.23+1.14*rim)*(.26+.74*daylight);
+          return mix(sky,color,cloud);
+        }
         void main() {
           // Reconstruct a ray at infinity, without the camera translation.
           // The two arcs overlap around both eastern and western ridges.
@@ -54,7 +101,6 @@ export function panorama(scene, key) {
           vec3 a=texture2D(horizon,vec2(.5+north/3.39,h)).rgb;
           vec3 b=texture2D(meridian,vec2(.5+south/3.39,h)).rgb;
           vec3 sky=mix(a,b,smoothstep(1.452,1.691,abs(north)));
-          sky=mix(sky,vec3(.007,.015,.029),smoothstep(.88,1.,h));
           // Advect two layers of cloud with different wind speeds. Project
           // from a ray rather than scrolling a sheet over the camera.
           vec2 plane=ray.xz/(max(0.,ray.y)+.18);
@@ -63,6 +109,12 @@ export function panorama(scene, key) {
           float cloud=.61*high.r+.22*low.r+.09*high.g+.08*low.g;
           float density=smoothstep(.15,.83,cloud);
           sky*=.84+.27*density;
+          // Differentiate before branching so the horizon boundary is stable.
+          vec2 footprint=fwidth(ray.xz/(1.+max(0.,ray.y)));
+          if(h>.69) {
+            float pixel=max(footprint.x,footprint.y);
+            sky=mix(sky,ceiling(ray,plane,high,low,pixel),smoothstep(.69,.986,h));
+          }
           // Blood moon. The maria and crater flecks follow the curved limb
           // of the eclipse in the northern panorama.
           if(front.z>0.){
@@ -105,7 +157,8 @@ export function panorama(scene, key) {
   )
   const u = sky.material.uniforms
   sky.frustumCulled = false
-  sky.renderOrder = -20
+  // Draw behind all opaque terrain but before transparent rain and mist.
+  sky.renderOrder = 999
   sky.visible = false
   scene.add(sky)
   const dayTint = new T.Color(0xfff8ec),
@@ -151,6 +204,7 @@ export function panorama(scene, key) {
     const scale = Math.tan((camera.fov * Math.PI) / 360)
     u.crop.value.set(scale * camera.aspect, scale)
     u.orientation.value.setFromMatrix4(camera.matrixWorld)
+    u.daylight.value = daylight
     u.shade.value.copy(moonTint).lerp(dayTint, daylight)
     scene.fog.color.lerp(haze, v).lerp(twilightMist, v * twilight * 0.6)
     scene.fog.color

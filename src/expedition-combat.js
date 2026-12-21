@@ -1,3 +1,12 @@
+import {
+  inSelkaArena,
+  pausedSelka,
+  canHitSelka,
+  hitSelka,
+  helpedSelka,
+  selkaVolley,
+} from './selka-encounters.js'
+import { selkaDefeat } from './selka.js'
 import { inNave } from './eirn-plan.js'
 import { endVessa, hitVessa } from './eirn.js'
 import { inArena, canHitSun, sunHit, contributed, sunDefeat, sunVolley } from './orsava.js'
@@ -62,7 +71,19 @@ const north = encounters({
   defeat: northDefeat,
   volley: northVolley,
 })
+const river = encounters({
+  contains: inSelkaArena,
+  paused: pausedSelka,
+  canHit: canHitSelka,
+  hit: hitSelka,
+  active: helpedSelka,
+  defeat: selkaDefeat,
+  volley: selkaVolley,
+})
 export function expeditionBoss(e) {
   if (e.kind !== 'warden') return null
-  return e.vessa ? bride : e.sunBoss ? sun[e.sunBoss] : north[e.northBoss]
+  if (e.vessa) return bride
+  if (e.sunBoss) return sun[e.sunBoss]
+  if (e.northBoss) return north[e.northBoss]
+  return river[e.selkaBoss]
 }

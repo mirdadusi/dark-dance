@@ -164,3 +164,8 @@ export function fleet(piece) {
     ferry.rotation.x = sin(t * 1.22) * 0.039
   }
 }
+
+// Both ends of the Selka crossing use one sailing cutter rig.
+export function riverCutter(b) {
+  vessel(b, 12, 3.7, -1)
+}

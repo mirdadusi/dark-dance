@@ -26,7 +26,7 @@ export function shorePage(i, j) {
     </div>
   </div>
   <div class="farLeaf" aria-live="polite">
-    <small>Planned ${site.boss ? 'dungeon' : 'city'} · Lv. ${site.level}</small>
+    <small>${land.live ? 'Playable' : 'Planned'} ${site.boss ? 'dungeon' : 'city'} · Lv. ${site.level}</small>
     <h3>${site.name}</h3>
     <p>${site.place}</p>
     <strong>${site.boss ? 'Co-op · ' + site.boss : 'Quest · ' + land.quest}</strong>
@@ -34,6 +34,8 @@ export function shorePage(i, j) {
     ${
       site.boss
         ? `<button class="framed" data-rehearse>Rehearse encounter</button>`
+        : land.live && j === 0
+        ? '<button class="framed" data-via-eirn>Find the ferry to Eirn →</button>'
         : `<button class="framed" data-way="${j + 1}">Next · ${land.stops[j + 1].name} →</button>`
     }
   </div>
@@ -57,7 +59,7 @@ function lessonMarkup(fight) {
       <div class="farActions">${fight.actions
         .map((a, i) => `<button data-cue="${i}">${a}</button>`)
         .join('')}</div>
-      <div class="farButtons"><button data-return>← Plan</button><button class="framed" data-start>Start rehearsal</button></div>
+      <div class="farButtons"><button data-return>← Atlas</button><button class="framed" data-start>Start rehearsal</button></div>
     </div>
   </div>`
 }
@@ -199,6 +201,9 @@ export function mountShores(panel, studio) {
     stop = j
     page.style.setProperty('--tint', shores[i].color)
     links.forEach((b, k) => b.setAttribute('aria-pressed', String(k === i)))
+    page.querySelector('.farCaption').textContent = shores[i].live
+      ? 'Open · Eirn → Gullwatch → Selka by cutter'
+      : 'Expedition plans · Travel unavailable'
     host.innerHTML = text
     if (focus) host.querySelector(focus)?.focus({ preventScroll: true })
     panel.scrollTop = 0
@@ -214,12 +219,16 @@ export function mountShores(panel, studio) {
     const button = e.target.closest('button')
     if (!button) return
     const data = button.dataset
-    if (data.live != null) {
+    if (data.live != null || data.viaEirn != null) {
       host.replaceChildren()
       page.hidden = true
       plate.hidden = false
       title.textContent = 'Drowned Horizon'
       home.focus({ preventScroll: true })
+      if (data.viaEirn != null) {
+        plate.querySelector('[data-land="0"]').click()
+        plate.querySelector('.seaOrigin')?.focus()
+      }
       panel.scrollTop = 0
     } else if (data.shore != null) open(Number(data.shore), 0)
     else if (data.way != null) open(land, Number(data.way), '.farRoute [aria-pressed=true]')

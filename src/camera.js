@@ -4,20 +4,28 @@ const clamp = (n, low, high) => max(low, min(n, high))
 export function relative(x, z, yaw) {
   return { x: x * cos(yaw) - z * sin(yaw), z: x * sin(yaw) + z * cos(yaw) }
 }
+const smooth = (fraction) => {
+  const x = clamp(fraction, 0, 1)
+  return x * x * (3 - 2 * x)
+}
 export function cameraRig(clearance) {
   let yaw = 0,
     pitch = 0,
     overhead = 0,
     retreat = 0,
     recenter = 0
+  // Follow an upward drag in overhead view down to shoulder height.
+  // Keep the explicit P view and its stored pitch independent.
+  const landscapeMix = (mode) => mode + (1 - mode) * smooth((-overhead - 0.26) / 0.38)
   return {
+    landscapeMix,
     get yaw() {
       return yaw
     },
     orbit(dx, dy, landscape) {
       yaw = atan2(sin(yaw + dx), cos(yaw + dx))
-      if (landscape) pitch = clamp(pitch + dy, -0.31, 1.1)
-      else overhead = clamp(overhead + dy, -0.31, 0.66)
+      if (landscape) pitch = clamp(pitch + dy, -1.5, 1.1)
+      else overhead = clamp(overhead + dy, -2.19, 0.66)
     },
     reset() {
       yaw = pitch = overhead = retreat = recenter = 0
@@ -25,10 +33,15 @@ export function cameraRig(clearance) {
     // Orbit a point a little above the shoulders. Keep the mage's feet
     // above the spell bar even at the closest zoom. Shorten the boom at
     // walls and use the cutaway only when there isn't space behind us.
-    pose(x, y, z, q, aspect, low, panX, panZ, ground, indoor, dt = 1, jumped = false) {
+    pose(x, y, z, q, aspect, mode, panX, panZ, ground, indoor, dt = 1, jumped = false, water = -Infinity) {
+      const low = landscapeMix(mode)
       const mix = (a, b) => a + (b - a) * low
       const desired = clamp(7.65 * q, 4.45, 10.8)
-      const aim = mix(atan2(14 * q - 0.56, 17 * q) + overhead, pitch + (indoor ? 0.088 : 0))
+      const tactical = max(-1.5, atan2(14 * q - 0.56, 17 * q) + overhead)
+      const look = tactical + mode * (pitch - tactical + (indoor ? 0.088 : 0))
+      // Stop lowering the physical boom near eye height. The lens can
+      // continue pitching up, even when terrain or a wall arrests the boom.
+      const aim = look < 0 ? look / (1 - look * 8) : look
       const offset = min(0.167, aspect * 0.118)
       if (clearance && low > 0) {
         const depth = cos(aim) * desired
@@ -69,6 +82,8 @@ export function cameraRig(clearance) {
           eyeY = max(eyeY, y + 0.65 + low * grade * dist * 1.26)
         }
         const original = eyeY
+        // Keep the 0.25 m near plane and the lens above Selka's wave crests.
+        eyeY = max(eyeY, water + 0.34)
         for (let i = 1; i <= 9; i++) {
           const u = i / 9
           const h = ground(x + (eyeX - x) * u, z + (eyeZ - z) * u) + 0.52
@@ -77,8 +92,15 @@ export function cameraRig(clearance) {
           // half of a mage even with a clear view of the head.
           if (!indoor && i >= 2 && h > y + 0.8) eyeY = max(eyeY, y + 0.24 + (low * (h - 0.52 - y - 0.1)) / u)
         }
-        // Preserve some upward look when the eye hits the ground.
+        // Normally keep the player in frame when forced up by terrain.
+        // Ease the framing correction away as the player looks skyward.
         const lift = min(0.065 * dist, (eyeY - original) * 0.65)
+        if (look < 0) {
+          const depth = cos(aim) * dist
+          const correction = atan2(eyeY - fy - lift, depth) - aim
+          const tilt = look + correction * (1 - smooth(-look / 0.55))
+          return { eyeX, eyeY, eyeZ, fx, fy: eyeY - depth * Math.tan(tilt), fz }
+        }
         return { eyeX, eyeY, eyeZ, fx, fy: fy + lift, fz }
       }
       return { eyeX, eyeY, eyeZ, fx, fy, fz }
@@ -111,7 +133,7 @@ export function residentFade(x, z, eye, actor) {
 
 // First crossing, including hills between the camera and a distant target.
 // Sky clicks resolve along the projected bearing at the weapon's far limit.
-export function terrainAim({ origin: o, direction: v }, height) {
+export function terrainAim({ origin: o, direction: v }, height, hero) {
   let near = 0,
     far = 50
   for (let d = 0.5; d <= 50; d += 0.5) {
@@ -125,6 +147,20 @@ export function terrainAim({ origin: o, direction: v }, height) {
       break
     }
     near = d
+  }
+  if (hero && far === 50 && v.y > 0) {
+    // At the zenith a ray can pass over the camera and point backwards.
+    // Aim using its lateral deflection from the player's facing instead.
+    const s = sin(hero.yaw),
+      c = cos(hero.yaw)
+    const side = v.x * c + v.z * s
+    const front = max(0.5, v.x * s - v.z * c)
+    const scale = 50 / hypot(side, front)
+    return {
+      x: hero.x + scale * (s * front + c * side),
+      z: hero.z + scale * (s * side - c * front),
+      sky: true,
+    }
   }
   return { x: o.x + v.x * far, z: o.z + v.z * far }
 }

@@ -1,3 +1,4 @@
+import { selkaZone } from './selka-plan.js'
 import { northZone } from './norrveil-plan.js'
 import { orsavaZone } from './orsava-plan.js'
 import { onEirn } from './eirn-plan.js'
@@ -84,11 +85,12 @@ export function atmosphere(scene, moon, sky, dust) {
   return (x, z, t, world = { time: 0 }, vista = 0, quality = 1, ground = 0, air) => {
     const desert = orsavaZone(x)
     const north = northZone(x)
-    const room = north === 0 || onEirn(x) || desert === 0 ? -1 : interiorAt(x)
+    const riverZone = selkaZone(x)
+    const room = riverZone === 0 || north === 0 || onEirn(x) || desert === 0 ? -1 : interiorAt(x)
     particles(x, z, t, ground, room < 0 ? air : { kind: 'clear', intensity: 0 }, quality)
     dust.visible = room >= 0 || !['rain', 'storm', 'snow', 'blood'].includes(air.kind)
     if (room >= 0) {
-      scene.environmentIntensity = north > 0 || desert > 0 ? 0.29 : 0.165
+      scene.environmentIntensity = riverZone > 0 || north > 0 || desert > 0 ? 0.29 : 0.165
       scene.environmentRotation.y = 0
       sky.groundColor.setHex(0x664a41)
       const building = room - INTERIORS.length
@@ -99,12 +101,14 @@ export function atmosphere(scene, moon, sky, dust) {
       scene.background.setHex(building === 1 ? 0x091427 : 0x080a10)
       const deep = floorAt(x)
       const hue =
+        riverZone === 1 ? 0xa2e1ed : riverZone === 2 ? 0x85e2ca :
         north === 1 ? 0xc3ebff : north === 2 ? 0x9cadff : desert === 1 ? 0xa2edff : desert === 2 ? 0xffc073 : deep ? parseInt(deep.color.slice(1), 16) : cave >= 0
           ? [0xa1e4ff, 0xd295ff][cave]
           : civic
             ? [0xffdea6, 0xb8deff, 0xffcb95, 0xffe6c1, 0xc0ebe4, 0xffbe86][building]
             : [0xbba3ed, 0xffddb5, 0x82e0d1, 0xff7755][room]
       scene.fog.color.setHex(
+        riverZone === 1 ? 0x11232a : riverZone === 2 ? 0x0c2829 :
         north === 1 ? 0x12283d : north === 2 ? 0x101833 : desert === 1 ? 0x112e42 : desert === 2 ? 0x381722 : deep ? (deep.fire ? 0x321414 : 0x0d2535) : cave >= 0
           ? [0x071c2c, 0x22142c][cave]
           : civic
@@ -214,6 +218,14 @@ export function atmosphere(scene, moon, sky, dust) {
       sky.color.copy(ambient).lerp(frost, day * 0.77)
       moon.color.copy(night).lerp(frost, 0.38 + day * 0.57).lerp(lowSun, twilight * 0.27)
       scene.environmentIntensity += 0.055
+    }
+    if (riverZone === 0) {
+      // Diffuse green light from the river canopy and a copper grazing light.
+      scene.fog.color.copy(skyMist).lerp(peat, 0.23 + 0.14 * day).lerp(horizon, 0.14 * twilight)
+      sky.groundColor.copy(canopy).lerp(duskSoil, 0.5 - day * 0.24)
+      sky.color.lerp(daylight, 0.15 * day)
+      moon.color.lerp(lowSun, twilight * 0.22)
+      scene.environmentIntensity += 0.035
     }
     if (desert === 0) {
       // Saffron dust and the sun reflected back from the pale limestone.

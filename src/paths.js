@@ -1,3 +1,4 @@
+import { SELKA, selkaZone } from './selka-plan.js'
 import { expeditionAt } from './regions.js'
 import { walkable } from './land.js'
 import { interiorAt } from './places.js'
@@ -19,6 +20,18 @@ function straight(a, b) {
 }
 
 export function pathTo(start, goal, range = 1.15) {
+  // Use the dry spine between the two city streets. Only the short
+  // approaches need a search grid, even when both ends are off the road.
+  if (selkaZone(start.x) === 0 && selkaZone(goal.x) === 0 && Math.abs(start.z - goal.z) > 55) {
+    // At Highweir the central street ends in front of the north tower.
+    // Search around its footprint before joining the road from either flank.
+    const a = { x: SELKA, z: Math.max(-160, start.z) }
+    const b = { x: SELKA, z: Math.max(-160, goal.z) }
+    const toRoad = pathTo(start, a, 0.6)
+    const fromRoad = pathTo(b, goal, range)
+    if (!toRoad || !fromRoad || !straight(a, b)) return null
+    return [...toRoad, b, ...fromRoad]
+  }
   const abyss = floorAt(start.x)
   // The deep halls are much longer than wide. Bound the two axes
   // separately so their route buffers stay as small as a city search.
@@ -33,6 +46,7 @@ export function pathTo(start, goal, range = 1.15) {
   )
     return null
   if (distance(start, goal) <= range) return []
+  if (selkaZone(start.x) >= 0 && straight(start, goal)) return [{ x: goal.x, z: goal.z }]
   // A bounded flood fills the current city only. The actor is always the
   // origin of the lattice, even if they are pressed up against furniture.
   const prev = new Int32Array(width * (2 * along + 1))
@@ -52,7 +66,7 @@ export function pathTo(start, goal, range = 1.15) {
       const path = []
       let current = start
       // Keep turns around the stonework, discard the straight grid steps.
-      for (let i = points.length - 1; i >= 0;) {
+      for (let i = points.length - 1; i >= 0; ) {
         let j = 0
         while (j < i && !straight(current, points[j])) j++
         current = points[j]

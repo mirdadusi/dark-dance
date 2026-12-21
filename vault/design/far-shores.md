@@ -7,7 +7,9 @@ status: active
 
 # The Far Shores · Three expeditions after Norrveil
 
-**Available in 0.20.** Open **World Map → Atlas → The Far Shores** in the Vale to read the twelve stops, turn the six existing bosses and try the timing patterns. These [plans](../../src/far-shores.js) have no travel commands, character records, loot or map positions. [DD-018](../requirements/DD-018-far-shores.md) covers the guide. [DD-019](../requirements/DD-019-rehearsal.md) covers local practice.
+**Selka opened in 0.21.** See the [implemented route, distances, quest rewards and cooperative rules](selka.md). The launch version uses one continuous valley, one winch and two dungeon halls. The table and planning notes below preserve the original proposals for comparison. Dhoram and Lethra remain design studies.
+
+**Atlas in 0.20.** Open **World Map → Atlas → The Far Shores** in the Vale to read the twelve stops, turn the six existing bosses and try the timing patterns. These [plans](../../src/far-shores.js) have no travel commands, character records, loot or map positions. [DD-018](../requirements/DD-018-far-shores.md) covers the guide. [DD-019](../requirements/DD-019-rehearsal.md) covers local practice.
 
 **Proposed for exploration.** One mystery links all three continents. A river runs uphill, a bell sounds without being struck, and the noon sky loses an hour. Three expeditions recover the direction of flow, the sequence of sounds and finally the missing time. The instruments in the dungeons can replay encounters the expedition leaders have recorded. A returning boss is the same adversary. Leave its existing location and quest history intact. The crew, quest givers, appearance options and bestiary all come from [current adventures](continents.md).
 
@@ -19,7 +21,7 @@ status: active
 
 Distances follow the trail between gates. They exclude city streets and interiors. At 5.8 m/s the longest uninterrupted crossing takes about 97 seconds. Give each leg a landmark at the halfway bend, a view back and one optional route. Keep the final third of the approach clear of automatic encounters. Open a two-way shortcut on arrival at each second city. No crossing consumes a scroll. Return travel is always free. The recommendations add no hard requirements to the [existing progression curve](level-100.md).
 
-## Selka · Against the River
+## Selka · Original proposal for Against the River
 
 A rain surge takes 120 seconds. For 75 seconds the lower paths are exposed. A 15-second warning lifts weeds and floats driftwood, followed by 30 seconds of flood. The raised timber walk remains open. Show trail height on the survey poles. An indoor fight has its own water level.
 
@@ -53,7 +55,7 @@ Read each cell left to right. Each number is the maximum time in seconds **after
 | Dungeon and returning boss | Cues and windows | Proposed live failure and counterplay |
 | --- | --- | --- |
 | Drowned Mill · Vessa | Open inlet 6 → drain pit 4 → strike 5 | Water crosses the low aisle. Step onto either wheel hub before the wave. |
-| Root Vault · Hadrun | Cross ford 5 → drop gate 4 → cross back 4 → strike 6 | A wake splits the pool. Escape across the dry roots. |
+| Root Vault · Hadrun | Cross ford 5 → drop gate 4 → cross back 4 → strike 6 | A wake splits the pool. Take the dry centre lane. |
 | Hanging Choir · Hollow Cantor | Low bell 5 → high bell 3 → low bell 3 → strike 4 | The untied gallery swings. Run towards the hinged side. |
 | Black Crucible · Inara | Vent 5 → quench 4 → vent 3 → strike 5 | Steam jets follow white seams. Use a dark brick lane. |
 | Vault of Parallax · Many-Faced One | Moon lens 6 → sun lens 4 → strike 4 | A reflected beam retraces the stair. Move behind the opaque dial. |

@@ -1,0 +1,32 @@
+#panel .riverCross {
+  width: 100%;
+  margin: 7px 0 3px;
+  padding: 7px 10px;
+  text-align: left;
+  background: linear-gradient(95deg, #19413d, #101c1f);
+  color: #e7dfb3;
+  border: 1px solid #799e85a8;
+  font: 600 16px var(--display);
+}
+#panel .riverCross:hover {
+  background: #27514c;
+}
+.reedStory {
+  background: linear-gradient(117deg, #22483e, #0c1721 52%, #122029);
+}
+.reedStory .sunPortrait {
+  background: radial-gradient(ellipse at 38% 38%, #60998670, #09111ee6 75%),
+    url('/assets/rock_wall_08_diff_1k.jpg') center/cover;
+}
+#panel .reedStory .eText small,
+.reedLog .seaStep span {
+  color: #b4edc8;
+}
+.reedLog .eOpen {
+  border-bottom: 1px solid #8ad2dc4f;
+  margin-bottom: 8px;
+}
+#panel .reedLog #reedHint {
+  color: #9edbce;
+  margin-bottom: 6px;
+}

@@ -1,3 +1,4 @@
+import { selkaZone, waterPhase } from './selka-plan.js'
 import { northZone } from './norrveil-plan.js'
 import { inOrsava } from './orsava-plan.js'
 import { solarHour, worldDay } from './almanac.js'
@@ -35,6 +36,9 @@ export function climate(w, p) {
     kind = { clear: 'rain', storm: 'clear', rain: 'storm' }[kind] ?? kind
   if (p && ((p.z < -98 && p.x < 6) || northZone(p.x) === 0) && kind !== 'blood') kind = 'snow'
   if (p && inOrsava(p.x) && kind !== 'blood') kind = 'clear'
+  if (p && selkaZone(p.x) === 0 && kind !== 'blood') {
+    if (kind === 'snow' || waterPhase(w.time) !== 'low') kind = 'rain'
+  }
   const age = (h - from) * 30
   const intensity = kind === 'clear' ? 0 : Math.min(1, age / 5, (until - h) * 6)
   const strike = (w.time + 3) % 13

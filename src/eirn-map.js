@@ -108,6 +108,7 @@ export function drawCoast(ctx, w, ox, oy, unit) {
   ctx.fill()
   ctx.restore()
 }
+import { cutter } from './selka-plan.js'
 export function coastalPlaces(w, p, big) {
   const goal = eirnTask(w, p).i,
     boss = bride(w)
@@ -139,6 +140,8 @@ export function coastalPlaces(w, p, big) {
       accent: target ? '#ffda79' : '#a2dacc',
     })
   }
+  if (big || Math.hypot(p.x-cutter.x,p.z-cutter.z)<16)
+    result.push({...cutter,name:'Selka',kind:'exit',label:[3.8,0],accent:'#a9efc3'})
   if (boss) result.push({ ...boss, name: 'Vessa', kind: 'boss', accent: '#ff8a75', label: [0, 1.72] })
   return result
 }

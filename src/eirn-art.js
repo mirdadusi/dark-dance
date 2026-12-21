@@ -7,7 +7,8 @@ import { residentFade } from './camera.js'
 import { halo, glyph, surface } from './realm.js'
 import { coastline } from './eirn-sea.js'
 import { portVillage, outcrops } from './eirn-villages.js'
-import { fleet } from './eirn-vessels.js'
+import { cutter } from './selka-plan.js'
+import { fleet, riverCutter } from './eirn-vessels.js'
 import { cathedral } from './eirn-cathedral.js'
 
 const { PI, sin, cos, hypot } = Math
@@ -97,6 +98,10 @@ function build(root, sky, shade) {
   portVillage(piece)
   outcrops(piece)
   const sail = fleet(piece)
+  const ferry = piece(41,cutter.z,riverCutter).group
+  const boarding=glyph(0xbdeaa2,2.4)
+  boarding.position.set(cutter.x-EIRN,shoreHeight(cutter.x,cutter.z)+0.07,cutter.z)
+  root.add(boarding)
   const nave = cathedral(root, piece)
   const actors = townFolk(root, shade)
   const prism = new T.OctahedronGeometry(0.2)
@@ -125,6 +130,9 @@ function build(root, sky, shade) {
     kit.sightline(camera.position)
     sea(world.time, t, hero)
     sail(world.time, t, s, dt)
+    ferry.position.y=tideLevel(world.time)+0.12+0.07*sin(t*1.6)
+    ferry.rotation.z=0.045*sin(t*1.3)
+    if (hypot(x-cutter.x,z-cutter.z)<18) label(cutter,2.9,'#c8ffcc')
     nave(s, t)
     actors(hero, camera, t, dt, label)
     for (const p of ports) {

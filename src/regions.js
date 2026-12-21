@@ -1,5 +1,6 @@
 // Append-only geographic catalog. The simulation owns mutable state. A region
 // holds only static routing, encounter scope and map framing information.
+import { cutter, reeds, selkaCenters, selkaWidths } from './selka-plan.js'
 import { reaches } from './frontier.js'
 import { EIRN, EIRN_RADIUS, ports } from './eirn-plan.js'
 import { sunCenters, sunWidths, stops } from './orsava-plan.js'
@@ -7,7 +8,11 @@ import { northCenters, northWidths, beacons } from './norrveil-plan.js'
 
 function rooms(key, name, departure, centers, widths, stations, entries, zoom) {
   return entries.map((entry, zone) => {
-    const gate = zone ? stations[entry - 1] : reaches.find((r) => r.name === departure)
+    const gate = zone
+      ? stations[entry - 1]
+      : typeof departure === 'string'
+      ? reaches.find((r) => r.name === departure)
+      : departure
     return Object.freeze({
       ...gate,
       name: zone ? gate.name : name,
@@ -35,6 +40,7 @@ export const expeditions = Object.freeze([
     [0, 5, 11],
     [98, 60, 60],
   ),
+  ...rooms('selka', 'Selka', cutter, selkaCenters, selkaWidths, reeds, [0, 4, 11], [187, 57, 57]),
 ])
 export const regionKeys = [...new Set(expeditions.map((r) => r.key))]
 const first = expeditions[0].cx - expeditions[0].halfWidth

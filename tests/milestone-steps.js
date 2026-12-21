@@ -93,8 +93,8 @@ export const milestoneSteps = {
       for (const p of parts) assert.ok(p.visible && p.bound === skeleton)
     }
   },
-  'the room catalog for all three crossings'(c) {
-    assert.deepEqual(regionKeys, ['eirn', 'orsava', 'norrveil'])
+  'the room catalog for all open crossings'(c) {
+    assert.deepEqual(regionKeys, ['eirn', 'orsava', 'norrveil', 'selka'])
     c.catalog = expeditions
   },
   'the map and the simulation look up every entrance'(c) {

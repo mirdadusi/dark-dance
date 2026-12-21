@@ -38,10 +38,10 @@ flowchart LR
   Catalog --> Render
 ```
 
-- **Room identity** uses the ordered catalog. Saved indices 18–21 still resolve to Eirn and Orsava. Norrveil appends 22–24. The terrain, map and paths use world coordinates. UI labels can change without rewriting saved coordinates.
+- **Room identity** uses the ordered catalog. Saved indices 18–21 still resolve to Eirn and Orsava. Norrveil appends 22–24 and [Selka](selka.md) appends 25–27. The terrain, map and paths use world coordinates. UI labels can change without rewriting saved coordinates.
 - **Encounter strategy** uses ordinary functions for containment, hit eligibility, contribution, defeat and volleys. [Strategies](../../src/expedition-combat.js) are built at module load. The [state machine](../../src/norrveil-encounters.js) stores the authoritative phase and countdown so a renderer can reconstruct a dive after reconnecting.
 - **World lifetime** belongs to the [lifecycle functions](../../src/expedition-state.js). The lantern belongs to the shared world. A mage’s profile stores quest stages. The equipment bonus is derived when rebuilding stats. A disconnected carrier releases the lantern at the nearest stand. A solo save restores the current carrier.
-- **Replication** shares a [serialized regional frame](../../src/region-stream.js) for the duration of one broadcast. It names the old continent with a null value on departure. A reset discards the old base. Clock scope is the continent, while public actor, bolt and combat effect scope is the room within it. Global announcements still reach the realm. Invitation rooms keep full-world delivery to trusted participants.
+- **Replication** shares a [serialized regional frame](../../src/region-stream.js) for the duration of one broadcast. It names the old continent with a null value on departure. A reset discards the old base. Selka scopes both fight clocks to the specific room and hides participants and deadlines from other rooms. Other clocks follow the continent, while public actor, bolt and combat effect scope is the room within it. Global announcements still reach the realm. Invitation rooms keep full-world delivery to trusted participants.
 - **Presentation** uses [one client adapter per continent](../../src/expedition-ui.js). [Route and journal components](../../src/expedition-book.js) render actions supplied by rules. The [scene lifecycle](../../src/expedition-art.js) owns residents, shadows, lamps and active roots. [Character proportions](../../src/actors.js) affect the picture only.
 
 ## Tradeoffs and next steps

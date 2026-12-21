@@ -106,10 +106,12 @@ import {
   xpFor,
 } from './sim.js'
 import { drawMap } from './chart.js'
+import { expeditionAt } from './regions.js'
 import { books, chartChanged, journeyAt, voyageTarget } from './expedition-ui.js'
 import { expeditionCommand } from './expedition-actions.js'
 import './orsava.css'
 import './norrveil.css'
+import './selka.css'
 import './eirn.css'
 import { horizonPanel, mountHorizon } from './horizon.js'
 import './horizon.css'
@@ -336,8 +338,8 @@ function vista(on, initial = false) {
     toast(
       on ? 'Landscape' : 'Overhead',
       matchMedia('(pointer:coarse)').matches
-        ? 'Swipe to look around  ·  Tap a spell to aim'
-        : 'Right-drag to look  ·  Wheel to zoom  ·  Home faces north',
+        ? 'Swipe up for skies  ·  Tap the compass to reset'
+        : 'Right-drag up for skies  ·  Wheel to zoom  ·  Home resets',
       2600,
     )
   }
@@ -544,7 +546,7 @@ function open(key, returnTo = '') {
       row('W A S D', 'Move relative to camera') +
       row('Controller', 'Open Settings for gamepad controls') +
       row('P', 'Landscape / Overhead') +
-      row('Right-drag or Shift-drag', 'Rotate and tilt in either view') +
+      row('Right-drag or Shift-drag', 'Rotate or drag up to see the sky in either view') +
       row('Arrow keys', 'Look in landscape, move overhead') +
       row('Home', 'Face north and reset tilt') +
       row('Left / Right click', 'Arc Bolt / Fireball') +
@@ -1585,6 +1587,9 @@ setInterval(() => {
 }, 1000 / 30)
 
 function feedback(e, events) {
+  // The Hunt journal is still live. Keep distant hunt banners and sounds
+  // out of dungeon rooms where they mask the next attack or station cue.
+  if ((e.type === 'hunt' || e.type === 'hunted') && expeditionAt(self().x)?.zone > 0) return
   const mine = e.id === state.me
   const close = Math.hypot(e.x - self().x, e.z - self().z) < 23
   if (mine && e.type === 'travel' && (buildingAt(e.x) >= 0 || buildingAt(e.fromX) >= 0))
@@ -1620,7 +1625,7 @@ function feedback(e, events) {
   }
   // The boss bar and live phase prompt already announce this fight. Keep
   // the centre of the arena clear for the opening wind-up on short screens.
-  if (mine && e.type === 'quest' && !state.world.enemies.some(b => b.northBoss && b.name === e.name))
+  if (mine && e.type === 'quest' && !state.world.enemies.some(b => (b.northBoss || b.selkaBoss) && b.name === e.name))
     toast(e.name, e.message)
   if (e.type === 'war') {
     if (state.panel === 'clans') put('.notice', e.message)
@@ -1767,7 +1772,7 @@ function hud() {
   const room = interiorAt(p.x)
   ultimateButton($('#ultimate'), p, isFighter(w, p))
   const nearby = ROOMS[room] || [...VILLAGES, ...INTERIORS].find((s) => dist(s) < 11)
-  const boss = w.enemies.find((e) => e.kind === 'warden' && dist(e) < (e.sunBoss || e.northBoss ? 32 : e.vessa ? 25 : 18))
+  const boss = w.enemies.find((e) => e.kind === 'warden' && dist(e) < (e.sunBoss || e.northBoss || e.selkaBoss ? 32 : e.vessa ? 25 : 18))
   $('#play').classList.toggle('lordRevealed', boss?.intro > 0.63 && boss.act === 0 && p.hp > 0 && p.z < -117)
   const ring = nearRift(p)
   const encounter = w.rifts[ring]
@@ -1887,8 +1892,10 @@ function hud() {
     show('#huntCount', !!time.count)
     const compass = ((state.view.yaw * 180) / Math.PI + 360) % 360
     const bearing = ['N', 'NE', 'E', 'SE', 'S', 'SW', 'W', 'NW'][Math.round(compass / 45) % 8]
-    show('#bearing', !boss && (state.vista || Math.abs(state.view.yaw) > 0.001))
-    put('#bearing', bearing + '  ·  ' + String(Math.round(compass) % 360).padStart(3, '0') + '°')
+    const elevation = state.view.elevation
+    show('#bearing', !boss && (state.vista || Math.abs(state.view.yaw) > 0.001 || elevation > 0))
+    const rise = elevation > 0 ? '  ↑' + elevation + '°' : ''
+    put('#bearing', bearing + '  ·  ' + String(Math.round(compass) % 360).padStart(3, '0') + '°' + rise)
     drawMap($('#mini'), w, me, false, state.view.yaw)
     mapAt = performance.now()
     refreshPanel()

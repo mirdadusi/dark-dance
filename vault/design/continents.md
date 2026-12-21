@@ -9,7 +9,7 @@ status: active
 
 The [atlas](../requirements/DD-007-atlas.md) charts three expeditions. Eirn opened in 0.17 and Orsava in 0.18. Norrveil opened in 0.19. Levels are recommendations, independent of the [level 100 cap](level-100.md).
 
-The [Far Shores design](far-shores.md) extends these routes with three proposed voyages. The Atlas offers plans and local rehearsals for those voyages. The three crossings below remain the playable routes.
+The [Far Shores design](far-shores.md) extends these three routes. In 0.21, the cutter in Gullwatch opens [Selka](selka.md) at levels 26–31, with Reedcross, the Drowned Mill, Highweir and Root Vault. The Atlas offers rehearsals for all six Far Shores encounters. Dhoram and Lethra remain planned.
 
 ## Geography and progression
 

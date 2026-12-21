@@ -1,4 +1,5 @@
 import { orsavaArt } from './orsava-art.js'
+import { selkaArt } from './selka-art.js'
 import { norrveilArt } from './norrveil-art.js'
 import { expeditionAt } from './regions.js'
 import { eirnCoast } from './eirn-art.js'
@@ -36,6 +37,9 @@ import { createActor, dungeonColor } from './actors.js'
 import { VILLAGES, INTERIORS, entrance, interiorAt, buildingAt, bossPoint } from './places.js'
 import { hueColors, gearColors, castLight, spellColors } from './palette.js'
 import { height, clearShot } from './land.js'
+import { waterLevel,selkaZone } from './selka-plan.js'
+import { riverPose } from './river-motion.js'
+import { riverLight } from './river-finish.js'
 import { cameraRig, terrainAim, companionFade, residentFade } from './camera.js'
 import { lensClearance } from './lens-clearance.js'
 import { createRealm, halo, glowMap, glyph, surface } from './realm.js'
@@ -201,7 +205,7 @@ export function createView(canvas, labels, settings) {
   window.addEventListener('resize', resize)
   function aim(mx, my) {
     ray.setFromCamera({ x: (mx * 2) / innerWidth - 1, y: 1 - (my * 2) / innerHeight }, camera)
-    return terrainAim(ray.ray, height)
+    return terrainAim(ray.ray, height, { x: cx, z: cz, yaw: rig.yaw })
   }
   // Project the whole body into screen space. A ground ray alone passes
   // over distant feet, especially when looking up a slope or from the side.
@@ -551,7 +555,7 @@ export function createView(canvas, labels, settings) {
     depthWrite: false,
   })
   const shadeGeo = new T.PlaneGeometry(3.1, 2.21).rotateX(-PI / 2)
-  const landscapes = [eirnCoast, orsavaArt, norrveilArt].map(build =>
+  const landscapes = [eirnCoast, orsavaArt, norrveilArt, selkaArt].map(build =>
     build(scene, skyView.uniforms, () => new T.Mesh(shadeGeo, shadowMat)))
   const targetRing = flat(circle, 0xff562e, 0.73)
   scene.add(targetRing)
@@ -616,7 +620,7 @@ export function createView(canvas, labels, settings) {
     const angle = Math.atan2(hero.x - speaker.x, hero.z - speaker.z)
     const diff = (distance < 10 ? angle : 0) - actor.root.rotation.y
     actor.root.rotation.y += Math.atan2(sin(diff), cos(diff)) * Math.min(1, dt * 5.6)
-    const fade = tilt > 0.6 ? companionFade(cx, cz, camera.position, actor.root.position) : 0
+    const fade = rig.landscapeMix(tilt) > 0.6 ? companionFade(cx, cz, camera.position, actor.root.position) : 0
     actor.animate(t, dt, { talking: distance < 3.4, fade })
     if (fade < 3) {
       const [x, y] = project(at(speaker.x, speaker.z, 2.76))
@@ -687,7 +691,7 @@ export function createView(canvas, labels, settings) {
         dist = hypot(dx, dz)
       const diff = (dist < 9 ? Math.atan2(dx, dz) : -0.72) - actor.root.rotation.y
       actor.root.rotation.y += Math.atan2(sin(diff), cos(diff)) * Math.min(1, dt * 6.4)
-      const fade = tilt > 0.6 ? companionFade(cx, cz, camera.position, actor.root.position) : 0
+      const fade = rig.landscapeMix(tilt) > 0.6 ? companionFade(cx, cz, camera.position, actor.root.position) : 0
       actor.animate(t, dt, { talking: dist <= 3.8, fade })
       if (dist < 15 && fade < 3)
         nameplate(
@@ -777,8 +781,8 @@ export function createView(canvas, labels, settings) {
   function updateActor(p, me, dt, hover, clan, rival, world) {
     const hunt = hunts[p.hunt]
     const rank = ranks[p.rank || 0]
-    const regent = p.kind === 'warden' && (p.abyss != null || p.dungeon != null || p.cave != null || p.riftBoss || p.vessa || p.sunBoss || p.northBoss)
-    const accent = p.northBoss ? (p.northBoss === 1 ? '#83dfff' : '#b197ff') : p.frostGuard ? '#bde7ff' : p.sunBoss ? (p.sunBoss === 1 ? '#70efff' : '#ffae45') : p.vessa ? '#70ebda' : regent
+    const regent = p.kind === 'warden' && (p.abyss != null || p.dungeon != null || p.cave != null || p.riftBoss || p.vessa || p.sunBoss || p.northBoss || p.selkaBoss)
+    const accent = p.selkaBoss ? (p.selkaBoss === 1 ? '#79ebcf' : '#ffc077') : p.northBoss ? (p.northBoss === 1 ? '#83dfff' : '#b197ff') : p.frostGuard ? '#bde7ff' : p.sunBoss ? (p.sunBoss === 1 ? '#70efff' : '#ffae45') : p.vessa ? '#70ebda' : regent
       ? floors[p.abyss]?.color ?? rifts[p.rift]?.color ?? CAVES[p.cave]?.color ?? dungeonColor(p.dungeon, p.wing)
       : rival
       ? '#ff8a7d'
@@ -788,6 +792,7 @@ export function createView(canvas, labels, settings) {
       a = createActor(
         p.kind || 'mage', p.hunt, accent, p.dungeon, p.wing, p.cave,
         p.riftBoss ? p.rift : undefined, p.abyss, p.rank,
+        p.selkaBoss ? (p.selkaBoss === 1 ? 'vessa' : 'hadrun') :
         p.northBoss ? (p.northBoss === 1 ? 'cantor' : 'hadrun') : p.frostGuard ? 'frost' :
         p.sunBoss ? (p.sunBoss === 1 ? 'kiln' : 'azra') : p.mirrorHound ? 'hound' : p.vessa ? 'vessa' : p.sailor != null ? 'sailor' : undefined,
       )
@@ -848,8 +853,10 @@ export function createView(canvas, labels, settings) {
     const remote = !p.kind && p.id !== me
     // Hysteresis keeps armor detail stable while a player crosses the boundary.
     a.distant = remote && camera.position.distanceToSquared(here) > (a.distant ? 18 * 18 : 21 * 21)
-    const fade = remote && !rival && p.hp > 0 && tilt > 0.6 ? companionFade(cx, cz, camera.position, here) : 0
+    const fade = remote && !rival && p.hp > 0 && rig.landscapeMix(tilt) > 0.6 ? companionFade(cx, cz, camera.position, here) : 0
     a.animate(t, dt, {
+      waterDepth: selkaZone(p.x) === 0 ? Math.max(0,waterLevel(world.time)-here.y) : 0,
+      mill: p.selkaBoss === 1 ? world.selka?.mill : null,
       fade,
       distant: a.distant,
       yaw: heading,
@@ -873,23 +880,24 @@ export function createView(canvas, labels, settings) {
       darkElf: p.darkElf,
       dwarf: p.dwarf,
       starMantle: p.starMantle,
-      north: world.norrveil,
+      north: p.selkaBoss === 2 ? riverPose(world.selka?.vault) : world.norrveil,
       sun: p.sunBoss === 1 ? world.orsava?.kiln : p.sunBoss === 2 ? world.orsava?.court : undefined,
       abyss: p.abyss,
       phase: p.act,
-      unveiled: p.unveiled,
+      unveiled: p.selkaBoss === 1 ? Number(world.selka?.mill.phase === 'strike') : p.unveiled,
       intro: p.intro,
       school: p.school,
       appearance: p.appearance,
       remote,
     })
     if (accent && p.kind) {
-      if (p.vessa) {
-        const hue = p.unveiled > 0 ? 0xffc66b : 0x70ebda
+      if (p.vessa || p.selkaBoss) {
+        const open = p.selkaBoss ? (p.selkaBoss === 1 ? world.selka?.mill : world.selka?.vault)?.phase === 'strike' : p.unveiled > 0
+        const hue = open ? 0xffc66b : 0x70ebda
         a.crest.material.color.set(hue)
         a.aura.material.color.set(hue)
       }
-      a.aura.material.opacity = (hunt ? 0.63 : p.sunBoss || p.northBoss ? 0.21 : p.vessa ? 0.29 : p.rank * 0.092) * (0.88 + 0.12 * sin(t * 4.2))
+      a.aura.material.opacity = (hunt ? 0.63 : p.sunBoss || p.northBoss || p.selkaBoss ? 0.21 : p.vessa ? 0.29 : p.rank * 0.092) * (0.88 + 0.12 * sin(t * 4.2))
       if (a.crest) a.crest.rotation.y = t * 0.66 - a.root.rotation.y
       if ((hunt || regent) && t > (a.scatter || 0)) {
         const angle = t * 5.4
@@ -1045,8 +1053,8 @@ export function createView(canvas, labels, settings) {
     const lord =
       floor && world.enemies.find((e) => e.abyss === floor.i && e.kind === 'warden' && hypot(e.x - cx, e.z - cz) < 18)
     const hunt = lord || world.enemies.find((e) => e.hunt != null && hypot(e.x - hero.x, e.z - hero.z) < 18)
-    const focus = hunt || (hero.northQuest >= 3 && world.enemies.find(
-      e => e.northBoss && e.hp > 0 && hypot(e.x - hero.x, e.z - hero.z) < 18,
+    const focus = hunt || ((hero.northQuest >= 3 || hero.selkaQuest >= 2) && world.enemies.find(
+      e => (e.northBoss || e.selkaBoss) && e.hp > 0 && hypot(e.x - hero.x, e.z - hero.z) < 18,
     ))
     const dx = focus ? focus.x - hero.x : 0,
       dz = focus ? focus.z - hero.z : 0
@@ -1060,17 +1068,20 @@ export function createView(canvas, labels, settings) {
     const shore = region?.key === 'eirn'
     const zone = region?.key === 'orsava' ? region.zone : -1
     const north = region?.key === 'norrveil' ? region.zone : -1
+    const valley = region?.key === 'selka' ? region.zone : -1
     const room = region?.zone === 0 ? -1 : interiorAt(cx)
     tilt = T.MathUtils.clamp(tilt + (cinematic ? 1.28 : -2.94) * dt, 0, 1)
-    const low = T.MathUtils.smoothstep(tilt, 0, 1)
+    const mode = T.MathUtils.smoothstep(tilt, 0, 1)
+    const low = rig.landscapeMix(mode)
     const blend = (from, to) => T.MathUtils.lerp(from, to, low)
-    const horizon = north === 0 ? 160 : 92
+    const horizon = valley === 0 ? 194 : north === 0 ? 160 : 92
     if (camera.fov !== blend(39, 55) || camera.far !== horizon) {
       camera.far = horizon
       camera.fov = blend(39, 55)
       camera.updateProjectionMatrix()
     }
-    const pose = rig.pose(cx, cy, cz, q, camera.aspect, low, panX, panZ, height, room >= 0, dt, jumped)
+    const water = valley === 0 ? waterLevel(world.time) : undefined
+    const pose = rig.pose(cx, cy, cz, q, camera.aspect, mode, panX, panZ, height, room >= 0, dt, jumped, water)
     const entranceShot = lord?.intro > 0 && lord.act === 0 && hero.hp > 0 && hero.z < -117
     if (entranceShot) directBoss(pose, lord, cy, camera.aspect)
     camera.position.set(pose.eyeX + shake * (random() - 0.5), pose.eyeY, pose.eyeZ + shake * (random() - 0.5))
@@ -1096,6 +1107,10 @@ export function createView(canvas, labels, settings) {
       scene.fog.near = zone ? 15 : 18
       scene.fog.far = zone ? 74 : 102
     }
+    if (valley >= 0) {
+      scene.fog.near = valley ? 13 : 20
+      scene.fog.far = valley ? 72 : 145
+    }
     if (north >= 0) {
       scene.fog.near = north ? 15 : 18
       scene.fog.far = north ? 79 : 122
@@ -1104,6 +1119,7 @@ export function createView(canvas, labels, settings) {
     moon.position.set(Math.round(cx) - 16, 26, Math.round(cz) - 15)
     moon.target.position.set(Math.round(cx), Math.round(cy), Math.round(cz))
     const air = climate(world, hero)
+    riverLight(water,air)
     grotto(cx, cz, t, world, hero)
     weather(cx, cz, t, world, low, settings.quality, cy, air)
     skyView.update(camera, low, north >= 0 ? interiorAt(cx) : room, t, world, air)
@@ -1286,6 +1302,9 @@ export function createView(canvas, labels, settings) {
     render,
     aim,
     target,
+    get elevation() {
+      return Math.round(Math.asin(T.MathUtils.clamp(-camera.matrixWorld.elements[9], -1, 1)) * 180 / PI)
+    },
     get yaw() {
       return rig.yaw
     },

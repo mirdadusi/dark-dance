@@ -1,3 +1,4 @@
+import { riverFinish, wetClothes, eyeFilm } from './river-finish.js'
 import { attachVisages, pigments } from './visages.js'
 import { dermis } from './dermis.js'
 
@@ -5,6 +6,7 @@ import { dermis } from './dermis.js'
 // finish, zw is an oblique projection of bind space. Details travel with the
 // bones and use ordinary trilinear filtering down to the distant crowd LOD.
 export function finishShader(shader) {
+  riverFinish(shader)
   attachVisages(shader.uniforms)
   shader.uniforms.dermis = { value: dermis() }
   shader.vertexShader =
@@ -193,6 +195,7 @@ const materials = `
     float stria = sin(27.*angle+2.*radial)*.25+cos(43.*angle+1.6*radial)*.14;
     diffuseColor.rgb*=max(.05,1.+stria-.47*radial*max(0.,cos(angle)));
   }
+  ${eyeFilm}
   // Localised capillary colour, sun spots and specular variation across
   // the nose and cheekbones. No facial masks are projected down the neck.
   float pores = .0;
@@ -262,6 +265,7 @@ const materials = `
     + metal*(.38*fibers.x+.14*grain.y-.63*etch-.72*scrape+.29*striation-.18*wear-.48*pits+.37*hammer.z)
     + bone*(.7*fibers.x+.24*grain.x-1.3*boneCracks-.59*flake)
     + .74*bright-.54*cut+1.13*tufts + .97*mail + thread*.58 + hairLine*.121 + (skin+lips)*(pores*.19+skinDepth) + warp*.44;
+  ${wetClothes}
 `
 
 const relief = `

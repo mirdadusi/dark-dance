@@ -1,5 +1,6 @@
 import { ports, onEirn, inNave, inShallows, risingTide, TIDE_SECONDS, tideLevel } from './eirn-plan.js'
 import { atFen, nearPort, portAction, bellName, title, fen } from './eirn.js'
+import { atGullwatch } from './selka.js'
 import { xpUntil } from './ascent.js'
 import { WAYPOINTS } from './places.js'
 
@@ -15,6 +16,7 @@ export const atStation = (p) => ports.findIndex((v) => nearPort(p, v.i))
 export function coastalPrompt(w, p) {
   if (atFen(p)) return ['sail:0', 'Board the ferry to Eirn']
   if (!onEirn(p.x)) return
+  if (atGullwatch(p)) return ['river:0', 'Board the river cutter to Selka']
   const i = atStation(p)
   if (i === 0) return ['sail:1', 'Sail to the Fen of Bells']
   if (i < 0) return
@@ -65,6 +67,7 @@ export function eirnTask(w, p) {
 }
 
 export function eirnObjective(w, p) {
+  if (atGullwatch(p)) return ['Selka · Lv. 26–31', 'River cutter to Reedcross']
   const goal = eirnTask(w, p)
   return [
     w.eirn.fighting && inNave(p) ? goal.name : tideText(w.time) + (inShallows(p, w.time) ? ' · Wading' : ''),
@@ -175,7 +178,13 @@ export function coastRoutes(w, p) {
   )}</b><span id="tideClock"></span></div>
  <div class="waveMeter"><i id="waterLine"></i></div>
  <button class="eOpen" data-do="logbook"><small>Ship’s journal ↗</small><strong>${goal.name}</strong></button>
- <small>${goal.hint}</small>${rows}</section>`
+ <small>${goal.hint}</small>
+ <button class="riverCross" data-do="${atGullwatch(p) ? 'river:0' : 'guide:port' + ports.length}" ${
+    p.combat > 0 ? 'disabled' : ''
+  }>
+ <b>${atGullwatch(p) ? 'Board for Selka' : 'Selka · Lv. 26–31'}</b><small>${
+    atGullwatch(p) ? 'Free crossing to Reedcross' : 'Walk to the cutter in Gullwatch →'
+  }</small></button>${rows}</section>`
 }
 export function updateTide(t) {
   const half = TIDE_SECONDS / 2

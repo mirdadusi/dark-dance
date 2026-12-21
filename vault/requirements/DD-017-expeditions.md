@@ -14,7 +14,7 @@ A crossing uses one existing world. Preserve the coordinates and indices in save
 
 ```gherkin
 Scenario: Open a chart for each room
-  Given the room catalog for all three crossings
+  Given the room catalog for all open crossings
   When the map and the simulation look up every entrance
   Then each room has a distinct range, a matching chart and a stable save index
 
