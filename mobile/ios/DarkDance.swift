@@ -46,7 +46,7 @@ final class GameController: UIViewController, WKNavigationDelegate, WKDownloadDe
         config.websiteDataStore = .default()
         config.allowsInlineMediaPlayback = true
         config.limitsNavigationsToAppBoundDomains = true
-        config.applicationNameForUserAgent = "DarkDanceiOS/0.9"
+        config.applicationNameForUserAgent = "DarkDanceiOS/0.10"
         game = WKWebView(frame: .zero, configuration: config)
         game.navigationDelegate = self
         game.isOpaque = false

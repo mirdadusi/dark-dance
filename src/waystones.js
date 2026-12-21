@@ -1,3 +1,4 @@
+import { reaches } from './frontier.js'
 import * as T from 'three'
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
 import { height } from './land.js'
@@ -58,7 +59,7 @@ export function waystones(scene, surface, glyph, halo) {
   reveal(stone)
   reveal(iron)
   const crystal = new T.OctahedronGeometry(0.21).scale(1, 1.58, 1)
-  const guides = WILDS.map(({ x, z, color }, i) => {
+  const guides = [...WILDS, ...reaches].map(({ x, z, color }, i) => {
     const anchor = plinths[i]
     const group = new T.Group()
     group.position.set(anchor.x, height(anchor.x, anchor.z), anchor.z)

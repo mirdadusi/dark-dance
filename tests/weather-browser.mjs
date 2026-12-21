@@ -1,3 +1,4 @@
+import { CAVES } from '../src/caverns.js'
 // Isolate the renderer from save data and public accounts, then sample the
 // actual WebGL framebuffer at fixed points on the simulation clock.
 import assert from 'node:assert/strict'
@@ -80,7 +81,7 @@ async function check(touch) {
   assert.ok(blood[0] > blood[2] && blood[0] / blood[2] > rain[0] / rain[2])
   const snow = await paint([105, -59, -138], 'snow')
   assert.ok(snow[2] > snow[0])
-  await paint([166, 1120, 17], 'storm')
+  await paint([166, CAVES[0].cx, 17], 'storm')
   await paint([103, 0, 0, 1, true], 'rain')
   await paint([452, 0, 0, 0.75], 'blood')
   await paint([35, 26, -139, 2], 'clear')

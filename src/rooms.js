@@ -80,6 +80,7 @@ function battlefield(world) {
       frozen,
       respawn,
       school,
+      appearance,
       echo,
       forged,
     } = p
@@ -102,6 +103,7 @@ function battlefield(world) {
       frozen,
       respawn,
       school,
+      appearance,
       echo,
       forged: { weapon: { [weapon]: forged.weapon[weapon] }, armor: { [armor]: forged.armor[armor] } },
     }

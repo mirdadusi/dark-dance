@@ -1,3 +1,4 @@
+import { vaultJournal, vaultDestination } from './vault-ui.js'
 import { cartNear, threatened, roadTarget } from './vigil.js'
 import { academy, schoolLink, ultimateButton } from './grimoire.js'
 import { riteOf, rites } from './disciplines.js'
@@ -22,6 +23,7 @@ import { storyJournal, dialogue } from './story-ui.js'
 import { activeStory, speakers, speakerAt } from './stories.js'
 import { passerby, streetPeople } from './streets.js'
 import './base.css'
+import { mageChoice, mountChoice, mirrorLink, mirrorPanel, mountMirror } from './mage-choice.js'
 import './hud.css'
 import './panels.css'
 import './expansion.css'
@@ -152,6 +154,7 @@ function save(key, data) {
   }
 }
 const prefs = { name: 'Vael', volume: 0.45, quality: 1.25, ...read('settings') }
+const newMage = () => prefs.appearance === 'woman' ? 'woman' : 'man'
 const state = { panel: '', world: null, me: 'me', code: '', loading: false, view: null }
 const self = () => state.world?.players[state.me]
 let socket = null,
@@ -278,6 +281,7 @@ function settingsBody() {
     '" ' +
     (online() ? 'disabled' : '') +
     '></label>' +
+    (!self() && !saved ? mageChoice(newMage(), 'Solo mage') : '') +
     '<label>Volume <input type="range" min="0" max="1" step=".01" id="volume" value="' +
     prefs.volume +
     '"></label>' +
@@ -369,7 +373,7 @@ function open(key, returnTo = '') {
   if (gate(key)) {
     heading = 'The Ashen Vale'
     mode = 'gate'
-    body = gateway(entered || read('accountName'), key === 'login', !!saved)
+    body = gateway(entered || read('accountName'), key === 'login', !!saved, newMage())
   }
   if (key === 'market') {
     heading = 'Marketplace'
@@ -408,6 +412,7 @@ function open(key, returnTo = '') {
       '<label>Mage name <input id="name" value="' +
       esc(prefs.onlineName || prefs.name) +
       '" maxlength="16" spellcheck="false"></label>' +
+      mageChoice(newMage()) +
       (inviteKey && invited && !realms()[invited]
         ? '<small>Joining creates a new mage. If you have played here before, restore your mage file below.</small><br>'
         : '<small>Each new world starts you at level 1. This browser keeps your private return key.</small><br>') +
@@ -501,6 +506,11 @@ function open(key, returnTo = '') {
     heading = elders[i].name
     body = elderTalk(p, w, i)
   }
+  if (key === 'appearance') {
+    heading = 'Appearance'
+    mode = 'appearance'
+    body = mirrorPanel(p)
+  }
   if (key === 'hero') {
     heading = esc(p.name)
     mode = 'wide'
@@ -520,6 +530,7 @@ function open(key, returnTo = '') {
       ' mana per second</small>' +
       rankSummary(p) +
       schoolLink(p) +
+      mirrorLink(p) +
       '<h3>Talents &nbsp; · &nbsp; ' +
       p.points +
       ' point' +
@@ -564,6 +575,11 @@ function open(key, returnTo = '') {
     heading = 'Village Oaths'
     mode = 'questJournal'
     body = journalTabs(false) + questJournal(p)
+  }
+  if (key === 'vows') {
+    heading = 'Oaths of the Vaults'
+    mode = 'questJournal'
+    body = journalTabs(3) + vaultJournal(w,p)
   }
   if (key === 'stories') {
     heading = 'City Stories'
@@ -733,6 +749,18 @@ function open(key, returnTo = '') {
         target.textContent = 'Could not load the notices. Reconnect and reopen this section to try again.'
       }
     }
+  }
+  if (gate(key) || key === 'coop' || key === 'settings') {
+    mountChoice(panel, (appearance) => {
+      prefs.appearance = appearance
+      save('settings', prefs)
+    })
+  }
+  if (key === 'appearance') {
+    mountMirror(panel, state.view.portrait, p, (appearance) => {
+      act('appearance:' + appearance)
+      back()
+    })
   }
   if (gate(key)) mountGateway(key === 'login', connect)
   if (key === 'schools') state.view.portrait.show($('#speaker'), 'mage', { ...p, school: rites[preview].key })
@@ -924,7 +952,7 @@ async function solo() {
   open('')
   await initialize()
   const w = saved ?? createWorld()
-  if (!saved) join(w, 'me', prefs.name)
+  if (!saved) join(w, 'me', prefs.name, { appearance: newMage() })
   w.players.me.name = prefs.name
   play(w, 'me', '')
 }
@@ -955,7 +983,7 @@ function play(w, me, code) {
       'Welcome, ' + self().name,
       matchMedia('(pointer:coarse)').matches
         ? 'Swipe to look around  ·  Tap the map to explore the cities'
-        : 'M → Veilfall for the new caves  ·  J quests  ·  C mastery',
+        : 'J → Vaults for the new quests  ·  M map  ·  C character',
       4300,
     )
   else if (code)
@@ -989,10 +1017,11 @@ async function connect(create, importedToken, account) {
     ws.send(
       JSON.stringify(
         account
-          ? { ...account, stream: 1 }
+          ? { ...account, appearance: newMage(), stream: 1 }
           : {
               type: 'join',
               name: prefs.onlineName || prefs.name,
+              appearance: newMage(),
               code,
               token: code ? importedToken || realms()[code]?.token : undefined,
               hostKey: create ? hostKey : undefined,
@@ -1106,7 +1135,7 @@ async function connect(create, importedToken, account) {
           (state.panel === 'passage' && Boolean(prev.combat) !== Boolean(now.combat)))
       )
         repaint()
-      if (state.panel === 'hero' && now.points !== oldPoints) open('hero')
+      if (state.panel === 'hero' && (now.points !== oldPoints || prev.appearance !== now.appearance)) open('hero')
       if (state.panel === 'gear' && (prev.weapon !== now.weapon || prev.armor !== now.armor)) open('gear')
     }
   }
@@ -1148,7 +1177,7 @@ function guide(id) {
           ? roadTarget(state.world)
           : id.startsWith('river')
             ? riverGoal(p, id.slice(5))
-            : destination(p, id)
+            : id.startsWith('vault') ? vaultDestination(state.world,p,id.slice(5)) : destination(p, id)
   open('')
   if (!goal) return toast('Return outside', 'Leave through the south entrance, then open the city map.')
   if (p.combat > 0) return toast('Finish fighting before using a guide.')
@@ -1259,7 +1288,7 @@ document.addEventListener('click', async (e) => {
     return repaint()
   }
   if (id === 'ultimate') return act(id)
-  if (id === 'schools') return open(id, state.panel)
+  if (id === 'schools' || id === 'appearance') return open(id, state.panel)
   if (id.startsWith('select:')) {
     selected = Number(id.split(':')[1])
     return repaint()
@@ -1430,6 +1459,8 @@ function hud() {
   put('#level', p.level)
   put('#coins', p.gold + ' gold')
   put('#heroName', p.name)
+  const portrait = $('#hero .portrait .tile')
+  if (portrait.dataset.appearance !== p.appearance) portrait.dataset.appearance = p.appearance
   put('#xpText', p.level === MAX_LEVEL ? 'Max level' : p.xp + ' / ' + threshold + ' XP')
   $('#xp').style.width = (p.level === MAX_LEVEL ? 100 : (p.xp / threshold) * 100) + '%'
   show('#credit', p.points > 0 || masteryAvailable(p))
@@ -1578,7 +1609,7 @@ function frame(now) {
     persist()
     checkpoint = now
   }
-  if (['schools', 'dialogue', 'street', 'elder'].includes(state.panel)) state.view.portrait.update(now)
+  if (['schools', 'appearance', 'dialogue', 'street', 'elder'].includes(state.panel)) state.view.portrait.update(now)
   if (!online() && state.panel) return
   // A cross-city route follows the road back to the local waystone.
   // Never spend a scroll, skip combat or send a travel action from afar.

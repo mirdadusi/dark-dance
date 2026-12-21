@@ -1,3 +1,4 @@
+import { reaches, relief } from './frontier.js'
 import { CAVES, caveAt, registerCliffs } from './caverns.js'
 import { insideCave, registerCaveRocks } from './cave-floor.js'
 import { riverbed } from './fallbanks.js'
@@ -6,6 +7,7 @@ import { BUILDINGS, insideHouse, registerHouses } from './houses.js'
 import { blockers, sectorSize } from './grove.js'
 import { LIMIT, VILLAGES, CASTLES, DUNGEONS, INTERIORS, WILDS, interiorAt } from './places.js'
 import { tracks, uplift, plinths } from './ranges.js'
+import { palaceFloors, insideFloor, palaceHeight } from './palace-plan.js'
 import { cityClearance, cityRoads, depthFloors, registerBuildings } from './plan.js'
 
 export const SITES = [
@@ -215,13 +217,27 @@ export function trail(x, z) {
   return Math.sqrt(d)
 }
 export function clear(x, z) {
+  if (Math.max(Math.abs(x), Math.abs(z)) > 164) {
+    let edge = 64
+    for (const p of reaches) edge = Math.min(edge, Math.sqrt((x - p.x) ** 2 + (z - p.z) ** 2) - 6)
+    for (const p of CASTLES) {
+      // From the open forecourt the whole keep sits above the surrounding forest.
+      edge = Math.min(
+        edge,
+        Math.max(Math.abs(x - p.x) - 23, Math.abs(z - p.z + 7) - 26),
+        Math.max(Math.abs(x - p.x) - 14, Math.abs(z - p.z - 23) - 19),
+      )
+    }
+    for (const p of DUNGEONS) edge = Math.min(edge, Math.sqrt((x - p.x) ** 2 + (z - p.z + 2) ** 2) - 15.9)
+    return edge
+  }
   let d = Math.sqrt(x * x + z * z) - 6.4
   for (const s of SITES) d = Math.min(d, Math.sqrt((x - s.x) ** 2 + (z - s.z) ** 2) - 8.1)
   for (const p of VILLAGES) {
     d = Math.min(d, Math.sqrt((x - p.x) ** 2 + (z - p.z) ** 2) - 15.7)
     if (z > p.z + 9) d = Math.min(d, Math.hypot(x - p.x, z - p.z - 11) - 8)
   }
-  for (const p of CASTLES) d = Math.min(d, Math.sqrt((x - p.x) ** 2 + (z - p.z + 7) ** 2) - 19.5)
+  for (const p of CASTLES) d = Math.min(d, Math.max(Math.abs(x - p.x) - 20, Math.abs(z - p.z + 9) - 19))
   for (const p of DUNGEONS) d = Math.min(d, Math.sqrt((x - p.x) ** 2 + (z - p.z - 1) ** 2) - 15.9)
   for (const p of WILDS) d = Math.min(d, Math.sqrt((x - p.x) ** 2 + (z - p.z) ** 2) - 5.8)
   return Math.min(d, cityClearance(x, z))
@@ -232,19 +248,20 @@ export function river(z) {
 export function height(x, z, road) {
   if (x > INTERIORS[0].cx - 39) {
     const i = interiorAt(x)
-    if (i >= 0 && i < 2) {
+    if ((i >= 0 && i < 2) || i === INTERIORS.length) {
+      if (z <= -40) return palaceHeight(z)
+      if (i === INTERIORS.length) return 0.1
       const w = Math.abs(x - INTERIORS[i].cx)
       // Five broad rising treads, with an aisle up to the throne.
-      if (w <= 5 && z < -4) return 0.1 + 0.19 * Math.min(5, Math.ceil((-4 - z) / 0.48))
+      if (w <= 5 && z < -4 && z >= -12) return 0.1 + 0.19 * Math.min(5, Math.ceil((-4 - z) / 0.48))
     }
     return 0.1
   }
   return terrainHeight(x, z, road)
 }
 
-export function terrainHeight(x, z, road) {
-  const c = clear(x, z),
-    f = smooth((c + 2) / 7)
+export function terrainHeight(x, z, road, clearance = clear(x, z)) {
+  const f = smooth((clearance + 2) / 7)
   const riverX = river(z)
   const d = Math.abs(x - riverX)
   road ??= trail(x, z)
@@ -257,15 +274,23 @@ export function terrainHeight(x, z, road) {
   const hill = (0.7 + 0.58 * Math.sin(x * 0.19 + z * 0.13)) * smooth((road - 3) / 6)
   const bank = 1 - smooth((d - 1.6) / 3.1)
   let elevation = uplift(x, z, road)
-  if (z < -110 && c < 5) {
+  if (clearance < 12 && z < -180) {
+    for (const p of reaches)
+      if ((x - p.x) ** 2 + (z - p.z) ** 2 < 18 * 18) {
+        const blend = smooth((clearance + 1) / 13)
+        elevation = uplift(p.x, p.z, 0) * (1 - blend) + elevation * blend
+      }
+  }
+  if (z < -110 && clearance < 5) {
     for (const p of WILDS) {
       if ((x - p.x) ** 2 + (z - p.z) ** 2 < 11 * 11) {
         const landing = uplift(p.x, p.z, 0)
-        elevation = landing + (elevation - landing) * smooth((c + 2) / 7)
+        elevation = landing + (elevation - landing) * f
       }
     }
   }
-  const ground = elevation + 0.1 + f * (roll + hill) + rough * smooth((c + 4) / 3)
+  const ground =
+    elevation + 0.1 + f * (roll + hill + relief(x, z, road)) + rough * smooth((clearance + 4) / 3)
   const creek = -0.78 + rough + 0.07 * Math.sin(z * 1.1)
   const rim = smooth((Math.max(Math.abs(x), Math.abs(z)) - (LIMIT - 2)) / 8)
   const localHeight = ground + (creek - ground) * bank * smooth((road - 1) / 2) + rim * (4 + roll * 4)
@@ -331,7 +356,8 @@ function masonry(add) {
 // actor's clearance. This also covers trees across adjacent sector boundaries.
 export const actorRadius = 0.3
 const cell = (x) => Math.floor(x / 4)
-const key = (i, j) => i * 128 + j
+const key = (i, j) => i * 1024 + j
+const loaded = new Set()
 let grid
 function buildGrid() {
   grid = new Map()
@@ -352,12 +378,30 @@ function buildGrid() {
   registerHouses(add)
   registerCliffs(add)
   registerCaveRocks(add)
-  const radius = Math.ceil(LIMIT / sectorSize) + 1
-  for (let i = -radius; i < radius; i++) for (let j = -radius; j < radius; j++) blockers(i, j).forEach(add)
+  return add
+}
+
+// Grow collision cells only near explored terrain. The extra sector accounts
+// for trunk offsets and crags that straddle the edge of a cell.
+let addBlocker
+function ensure(x, z) {
+  if (!grid) addBlocker = buildGrid()
+  if (x > LIMIT + 4) return
+  const a = Math.floor(x / sectorSize),
+    b = Math.floor(z / sectorSize)
+  if (loaded.has(key(a, b))) return
+  for (let i = a - 1; i <= a + 1; i++)
+    for (let j = b - 1; j <= b + 1; j++) {
+      const k = key(i, j)
+      if (loaded.has(k + 1000000)) continue
+      loaded.add(k + 1000000)
+      blockers(i, j).forEach(addBlocker)
+    }
+  loaded.add(key(a, b))
 }
 
 export function obstacle(x, z) {
-  if (!grid) buildGrid()
+  ensure(x, z)
   const bucket = grid.get(key(cell(x), cell(z)))
   if (bucket)
     for (const o of bucket) {
@@ -377,7 +421,7 @@ export function walkable(x, z) {
   if (c >= 0) return insideCave(c, x - CAVES[c].cx, z) && !obstacle(x, z)
   if (i >= INTERIORS.length) return insideHouse(BUILDINGS[i - INTERIORS.length], x, z) && !obstacle(x, z)
   const dx = x - INTERIORS[i].cx
-  if (i < 2) return Math.abs(dx) <= 11 && Math.abs(z) <= 12 && !obstacle(x, z)
+  if (i < 2) return insideFloor(palaceFloors, dx, z) && !obstacle(x, z)
   return (
     depthFloors.some(([a, b, w, d]) => Math.abs(dx - a) <= w / 2 && Math.abs(z - b) <= d / 2) &&
     !obstacle(x, z)
@@ -408,7 +452,9 @@ function hitsWall(o, a, dx, dz) {
 // Test the whole shot segment to prevent fast bolts skipping narrow trunks.
 export function clearShot(a, b) {
   if (interiorAt(a.x) !== interiorAt(b.x)) return false
-  if (!grid) buildGrid()
+  ensure(a.x, a.z)
+  const count = Math.ceil(Math.hypot(b.x - a.x, b.z - a.z) / sectorSize)
+  for (let i = 1; i <= count; i++) ensure(a.x + ((b.x - a.x) * i) / count, a.z + ((b.z - a.z) * i) / count)
   const dx = b.x - a.x,
     dz = b.z - a.z,
     len2 = dx * dx + dz * dz || 1

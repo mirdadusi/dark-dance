@@ -98,7 +98,7 @@ export function admitCitizens() {
       return { error: 'Registration is full. Try again later.' }
     const id = 'p' + random(8),
       hash = random(32)
-    const hero = join(world, id, name)
+    const hero = join(world, id, name, { appearance: data.appearance })
     const profile = {
       version: 1,
       salt,

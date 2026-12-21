@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android" package="tech.inspaired.darkdance"
-    android:versionCode="900" android:versionName="0.9.0">
+    android:versionCode="1000" android:versionName="0.10.0">
     <uses-sdk android:minSdkVersion="26" android:targetSdkVersion="35"/>
     <uses-permission android:name="android.permission.INTERNET"/>
     <uses-feature android:glEsVersion="0x00030000" android:required="true"/>

@@ -9,6 +9,7 @@ import { createArchitecture } from './architecture.js'
 import { caveTrail } from './fallbanks.js'
 import { cataracts, surfaceCurrent } from './cascade.js'
 import { interiorAt } from './places.js'
+import { terrainCache } from './terrain-cache.js'
 import { waystones } from './waystones.js'
 
 const { sin, cos, PI, abs } = Math,
@@ -175,6 +176,15 @@ function landscape(scene) {
       float level=vBlend.w+(patchiness.g-.5)*3.2+(grain-.14)*8.;
       float snow=smoothstep(6.7,11.8,level)*mix(.13,.96,path);
       snow=max(snow,weather.y*smoothstep(.33,.75,patchiness.r*.68+.32*patchiness.g)*(path*.61+.18));
+      vec2 site=vMapUv*vec2(5.,-5.);
+      float frost=smoothstep(147.,217.,-site.y);
+      float scar=smoothstep(148.,212.,site.x)*smoothstep(-127.,-24.,site.y);
+      float fen=smoothstep(158.,224.,site.y)*(1.-smoothstep(107.,177.,abs(site.x+9.)));
+      float gold=smoothstep(148.,216.,-site.x)*smoothstep(-112.,0.,site.y);
+      floorColor*=mix(vec3(1.),vec3(1.82,.81,.56),scar*(.32+.68*path));
+      floorColor*=mix(vec3(1.),vec3(.52,.97,.86),fen);
+      floorColor*=mix(vec3(1.),vec3(1.91,1.14,.55),gold*path*(.57+.43*patchiness.g));
+      snow=max(snow,frost*smoothstep(.04,.64,patchiness.r*.67+.38*grain+.2)*(.61*path+.32));
       vec3 drift=vec3(.39,.46,.54)*(.76+grain+mud.r*.8);
       floorColor=mix(floorColor,drift,snow);
       diffuseColor.rgb*=floorColor*vBlend.y*(.84+grain*.69)*cloud*(1.-.31*moisture);
@@ -208,19 +218,21 @@ function landscape(scene) {
   }
   // Stream tiles on the same global lattice so both sides of each seam share
   // heights, UVs and road weights. Only the local patch reaches the GPU.
-  const tiles = new Map()
-  function makeTile(i, j) {
+  function* makeTile(i, j) {
     const g = new T.PlaneGeometry(24, 24, 42, 42).rotateX(-PI / 2).translate(24 * i + 12, 0, 24 * j + 12)
     const pos = g.attributes.position
-    const weights = []
+    const weights = new T.BufferAttribute(new Float32Array(pos.count * 4), 4)
     for (let i = 0; i < pos.count; i++) {
+      if (i && i % 645 === 0) yield
       const x = pos.getX(i),
         z = pos.getZ(i),
-        d = trail(x, z)
-      const w = Math.min(d - 1.6, clear(x, z) + 2.35, caveTrail(x, z) - 0.63)
-      const y = terrainHeight(x, z, d)
+        d = trail(x, z),
+        clearance = clear(x, z)
+      const w = Math.min(d - 1.6, clearance + 2.35, caveTrail(x, z) - 0.63)
+      const y = terrainHeight(x, z, d, clearance)
       pos.setY(i, y)
-      weights.push(
+      weights.setXYZW(
+        i,
         w,
         0.87 + 0.19 * sin(z * 0.53 + x * 0.29) + 0.15 * cos(z * 1.03 - x * 0.49),
         abs(x - river(z)),
@@ -228,7 +240,7 @@ function landscape(scene) {
       )
       g.attributes.uv.setXY(i, x / 5, -z / 5)
     }
-    g.setAttribute('terrain', new T.Float32BufferAttribute(weights, 4))
+    g.setAttribute('terrain', weights)
     g.computeVertexNormals()
     const floor = new T.Mesh(g, ground)
     floor.receiveShadow = true
@@ -236,30 +248,11 @@ function landscape(scene) {
     scene.add(floor)
     return floor
   }
-  let previousX = Infinity,
-    previousZ = Infinity
-  function movePatch(x, z) {
-    if (Math.abs(x - previousX) < 4 && Math.abs(z - previousZ) < 4) return
-    previousX = x
-    previousZ = z
-    const active = new Set()
-    for (let i = Math.floor((x - 42) / 24); i <= Math.floor((x + 42) / 24); i++) {
-      for (let j = Math.floor((z - 42) / 24); j <= Math.floor((z + 42) / 24); j++) {
-        const key = i * 64 + j
-        if (!tiles.has(key)) tiles.set(key, makeTile(i, j))
-        active.add(key)
-      }
-    }
-    for (const [key, mesh] of tiles) {
-      mesh.visible = active.has(key)
-      if (!mesh.visible && tiles.size > 37) {
-        scene.remove(mesh)
-        mesh.geometry.dispose()
-        mesh.children[0]?.geometry.dispose()
-        tiles.delete(key)
-      }
-    }
-  }
+  const movePatch = terrainCache(makeTile, (mesh) => {
+    scene.remove(mesh)
+    mesh.geometry.dispose()
+    for (const child of mesh.children) child.geometry.dispose()
+  })
   const flowing = surfaceCurrent(soil, wind, age)
   const falls = cataracts(scene, surface, glyph, halo, wind, age)
   return (x, z, t, air) => {

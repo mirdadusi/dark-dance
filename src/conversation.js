@@ -46,11 +46,23 @@ export function conversation() {
       const eyes = id === 'mage' ? 1.45 : npcEyes(id)
       camera.position.set(0.12, eyes, 2.53)
       camera.lookAt(0, eyes - 0.105, 0)
-      if (id === 'mage') {
+      scene.add(actor.root)
+    }
+    const portrait = gear?.framing === 'face'
+    key.position.set(...(portrait ? [2.4, 2.1, 1.48] : [1.7, 2.8, 2.5]))
+    key.intensity = portrait ? 3.6 : 2.47
+    fill.intensity = portrait ? 0.51 : 1.25
+    edge.intensity = portrait ? 5.7 : 3.8
+    renderer.toneMappingExposure = portrait ? 1.02 : 1.14
+    if (id === 'mage') {
+      if (portrait) {
+        const height = gear.appearance === 'woman' ? 1.755 : 1.798
+        camera.position.set(0, height + 0.19, 2.13)
+        camera.lookAt(0, height, 0)
+      } else {
         camera.position.set(0.13, 1.52, 5.84)
         camera.lookAt(0, 1.16, 0)
       }
-      scene.add(actor.root)
     }
     now = 0
   }
@@ -60,13 +72,20 @@ export function conversation() {
     now = ms
     const t = ms * 0.001
     actor.root.rotation.y = 0.17 + Math.sin(t * 0.86) * 0.037
-    candle.intensity = 1.16 + 0.124 * Math.sin(10.73 * t) + 0.18 * Math.cos(3.43 * t)
-    if (display) actor.root.rotation.y = 2.84 + Math.sin((ms - started) * 0.0004) * 3.1
+    candle.intensity =
+      (display?.framing === 'face' ? 0.58 : 1.16) + 0.124 * Math.sin(10.73 * t) + 0.18 * Math.cos(3.43 * t)
+    if (display) actor.root.rotation.y = display.yaw ?? 2.84 + Math.sin((ms - started) * 0.0004) * 3.1
     actor.animate(
       t,
       dt,
       display
-        ? { school: display.school, weapon: display.weapon, armor: display.armor }
+        ? {
+            school: display.school,
+            weapon: display.weapon,
+            armor: display.armor,
+            appearance: display.appearance,
+            portrait: true,
+          }
         : { talking: true, gaze: -0.105 },
     )
     renderer.render(scene, camera)

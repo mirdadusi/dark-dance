@@ -1,3 +1,6 @@
+import { restoreVows, vaults, vaultAction, applyVows, vaultDefeat, vaultVolley } from './vaults.js'
+import { upgradeMap } from './geography.js'
+import { frontierPosts, reaches } from './frontier.js'
 import { bloodMoon } from './climate.js'
 import { hiddenAt, vigil, finishVigil, cartNear, atTrove, troves } from './vigil.js'
 import { schooling, schoolStats, train, isRite, signatureTime } from './disciplines.js'
@@ -213,7 +216,10 @@ export const validAction = (action) =>
   (actions.test(action) ||
     doors.has(action) ||
     /^(cache:[0-2]|supply:[01]|hidden:0)$/.test(action) ||
+    /^vow:[0-467]$/.test(action) ||
     validPilgrimage(action) ||
+    action === 'appearance:woman' ||
+    action === 'appearance:man' ||
     isRite(action) ||
     /^mastery:[0-5]:[12]$/.test(action) ||
     validStoryAction(action) ||
@@ -358,6 +364,8 @@ routes.push(
   [-144, -25, -133, -13, 8],
   [-131, -72, -129, -86, 9],
 )
+const frontierStart = routes.length
+routes.push(...frontierPosts)
 function postIndex(e) {
   let nearest = Infinity,
     index = 0
@@ -386,7 +394,15 @@ function populateOutskirts(w, replenish = false, first = 0) {
       const e = spawn(w, kind, origin.x, z, level)
       if (i >= originalRouteCount) {
         const name =
-          z < -90 ? ['Rimebound', 'Iceveil', 'Whiteout'] : ['Thorn Guard', 'Briar Hunter', 'Pine Shade']
+          z > 175 && Math.abs(x + 9) < 169
+            ? ['Bog Knight', 'Mire Stalker', 'Drowned Shade']
+            : x > 174 && z > -90
+              ? ['Cinder Guard', 'Ash Strider', 'Scorched Shade']
+              : x < -174 && z > -90
+                ? ['Amber Knight', 'Autumn Hunter', 'Russet Wisp']
+                : z < -90
+                  ? ['Rimebound', 'Iceveil', 'Whiteout']
+                  : ['Thorn Guard', 'Briar Hunter', 'Pine Shade']
         e.name = name[kind === 'knight' ? 0 : kind === 'archer' ? 1 : 2]
       }
       e.post = post
@@ -532,6 +548,7 @@ function populate(w) {
 function expansionState(w) {
   return {
     highlands: true,
+    expanse: true,
     caveReturn: [0, 0],
     vigil: null,
     completed: w.won,
@@ -580,10 +597,12 @@ export function profileOf(p) {
     hues: [...p.hues],
     styles: [...p.styles],
     ...restoreRewards(p),
+    vows: restoreVows(p.vows),
     stories: restoreStories(p.stories),
     caches: p.caches,
     pilgrimage: restorePilgrimage(p.pilgrimage),
     mastery: restoreMastery(p.level, p.mastery),
+    appearance: p.appearance,
     ...schooling(p.level, p),
   }
 }
@@ -604,6 +623,7 @@ function stats(p) {
   p.mpRegen = 8 + 0.75 * focus
   applyMastery(p)
   schoolStats(p)
+  applyVows(p)
 }
 
 const sanctuary = [
@@ -691,10 +711,12 @@ export function join(w, id, name, profile = {}) {
     hues: tuning('hues', 5),
     styles: tuning('styles', 2),
     ...restoreRewards(profile),
+    vows: restoreVows(profile?.vows),
     stories: restoreStories(profile?.stories),
     caches: readInt('caches', 0, 0, 7),
     pilgrimage: restorePilgrimage(profile?.pilgrimage),
     mastery: restoreMastery(level, profile?.mastery),
+    appearance: profile?.appearance === 'woman' ? 'woman' : 'man',
     ...schooling(level, profile),
     signatureCd: 0,
     echo: null,
@@ -797,13 +819,14 @@ function award(w, p, e, events) {
   if (e.kind === 'warden' && e.wing == null && e.dungeon != null) {
     grant(p, 'weapon', 4 + e.dungeon, events)
     grant(p, 'armor', 4 + e.dungeon, events)
-  } else if (e.kind === 'warden' && e.hunt == null && e.dungeon == null && e.cave == null)
+  } else if (e.kind === 'warden' && e.hunt == null && e.dungeon == null && e.cave == null && e.vault == null)
     grant(p, 'armor', 3, events)
   for (const item of drops) drop(w, p, e, item.slot, item.tier)
 }
 
 function defeat(w, e, events) {
   const players = Object.values(w.players)
+  if (e.vault != null) return vaultDefeat(w, e, events, award)
   if (e.raid) finishVigil(w, e, events, gainXP, grant)
   if (e.cave != null) {
     const i = e.cave
@@ -918,7 +941,14 @@ function damage(w, a, power, events, source) {
             : a.dungeon === 1
               ? 'knight'
               : 'wraith'
-      const guard = spawn(w, kind, a.x + sign * 3.5, a.z + 1.1, CAVES[a.cave]?.level ?? 5)
+      const guard = spawn(
+        w,
+        kind,
+        a.x + sign * 3.5,
+        a.z + 1.1,
+        CAVES[a.cave]?.level ?? vaults[a.vault]?.level ?? 5,
+      )
+      if (a.vault != null) guard.vault = a.vault
       if (a.cave != null) guard.cave = a.cave
       guard.aggro = true
       if (a.dungeon != null) guard.dungeon = a.dungeon
@@ -1076,7 +1106,7 @@ function cast(w, p, input, events) {
     )
 }
 
-const refuges = [...WILDS, ...FALLS]
+const refuges = [...WILDS, ...FALLS, ...reaches]
 const atRefuge = (p) => refuges.some((v) => (v.x - p.x) ** 2 + (v.z - p.z) ** 2 <= 16)
 const villageAt = (p) => VILLAGES.findIndex((v) => dist(p, v) <= 5)
 
@@ -1146,6 +1176,10 @@ function buy(w, p, index, notice, events) {
 
 function interact(w, p, action, events) {
   if (!validAction(action)) return
+  if (action.startsWith('appearance:')) {
+    p.appearance = action.slice(11)
+    return
+  }
   const notice = (message) => events.push(event('notice', p, { message }))
   if (w.publicRealm && (action === 'restart' || action === 'continue'))
     return notice('The realm renews its encounters automatically.')
@@ -1188,6 +1222,7 @@ function interact(w, p, action, events) {
   }
   const [verb, index, option] = action.split(':')
   const i = Number(index)
+  if (verb === 'vow' && !isFighter(w, p)) return vaultAction(w, p, i, events, spawn, gainXP, stats)
   if (verb === 'hidden') {
     const passage = hiddenAt(p)
     if (!passage || p.combat > 0 || isFighter(w, p)) return
@@ -1397,6 +1432,7 @@ function release(w, e, players, events) {
     shoot(w, e, 'arrow', vector(e, aim), 12, 16, power)
     return
   }
+  if (e.vault != null) return vaultVolley(w, e, power, shoot)
   if (e.cave != null) {
     // Istriel sends rotating rings, Veyrath splits a pair of accelerating fans.
     const n = e.cave ? 5 : 12
@@ -1655,7 +1691,11 @@ export function resumeHero(w, id, player) {
   // An abandoned siege can restore an unopened hall while its fighters are
   // offline. Return them to the gate so the garrison cannot be bypassed.
   const hall = interiorAt(hero.x)
-  if (CASTLES[hall] && !w.entered[hall]) Object.assign(hero, openSpot(CASTLES[hall].x, CASTLES[hall].z))
+  const reserved = w.war?.phase === 'siege' && w.war.castle === hall && !isFighter(w, hero)
+  if (CASTLES[hall] && (!w.entered[hall] || reserved))
+    Object.assign(hero, openSpot(CASTLES[hall].x, CASTLES[hall].z))
+  const cave = caveAt(hero.x)
+  if (cave >= 0) populateCave(w, cave)
   hero.hp = clamp(player.hp, 0, hero.maxHp)
   hero.mp = clamp(player.mp, 0, hero.maxMp)
   for (const key of ['yaw', 'safe', 'hurt', 'potionCd', 'combat', 'rescue']) {
@@ -1680,7 +1720,7 @@ export function resumeHero(w, id, player) {
 
 export function loadWorld(snapshot, { party = false } = {}) {
   if (![1, 2].includes(snapshot?.version)) return null
-  const w = snapshot.world
+  const w = upgradeMap(snapshot.world, INTERIORS)
   if (
     !w?.players ||
     (w.publicRealm != null && typeof w.publicRealm !== 'boolean') ||
@@ -1716,6 +1756,7 @@ export function loadWorld(snapshot, { party = false } = {}) {
         Object.hasOwn(BESTIARY, e.kind) &&
         (e.hunt == null || (e.kind === 'warden' && Number.isInteger(e.hunt) && hunts[e.hunt])) &&
         (e.rank == null || (Number.isInteger(e.rank) && ranks[e.rank])) &&
+        (e.vault == null || (Number.isInteger(e.vault) && vaults[e.vault]?.room === interiorAt(e.x))) &&
         (e.cave == null || ([0, 1].includes(e.cave) && caveAt(e.x) === e.cave)) &&
         (e.dungeon == null || (Number.isInteger(e.dungeon) && DUNGEONS[e.dungeon])) &&
         (e.wing == null || (e.kind === 'warden' && e.dungeon != null && [0, 1].includes(e.wing))) &&
@@ -1772,6 +1813,10 @@ export function loadWorld(snapshot, { party = false } = {}) {
     // any fallen enemies or disturbing their dawn respawn timers.
     populateOutskirts(restored, false, originalRouteCount)
     restored.highlands = true
+  }
+  if (!restored.expanse) {
+    if (w.highlands) populateOutskirts(restored, false, frontierStart)
+    restored.expanse = true
   }
   // A 0.4 save can already contain an awakened dungeon lord in the old
   // crossroads. Preserve its HP, summons and in-flight spells. Only an

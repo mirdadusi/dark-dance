@@ -71,6 +71,7 @@ sections.push(
   ).join('\n'),
   'The following illustrations were generated for Dark Dance using OpenAI image generation. ARTWORK.md records their provenance. The game synthesizes music and effects using Web Audio.',
   assets.filter(name => name.endsWith('.webp')).join(', '),
+  'The mage portraits in src/portraits are rendered from the original Dark Dance character models.',
   '## Tools and platform dependencies',
   'The table lists the rest of package-lock.json, including build tools, Playwright tests and optional binaries for other platforms. These packages are installed separately for development. They are excluded from the runtime archive. The links point to the exact versions, including their upstream license and notice files.',
   ['| Package | Version | License |', '| --- | --- | --- |', ...devRows].join('\n'),

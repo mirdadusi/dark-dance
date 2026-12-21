@@ -202,3 +202,32 @@
     line-height: 1.04;
   }
 }
+.vaultBook {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(224px, 100%), 1fr));
+  gap: 12px;
+  text-align: left;
+}
+.vaultBook article {
+  border-top: 2px solid var(--vow);
+  padding: 18px;
+  background: linear-gradient(160deg, color-mix(in srgb, var(--vow) 12%, transparent), transparent 68%), #070b1488;
+}
+#panel .vaultBook h3 { margin-top: 8px; }
+.vaultRoutes { grid-column: 1 / -1; margin: 15px 0; }
+#panel .vaultRoutes .wayRoute { padding: 10px 6px; }
+#panel .vaultRoutes .framed { margin: 12px 0; }
+@media (max-width: 650px) {
+  #panel .districtTabs { flex-wrap: wrap; }
+  #panel .districtTabs button { padding: 6px; font-size: 13px; }
+}
+/* A long itinerary scrolls independently so the compass and exit stay visible. */
+@media (min-width: 741px) and (min-height: 541px) {
+  #panel.map .worldmap .routes {
+    max-height: min(67dvh, 634px);
+    overflow-y: auto;
+    scrollbar-width: thin;
+    scrollbar-color: #9c8050 #0c1218;
+    padding-right: 8px;
+  }
+}

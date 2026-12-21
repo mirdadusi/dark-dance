@@ -1,3 +1,4 @@
+import { biome } from './frontier.js'
 import * as THREE from 'three'
 import { toCreasedNormals } from 'three/addons/utils/BufferGeometryUtils.js'
 import { terrainHeight as height, trail, clear } from './land.js'
@@ -327,7 +328,19 @@ function tree(seed, pine) {
       widths.push(radius * (1 - (0.96 * i) / n))
     }
     woodTube(wood, knots, widths, depth + 3, rand)
-    if (!depth) return
+    if (!depth) {
+      // Gather foliage around the actual tips of the crooked ash limbs.
+      const tip=knots.at(-1)
+      const tint={r:1.75,g:1.17,b:.62}
+      for(let j=0;j<3;j++){
+        const yaw=azimuth+j*2.09
+        const u=offset(yaw,.78,.18*Math.cos(azimuth*8))
+        const v=offset(yaw+1.57,.48,.42+j*.094)
+        sprays.card(tip.clone().sub(u).sub(v),tip.clone().add(u).sub(v),
+          tip.clone().add(u).add(v),tip.clone().sub(u).add(v),1,1.4,tint,.67)
+      }
+      return
+    }
     const sign = rand() > 0.5 ? 1 : -1
     for (let i = 1; i < n; ++i) {
       const fork = azimuth + (i % 2 ? 1 : -1) * sign * (0.68 + rand() * 0.91)
@@ -379,7 +392,7 @@ function tree(seed, pine) {
       }
     }
   }
-  return [wood.geometry(), pine && sprays.geometry()]
+  return [wood.geometry(), sprays.geometry()]
 }
 
 function rock(seed, detail) {
@@ -512,6 +525,16 @@ function wildMaterial(parameters, focus, hunt, wind, grass = false) {
   const material = new THREE.MeshLambertMaterial({ vertexColors: true, ...parameters })
   material.customProgramCacheKey = () => (grass ? 'dd-grass' : 'dd-canopy')
   material.onBeforeCompile = (shader) => {
+    shader.vertexShader=shader.vertexShader.replace('#include <color_vertex>', `#include <color_vertex>
+      vec2 site=instanceMatrix[3].xz;
+      float gold=smoothstep(148.,216.,-site.x)*smoothstep(-112.,0.,site.y);
+      float scar=smoothstep(148.,212.,site.x)*smoothstep(-127.,-24.,site.y);
+      float fen=smoothstep(158.,224.,site.y)*(1.-smoothstep(107.,177.,abs(site.x+9.)));
+      float fleck=.5+.5*sin(dot(site,vec2(.31,.746)));
+      vColor.rgb*=mix(vec3(1.),vec3(2.4+fleck,.54+.73*fleck,.27),gold);
+      vColor.rgb*=mix(vec3(1.),vec3(1.47,.72,.57),scar);
+      vColor.rgb*=mix(vec3(1.),vec3(.69,1.24,1.04),fen);
+    `)
     shader.uniforms.ddFocus = focus
     shader.uniforms.ddHunt = hunt
     shader.uniforms.ddTime = wind
@@ -622,6 +645,7 @@ export function createWilds(scene, camera) {
   pineMap.offset.set(-1, 0)
   const foliage = wildMaterial({ ...leafOptions, map: pineMap }, focus, hunt, wind)
   const blades = wildMaterial(leafOptions, focus, hunt, wind, true)
+  const autumn = wildMaterial(leafOptions, focus, hunt, wind)
   const batches = []
   function batch(geometry, material, name, size, shadow = false) {
     const mesh = new THREE.InstancedMesh(geometry, material, size)
@@ -640,7 +664,7 @@ export function createWilds(scene, camera) {
     const [trunk, crown] = tree(120538 + i * 28537, pine)
     return [
       batch(trunk, bark, pine ? 'Fir' : 'Ash', 165, true),
-      pine && batch(crown, foliage, 'Needles', 165, true),
+      batch(crown, pine?foliage:autumn, pine?'Needles':'Ash leaves', 165, true),
     ]
   })
   const spires = [19271, 22843, 28074].map((n) => {
@@ -703,7 +727,7 @@ export function createWilds(scene, camera) {
       const y = height(x, z)
       const [trunk, crown] = trees[kind]
       place(trunk, x, y, z, a, s)
-      if (crown) place(crown, x, y, z, a, s)
+      if (kind>=2 || biome(x,z).warmth>.32) place(crown, x, y, z, a, s)
       shadow(x, y, z, 5.3 * s)
     }
     for (const { x, y, z, fern, a, s } of sector.shrubs) {
@@ -712,7 +736,8 @@ export function createWilds(scene, camera) {
     for (const { x, z, w, h, a, variant, crag } of sector.rocks) {
       const boulder = crag ? spires[variant] : w > 0.43 ? rocks[variant % rocks.length] : chips
       const y = height(x, z)
-      place(boulder, x, y - h * 0.115 - 0.025, z, a, w, h, w * 0.77)
+      const rise=variant===0 ? 1+biome(x,z).rust*1.93 : 1
+      place(boulder, x, y - h * 0.115 - 0.025, z, a, w, h*rise, w * 0.77)
       shadow(x, y, z, (crag ? 2.16 : 3.36) * w)
     }
     grid(21, (x, z) => {
@@ -723,10 +748,14 @@ export function createWilds(scene, camera) {
       const patch = Math.sin(x * 1.14 + 0.79 * z) * Math.cos(z * 1.22 - 0.54 * x)
       if (road > 1.7 && rand() < 0.76 + patch * 0.32 - clamp((y - 6) / 5)) {
         const inTown = clear(x, z) < 0
+        if(inTown && Math.abs(x)>180 && (patch < .13 || rand()<.4)) return
         const s = (0.22 + rand() * 0.45) * (0.82 + edge * 0.33 + patch * 0.29) * (inTown ? 0.56 : 1)
         const g = rand()
         const kind = inTown || road < 2.11 ? grass : g > 0.9 ? ferns : g < 0.071 ? heather : grass
-        place(kind, x, y, z, rand() * PI2, s * 1.27, s * (0.74 + rand() * 0.33), s * 1.27)
+        const wet = z>158 ? biome(x,z).marsh : 0
+        if(x>148 && g<biome(x,z).rust*.8) return
+        const reed=wet*clamp((.55-y)*2)
+        place(kind, x, y, z, rand() * PI2, s * 1.27, s * (0.74 + rand() * 0.33+1.75*reed), s * 1.27)
         if (s > 0.44) shadow(x, y, z, 1.89 * s)
       }
       if (rand() < (road < 2 ? 0.22 : 0.12)) {
@@ -745,7 +774,37 @@ export function createWilds(scene, camera) {
   const lastEye = new V(Infinity, Infinity, Infinity)
   const lastAxis = new V()
   const axis = new V()
-  const bounds = new THREE.Sphere(new V(), 17)
+  const reach = 43
+  let patchX = Infinity, patchZ = Infinity, stamp = 0, pending = false
+  const active = []
+  function plan(x, z) {
+    stamp++
+    patchX = x
+    patchZ = z
+    active.length = 0
+    const radius = reach + 11
+    for (let sx = Math.floor((x - radius) / sectorSize); sx <= Math.floor((x + radius) / sectorSize); sx++) {
+      for (let sz = Math.floor((z - radius) / sectorSize); sz <= Math.floor((z + radius) / sectorSize); sz++) {
+        const mx = (sx + 0.5) * sectorSize, mz = (sz + 0.5) * sectorSize
+        const distance = (mx - x) ** 2 + (mz - z) ** 2
+        if (distance > radius * radius) continue
+        const key = sx + ',' + sz
+        let cell = sectors.get(key)
+        if (!cell) {
+          const bounds = new THREE.Sphere(new V(mx, height(mx, mz) + 5, mz), 17)
+          sectors.set(key, cell = { sx, sz, bounds })
+        }
+        cell.stamp = stamp
+        cell.distance = distance
+        active.push(cell)
+      }
+    }
+    active.sort((a, b) => a.distance - b.distance)
+    for (const [key, cell] of sectors) {
+      if (sectors.size <= 84) break
+      if (cell.stamp !== stamp) sectors.delete(key)
+    }
+  }
   let previousAspect = 0,
     previousFov = 0
   function update(x, z, time, boss, air) {
@@ -760,55 +819,53 @@ export function createWilds(scene, camera) {
     } else hunt.value.w = 0
     const eye = camera?.position || focus.value
     if (camera) axis.setFromMatrixColumn(camera.matrixWorld, 2)
-    if (
-      previousAspect === camera?.aspect &&
-      previousFov === camera?.fov &&
-      axis.distanceToSquared(lastAxis) < 0.0004 &&
-      eye.distanceToSquared(lastEye) < 0.42
-    )
-      return
-    previousAspect = camera?.aspect
-    previousFov = camera?.fov
-    lastAxis.copy(axis)
-    lastEye.copy(eye)
-    // Keep a generous margin around the loaded sectors. Individual instance
-    // bounds include a short travel buffer between frustum updates.
+    const moved = Math.abs(x - patchX) > 1 || Math.abs(z - patchZ) > 1
+    let dirty =
+      moved ||
+      previousAspect !== camera?.aspect ||
+      previousFov !== camera?.fov ||
+      axis.distanceToSquared(lastAxis) >= 0.0004 ||
+      eye.distanceToSquared(lastEye) >= 0.42
+    if (!dirty && !pending) return
+    if (moved) plan(x, z)
     if (camera)
       frustum.setFromProjectionMatrix(
         view.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse),
       )
-    // A circular catchment covers all compass bearings. Test sectors
-    // against the live view first to avoid building the entire forest
-    // when a mage arrives at a waystone.
-    const reach = 43
-    for (const mesh of batches) mesh.count = 0
-    for (let sx = Math.floor((x - reach) / sectorSize); sx <= Math.floor((x + reach) / sectorSize); sx++) {
-      for (let sz = Math.floor((z - reach) / sectorSize); sz <= Math.floor((z + reach) / sectorSize); sz++) {
-        const mx = (sx + 0.5) * sectorSize,
-          mz = (sz + 0.5) * sectorSize
-        if ((mx - x) ** 2 + (mz - z) ** 2 > (reach + 9) ** 2) continue
-        bounds.center.set(mx, height(mx, mz) + 5, mz)
-        if (camera && !frustum.intersectsSphere(bounds)) continue
-        const key = sx * 100 + sz
-        if (!sectors.has(key)) sectors.set(key, grow(sx, sz))
-        for (const p of sectors.get(key)) {
-          const center = p.bounds.center
-          if ((center.x - x) ** 2 + (center.z - z) ** 2 > reach * reach) continue
-          if (camera && !frustum.intersectsSphere(p.bounds)) continue
-          const mesh = p.mesh
-          if (mesh.count < mesh.instanceMatrix.count) mesh.setMatrixAt(mesh.count++, p.matrix)
-        }
+
+    // Warm the full circle over successive frames, nearest visible cells
+    // first. Turning around no longer forces an entire new bank of foliage
+    // through terrain sampling and matrix construction in a single frame.
+    let budget = 2
+    pending = false
+    let preload
+    for (const cell of active) {
+      cell.visible = !camera || frustum.intersectsSphere(cell.bounds)
+      if (cell.props) continue
+      if (camera && cell.distance > 20 * 20 && (!cell.visible || budget <= 0)) {
+        pending = true
+        preload ??= cell
+        continue
       }
+      cell.props = grow(cell.sx, cell.sz)
+      dirty ||= cell.visible
+      budget--
     }
-    // Retain a margin of recently visited sectors, with a bounded cache
-    // even on long expeditions or repeated teleportation.
-    if (sectors.size > 84) {
-      const ix = Math.floor(x / sectorSize),
-        iz = Math.floor(z / sectorSize)
-      for (const key of sectors.keys()) {
-        const i = Math.round(key / 100),
-          j = key - i * 100
-        if (Math.abs(ix - i) > 4 || Math.abs(iz - j) > 4) sectors.delete(key)
+    if (budget > 0 && preload) preload.props = grow(preload.sx, preload.sz)
+    if (!dirty) return
+    previousAspect = camera?.aspect
+    previousFov = camera?.fov
+    lastAxis.copy(axis)
+    lastEye.copy(eye)
+    for (const mesh of batches) mesh.count = 0
+    for (const cell of active) {
+      if (!cell.visible || !cell.props) continue
+      for (const p of cell.props) {
+        const center = p.bounds.center
+        if ((center.x - x) ** 2 + (center.z - z) ** 2 > reach * reach) continue
+        if (camera && !frustum.intersectsSphere(p.bounds)) continue
+        const mesh = p.mesh
+        if (mesh.count < mesh.instanceMatrix.count) mesh.setMatrixAt(mesh.count++, p.matrix)
       }
     }
     for (const mesh of batches) {

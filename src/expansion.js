@@ -1,3 +1,5 @@
+import { vaultRoutes } from './vault-ui.js'
+import { vaultInteraction, vaultAt, vaultTask } from './vaults.js'
 import { hiddenAt, troves, cartNear, atTrove } from './vigil.js'
 import { riverInteraction, localQuest } from './pilgrimage.js'
 import { doorAt, buildingAt } from './places.js'
@@ -8,7 +10,17 @@ import { villagers, villagerAt, activeQuest } from './quests.js'
 import { isFighter, siegeTarget } from './siege.js'
 import { improvement } from './rewards.js'
 import { atWaystone, ARMORS, WEAPONS, SPELLS, STOCK, RUNES, spellFor } from './sim.js'
-import { VILLAGES, CASTLES, DUNGEONS, INTERIORS, WAYPOINTS, atExit, throne, interiorAt } from './places.js'
+import {
+  VILLAGES,
+  CASTLES,
+  DUNGEONS,
+  INTERIORS,
+  ROOMS,
+  WAYPOINTS,
+  atExit,
+  throne,
+  interiorAt,
+} from './places.js'
 import { hueColors, spellColors, gearColors } from './palette.js'
 import { bindings } from './controls.js'
 
@@ -26,6 +38,8 @@ const by = (p, point) => Math.hypot(p.x - point.x, p.z - point.z)
 export const trader = (p) => VILLAGES.findIndex((v) => by(p, v) <= 5)
 export function interaction(p, w) {
   if (isFighter(w, p)) return null
+  const vow = vaultInteraction(w, p)
+  if (vow) return vow
   const cache = troves.findIndex((_, i) => atTrove(p, i))
   if (cache !== -1 && p.combat <= 0) return ['cache:' + cache, 'Open ' + troves[cache].name]
   if (cartNear(w, p)) return ['wagon', 'Trade with the caravan']
@@ -66,6 +80,22 @@ export function objective(w, p) {
       w.war.attack === p.clan ? 'Attacking' : 'Defending',
       siegeTarget(w.war).name + ' · ' + w.war.kills.join(' – ') + ' kills',
     ]
+  const vault = vaultAt(p)
+  if (vault && !(i < 2 && by(p, throne(i)) <= 3.5)) {
+    const task = vaultTask(w, p, vault)
+    if (
+      task.slots.length &&
+      (p.z < -17 ||
+        Math.abs(p.x - ROOMS[vault.room].cx) > 19 ||
+        p.vows[vault.i] > 0 ||
+        (vault.i < 2 && !w.enemies.some((e) => e.castle === vault.i)))
+    ) {
+      return [
+        vault.name,
+        task.slots.length === 2 ? task.text : vault.places[task.slots[0]].name + ' · ' + task.text,
+      ]
+    }
+  }
   const river = localQuest(p, w)
   if (river) return river
   const building = buildingAt(p.x)
@@ -219,24 +249,25 @@ export function atlas(p, w) {
   const routes =
     i === -1
       ? `<h3>${atWaystone(p) ? 'Waystones' : 'Scroll of Passage'}</h3>${WAYPOINTS.map((v, n) => {
-          const tag = [
-            'Safe haven',
-            'Mara · Cathedral Close',
-            'Orin · Star Court',
-            w.crowns[0]?.name || 'Throne hall',
-            w.crowns[1]?.name || 'Throne hall',
-            w.dungeons[0] ? 'Cleared' : '3 bosses · Lv. 4–6',
-            w.dungeons[1] ? 'Cleared' : '3 bosses · Lv. 7–9',
-            'Glacier · Lv. 8–12',
-            'Ancient wood · Lv. 7–9',
-            'High ridge · Lv. 9–12',
-            'Waterfall · Elder Neris',
-            'Waterfall · Elder Thane',
-          ][n]
-          return `<button class="route" data-do="${atWaystone(p) ? 'travel' : 'scroll:1'}:${n}"><i data-icon="${['Sparkles', 'Store', 'Store', 'Castle', 'Castle', 'Skull', 'Skull', 'Mountain', 'Trees', 'Mountain', 'Waves', 'Waves'][n]}"></i><span>${v.name}<small>${esc(tag)}</small></span></button>`
+          const tag =
+            [
+              'Safe haven',
+              'Mara · Cathedral Close',
+              'Orin · Star Court',
+              w.crowns[0]?.name || 'Throne hall',
+              w.crowns[1]?.name || 'Throne hall',
+              w.dungeons[0] ? 'Cleared' : '3 bosses · Lv. 4–6',
+              w.dungeons[1] ? 'Cleared' : '3 bosses · Lv. 7–9',
+              'Glacier · Lv. 8–12',
+              'Ancient wood · Lv. 7–9',
+              'High ridge · Lv. 9–12',
+              'Waterfall · Elder Neris',
+              'Waterfall · Elder Thane',
+            ][n] ?? v.detail
+          return `<button class="route" data-do="${atWaystone(p) ? 'travel' : 'scroll:1'}:${n}"><i data-icon="${['Sparkles', 'Store', 'Store', 'Castle', 'Castle', 'Skull', 'Skull', 'Mountain', 'Trees', 'Mountain', 'Waves', 'Waves'][n] ?? v.icon}"></i><span>${v.name}<small>${esc(tag)}</small></span></button>`
         }).join('')}<small id="travelNote"></small>`
       : isFighter(w, p)
         ? `<h3>${INTERIORS[i].name}</h3><p>${objective(w, p).join(' · ')}</p><small>The gold circle is the active objective. Red arrows mark rival mages. Travel resumes after the siege.</small>`
         : `<h3>${INTERIORS[i].name}</h3>${i >= CASTLES.length ? expeditionGuide(w, i) : `<p>${esc(objective(w, p)[1])}</p><small>Return to the south entrance to leave. You can also use a scroll.</small>`}<br><br><button data-do="scrolls" class="framed">Travel scrolls</button>${atExit(w, p, i) ? '<br><br><button data-do="exit" class="framed">Exit</button>' : ''}`
-  return `<div class="worldmap"><div><canvas id="chart" width="1040" height="1040"></canvas><small id="mapGoal"></small></div><div class="routes">${routes}</div></div>`
+  return `<div class="worldmap"><div><canvas id="chart" width="1040" height="1040"></canvas><small id="mapGoal"></small></div><div class="routes">${routes}${vaultRoutes(w, p)}</div></div>`
 }

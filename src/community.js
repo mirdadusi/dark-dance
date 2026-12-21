@@ -1,4 +1,5 @@
 import './community.css'
+import { mageChoice } from './mage-choice.js'
 import { esc } from './expansion.js'
 import { ROOMS, interiorAt, VILLAGES } from './places.js'
 import { isLocal } from './online.js'
@@ -10,7 +11,7 @@ const entry = (id, label, who) =>
   `<button type="button" class="framed" data-social="${id}" data-person="${who}">${label}</button>`
 const serverURL = 'https://relax.inspaired.tech/dark-dance/?realm=1'
 
-export function gateway(last, login, saved) {
+export function gateway(last, login, saved, appearance) {
   return `<aside class="gateArt"><strong>Dark Dance</strong><span>Age of Darkness</span></aside>
   <div class="gateway">
     <div class="census" role="status">Connecting to the Vale…</div>
@@ -19,6 +20,7 @@ export function gateway(last, login, saved) {
       <button data-do="register" aria-pressed="${!login}">Create account</button>
       <button data-do="login" aria-pressed="${login}">Sign in</button>
     </div>
+    ${login ? (!saved ? mageChoice(appearance, 'Solo mage') : '') : mageChoice(appearance)}
     <form id="accountForm" method="post" hidden>
       <label>Mage name<input id="accountName" name="username" autocomplete="username" autocapitalize="off" spellcheck="false" maxlength="16" minlength="3" required placeholder="3–16 characters" value="${esc(last || '')}"></label>
       <label>Password<input id="pass" type="password" name="password" autocomplete="${login ? 'current-password' : 'new-password'}" placeholder="12–128 characters" minlength="12" maxlength="128" required></label>

@@ -365,11 +365,12 @@ function raven() {
   }
   const { mesh, bones } = finish()
   function pose(t, phase) {
-    const flap = sin(t * 6 + phase)
-    const glide = 0.55 + 0.45 * sin(t * 2.45 + phase)
+    const beat = t * (11.7 + 0.25 * phase) + phase
+    const flap = sin(beat)
+    const glide = smooth(sin(t * 1.54 + phase) + 0.29 * sin(t * 0.72 + phase), -0.1, 0.64)
     for (const { elbow, wrist, s } of wings) {
       bones[elbow].rotation.z = s * (0.11 + flap * glide * 0.89)
-      bones[wrist].rotation.z = s * (-0.23 - 0.67 * cos(t * 6 + phase) * glide)
+      bones[wrist].rotation.z = s * (-0.23 - 0.67 * cos(beat) * glide)
     }
   }
   return { mesh, pose }
@@ -388,7 +389,7 @@ export const deerRuns = [
   [-139, 24, -133, 30],
   [-92.5, 139.5, -82.5, 135.5],
   [-56.5, -106.5, -48.5, -107.5],
-  [84, 145, 93, 147],
+  [85, 137, 89.2, 142.17],
   [131, 60, 134, 70],
   [125.5, -68, 133.5, -73],
   [133, -42, 139, -42],
@@ -396,7 +397,55 @@ export const deerRuns = [
   [-110, -77.5, -102, -77.5],
   [-120, -48.5, -114, -46.5],
   [-88.5, 91, -81.5, 95],
+  [-252, 153, -258.5, 167.5],
+  [-208, 86, -224, 87],
+  [193, 139, 207, 132],
+  [243, 88, 247.5, 80],
+  [-141, -233, -155, -241.91],
+  [86, -238, 100, -231.27],
+  [-28, 262, -14, 264.71],
 ]
+// Migrating rooks fly through fixed stretches of country. Each passage gets
+// a new bearing, crosswind, formation and speed on the shared realm clock.
+export function rookPass(ix, iz, time) {
+  const seed = Math.imul(ix + 121, 78233) ^ Math.imul(iz + 87, 7717)
+  const rand = stream(seed)
+  const interval = 56 + rand() * 44
+  const local = time + (ix === -1 && iz === -2 ? 0 : rand() * interval)
+  const passage = Math.round(local / interval)
+  const age = local - passage * interval
+  if (Math.abs(age) > 20) return []
+  const next = stream(seed ^ Math.imul(passage, 391417))
+  const bearing = tau * next()
+  const speed = 5.3 + next() * 2.2
+  const bend = 6 + 13 * next()
+  const wave = 0.18 + next() * 0.14
+  const phase = tau * next()
+  const count = ix === -1 && iz === -2 && passage === 0 ? 3 : 1 + Math.floor(next() * 3)
+  const group = []
+  for (let k = 0; k < count; k++) {
+    const lag = k * (0.55 + next() * 0.19)
+    const s = age - lag
+    const a = wave * s + phase
+    const along = speed * s
+    const cross = bend * Math.sin(a) + 2.4 * sin(s * 0.39 + k) + (k === 1 ? -4 : k * 1.6)
+    const drift = bend * wave * cos(a) + 0.936 * cos(s * 0.39 + k)
+    const x = ix * 92 + 33 + sin(bearing) * along + cos(bearing) * cross
+    const z = iz * 92 + 46 + cos(bearing) * along - sin(bearing) * cross
+    group.push({
+      x,
+      z,
+      yaw: bearing + atan2(drift, speed),
+      bank: 0.42 * sin(a) + 0.12 * sin(0.39 * s + k),
+      pitch: -0.092 * cos(a + k),
+      lift: 10 + 3.1 * next() + 1.37 * sin(a + k),
+      phase: next() * tau,
+      speed,
+    })
+  }
+  return group
+}
+
 export function fauna(scene) {
   const herd = new Map()
   const targets = []
@@ -409,17 +458,11 @@ export function fauna(scene) {
     // Shared time determines the route. Listen for nearby players even
     // when another mage is the closest one to an animal.
     targets.length = 0
-    let nest = null,
-      closest = Infinity
     for (let i = 0; i < deerRuns.length; i++) {
       const [a, b, c, d] = deerRuns[i]
       const len = hypot(c - a, d - b)
       const distance = hypot(hero.x - (a + c) * 0.5, hero.z - (b + d) * 0.5)
       if (distance > 24) continue
-      if (distance < closest) {
-        nest = deerRuns[i]
-        closest = distance
-      }
       const span = len / 0.83,
         wait = 4.97,
         half = span + wait
@@ -468,22 +511,32 @@ export function fauna(scene) {
       }
       deer.pose(t + i, stride, phase * tau * 0.91, alert, hero)
     }
-    if (!nest || closest > 20) return
-    for (const [k, bird] of ravens.entries()) {
-      const angle = 0.51 * world.time + k * 0.57
-      const radius = 7.8 + 0.76 * k
-      const x = nest[0] + radius * sin(angle)
-      const z = nest[1] + radius * cos(angle)
-      const y = max(height(x, z) + 3.6, height(nest[0], nest[1]) + 4.3 + 0.82 * k + sin(angle * 2 + k))
-      bird.mesh.position.set(x, y, z)
-      bird.mesh.rotation.set(
-        0.13 * sin(angle * 2 + k),
-        atan2(cos(angle), -sin(angle)),
-        0.29 + 0.09 * cos(angle),
-        'YXZ',
-      )
-      bird.mesh.visible = air.kind !== 'storm' && hypot(hero.x - x, hero.z - z) < 26
-      bird.pose(t, k * 1.74)
-    }
+    if (air.kind === 'storm') return
+    const ix = Math.round((hero.x - 33) / 92),
+      iz = Math.round((hero.z - 46) / 92)
+    let used = 0
+    for (let a = ix - 2; a <= ix + 2; a++)
+      for (let b = iz - 2; b <= iz + 2; b++) {
+        for (const f of rookPass(a, b, world.time)) {
+          const d = hypot(hero.x - f.x, hero.z - f.z)
+          if (d >= 52) continue
+          if (used === ravens.length) {
+            const extra = raven()
+            ravens.push(extra)
+            scene.add(extra.mesh)
+          }
+          const bird = ravens[used++]
+          // Look ahead over slopes, smoothing the climb across ridgelines.
+          const dx = sin(f.yaw) * 6,
+            dz = cos(f.yaw) * 6
+          const base = height(f.x, f.z)
+          const grade = 0.25 * (height(f.x + dx, f.z + dz) + height(f.x - dx, f.z - dz)) + 0.5 * base
+          bird.mesh.position.set(f.x, max(base + 4.5, grade + f.lift), f.z)
+          bird.mesh.rotation.set(f.pitch, f.yaw, f.bank, 'YXZ')
+          bird.mesh.scale.setScalar(1 - smooth(d, 38, 52))
+          bird.mesh.visible = true
+          bird.pose(t, f.phase)
+        }
+      }
   }
 }

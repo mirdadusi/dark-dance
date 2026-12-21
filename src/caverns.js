@@ -1,3 +1,4 @@
+import { roomShift } from './geography.js'
 // The last two waystones lead to river terraces, not directly into combat.
 // Keep this coordinate data independent of simulation and rendering.
 export const FALLS = [
@@ -8,7 +9,7 @@ export const CAVES = FALLS.map(({ x, z, color }, i) => ({
   name: i ? 'Cinderdeep' : 'The Glass Hollow',
   x: x + 2,
   z: z - 11,
-  cx: 1120 + 90 * i,
+  cx: roomShift + 1120 + 90 * i,
   entryZ: 17,
   color,
   boss: i ? 'Veyrath, the Cinder King' : 'Istriel, the Hollow Queen',

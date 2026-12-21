@@ -1,3 +1,4 @@
+import { vaultSigns } from './vault-signs.js'
 import { createWagon } from './wagon.js'
 import { troves, caravan, hiddenDoors } from './vigil.js'
 import { ritualFX } from './ritual-fx.js'
@@ -23,12 +24,13 @@ import { createActor, dungeonColor } from './actors.js'
 import { VILLAGES, INTERIORS, entrance, interiorAt, buildingAt, bossPoint } from './places.js'
 import { hueColors, gearColors } from './palette.js'
 import { height, clearShot } from './land.js'
-import { cameraRig, terrainAim, companionFade } from './camera.js'
+import { cameraRig, terrainAim, companionFade, residentFade } from './camera.js'
+import { lensClearance } from './lens-clearance.js'
 import { createRealm, halo, glowMap, glyph } from './realm.js'
 export const assets = T.DefaultLoadingManager
 const { cos, sin, PI, random, hypot } = Math
 const TAU = 2 * PI
-const at = (x, z, h = 0) => new T.Vector3(x, Math.max(-0.43, height(x, z)) + h, z)
+const at = (x, z, h = 0) => new T.Vector3(x, (interiorAt(x) < 0 ? Math.max(-0.43, height(x, z)) : height(x, z)) + h, z)
 const circle = new T.RingGeometry(0.94, 1, 80).rotateX(-PI / 2)
 const gem = new T.OctahedronGeometry(0.25)
 function flat(geo, color, opacity = 1) {
@@ -145,7 +147,7 @@ export function createView(canvas, labels, settings) {
     buried.position.copy(at(x, z, 0.02))
     return { buried, light, glint }
   })
-  const rig = cameraRig()
+  const rig = cameraRig(lensClearance())
   let cinematic = false,
     tilt = 0
   let zoom = 1,
@@ -559,8 +561,10 @@ export function createView(canvas, labels, settings) {
       const near = passerby(hero, world.time)
       if (near >= 0) {
         const p = streetPosition(near, world.time)
-        const [x, y] = project(at(p.x, p.z, 2.48))
-        nameplate(streetPeople[near].name, x, y, '#b3dacc', 15)
+        if (residentFade(cx, cz, camera.position, p) < 3) {
+          const [x, y] = project(at(p.x, p.z, 2.48))
+          nameplate(streetPeople[near].name, x, y, '#b3dacc', 15)
+        }
       }
       if (index < 0) return
     }
@@ -621,6 +625,7 @@ export function createView(canvas, labels, settings) {
   goal.add(magic, rim)
   scene.add(goal)
   const mentors = new Map()
+  const oathSigns = vaultSigns(scene, glyph, halo)
   const collection = glyph(0xacffff, 2.1, 0.85)
   scene.add(collection)
   function riverSigns(hero, dt, world) {
@@ -685,14 +690,16 @@ export function createView(canvas, labels, settings) {
       const v = residents[i]
       a.root.visible = hypot(cx - v.x, cz - v.z) < 22
       if (!a.root.visible) return
-      a.animate(t, dt, {})
+      const fade = residentFade(cx, cz, camera.position, a.root.position)
+      a.animate(t, dt, { fade })
       a.root.rotation.y = T.MathUtils.clamp(
         Math.atan2(hero.x - v.x, Math.max(0.5, hero.z - v.z)),
         -0.65,
         0.65,
       )
+      if (fade >= 3 || (cinematic && !clearShot(hero, v))) return
       const [x, y] = project(at(v.x, v.z, 2.7))
-      text(
+      nameplate(
         v.trader ? v.trader + '  ·  Merchant' : questLabel(hero, i - VILLAGES.length),
         x,
         y,
@@ -778,7 +785,7 @@ export function createView(canvas, labels, settings) {
     a.died = null
     const here = a.root.position,
       dest = at(p.x, p.z)
-    if (!p.kind) dest.y = Math.max(-0.73, height(p.x, p.z))
+    if (!p.kind && interiorAt(p.x) < 0) dest.y = Math.max(-0.73, height(p.x, p.z))
     const d = here.distanceTo(dest)
     const movingAngle = Math.atan2(dest.x - here.x, dest.z - here.z)
     const moveFraction = d > 3 ? 1 : 1 - Math.exp(-dt * 21)
@@ -801,6 +808,7 @@ export function createView(canvas, labels, settings) {
       weapon: p.weapon,
       armor: p.armor,
       school: p.school,
+      appearance: p.appearance,
       remote,
     })
     if (accent && p.kind) {
@@ -942,10 +950,15 @@ export function createView(canvas, labels, settings) {
     const hero = world.players[me]
     t += dt
     for (const e of events) if (hypot(e.x - hero.x, e.z - hero.z) < 31) respond(e, me)
-    const follow = (v, d) => (Math.abs(v - d) > 6 ? d : T.MathUtils.damp(v, d, 14, dt))
+    // Match the visible actor's XZ filtering. A teleport snaps all axes,
+    // including small offsets, before testing the new surroundings.
+    const jumped = (hero.x - cx) ** 2 + (hero.z - cz) ** 2 > 9 || !actors.has(me)
+    const follow = (v, d) => jumped ? d : T.MathUtils.damp(v, d, 21, dt)
     cx = follow(cx, hero.x)
     cz = follow(cz, hero.z)
-    cy = follow(cy, height(cx, cz))
+    const elevation = height(cx, cz)
+    cy = jumped ? elevation : T.MathUtils.damp(cy, elevation, 12, dt)
+    if (jumped) panX = panZ = 0
     zoom = T.MathUtils.damp(zoom, targetZoom, 9, dt)
     const q = zoom * (camera.aspect < 1 ? 1.13 : 1)
     // Pull a distant hunt into frame without shifting the terrain's fade
@@ -967,7 +980,7 @@ export function createView(canvas, labels, settings) {
       camera.fov = blend(39, 55)
       camera.updateProjectionMatrix()
     }
-    const pose = rig.pose(cx, cy, cz, q, camera.aspect, low, panX, panZ, height, room >= 0)
+    const pose = rig.pose(cx, cy, cz, q, camera.aspect, low, panX, panZ, height, room >= 0, dt, jumped)
     camera.position.set(pose.eyeX + shake * (random() - 0.5), pose.eyeY, pose.eyeZ + shake * (random() - 0.5))
     camera.lookAt(pose.fx, pose.fy, pose.fz)
     camera.updateMatrixWorld()
@@ -979,6 +992,12 @@ export function createView(canvas, labels, settings) {
         : roomId >= 0
           ? ([60, 55][roomId] ?? 38)
           : blend(21 * q + 22, room === -1 ? 35 : 42)
+    if (room < 0) {
+      // Let the towers emerge gradually above the mist on the approach.
+      const distance = Math.min(...[INTERIORS[0], INTERIORS[1], BUILDINGS[0]].map(g => hypot(cx-g.x,cz-g.z)))
+      const skyline = low * (1 - T.MathUtils.smoothstep(distance, 18, 78))
+      scene.fog.far = T.MathUtils.lerp(scene.fog.far, 74, skyline)
+    } else if (room < 2 || room === 4) scene.fog.far = 59
     shake *= Math.exp(-dt * 12)
     moon.position.set(Math.round(cx) - 16, 26, Math.round(cz) - 15)
     moon.target.position.set(Math.round(cx), Math.round(cy), Math.round(cz))
@@ -991,6 +1010,7 @@ export function createView(canvas, labels, settings) {
     plates.length = companions.length = 0
     ctx.clearRect(0, 0, innerWidth, innerHeight)
     targetRing.visible = false
+    oathSigns(hero, world, t, a => nameplate(a.name+' · Oath', ...project(at(a.x,a.z,1.82)), '#ffda80', 16))
     const cart = caravan(world)
     const byCart = hypot(cart.x - cx, cart.z - cz)
     wagon(

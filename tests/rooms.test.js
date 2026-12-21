@@ -484,3 +484,15 @@ test('empty worlds catch up after a long downtime, with no offline damage, rewar
   writeFileSync(file, JSON.stringify(raw))
   assert.equal(store.read(first.code).world.time, raw.snapshot.world.time)
 })
+
+test('Private party accepts appearance on creation and preserves it on rejoin', async (t) => {
+  const connect = await sessions(t)
+  const a = await connect()
+  a.send({ type: 'join', name: 'Aria', appearance: 'woman' })
+  const { world, id, code, token } = await a.receive('welcome')
+  assert.equal(world.players[id].appearance, 'woman')
+  await a.close()
+  const b = await connect()
+  b.send({ type: 'join', name: 'Aria', code, token, appearance: 'man' })
+  assert.equal((await b.receive('welcome')).world.players[id].appearance, 'woman')
+})

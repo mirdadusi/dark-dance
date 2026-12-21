@@ -1,6 +1,12 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { cameraRig, relative, terrainAim, companionFade } from '../src/camera.js'
+import { cameraRig, relative, terrainAim, companionFade, residentFade } from '../src/camera.js'
+import { lensClearance } from '../src/lens-clearance.js'
+import { masonryKit } from '../src/masonry.js'
+import { terrainCache } from '../src/terrain-cache.js'
+import { CASTLES, LIMIT } from '../src/places.js'
+import { BUILDINGS } from '../src/houses.js'
+import { palaceHeight } from '../src/palace-plan.js'
 const near = (a, b, eps = 1e-8) => assert.ok(Math.abs(a - b) < eps, a + ' vs ' + b)
 const flat = () => 0
 
@@ -45,6 +51,103 @@ test('landscape camera clears a ridge between mage and lens', () => {
   const p = rig.pose(0, 0, 0, 1, 1, 1, 0, 0, ridge, false)
   assert.ok(p.eyeY > 3 && p.fy + ((p.eyeY - p.fy) * 3) / p.eyeZ > 3)
 })
+
+test('wall avoidance settles without zoom oscillation and resets after fast travel', () => {
+  const trace = lensClearance([
+    (add) => {
+      add({ x: 0, z: 6, r: 0.2, halfX: 2, halfZ: 1.5 })
+      add({ x: 0, z: 1, r: 0.2 })
+    },
+  ])
+  assert.equal(trace(0, 0, 0, 3, 0), 1) // Ignore a lamp post.
+  assert.equal(trace(3, 0, 0, 8, 0), 1)
+  assert.ok(trace(0, 0, 0, 8, 0) < 0.55)
+  const rig = cameraRig(trace)
+  const pose = (x, jumped = false, low = 1) =>
+    rig.pose(x, 0, 0, 1, 1.6, low, 0, 0, flat, false, 1 / 60, jumped)
+  const far = pose(10)
+  let prev = far
+  for (let i = 0; i < 80; i++) {
+    const next = pose(0)
+    assert.ok(next.eyeZ <= prev.eyeZ && next.eyeZ >= 4.35)
+    prev = next
+  }
+  near(prev.eyeX, 0)
+  near(prev.eyeZ, 4.35)
+  const leaving = pose(10)
+  assert.ok(leaving.eyeZ > prev.eyeZ && leaving.eyeZ < far.eyeZ)
+  assert.deepEqual(pose(10, true), far)
+  near(pose(0, true, 0).eyeZ, 17)
+})
+
+test('expanded castles and the cathedral register their facades at the actual gate locations', () => {
+  const trace = lensClearance()
+  for (const { x, z, name } of [...CASTLES, BUILDINGS[0]]) {
+    assert.ok(trace(x, z, 0, -8, 0) < 0.4, name)
+  }
+})
+
+test('looking down the palace stairs keeps the landing below the mage’s boots', () => {
+  const rig = cameraRig()
+  const ground = (_, z) => palaceHeight(z)
+  let prev
+  for (let z = -38; z > -58; z -= 0.1) {
+    const y = palaceHeight(z)
+    const { eyeY, eyeZ } = rig.pose(0, y, z, 1, 1.6, 1, 0, 0, ground, true)
+    if (prev != null) assert.ok(Math.abs(eyeY - prev) < 0.26)
+    prev = eyeY
+    for (let d = 0.1; d < eyeZ - z; d += 0.1) {
+      const line = y + 0.18 + (eyeY - y - 0.18) * d / (eyeZ - z)
+      assert.ok(line > palaceHeight(z + d))
+    }
+  }
+})
+
+test('tactical cutaway removes a towering facade but keeps the low stall under the same sightline', () => {
+  const kit = masonryKit(() => null, () => null)
+  const b = kit.region(0, 0)
+  for (const height of [18, 1]) {
+    b.footprint(0, 6, 3, 2)
+    b.box('stone', 0xffffff, 0, height / 2, 6, 3, height, 2)
+  }
+  kit.focus.value.set(0, 1.08, 0)
+  const check = (y, z, expected) => {
+    kit.sightline({ x: 0, y, z })
+    assert.deepEqual(Array.from(kit.opacities.value.slice(1, 3)), expected)
+  }
+  check(15, 16, [0, 1])
+  check(1.3, 8, [0, 0])
+  check(1.3, -8, [1, 1])
+})
+
+test('terrain streaming limits work while walking and reclaims distant tiles on teleport', () => {
+  const live = new Set()
+  let started = 0
+  function* generate(i, j) {
+    started++
+    yield
+    yield
+    const tile = { i, j }
+    live.add(tile)
+    return tile
+  }
+  const patch = terrainCache(generate, (tile) => assert.ok(live.delete(tile)))
+  function step(x, z) {
+    patch(x, z)
+    assert.ok(live.size <= 42)
+    assert.ok([...live].some((t) => t.visible && t.i === Math.floor(x / 24) && t.j === Math.floor(z / 24)))
+  }
+  for (let i = 0; i < 120; i++) step(0, 0)
+  const count = started
+  for (let i = 0; i < 20; i++) step(0, 0)
+  assert.equal(started, count)
+  for (let i = 0; i < 1000; i++) {
+    const before = started
+    step(i * 0.23, -i * 0.13)
+    assert.ok(started <= before + 1)
+  }
+  for (const x of [-LIMIT, LIMIT]) for (const z of [-LIMIT, LIMIT]) step(x, z)
+})
 test('ground aim takes the first hillside crossing and sky casts stay finite', () => {
   const origin = { x: 0, y: 3, z: 0 }
   const hit = terrainAim({ origin, direction: { x: 1, y: -0.1, z: 0 } }, (x) => (x > 5 && x < 8 ? 4 : 0))
@@ -64,4 +167,12 @@ test('only companions between the mage and lens fade, even after turning', () =>
     assert.equal(tier(1.7, 3), 0)
     assert.ok(tier(0, 1) > 0 && tier(0, 1) < 5)
   }
+})
+
+test('street traffic crossing the mage fades, with taller camera angles keeping the rest visible', () => {
+  const eye = { x: 0, y: 1.8, z: 7 }
+  assert.equal(residentFade(0, 0, eye, { x: 0, z: 0 }), 5)
+  assert.equal(residentFade(0, 0, eye, { x: 0, z: 3 }), 5)
+  assert.equal(residentFade(0, 0, eye, { x: 0, z: -3 }), 0)
+  assert.equal(residentFade(0, 0, { ...eye, y: 12 }, { x: 0, z: 3 }), 0)
 })

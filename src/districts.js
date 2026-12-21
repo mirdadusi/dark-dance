@@ -1,3 +1,4 @@
+import { vaultRoutes } from './vault-ui.js'
 import { BUILDINGS } from './houses.js'
 import { VILLAGES, WAYPOINTS, atExit, buildingAt, interiorAt, entrance } from './places.js'
 import { speakers, storyProps, storyProgress, storyMask, stories } from './stories.js'
@@ -8,7 +9,7 @@ import './districts.css'
 
 export function journalTabs(city) {
   return `<nav class="districtTabs" aria-label="Quest journals"><button data-do="quests" aria-pressed="${!city}">Village oaths</button>
-    <button data-do="stories" aria-pressed="${city === true}">City stories</button><button data-do="pilgrims" aria-pressed="${city === 2}">Elder tales</button></nav>`
+    <button data-do="stories" aria-pressed="${city === true}">City stories</button><button data-do="pilgrims" aria-pressed="${city === 2}">Elder tales</button><button data-do="vows" aria-pressed="${city === 3}">Vaults</button></nav>`
 }
 export function mapTabs(town, falls = false) {
   return `<nav class="districtTabs" aria-label="Atlas">
@@ -86,7 +87,7 @@ export function floorPanel(p, w, index) {
     '#b4d7f0',
     '↓',
   )
-  body += '<button class="framed" data-do="stories">City stories</button>'
+  body += '<button class="framed" data-do="stories">City stories</button>' + vaultRoutes(w,p)
   return layout(body)
 }
 

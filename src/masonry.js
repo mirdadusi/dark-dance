@@ -12,32 +12,46 @@ const up = new T.Vector3(0, 1, 0)
 const maxPlots = 128
 const cutout = `
   #include <clipping_planes_fragment>
-  vec3 d = vViewPosition + (viewMatrix * vec4(hero,1.)).xyz;
-  float floorY = (vec4(-vViewPosition,0.) * viewMatrix).y + cameraPosition.y;
+  vec3 focusVS = (viewMatrix * vec4(hero,1.)).xyz;
+  vec3 d = vViewPosition + focusVS;
+  float floorY = (vec4(-vViewPosition,0.) * viewMatrix).y + cameraPosition.y - hero.y + 1.08;
   float cover = 1.;
   float low = 1. - smoothstep(.08,.47,viewMatrix[1].z);
-  if (d.z < 0.1 && floorY > hero.y - .59) {
-    cover = smoothstep(1.02, 4.65, length(d.xy));
+  // Measure the aperture in the mage's plane. Simply subtracting the
+  // positions shifts the hole off the mage with an offset shoulder camera.
+  float depthRatio = max(.01, vViewPosition.z / max(.1,-focusVS.z));
+  float radius = length(vViewPosition.xy / depthRatio + focusVS.xy);
+  if (plotOpacity >= 0.) {
+    // Keep a building as one silhouette as the camera travels past it.
+    // Its eaves and decorations may extend beyond the physical footprint.
+    cover = plotOpacity;
+    if (d.z < .1 && floorY > .17) {
+      cover *= smoothstep(.71, 1.03, radius);
+      cover *= smoothstep(.51, .93, vViewPosition.z);
+    }
+  } else if (d.z < 0.15 && floorY > .17) {
+    cover = smoothstep(1.44, 2.45, radius);
+    cover *= smoothstep(.75, 1.8, vViewPosition.z);
     cover *= 1. - low * (1.-smoothstep(-2.2,-.55,d.z));
   }
   // Cut away walls behind a low camera, and the vaulted shell and
   // crossbeams above the lens as the player returns to tactical view.
   if (inHouse > .5) {
     float pitch=viewMatrix[1].z;
-    float groundDepth=d.z+pitch*(floorY-hero.y);
+    float groundDepth=d.z+pitch*(floorY-1.08);
     // Keep floor inlays intact while cutting away walls all the way to
     // their footings. Use a vertical plane so the tops stay attached.
     if (plotOpacity < -1.5) cover=1.;
     else {
-      float overhead=smoothstep(.22,.58,pitch);
+      // Keep vaults intact at the natural pitch of a stair descent.
+      float overhead=smoothstep(.44,.60,pitch);
       cover=1.-overhead*smoothstep(3.35,3.55,floorY);
       if (groundDepth < mix(-.32,-1.45,overhead)) {
         cover*=overhead*(1.-smoothstep(.72,1.3,floorY));
-        if (d.z<0.) cover*=smoothstep(.86,2.42,length(d.xy));
       }
+      if (d.z<0. && floorY>.2) cover*=smoothstep(1.38,2.2,radius);
     }
   }
-  if (plotOpacity >= 0.) cover = mix(cover, plotOpacity, low);
   if (cover < .999) {
     float speckle = fract(52.982 * fract(dot(gl_FragCoord.xy, vec2(.06711056,.00583715))));
     if (cover <= speckle) discard;
@@ -68,11 +82,15 @@ export function masonryKit(surface, halo) {
   // identify only the buildings we look through, even on narrow streets.
   function sightline(camera) {
     const hero = focus.value
-    const dx = (camera.x - hero.x) / 2,
-      dz = (camera.z - hero.z) / 2
-    const length = Math.max(0.01, Math.hypot(dx, dz))
+    const rise = (camera.y ?? hero.y) - hero.y
     for (let i = 1; i < plots.length; i++) {
-      const { x, z, w, d } = plots[i]
+      const { x, z, w, d, top } = plots[i]
+      // Stop testing at the height of the roof. From overhead, a low
+      // market stall can remain in frame while a cathedral must recede.
+      const limit = rise <= 0 ? 1 : T.MathUtils.clamp((top + 0.52 - hero.y) / rise, 0, 1)
+      const dx = (camera.x - hero.x) * limit * 0.5,
+        dz = (camera.z - hero.z) * limit * 0.5
+      const length = Math.max(0.01, Math.hypot(dx, dz))
       const u = hero.x + dx - x,
         v = hero.z + dz - z
       const separation = Math.max(
@@ -152,44 +170,80 @@ export function masonryKit(surface, halo) {
         if (width === undefined || plots.length >= maxPlots) plot = 0
         else {
           plot = plots.length
-          plots.push({ x: ox + x, z: oz + z, w: width / 2, d: depth / 2 })
+          plots.push({ x: ox + x, z: oz + z, w: width / 2, d: depth / 2, top: 0 })
         }
       }
+      // Queue primitive transforms, then allocate exactly the storage needed by
+      // each material once. A large cathedral used to grow six arrays of JS
+      // numbers repeatedly before copying them all to the final GPU buffers.
       function add(type, color, g, x, y, z, w, h, d, yaw = 0, roll = 0, pitch = 0, rotation = null) {
-        if (!buckets.has(type))
-          buckets.set(type, { positions: [], normals: [], uv: [], colors: [], indices: [], plots: [] })
-        const { positions, normals, uv, colors, indices, plots } = buckets.get(type)
-        const { position: p, normal: n, uv: t } = g.attributes
-        const origin = positions.length / 3,
-          scale = maps[type][1]
+        if (plot) plots[plot].top = Math.max(plots[plot].top, y + h * 0.5)
+        if (!buckets.has(type)) buckets.set(type, { vertices: 0, count: 0, parts: [] })
+        const bucket = buckets.get(type)
+        bucket.vertices += g.attributes.position.count
+        bucket.count += g.index?.count ?? g.attributes.position.count
+        const base = typeof interior === 'function' ? interior(z) - 0.1 : 0
+        const code = interior && y + h * 0.5 <= base + 0.205 ? maxPlots : plot
         const rot = rotation || q.setFromEuler(angles.set(pitch, yaw, roll, 'YZX'))
-        // Reserved plot code for flush floors, carpets and inlaid details.
-        const code = interior && y + h * 0.5 <= 0.205 ? maxPlots : plot
-        tint.set(color)
-        for (let i = 0; i < p.count; i++) {
-          const a = p.getX(i) * w,
-            b = p.getY(i) * h,
-            c = p.getZ(i) * d
-          pos.set(a, b, c).applyQuaternion(rot)
-          normal
-            .set(n.getX(i) / w, n.getY(i) / h, n.getZ(i) / d)
-            .normalize()
-            .applyQuaternion(rot)
-          positions.push(x + pos.x, y + pos.y, z + pos.z)
-          plots.push(code)
-          normals.push(normal.x, normal.y, normal.z)
+        bucket.parts.push({ color, g, x, y, z, w, h, d, rot: rot.clone(), code })
+      }
+      function batch(type, { vertices, count, parts }) {
+        const geometry = new T.BufferGeometry()
+        const position = new Float32Array(3 * vertices)
+        const normals = new Int16Array(3 * vertices)
+        const uv = new Float32Array(2 * vertices)
+        const colors = new Uint8Array(3 * vertices)
+        const ids = new Uint8Array(vertices)
+        const indices = vertices < 65535 ? new Uint16Array(count) : new Uint32Array(count)
+        const scale = maps[type][1]
+        let origin = 0, cursor = 0
+        for (const { color, g, x, y, z, w, h, d, rot, code } of parts) {
+          const { position: p, normal: n, uv: t } = g.attributes
           const light = type === 'glow' ? 1 : 0.98 + Math.sin(7 * x + y + z * 2.7) * 0.064
-          colors.push(tint.r * light, tint.g * light, tint.b * light)
-          if (g === cube) {
-            const u = Math.abs(n.getX(i)) > 0.8 ? c + z : a + x
-            const v = Math.abs(n.getY(i)) > 0.8 ? (type === 'roof' ? a + x : -c - z) : b + y
-            uv.push((type === 'roof' && Math.abs(n.getY(i)) > 0.8 ? c + z : u) / scale, v / scale)
-          } else {
-            uv.push(t.getX(i) * Math.max(1, (w * 6.28) / scale), t.getY(i) * Math.max(1, h / scale))
+          tint.set(color)
+          const red = Math.min(255, Math.round(255 * light * tint.r))
+          const green = Math.min(255, Math.round(255 * light * tint.g))
+          const blue = Math.min(255, Math.round(255 * light * tint.b))
+          const sx = Math.max(1, (w * 6.28) / scale), sy = Math.max(1, h / scale)
+          for (let i = 0; i < p.count; i++) {
+            const a = p.getX(i) * w, b = p.getY(i) * h, c = p.getZ(i) * d
+            pos.set(a, b, c).applyQuaternion(rot)
+            if (g === cube) normal.fromBufferAttribute(n, i)
+            else normal.set(n.getX(i) / w, n.getY(i) / h, n.getZ(i) / d).normalize()
+            normal.applyQuaternion(rot)
+            const j = origin + i, k = 3 * j
+            position[k] = x + pos.x
+            position[k + 1] = y + pos.y
+            position[k + 2] = z + pos.z
+            ids[j] = code
+            normals[k] = normal.x * 32767
+            normals[k + 1] = normal.y * 32767
+            normals[k + 2] = normal.z * 32767
+            colors[k] = red
+            colors[k + 1] = green
+            colors[k + 2] = blue
+            if (g === cube) {
+              const top = Math.abs(n.getY(i)) > 0.8
+              uv[j * 2] = (Math.abs(n.getX(i)) > 0.8 || (type === 'roof' && top) ? c + z : a + x) / scale
+              uv[j * 2 + 1] = (top ? (type === 'roof' ? a + x : -c - z) : b + y) / scale
+            } else {
+              uv[j * 2] = t.getX(i) * sx
+              uv[j * 2 + 1] = t.getY(i) * sy
+            }
           }
+          if (g.index) {
+            const source = g.index.array
+            for (let j = 0; j < source.length; j++) indices[cursor++] = origin + source[j]
+          } else for (let j = 0; j < p.count; j++) indices[cursor++] = origin + j
+          origin += p.count
         }
-        if (g.index) for (const j of g.index.array) indices.push(origin + j)
-        else for (let j = 0; j < p.count; j++) indices.push(origin + j)
+        geometry.setAttribute('position', new T.BufferAttribute(position, 3))
+        geometry.setAttribute('plot', new T.BufferAttribute(ids, 1))
+        geometry.setAttribute('normal', new T.BufferAttribute(normals, 3, true))
+        geometry.setAttribute('uv', new T.BufferAttribute(uv, 2))
+        geometry.setAttribute('color', new T.BufferAttribute(colors, 3, true))
+        geometry.setIndex(new T.BufferAttribute(indices, 1))
+        return geometry
       }
       const box = (type, c, x, y, z, w, h, d, yaw, roll, pitch) =>
         add(type, c, cube, x, y, z, w, h, d, yaw, roll, pitch)
@@ -245,13 +299,7 @@ export function masonryKit(surface, halo) {
       function finish() {
         let banner = null
         for (const [type, b] of buckets) {
-          const geometry = new T.BufferGeometry()
-          geometry.setAttribute('position', new T.Float32BufferAttribute(b.positions, 3))
-          geometry.setAttribute('plot', new T.Uint8BufferAttribute(b.plots, 1))
-          geometry.setAttribute('normal', new T.Float32BufferAttribute(b.normals, 3))
-          geometry.setAttribute('uv', new T.Float32BufferAttribute(b.uv, 2))
-          geometry.setAttribute('color', new T.Float32BufferAttribute(b.colors, 3))
-          geometry.setIndex(b.indices)
+          const geometry = batch(type, b)
           let m = material(type)
           if (type === 'banner') {
             const source = m

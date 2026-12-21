@@ -24,6 +24,7 @@ export function panorama(scene) {
         front: { value: new T.Vector4() },
         electric: { value: new T.Vector2() },
         drift: { value: 0 },
+        eye: {value:new T.Vector3()},
       },
       vertexShader: `
         varying vec2 uvSky;
@@ -35,7 +36,12 @@ export function panorama(scene) {
       fragmentShader: `
         varying vec2 uvSky;
         uniform sampler2D horizon, meridian;
-        uniform vec3 mist, shade;
+        uniform vec3 mist, shade, eye;
+        float ridge(vec2 p) {
+          float range=sin(p.x*.035+sin(p.y*.026))+cos(p.y*.041+p.x*.018);
+          float detail=abs(sin(p.y*.156-p.x*.12)+.54*cos(dot(p,vec2(.38,.21))));
+          return .076+.028*range+.019*detail+.006*cos(dot(p,vec2(.82,-.67)));
+        }
         uniform vec2 crop;
         uniform mat3 orientation;
         uniform sampler2D cloudNoise, flashMap;
@@ -94,6 +100,14 @@ export function panorama(scene) {
             sky+=vec3(.55,.78,1.)*electric.x*(3.4*stroke+1.29*arc*density+.14*high.r);
           }
           sky=mix(sky,mist,front.w*(1.-smoothstep(.16,.71,h)*.69));
+          // A lower ridge and a more distant mountain chain have different
+          // parallax. Their appearance depends on the viewer's elevation.
+          vec2 dir=ray.xz/max(length(ray.xz),.001);
+          float northland=smoothstep(78.,231.,-eye.z);
+          float farRidge=ridge(eye.xz+dir*235.)*(1.+northland*.54)-eye.y/235.;
+          float nearRidge=ridge(eye.xz+dir*126.)*.85-eye.y/126.;
+          sky=mix(sky,mist*1.29+.022,(1.-smoothstep(farRidge-.005,farRidge+.003,ray.y))*.68);
+          sky=mix(sky,mist*.73+.007,(1.-smoothstep(nearRidge-.004,nearRidge+.003,ray.y))*.91);
           gl_FragColor=vec4(mix(mist,sky*shade,
             ready*smoothstep(-.012,.21,h)),1.);
           #include <colorspace_fragment>
@@ -110,8 +124,6 @@ export function panorama(scene) {
     moonTint = new T.Color(0x9fabcf),
     haze = new T.Color(0x324855),
     twilightMist = new T.Color(0x443b3c)
-  const ravens = flock()
-  scene.add(ravens)
   const bloodMist = new T.Color(0x74303b)
   const rainMist = new T.Color(0x536879)
   const stormMist = new T.Color(0x364a5f)
@@ -119,7 +131,7 @@ export function panorama(scene) {
   const fogMist = new T.Color(0x647585)
   let loaded = false
   return (camera, v, room, t, world, air) => {
-    sky.visible = ravens.visible = v > 0.035 && room < 0
+    sky.visible = v > 0.035 && room < 0
     if (room >= 0) return
     const { kind, intensity, flash } = air
     const blood = kind === 'blood' ? intensity : 0
@@ -148,6 +160,7 @@ export function panorama(scene) {
     const twilight = 1 - T.MathUtils.smoothstep(Math.abs(elevation), 0.1, 0.65)
     const scale = Math.tan((camera.fov * Math.PI) / 360)
     u.crop.value.set(scale * camera.aspect, scale)
+    u.eye.value.copy(camera.position)
     u.orientation.value.setFromMatrix4(camera.matrixWorld)
     u.shade.value.copy(moonTint).lerp(dayTint, daylight)
     scene.fog.color.lerp(haze, v).lerp(twilightMist, v * twilight * 0.6)
@@ -162,71 +175,5 @@ export function panorama(scene) {
     scene.fog.far *= 1 - (0.36 * fog + 0.17 * storm + 0.19 * snow) * (0.42 + 0.58 * v)
     if (!sky.visible) return
     u.mist.value.copy(scene.fog.color)
-    ravens.position.copy(camera.position)
-    ravens.position.x *= 0.97
-    ravens.position.z -= 42
-    ravens.material.uniforms.time.value = t
-    ravens.visible = v > 0.93 && cover < 0.57
   }
-}
-
-// A flock crossing the ridge line. The outer flight feathers lag the
-// shoulders on each downstroke. All birds share a single draw.
-function flock() {
-  const geometry = new T.BufferGeometry()
-  const positions = [],
-    centers = [],
-    indices = []
-  for (let bird = 0; bird < 13; bird++) {
-    for (const sign of [-1, 1]) {
-      const first = positions.length / 3
-      for (const [x, y, z] of [
-        [0, 0, -0.23],
-        [0, 0, 0.28],
-        [0.2, 0.06, -0.12],
-        [0.21, 0.05, 0.085],
-        [0.54, 0.01, 0.16],
-      ]) {
-        positions.push(sign * x, y, z)
-        centers.push(3.21 * bird - 20, 1.7 * Math.sin(1.72 * bird) + 2.5 * Math.cos(bird * 3.47), bird)
-      }
-      indices.push(
-        first,
-        first + 1,
-        first + 2,
-        first + 1,
-        first + 3,
-        first + 2,
-        first + 2,
-        first + 3,
-        first + 4,
-      )
-    }
-  }
-  geometry.setAttribute('position', new T.Float32BufferAttribute(positions, 3))
-  geometry.setAttribute('center', new T.Float32BufferAttribute(centers, 3))
-  geometry.setIndex(indices)
-  const birds = new T.Mesh(
-    geometry,
-    new T.ShaderMaterial({
-      side: T.DoubleSide,
-      uniforms: { time: { value: 0 } },
-      vertexShader: `
-      attribute vec3 center;
-      uniform float time;
-      void main() {
-        vec3 p=position;
-        float phase = time*(7.+cos(center.z))+center.z*20.;
-        float flap=sin(phase-abs(p.x)*2.1)*(.48+.42*sin(time+center.z));
-        p.y+=abs(p.x)*flap;
-        p.x*=1.-.33*flap*flap;
-        p+=vec3(center.x+11.*sin(time*.104),center.y+10.+sin(center.z+time*.29),center.z*.31);
-        gl_Position=projectionMatrix*modelViewMatrix*vec4(p,1.);
-      }
-    `,
-      fragmentShader: 'void main(){gl_FragColor=vec4(.076,.073,.089,1.);}',
-    }),
-  )
-  birds.frustumCulled = birds.visible = false
-  return birds
 }

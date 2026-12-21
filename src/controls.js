@@ -159,7 +159,7 @@ export function controls(state, open, back) {
       e.preventDefault()
       return open('chat')
     }
-    if (e.code === 'KeyJ' && ['stories', 'dialogue', 'pilgrims', 'elder'].includes(state.panel) && !e.repeat)
+    if (e.code === 'KeyJ' && ['stories', 'dialogue', 'pilgrims', 'elder', 'vows'].includes(state.panel) && !e.repeat)
       return open('')
     if (e.code === 'KeyC' && state.panel === 'ascent' && !e.repeat) return open('')
     if (e.code in menus && !e.repeat) {
@@ -201,9 +201,20 @@ export function controls(state, open, back) {
   canvas.addEventListener('pointermove', (e) => {
     if (!playing()) return
     const g = gesture
-    if (g && g.id === e.pointerId && !g.firing) {
+    if (g && g.id === e.pointerId) {
       const dx = e.clientX - g.x,
         dy = e.clientY - g.y
+      // A pause before dragging can trigger a held spell. Keep fine aiming
+      // available, but let a deliberate sweep take over without releasing.
+      if (g.firing) {
+        if (Math.hypot(dx, dy) < 20) {
+          cursor = { clientX: e.clientX, clientY: e.clientY }
+          return
+        }
+        if (pending === held.get(g.id)) pending = null
+        held.delete(g.id)
+        g.firing = false
+      }
       if (!g.drag && Math.hypot(dx, dy) < 6) return
       clearTimeout(g.timer)
       g.drag = true

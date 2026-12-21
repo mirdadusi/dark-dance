@@ -34,9 +34,10 @@ const snapshot = () =>
     window.dispatchEvent(new Event('pagehide'))
     return JSON.parse(localStorage.getItem('dd.solo')).world
   })
-async function camera(dx, dy = 0, button = 'right') {
+async function camera(dx, dy = 0, button = 'right', hold = 0) {
   await page.mouse.move(282, 421)
   await page.mouse.down({ button })
+  if (hold) await wait(hold)
   await page.mouse.move(282 + dx, 421 + dy, { steps: 6 })
   await page.mouse.up({ button })
 }
@@ -141,6 +142,9 @@ try {
   await page.keyboard.up('w')
   const east = (await snapshot()).players.me
   assert.ok(east.x > before.x + 0.25 && Math.abs(east.z - before.z) < 0.05)
+  // A delayed right-drag must still orbit after the held-cast timer fires.
+  await camera(390, 0, 'right', 320)
+  await see('#bearing', '180°')
   await press('Escape')
   await page.click('#panel [data-do=home]')
   await page.click('#enter')

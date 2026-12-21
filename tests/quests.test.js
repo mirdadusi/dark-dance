@@ -237,6 +237,7 @@ test('the party store restores partial journal marks and completed rewards acros
 
 test('new villagers and mixed relic outfits animate with valid skinning and distinct geometry', () => {
   const models = new Set()
+  const faces = new Set()
   for (const kind of ['ysra', 'tovan', 'mage']) {
     const actor = createActor(kind)
     for (const [weapon, armor] of kind === 'mage'
@@ -255,12 +256,14 @@ test('new villagers and mixed relic outfits animate with valid skinning and dist
         const { attributes } = o.geometry
         assert.ok(attributes.position.array.every(Number.isFinite))
         assert.ok(attributes.skinIndex.array.every((j) => j < o.skeleton.bones.length))
-        models.add(o.geometry)
+        if (o.name === 'mageHead') faces.add(o.geometry)
+        else models.add(o.geometry)
       })
     }
     actor.dispose()
   }
   assert.equal(models.size, 8)
+  assert.equal(faces.size, 1, 'a mage shares its face across every outfit')
 })
 
 test('a legendary reward cannot unequip an active spell effect or reduce a forged bonus', () => {

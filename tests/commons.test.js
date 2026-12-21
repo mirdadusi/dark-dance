@@ -224,3 +224,18 @@ test(
     assert.equal(p.messages.filter((m) => m.type === 'chat').length, 6)
   },
 )
+
+test('Peers see appearance changes and signing in restores the saved mage', { timeout: 15000 }, async (t) => {
+  const realm = await world(t)
+  const a = await realm.client({ ...sign('Adria'), appearance: 'woman' })
+  const b = await realm.client({ ...sign('Beren'), appearance: 'invalid' })
+  assert.equal(b.world.players[a.id].appearance, 'woman')
+  assert.equal(b.world.players[b.id].appearance, 'man')
+  a.send({ type: 'input', action: 'appearance:man' })
+  await b.take('state', (s) => s.world.players[a.id]?.appearance === 'man')
+  b.send({ type: 'input', action: 'appearance:woman' })
+  await a.take('state', (s) => s.world.players[b.id]?.appearance === 'woman')
+  await realm.restart()
+  const back = await realm.client({ ...sign('Beren', 'login'), appearance: 'man' })
+  assert.equal(back.world.players[b.id].appearance, 'woman')
+})

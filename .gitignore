@@ -25,3 +25,6 @@ DerivedData/
 mobile/ios/build/
 mobile/android/local.properties
 mobile/android/build/
+!previews/long-roads-veyr.jpg
+!previews/long-roads-nave.jpg
+!previews/long-roads-vault.jpg

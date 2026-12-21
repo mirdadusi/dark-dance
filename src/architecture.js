@@ -1,12 +1,15 @@
 import { BUILDINGS } from './houses.js'
 import { furnish } from './interiors.js'
 import { VILLAGES, INTERIORS, interiorAt, bossPoint, wingPoint } from './places.js'
-import { gatePiers, gateFires, blueprint, depthFloors, depthEdges } from './plan.js'
+import { courtStandards, gatePiers, gateFires, blueprint, depthFloors, depthEdges } from './plan.js'
 import { masonryKit } from './masonry.js'
 import { buildVillage, barrel } from './village.js'
 import { cityZones, streetLife } from './city.js'
 import { stream } from './grove.js'
 import { height } from './land.js'
+import { upperKeep } from './skyline.js'
+import { palaceHeight } from './palace-plan.js'
+import { palace } from './palace.js'
 
 const { PI, sin, cos } = Math,
   TAU = 2 * PI
@@ -211,7 +214,7 @@ function tower(b, t, x, z, r, h, i) {
     }
   }
   if (i === 1 || z < -7) {
-    const roofH = i ? 4.7 : 6.4
+    const roofH = i ? 6.2 : 8.1
     drum('roof', t.roof, x, h + roofH / 2, z, 0.05, r * 1.22, roofH, 12)
     drum('metal', gilt, x, h + 0.19, z, r * 1.21, r * 1.21, 0.117, 12)
     drum('metal', gold, x, h + roofH + 0.4, z, 0.03, 0.19, 1.35, 8)
@@ -311,6 +314,22 @@ function buildGate(b, i) {
     castle = i < 2
   const { box, drum, sphere, beam } = b
   if (castle) {
+    upperKeep(b, t, i)
+    for (const [x, z] of courtStandards) {
+      b.footprint(x, z, 1.26, 1.26)
+      if (z === 20) {
+        brazier(b, x, z, 0.1, 1.92)
+        continue
+      }
+      const top = z === 6 ? 7.3 : 5.2
+      box('stone', t.wall, x, 0.41, z, 1.31, 0.91, 1.31)
+      box('stone', t.edge, x, 0.914, z, 1.52, 0.19, 1.52)
+      drum('metal', bronze, x, top * 0.54, z, 0.089, 0.148, top, 9)
+      drum('metal', gold, x, top + 0.53, z, 0.01, 0.15, 0.69, 6)
+      banner(b, x, top, z + 0.13, 1.46, top * 0.58)
+      for (const h of [1.12, 1.96, top - 0.46]) drum('metal', gilt, x, h, z, 0.19, 0.19, 0.128, 9)
+    }
+    b.footprint(0, -8.52, 25, 14)
     box('stone', t.wall, 0, 3.79, -8.54, 25, 8.48, 14)
     box('stone', t.wall, 0, 6.27, -10.11, 13.61, 12.76, 8.44)
     for (const h of [1.35, 7.53, 7.99]) box('stone', t.edge, 0, h, -8.54, 25.79, 0.32, 14.4)
@@ -319,8 +338,8 @@ function buildGate(b, i) {
       box('stone', t.wall, k * 1.1, 7.45, -1.17, 0.54, 1.2, 0.7)
     }
     for (const s of signs) {
-      tower(b, t, 8 * s, -3.24, 2.82, 10.43, i)
-      tower(b, t, 12.3 * s, -12.8, 2.98, 12.5, i)
+      tower(b, t, 8 * s, -3.24, 2.82, 13.82, i)
+      tower(b, t, 12.3 * s, -12.8, 2.98, 17.76, i)
       banner(b, 8 * s, 8.62, -0.23, 1.99, 4.88)
       banner(b, 4.56 * s, 7.37, -1.04, 1.5, 3.48)
       for (const n of [1, 2]) lancet(b, t, n * s * 2.12, 10.36, -5.84, 0.53, 2.49)
@@ -328,6 +347,18 @@ function buildGate(b, i) {
     lancet(b, t, 0, 10.36, -5.84, 0.69, 2.49)
     for (let j = -5; j <= 5; j++) box('stone', t.edge, 1.16 * j, 13.18, -6.18, 0.79, 1.07, 0.75)
     if (i) drum('roof', t.roof, 0, 14.33, -10.04, 0.71, 6.86, 5.16, 8)
+    else {
+      for (const s of signs) {
+        box('roof', t.roof, s * 3.37, 15.37, -10.11, 9.16, 0.35, 9.41, 0, -s * 0.72)
+        beam('metal', bronze, s * 6.85, 12.37, -5.38, 0, 18.42, -5.38, 0.17)
+      }
+      b.face('stone', t.wall, [
+        [-6.82, 12.52, -5.64],
+        [0, 18.33, -5.64],
+        [6.82, 12.52, -5.64],
+      ])
+      roseWindow(b, t, 0, 14.96, -5.52, 1.64)
+    }
   } else {
     const rand = stream(i === 2 ? 1672 : 9119)
     box('stone', t.wall, 0, 2.77, -5, 9.82, 6.65, 7)
@@ -355,6 +386,7 @@ function buildGate(b, i) {
   }
   door(b, t, i)
   for (const [x, z, r] of gatePiers) column(b, t, x, z, r, castle ? 8.51 : 6.58)
+  b.footprint()
   if (castle) {
     const road = i === 1 ? 0xcaa964 : 0x564f6b
     box('tile', road, 0, 0.082, 3.16, 4.76, 0.115, 7.12)
@@ -485,12 +517,11 @@ function throne(b, t, i) {
     box('metal', gold, 0.24 * j, 1.62, seatZ + 1.071, 0.103, 0.119, 0.047, 0, PI / 4)
   roseWindow(b, t, 0, 7.7, -12.02, 2.77)
   for (const sign of signs) {
-    lancet(b, t, sign * 4.86, 5.3, -12.03, 1.14, 5.7)
-    lancet(b, t, sign * 9.41, 5.12, -12.03, 0.96, 6.11)
+    lancet(b, t, sign * 3.61, 5.3, -12.03, 0.56, 5.7)
+    lancet(b, t, sign * 10.25, 5.12, -12.03, 0.49, 6.11)
     banner(b, sign * 7.14, 7.88, -7.75, 2.33, 4.87)
     banner(b, sign * 7.14, 6.62, -1.23, 1.78, 4.16)
-    for (let j = 0; j < 3; j++) {
-      const z = 5.1 * j - 7.5
+    for (const z of [-7.5, 7.5]) {
       box('wood', 0x654028, sign * 9.6, 0.64, z, 1.27, 0.23, 3.9)
       box('wood', 0x604126, sign * 10.1, 1.08, z, 0.286, 0.93, 3.9)
       for (const k of signs) box('wood', 0x4e301e, sign * 9.64, 0.36, z + 1.37, 1.23, 0.77, 0.31)
@@ -844,16 +875,7 @@ function buildInside(b, i) {
     w = hall ? 11 : 12,
     d = hall ? 12 : 26
   const floor = hall ? 'tile' : 'cobble'
-  box(
-    floor,
-    hall ? 0xc2bdb2 : i === 2 ? 0x838981 : 0x988278,
-    0,
-    -0.17,
-    0,
-    2 * w + (hall ? 2 : 0),
-    0.54,
-    2 * d + (hall ? 2 : 0),
-  )
+  box(floor, hall ? 0xc2bdb2 : i === 2 ? 0x838981 : 0x988278, 0, -0.17, 0, 2 * w, 0.54, 2 * d)
   // A low undercroft continues behind the southern cutaway. These steps,
   // galleries and buttresses are outside the playable floor.
   box('cobble', 0x5d5657, 0, -3.72, hall ? 0 : 20, 76, 1.24, hall ? 2 * d + 50 : 64)
@@ -880,7 +902,7 @@ function buildInside(b, i) {
       b.sphere('glow', t.glass, X, 1.134, z, 0.128, 0.223, 0.128)
     }
     for (let j = -d; j <= d; j += 4) {
-      if (!hall && j >= -22 && j <= -12) continue
+      if (hall ? Math.abs(j) <= 4 : j >= -22 && j <= -12) continue
       const x = sign * (w + 1.15)
       box('stone', t.wall, x, 1.28, j, 1.61, 3.52, 1.48)
       box('stone', t.edge, x, 3.08, j, 1.82, 0.29, 1.69)
@@ -893,23 +915,17 @@ function buildInside(b, i) {
       box('stone', t.wall, x, -0.36, d + 5.19, 1.15, 0.85, 1.67)
     }
   }
-  if (hall) box('stone', t.wall, 0, 5.36, -d - 0.77, 2 * w + 2, 11.2, 1.12)
   for (const s of signs) {
-    if (hall) {
-      const h = 5.23
-      box('stone', t.wall, s * (w + 0.69), h * 0.5, 0, 0.96, h, 2 * d + 1.72)
-      box('stone', t.edge, s * (w + 0.69), h, 0, 1.28, 0.27, 2 * d + 1.72)
-      box('stone', t.edge, s * w, 0.52, 0, 0.65, 0.82, 2 * d)
-      box('stone', t.edge, s * w * 0.5, 0.49, -d + 0.09, w, 0.74, 0.46)
-    }
     box('stone', t.edge, s * (w + 3) * 0.5, 0.49, d + 0.09, w - 2.69, 0.74, 0.46)
     for (const x of [1.92, 2.37]) box('metal', bronze, x * s, 0.121, 0, 0.082, 0.038, 2 * d)
   }
   for (const [x, z, r] of plan.columns) column(b, t, x, z, r, hall ? 8.19 : Math.abs(z) < 9 ? 4.38 : 5.74)
   for (const [x, z] of plan.braziers)
     brazier(b, x, z, hall && z < 0 ? 0.67 : 0.1, 1.32, i === 2 ? 0xe8833c : 0xff6b23)
-  if (hall) throne(b, t, i)
-  else crypt(b, t, i, plan)
+  if (hall) {
+    throne(b, t, i)
+    palace(b, t)
+  } else crypt(b, t, i, plan)
   return b.finish()
 }
 
@@ -923,6 +939,7 @@ export function createArchitecture(scene, surface, halo, glyph, camera) {
       z: 0,
       inside: true,
       crown: INTERIORS.length + i,
+      approach: i === 0 && house,
       build: () => furnish(region, house, i, glyph),
     })),
     ...VILLAGES.map((p, i) => ({ ...p, build: () => buildVillage(region(p.x, p.z), i) })),
@@ -932,17 +949,40 @@ export function createArchitecture(scene, surface, halo, glyph, camera) {
       z: 0,
       inside: true,
       crown: i,
-      build: () => buildInside(region(p.cx, 0), i),
+      approach: i < 2 && p,
+      build: () => buildInside(region(p.cx, 0, i < 2 && palaceHeight), i),
     })),
   ]
   return (x, z, t, world, hero) => {
     const lamps = []
     focus.value.set(x, height(x, z) + 1.08, z)
     const zone = interiorAt(x)
-    inHouse.value = Number(zone >= INTERIORS.length)
+    inHouse.value = Number(zone >= INTERIORS.length || (zone >= 0 && zone < 2))
     pedestrians(x, z, t, world, camera.position)
     for (const p of zones) {
-      const visible = p.inside ? p.crown === zone : zone === -1 && (p.x - x) ** 2 + (p.z - z) ** 2 < 51 ** 2
+      const radius = p.crown < 2 || p.skyline ? 86 : 51
+      const visible = p.inside
+        ? p.crown === zone
+        : zone === -1 && (p.x - x) ** 2 + (p.z - z) ** 2 < radius ** 2
+      // Prepare only the hall by this door. On busy frames, defer work
+      // until an idle slot opens or the player actually enters.
+      if (
+        p.approach &&
+        !p.data &&
+        !p.pending &&
+        zone === -1 &&
+        typeof requestIdleCallback === 'function' &&
+        (x - p.approach.x) ** 2 + (z - p.approach.z) ** 2 < 12 ** 2
+      ) {
+        p.pending = true
+        requestIdleCallback((deadline) => {
+          p.pending = false
+          if (p.data || deadline.timeRemaining() < 12) return
+          p.data = p.build()
+          p.data.group.visible = false
+          scene.add(p.data.group)
+        })
+      }
       if (visible && !p.data) {
         p.data = p.build()
         if (p.inside && p.crown >= 2 && p.crown < INTERIORS.length) {
@@ -986,8 +1026,12 @@ export function createArchitecture(scene, surface, halo, glyph, camera) {
       }
     }
     sightline(camera.position)
-    if (camera.matrixWorldInverse.elements[6] < 0.3)
-      for (const lamp of lamps) if (lamp.plot) lamp.glow.material.opacity *= opacities.value[lamp.plot]
+    for (const lamp of lamps)
+      if (lamp.plot) {
+        const opacity = opacities.value[lamp.plot]
+        lamp.glow.material.opacity *= opacity
+        if (lamp.flame && opacity < 0.5) lamp.flame.visible = false
+      }
     return lamps
   }
 }

@@ -1,3 +1,4 @@
+import { biome } from './frontier.js'
 // Shared by the renderer and simulation. The terrain imports below are only
 // called lazily, after the shared land module has finished initialising.
 import { terrainHeight as height, trail, clear } from './land.js'
@@ -124,9 +125,20 @@ export function grove(sx, sz) {
     })
   }
   return {
-    trees: trees.filter(unobstructed),
+    // Thin trees in the grazing meadows and leave long views of the
+    // eastern escarpments. Do this after sampling to keep the shared seed.
+    trees: trees.filter(unobstructed).filter((tree) => {
+      const { x, z, a } = tree
+      const { rust, marsh, warmth, ice } = biome(x, z)
+      const glade = 0.5 + 0.5 * Math.sin(x * 0.076 + Math.cos(z * 0.135)) * Math.cos(z * 0.092)
+      const chance = Math.max(0.31 * glade, rust * 0.88, marsh * 0.79, ice * 0.38, warmth * glade * 0.72)
+      if (a / PI2 < chance) return false
+      if (warmth > 0.28 && Math.cos(a * 2.7) < warmth * 0.94) tree.kind %= 2
+      if (rust > 0.36 || marsh > 0.48) tree.kind %= 2
+      return true
+    }),
     rocks: rocks.filter(unobstructed),
-    shrubs: shrubs.filter(unobstructed),
+    shrubs: shrubs.filter(unobstructed).filter(({ x, z, a }) => a / PI2 > biome(x, z).rust * 0.94),
     grid: groundCover,
     rand,
   }

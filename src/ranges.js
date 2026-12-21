@@ -1,3 +1,4 @@
+import { reaches, farRoads } from './frontier.js'
 // Spurs descend from a snowy northern crown, with a gentler gorge where
 // the river reaches the lowlands. Roads follow saddles between the crags.
 import { WILDS } from './places.js'
@@ -74,6 +75,7 @@ export const tracks = [
     [54, 118],
     [62, 131],
   ],
+  ...farRoads,
   [[104, 30], [122, 2], [125, -26], [138, -47], [130, -78], [146, -98], [134, -122], peak],
 ]
 
@@ -84,7 +86,7 @@ function ease(x) {
 export function uplift(x, z, road) {
   if (z >= -80) return 0
   const north = ease((-z - 80) / 72)
-  const flank = ease((Math.abs(x - 21) - 6) / 45)
+  const flank = ease((Math.abs(x - 21) - 6) / (45 + 27 * ease((-z-153)/52)))
   const ridge = Math.sin(0.097 * x + 0.076 * z) * Math.cos(0.17 * x - 0.052 * z)
   const shelf = 14.5 + 2.6 * Math.sin(x * 0.044) + 1.2 * Math.sin(z * 0.09)
   // High shoulders on either side of the pass leave a walkable spine.
@@ -98,4 +100,8 @@ export const plinths = [
   [3.3, 1.9],
   [-3.29, -1.9],
   [3.29, -1.9],
-].map(([dx, dz], i) => ({ x: WILDS[i].x + dx, z: WILDS[i].z + dz, r: 0.66 }))
+  [2.7, -3], [3.1, 2.6], [3.7, 0], [3.4, -2],
+].map(([dx, dz], i) => {
+  const p = WILDS[i] ?? reaches[i - WILDS.length]
+  return { x: p.x + dx, z: p.z + dz, r: 0.66 }
+})

@@ -1,3 +1,6 @@
+import { reaches } from './frontier.js'
+import { vaultAt, vaultTask, vaultBoss } from './vaults.js'
+import { palaceFloors, cathedralFloors, palaceEdges, cathedralEdges, palacePillars } from './palace-plan.js'
 import { caveAt, fallAt, elders, FALLS, CAVES } from './caverns.js'
 import { caveWidth, caveRocks } from './cave-floor.js'
 import { springs, shrines } from './pilgrimage.js'
@@ -27,7 +30,7 @@ import { blueprint, depthFloors, depthEdges, houses, stalls } from './plan.js'
 
 const TAU = Math.PI * 2
 const radius = LIMIT + 30
-const scale = 5
+const scale = 3
 let chart
 
 function line(ctx, points, width, ink, closed = false, fill = null) {
@@ -93,6 +96,17 @@ function makeChart() {
     ctx.fillRect(x - r, z - r, r * 2, r * 2)
   }
 
+  for (const [x, z, color] of [
+    [-257, 58, '#a2603377'],
+    [-19, 266, '#3b846b55'],
+    [269, 38, '#91372a82'],
+  ]) {
+    const wash = ctx.createRadialGradient(x, z, 24, x, z, 174)
+    wash.addColorStop(0, color)
+    wash.addColorStop(1, '#00000000')
+    ctx.fillStyle = wash
+    ctx.fillRect(x - 174, z - 174, 348, 348)
+  }
   const frost = ctx.createLinearGradient(0, -84, 0, -LIMIT)
   frost.addColorStop(0, '#42617a00')
   frost.addColorStop(1, '#82b2d867')
@@ -138,8 +152,8 @@ function makeChart() {
     line(ctx, mark, 0.11, '#9ccfe788')
   }
 
-  for (let z = -LIMIT - 4; z < LIMIT + 4; z += 1.72) {
-    for (let x = -LIMIT - 4; x < LIMIT + 4; x += 2.01) {
+  for (let z = -LIMIT - 4; z < LIMIT + 4; z += 3.78) {
+    for (let x = -LIMIT - 4; x < LIMIT + 4; x += 3.96) {
       const a = x + rand() * 1.64,
         b = z + rand() * 1.46
       const road = trail(a, b)
@@ -567,6 +581,43 @@ function caption(ctx, x, y, name, size, done, accent, limit = Infinity) {
   ctx.fillText(name, x, y, width)
 }
 
+function drawVault(ctx, vault, originX, originZ, unit) {
+  const cathedral = vault.room === 4
+  const floors = cathedral ? cathedralFloors : palaceFloors
+  const edges = cathedral ? cathedralEdges : palaceEdges
+  ctx.save()
+  ctx.translate(originX, originZ)
+  ctx.scale(unit, unit)
+  for (const [x, z, width, depth] of floors) {
+    ctx.fillStyle = z < -55 ? '#432c36' : z < -20 ? '#383345' : '#283640'
+    ctx.fillRect(x - width / 2, z - depth / 2, width, depth)
+  }
+  for (const [x, z, a, b] of edges)
+    line(
+      ctx,
+      [
+        [x, z],
+        [a, b],
+      ],
+      0.21,
+      '#dfbd8e',
+    )
+  for (let z = -40; z >= -56; z--)
+    line(
+      ctx,
+      [
+        [-5, z],
+        [5, z],
+      ],
+      0.13,
+      '#c4b8ac98',
+    )
+  for (const [x, z, r] of palacePillars) ring(ctx, x, z, r, '#13121c', 0.19, '#9b8272')
+  if (!cathedral)
+    for (const x of [-7, 7]) for (const z of [-8, -3, 3, 8]) ring(ctx, x, z, 0.64, '#11192a', 0.14, '#b39062')
+  ctx.restore()
+}
+
 function drawBuilding(ctx, b, originX, originZ, unit) {
   ctx.save()
   ctx.translate(originX, originZ)
@@ -922,6 +973,12 @@ function destinations(world) {
         label: e.hunt === 0 ? [5, -0.4] : [0, e.hunt === 2 ? -2.6 : 2.6],
       })),
     ...FALLS.map((f) => ({ ...f, kind: 'door', accent: f.color, label: [0, f.z > 0 ? 2.45 : -2.5] })),
+    ...reaches.map((s, i) => ({
+      ...s,
+      kind: i === 1 || i === 2 ? 'pine' : 'pass',
+      accent: s.color,
+      label: [0, -2.1],
+    })),
     ...WILDS.map((s, i) => ({
       ...s,
       kind: i === 1 ? 'pine' : 'pass',
@@ -1011,45 +1068,53 @@ export function drawMap(canvas, world, id, big = false, cameraYaw = 0, town = -1
     shore = fallAt(self),
     falls = big && town === 2 && shore >= 0
   const city = big && town >= 0 && town < 2 && !hall
-  const zoom = falls
-    ? 18
-    : c >= 0
-      ? big
-        ? 34
-        : 14
-      : city
-        ? 31
-        : building
-          ? big
-            ? ([22.5, 17.4][i] ?? 10.5)
-            : i < 2
-              ? 14
-              : 10
-          : hall
+  const vault = vaultAt(self)
+  const zoom = vault
+    ? big
+      ? 61
+      : 14
+    : falls
+      ? 18
+      : c >= 0
+        ? big
+          ? 34
+          : 14
+        : city
+          ? 31
+          : building
             ? big
-              ? index < 2
-                ? 17
-                : 62
-              : 14
-            : big
-              ? LIMIT + 6
-              : 24
+              ? ([22.5, 17.4][i] ?? 10.5)
+              : i < 2
+                ? 14
+                : 10
+            : hall
+              ? big
+                ? index < 2
+                  ? 17
+                  : 62
+                : 14
+              : big
+                ? LIMIT + 6
+                : 24
   const unit = mid / zoom,
     icon = side / (big ? (hall || city ? 42 : 52) : 21)
   const cx = falls ? FALLS[shore].x - 1 : city ? (town ? 76 : -37) : big ? hall?.cx || 0 : self.x,
-    cz = falls
-      ? FALLS[shore].z - 5
-      : c >= 0 && big
-        ? -7
-        : city
-          ? town
-            ? 23
-            : 9
-          : big
-            ? index >= 2 && !building
-              ? -25
-              : 0
-            : self.z
+    cz =
+      vault && big
+        ? -32
+        : falls
+          ? FALLS[shore].z - 5
+          : c >= 0 && big
+            ? -7
+            : city
+              ? town
+                ? 23
+                : 9
+              : big
+                ? index >= 2 && !building
+                  ? -25
+                  : 0
+                : self.z
   const X = (p) => mid + (p.x - cx) * unit
   const Z = (p) => mid + (p.z - cz) * unit
   ctx.clearRect(0, 0, side, side)
@@ -1064,6 +1129,7 @@ export function drawMap(canvas, world, id, big = false, cameraYaw = 0, town = -1
     ctx.fillStyle = '#101b23'
     ctx.fillRect(0, 0, side, side)
     if (c >= 0) caveMap(ctx, c, X, Z, unit)
+    else if (vault) drawVault(ctx, vault, mid + (hall.cx - cx) * unit, mid - cz * unit, unit)
     else if (building) drawBuilding(ctx, building, mid + (hall.cx - cx) * unit, mid - cz * unit, unit)
     else drawFloor(ctx, index, mid + (hall.cx - cx) * unit, mid - cz * unit, unit)
   } else {
@@ -1114,8 +1180,8 @@ export function drawMap(canvas, world, id, big = false, cameraYaw = 0, town = -1
     ctx.textAlign = 'center'
     ctx.font = 'italic ' + side * 0.023 + 'px Georgia, serif'
     ctx.fillStyle = '#b9cac8ce'
-    ctx.fillText('Blackbriar Wood', mid, side * 0.95)
-    ctx.fillText('The Gloaming', side * 0.855, side * 0.71)
+    ctx.fillText('The Southern Bogs', mid, side * 0.953)
+    ctx.fillText('The Whitewater', side * 0.57, side * 0.094)
   }
   if (hall && big) caption(ctx, mid, side * 0.046, hall.name, side * 0.033)
   for (const e of world.enemies) {
@@ -1159,11 +1225,31 @@ export function drawMap(canvas, world, id, big = false, cameraYaw = 0, town = -1
                   ...cityDoors(),
                   ...waterfallPlaces(shore),
                 ]
+  if (vault) {
+    const task = vaultTask(world, self, vault)
+    const boss = vaultBoss(world, vault)
+    for (const point of vault.places) {
+      const current = task.slots.includes(point.slot)
+      if (!big && !current && (point.slot !== 5 || !boss)) continue
+      const danger = point.slot === 5 && boss
+      places.push({
+        ...(danger || point),
+        name: danger ? boss.name : point.name,
+        kind: danger ? 'boss' : 'seal',
+        accent: current ? '#ffdd83' : danger ? '#ff736a' : '#a7bbc6',
+        label: [0, 1.58],
+      })
+      if (current)
+        ring(ctx, X(danger || point), Z(danger || point), icon * 1.04, '#ffb02632', icon * 0.085, '#ffc252')
+    }
+  }
   if (index === 3 && self.stories?.[5] > 0)
     for (const obj of storyTargets(self, 5)) {
       if (interiorAt(obj.x) === index)
         ring(ctx, X(obj), Z(obj), unit * 4, '#edc86232', icon * 0.11, '#ffde82')
     }
+  const atlas = big && !city && !falls && !hall
+  const occupied = atlas ? places.map((a) => [X(a), Z(a), icon * 0.84, icon * 0.86]) : []
   const rim = []
   places.forEach((place) => {
     let x = X(place),
@@ -1188,17 +1274,51 @@ export function drawMap(canvas, world, id, big = false, cameraYaw = 0, town = -1
     }
     if (big || d > icon * 1.15) marker(ctx, x, y, icon * (far ? 0.83 : 1), kind, done, accent)
     if (big) {
-      const px = x + label[0] * icon,
+      let px = x + label[0] * icon,
         py = y + label[1] * icon
+      if (atlas) {
+        const half = Math.min(side * 0.09, side * 0.006 * place.name.length + 6)
+        const height = side * 0.013
+        const options = [
+          [0, -1.69],
+          [0, 1.69],
+          [1.11 + half / icon, 0],
+          [-1.11 - half / icon, 0],
+          [0, 3.2],
+          [0, -3.2],
+          [-3, 1.89],
+          [3, 1.89],
+          [-3, -1.89],
+          [3, -1.89],
+          label,
+        ]
+        let best = Infinity
+        for (const [dx, dy] of options) {
+          const a = Math.max(half + 8, Math.min(side - half - 8, x + dx * icon)),
+            b = y + dy * icon
+          const score = occupied.reduce(
+            (sum, [u, v, w, h]) =>
+              sum + Math.max(0, half + w - Math.abs(a - u)) * Math.max(0, height + h - Math.abs(b - v)),
+            0,
+          )
+          if (score < best) {
+            best = score
+            px = a
+            py = b
+          }
+          if (!score) break
+        }
+        occupied.push([px, py, half, height])
+      }
       caption(
         ctx,
         px,
         py,
         place.name,
-        side * (city ? 0.028 : 0.026),
+        side * (atlas ? 0.019 : vault ? 0.022 : city ? 0.028 : 0.026),
         done,
         accent,
-        side * (city ? 0.334 : 0.305),
+        side * (atlas ? 0.18 : vault ? 0.179 : city ? 0.334 : 0.305),
       )
       if (place.banner)
         caption(ctx, px, py - icon * 1.75, place.banner, side * 0.021, false, '#f8eaca', side * 0.24)

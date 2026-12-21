@@ -1,3 +1,5 @@
+import { migrateHero } from './geography.js'
+import { INTERIORS } from './places.js'
 // Only the host opens these files. Each party has one atomic checkpoint of its
 // empty map and its private hero records. Never attach a record to world.
 import { createHash, randomBytes, randomInt } from 'node:crypto'
@@ -96,6 +98,7 @@ function restore(code, file) {
   for (const { hash, hero, cycle, profile } of roster) {
     check(DIGEST.test(hash) && !accounts.has(hash) && PLAYER.test(hero.id) && !heroes.has(hero.id))
     check(cleanName(hero.name, 16) && Number.isSafeInteger(cycle) && cycle >= 0 && cycle <= world.cycle)
+    if (!snapshot.world.expanse) migrateHero(hero,INTERIORS)
     const drops = byOwner.get(hero.id) || []
     if (code === PUBLIC_CODE) {
       check(validProfile(profile, hero.name) && !names.has(hero.name.toLowerCase()))
@@ -234,7 +237,7 @@ export function enterParty(room, data, full) {
   const token = randomBytes(32).toString('base64url')
   const id = 'p' + randomBytes(8).toString('hex')
   // An invitation admits a new level-one mage, never client-supplied progress.
-  const hero = join(world, id, name)
+  const hero = join(world, id, name, { appearance: data.appearance })
   hero.clan = null
   const hash = digest(token)
   accounts.set(hash, { hero, drops: [], cycle: world.cycle })

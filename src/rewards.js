@@ -117,7 +117,7 @@ export function rollLoot(w, p, e) {
   let gold = Math.round(base * (0.75 + 0.5 * roll(w)))
   const drops = []
   // The main Warden also awards Shroud of Stars directly on this kill.
-  const shroud = e.kind === 'warden' && e.hunt == null && e.dungeon == null && e.cave == null
+  const shroud = e.kind === 'warden' && e.hunt == null && e.dungeon == null && e.cave == null && e.vault == null
   const missing = (slot, tier) =>
     !(shroud && slot === 'armor' && tier === 3) &&
     !p[slot + 's'].includes(tier) &&

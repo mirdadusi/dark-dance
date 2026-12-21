@@ -4,10 +4,12 @@ const clamp = (n, low, high) => max(low, min(n, high))
 export function relative(x, z, yaw) {
   return { x: x * cos(yaw) - z * sin(yaw), z: x * sin(yaw) + z * cos(yaw) }
 }
-export function cameraRig() {
+export function cameraRig(clearance) {
   let yaw = 0,
     pitch = 0,
-    overhead = 0
+    overhead = 0,
+    retreat = 0,
+    recenter = 0
   return {
     get yaw() {
       return yaw
@@ -18,31 +20,62 @@ export function cameraRig() {
       else overhead = clamp(overhead + dy, -0.31, 0.66)
     },
     reset() {
-      yaw = pitch = overhead = 0
+      yaw = pitch = overhead = retreat = recenter = 0
     },
     // Orbit a point a little above the shoulders. Keep the mage's feet
-    // above the spell bar even at the closest zoom. The cutaway shaders
-    // handle trees and buildings. Lift the eye over real ground on slopes.
-    pose(x, y, z, q, aspect, low, panX, panZ, ground, indoor) {
+    // above the spell bar even at the closest zoom. Shorten the boom at
+    // walls and use the cutaway only when there isn't space behind us.
+    pose(x, y, z, q, aspect, low, panX, panZ, ground, indoor, dt = 1, jumped = false) {
       const mix = (a, b) => a + (b - a) * low
-      const range = clamp(7.65 * q, 4.45, 10.8)
-      const dist = mix(hypot(17 * q, 14 * q - 0.56), range)
+      const desired = clamp(7.65 * q, 4.45, 10.8)
       const aim = mix(atan2(14 * q - 0.56, 17 * q) + overhead, pitch + (indoor ? 0.088 : 0))
-      const shoulder = low * range * min(0.167, aspect * 0.118)
+      const offset = min(0.167, aspect * 0.118)
+      if (clearance && low > 0) {
+        const depth = cos(aim) * desired
+        const rise = sin(aim) * desired
+        const wide = relative(desired * offset, depth, yaw)
+        const center = relative(0, depth, yaw)
+        const shoulderRoom = clearance(x, z, wide.x, wide.z, rise)
+        const centerRoom = clearance(x, z, center.x, center.z, rise)
+        // Ease in more quickly than we pull back. Probe the *requested*
+        // length each frame or a wall causes a never-ending zoom oscillation.
+        const damp = (a, b) => (jumped ? b : b + (a - b) * Math.exp(-dt * (b > a ? 16 : 5)))
+        recenter = damp(recenter, clamp(2.4 * (1 - shoulderRoom), 0, 1))
+        const available = max(shoulderRoom, centerRoom)
+        const target = available < 1 ? max(4.35, available * desired - 0.49) : desired
+        retreat = damp(retreat, desired - target)
+      } else {
+        retreat = recenter = 0
+      }
+      const range = max(4.35, desired - retreat)
+      const dist = mix(hypot(17 * q, 14 * q - 0.56), range)
+      const shoulder = low * range * offset * (1 - recenter)
       const side = relative(shoulder, 0, yaw)
       const fx = x + side.x + panX * (1 - low)
       const fz = z + side.z + panZ * (1 - low)
-      const fy = y + mix(0.56, range * (0.281 - max(0, aim) * 0.145))
+      const fy = y + mix(0.56, max(1.05, range * (0.281 - max(0, aim) * 0.145)))
       const behind = relative(0, cos(aim) * dist, yaw)
       const eyeX = fx + behind.x,
         eyeZ = fz + behind.z
       let eyeY = fy + dist * sin(aim)
       if (low > 0) {
+        if (indoor) {
+          // Looking down a staircase, clearing the head alone leaves the
+          // feet hidden by the landing. Sample across the player so the
+          // view inclines smoothly before reaching the first stair.
+          const dx = ((eyeX - x) * 1.6) / dist
+          const dz = ((eyeZ - z) * 1.6) / dist
+          const grade = (ground(x + dx, z + dz) - ground(x - dx, z - dz)) / 3.2
+          eyeY = max(eyeY, y + 0.65 + low * grade * dist * 1.26)
+        }
         const original = eyeY
         for (let i = 1; i <= 9; i++) {
           const u = i / 9
           const h = ground(x + (eyeX - x) * u, z + (eyeZ - z) * u) + 0.52
           eyeY = max(eyeY, fy + (h - fy) / u)
+          // Also check the line to the boots. A ridge can hide the lower
+          // half of a mage even with a clear view of the head.
+          if (!indoor && i >= 2 && h > y + 0.8) eyeY = max(eyeY, y + 0.24 + (low * (h - 0.52 - y - 0.1)) / u)
         }
         // Preserve some upward look when the eye hits the ground.
         const lift = min(0.065 * dist, (eyeY - original) * 0.65)
@@ -66,6 +99,14 @@ export function companionFade(x, z, eye, actor) {
   if (along <= 0.45 || along > length + 1) return 0
   const across = Math.abs(ax * dz - az * dx) / length
   return Math.round(5 * clamp((along - 0.45) / 1.04, 0, 1) * clamp((1.57 - across) / 0.67, 0, 1))
+}
+
+// Local street traffic follows server-time routes and can cross the exact
+// position of a stationary player. Avoid drawing two overlapping bodies.
+export function residentFade(x, z, eye, actor) {
+  const overlap = Math.round(5 * clamp((1 - hypot(actor.x - x, actor.z - z)) / 0.5, 0, 1))
+  const low = eye.y - (actor.y ?? 0) < 6
+  return low ? max(overlap, companionFade(x, z, eye, actor)) : overlap
 }
 
 // First crossing, including hills between the camera and a distant target.

@@ -3,6 +3,8 @@ import { barrel, lantern } from './village.js'
 import { doorSeal, frontage, lancet } from './city.js'
 import { storyMask } from './stories.js'
 import { windowLight, nightDome } from './daylight.js'
+import { palace, cathedralTheme } from './palace.js'
+import { palaceHeight } from './palace-plan.js'
 
 const { sin, cos, PI } = Math
 const TAU = 2 * PI
@@ -187,12 +189,11 @@ function votive(b, x, z, alt) {
 
 function cathedral(b, hall) {
   const { box, beam, drum } = b
-  box('tile', 0x9095a0, 0, 0, 0, 25, 0.2, 39)
+  box('tile', 0x9095a0, 0, 0, 0.25, 24.01, 0.2, 38.5)
   for (const s of sides) {
-    box('tile', 0x9095a0, s * 16, 0, -4, 7, 0.2, 11)
-    box('stone', ash, s * 19.7, 6, -4, 0.64, 12, 11)
+    box('tile', 0x9095a0, s * 15.5, 0, -4, 7, 0.2, 11)
     const end = frontage(b, s * 19.33, -4, (-s * PI) / 2)
-    rose(end, 6.81, 3.04)
+    rose(frontage(b, s * 18.81, -4, (-s * PI) / 2), 9.84, 1.99)
     for (const x of sides) {
       end.box('stone', pale, x * 4.45, 5.6, 0.18, 0.64, 11.4, 0.74)
       if (x > 0) for (const z of [-9.64, 1.64]) box('stone', stone, s * 15.97, 6, z, 7.88, 12, 0.54)
@@ -213,12 +214,16 @@ function cathedral(b, hall) {
       }
     }
     const apse = frontage(b, 0, s * 19.47, s < 0 ? 0 : PI)
-    apse.box('stone', ash, 0, 7.91, -0.44, 25.9, 16.2, 0.85)
+    if (s > 0) apse.box('stone', ash, 0, 7.91, -0.44, 25.9, 16.2, 0.85)
+    else {
+      apse.box('stone', ash, 0, 7.91, -0.44, 9.06, 16.2, 0.85)
+      for (const side of sides) apse.box('stone', ash, side * 11.2, 7.91, -0.44, 3.41, 16.2, 0.85)
+    }
     rose(apse, 9.1, 4.71, 0.12)
     for (const side of sides) {
-      for (let i = 0; i < 3; i++)
+      for (let i = s < 0 ? 2 : 0; i < 3; i++)
         lancet(apse, side * (7 + i * 1.97), 1.8, 0.06, 1.44, 9 - i * 0.93, i === 1 ? 0xad284a : azure)
-      for (let i = 0; i < 7; i++) {
+      for (let i = 0; i < 5; i++) {
         const a = side * (i * 0.82 + 0.41)
         if (s < 0) {
           apse.box('metal', bronze, a, 1.89, 0.23, 0.7, 3.1, 0.3)
@@ -282,6 +287,7 @@ function cathedral(b, hall) {
     const a = (TAU * i) / 16
     box('metal', bronze, 4.24 * sin(a), 0.18, -4 + 4.24 * cos(a), 0.61, 0.019, 0.61, a + PI / 4)
   }
+  palace(b, cathedralTheme, true)
 }
 
 // Armillary circles of varying inclination. Their frames turn independently
@@ -694,7 +700,7 @@ function visions(region, root, index) {
 }
 
 export function furnish(region, hall, index, glyph) {
-  const b = region(hall.cx, 0, true)
+  const b = region(hall.cx, 0, index === 0 ? palaceHeight : true)
   if (index === 0) cathedral(b, hall)
   else if (index === 1) observatory(b, hall)
   else shop(b, hall, index)

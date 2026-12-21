@@ -1,7 +1,9 @@
 import { BUILDINGS } from './houses.js'
 import { lantern } from './village.js'
 import { createActor } from './actors.js'
+import { residentFade } from './camera.js'
 import { wards } from './plan.js'
+import { flyingButtresses, lanternTower } from './skyline.js'
 
 const { PI, sin, cos } = Math
 const turns = { south: 0, east: PI / 2, north: PI, west: -PI / 2 }
@@ -175,26 +177,33 @@ function cathedral(b, [x, z, w, d]) {
   const { box, beam, drum } = b
   const u = w / 2 - 0.53,
     v = d / 2 - 0.52
+  const stonework = { wall: stone, edge: pale, glass: 0xf3a659, roof: slate }
+  flyingButtresses(b, stonework, x, z, u)
   box('stone', stone, x, 4, z, u * 2, 8.35, v * 2)
   for (const s of sides) {
     const f = frontage(b, x, z, s === 1 ? 0 : PI)
     f.face('stone', stone, [
       [-u, 8, v],
       [u, 8, v],
-      [0, 12.25, v],
+      [0, 13.21, v],
     ])
     f.box('stone', pale, 0, 8, v, w - 0.1, 0.28, 0.58)
-    box('roof', slate, x + s * (u + 0.5) * 0.5, 9.95, z, (u + 0.55) * 1.414, 0.27, d, 0, (-s * PI) / 4)
+    box('roof', slate, x + s * (u + 0.5) * 0.5, 10.35, z, (u + 0.55) * 1.414, 0.27, d, 0, (-s * PI) / 4)
+    for (const a of [-1.23, 0, 1.23]) lancet(f, a, 8.41, v + 0.07, 0.96, 3.62 - Math.abs(a), a ? 0x26508d : 0x9c183b)
     for (const k of sides) {
-      f.beam('stone', pale, [k * (u + 0.58), 7.64, v + 0.48], [0, 12.52, v + 0.48], 0.28)
+      f.beam('stone', pale, [k * (u + 0.58), 7.64, v + 0.48], [0, 13.23, v + 0.48], 0.28)
       const X = x + k * (u - 0.19),
         Z = z + s * (v - 0.38)
-      const h = s > 0 ? 13.2 : 10.1
+      const h = s > 0 ? 15.2 : 12.1
       box('stone', 0x998e88, X, h / 2, Z, 1.68, h, 1.66)
       for (const y of [0.64, 4, 8.5, h - 2.8, h - 0.34]) box('stone', pale, X, y, Z, 1.99, 0.23, 1.98)
       for (const a of [s === 1 ? 0 : PI, (k * PI) / 2])
         lancet(frontage(b, X, Z, a), 0, h - 2.48, 0.88, 0.75, 1.7, 0xf39234)
-      steeple(b, X, h, Z, 1.51, s > 0 ? 6.43 : 4.31, slate)
+      lanternTower(b, stonework, X, h, Z, 1.15, s > 0 ? 9.21 : 6.57)
+      if (s > 0) {
+        for (const sign of sides) f.box('stone', pale, X - x + sign * 0.73, 6.1, v + 0.45, 0.23, 12.18, 0.29)
+        lancet(f, X - x, 4.71, v + 0.49, 0.95, 6.17, 0xb33548)
+      }
       f.box('wood', dark, k * 0.81, 1.71, v + 0.04, 1.61, 3.34, 0.2)
       for (const y of [0.74, 2.14]) f.box('metal', brass, k * 0.86, y, v + 0.16, 1.29, 0.115, 0.09)
       f.box('stone', pale, k * 1.77, 1.86, v + 0.19, 0.31, 3.61, 0.44)
@@ -221,16 +230,12 @@ function cathedral(b, [x, z, w, d]) {
     }
     b.sphere('glow', 0xffc460, ...f.point(0, 6.31, v + 0.2), 0.29)
     const side = frontage(b, x, z, (s * PI) / 2)
-    for (const a of [-2.4, 0, 2.4]) lancet(side, a, 2.6, u + 0.08, 1.23, 4.75, a ? 0xc23449 : 0x6677ca)
-    for (const k of sides) {
-      side.box('stone', pale, k * 1.21, 3.9, u, 0.44, 7.77, 0.72)
-      side.box('stone', stone, k * 1.21, 1.89, u, 0.71, 3.66, 1.17)
-      side.beam('stone', pale, [k * 1.21, 3.72, u + 0.5], [k * 1.21, 4.51, u], 0.45)
-    }
+    for (const a of [-4.95, -1.65, 1.65, 4.95]) for (const k of sides)
+      lancet(side, a + k * 0.57, 1.44, u + 0.08, 0.98, 5.87, k > 0 ? 0x972d4a : 0x405eac)
   }
-  beam('metal', brass, x, 12.34, z - v - 0.55, x, 12.34, z + v + 0.55, 0.18)
-  drum('stone', pale, x, 11.44, z - 1.63, 1.27, 1.29, 3.6, 8)
-  steeple(b, x, 13.16, z - 1.63, 1.63, 5.04, slate)
+  beam('metal', brass, x, 13.15, z - v - 0.55, x, 13.15, z + v + 0.55, 0.18)
+  drum('stone', pale, x, 11.44, z - 1.63, 2.65, 3.18, 5.6, 8)
+  lanternTower(b, { ...stonework, glass: 0x5683ee }, x, 14, z - 1.63, 2.67, 16.32)
 }
 
 function gate(b, [x, z, direction], town) {
@@ -451,6 +456,7 @@ export function cityZones(region) {
   return wards.map((ward) => ({
     x: ward.x,
     z: ward.z,
+    skyline: ward.plots.some((plot) => plot[5] === 'cathedral'),
     build: () => buildWard(region(0, 0), ward, region),
   }))
 }
@@ -491,7 +497,8 @@ export function streetLife(scene) {
         : p.angle
       actor.root.visible = true
       actor.root.position.set(p.x, 0.1, p.z)
-      actor.animate(t, dt, { moving: velocity > 0, velocity })
+      const fade = residentFade(x, z, eye, actor.root.position)
+      actor.animate(t, dt, { moving: velocity > 0, velocity, fade })
     }
   }
 }

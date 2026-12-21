@@ -1,3 +1,4 @@
+import { biome } from './frontier.js'
 import { caveAt } from './caverns.js'
 import * as T from 'three'
 import { SITES } from './land.js'
@@ -10,6 +11,9 @@ import { solarHour } from './almanac.js'
 // Light and shadows follow the shared world clock. The mist drifts on the
 // local animation clock so network updates never make it jump.
 export function atmosphere(scene, moon, sky, dust) {
+  const amberMist = new T.Color(0x98633e),
+    emberMist = new T.Color(0x8c4438),
+    peat = new T.Color(0x356760)
   const beams = lightshafts(scene)
   const particles = precipitation(scene)
   const umbra = new T.Color(0xff5634)
@@ -102,7 +106,7 @@ export function atmosphere(scene, moon, sky, dust) {
         const dx = wrap(i * 9.217 + t * 0.29 - x, 36)
         const dz = wrap(i * 3.37 + Math.sin(t * 0.09 + i) - z, 24) - 4
         const d = Math.hypot(dx, dz)
-        o.position.set(x + dx, 0.51 + 0.16 * Math.cos(i + t * 0.48), z + dz)
+        o.position.set(x + dx, ground + 0.41 + 0.16 * Math.cos(i + t * 0.48), z + dz)
         o.material.color.setHex(hue)
         o.material.opacity = 0.153 * T.MathUtils.smoothstep(d, 3, 7) * (1 - T.MathUtils.smoothstep(d, 12, 17))
         o.visible = room >= 2 && building <= 1 && o.material.opacity > 0.005
@@ -152,6 +156,20 @@ export function atmosphere(scene, moon, sky, dust) {
       .lerp(daylight, day)
       .lerp(blue, 0.58 * pass)
       .lerp(soot, 0.25 * cinder)
+    const zone = biome(x, z)
+    scene.fog.color
+      .lerp(amberMist, zone.warmth * 0.54)
+      .lerp(emberMist, zone.rust * 0.59)
+      .lerp(peat, zone.marsh * 0.62)
+      .lerp(ice, zone.ice * 0.63)
+    sky.color
+      .lerp(lowSun, zone.warmth * 0.29)
+      .lerp(fire, zone.rust * 0.19)
+      .lerp(river, zone.marsh * 0.25)
+    moon.color
+      .lerp(lowSun, zone.warmth * 0.45)
+      .lerp(fire, zone.rust * 0.44)
+      .lerp(blue, zone.ice * 0.44)
     const dusk = air.kind === 'blood' ? air.intensity : 0
     const icefall = air.kind === 'snow' ? air.intensity : 0
     const cloud = air.intensity * ({ storm: 1, rain: 0.72, snow: 0.33, fog: 0.19 }[air.kind] || 0)

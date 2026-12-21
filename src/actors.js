@@ -3,6 +3,7 @@ import { fittings } from './armorer.js'
 import { vestures, heraldry } from './heraldry.js'
 import { deepCourt, courts } from './deep-court.js'
 import { sculpt } from './features.js'
+import { mageHead } from './mage-court.js'
 import { face, skull, specter, helmDetail } from './portrait.js'
 import { people, craftsman } from './people.js'
 export { npcEyes } from './people.js'
@@ -32,7 +33,7 @@ for (const side of [-1, 1]) {
     boneNames.push(name + side)
 }
 
-function skeleton() {
+function skeleton(mage) {
   const b = {}
   function joint(name, parent, x, y, z) {
     const bone = (b[name] = new T.Bone())
@@ -54,8 +55,13 @@ function skeleton() {
   joint('mantle', 'spine', 0, 1.68, -0.18)
   joint('hem', 'mantle', 0, 0.95, -0.37)
   joint('arrow', 'spine', -0.346, 0.975, -0.344)
+  // Mages use their two spare wing joints for a swinging braid.
+  if (mage) {
+    joint('fin1', 'head', 0.01, 1.95, -0.223)
+    joint('fin-1', 'fin1', 0.022, 1.535, -0.403)
+  }
   for (const s of [-1, 1]) {
-    joint('fin' + s, 'spine', s * 0.186, 1.563, -0.106)
+    if (!mage) joint('fin' + s, 'spine', s * 0.186, 1.563, -0.106)
     joint('tail' + s, 'hem', s * 0.263, 0.746, -0.5)
     joint('train' + s, 'tail' + s, s * 0.38, 0.484, -0.569)
     joint('leg' + s, 'hips', s * 0.14, 1.04, 0)
@@ -362,6 +368,14 @@ function surface(hit, remote, fade = 0, school = '') {
             hairLine = (.46*sin(along) + .37*cos(along*2.35) + .17*cos(along*3.2-vPattern.y*6.))
                        *(1.-smoothstep(.2,2.4,fwidth(along)));
             diffuseColor.rgb*=1.+hairLine*.74;
+          }
+          if (abs(vSurface.y + 2.14) < .02) {
+            // Small-scale complexion detail in portrait view, mipmapped
+            // away before it shimmers at gameplay camera distances.
+            vec2 poresMap = texture2D(weave,vSurface.zw*2.35).rg-.5;
+            float spots = smoothstep(.18,.33,poresMap.x+.19*poresMap.y);
+            diffuseColor.rgb *= 1. - vec3(.145,.26,.29)*spots;
+            diffuseColor.rgb *= 1. + poresMap.y*.13;
           }
           float veins = smoothstep(.19,.35,fibers.x);
           diffuseColor.rgb *= 1. + hide*(pores*.72-.24*veins) + skin*(.16*pores-.075*fibers.x)
@@ -906,7 +920,7 @@ function torso(g, cloth, trim, plate, gem, mage, ghost, armored, boss, tier, civ
           0.026 * sin(a + i * 0.79) +
           0.051 * sin(a) ** 2 -
           back -
-          0.019 * cos(a * 3 + 0.12 * i),
+          0.019 * cos(a * 3 + 0.12 * i) - (mage ? 0.037 * max(cos(a),0) : 0),
         cos(a) * (r * 0.87 + back),
         0.43 + 0.58 * sin(0.55 * v * PI),
       ]
@@ -2448,6 +2462,16 @@ function regent(g, dungeon, wing, trim, plate, gem) {
   }
 }
 
+function headGeometry(lady, close) {
+  const key = 'mageHead-' + Number(lady) + '-' + Number(close)
+  if (patterns.has(key)) return patterns.get(key)
+  const g = new Suit()
+  mageHead(g, lady, close)
+  const geometry = g.geometry()
+  patterns.set(key, geometry)
+  return geometry
+}
+
 function outfit(kind, weapon, armor, hunt, accent, dungeon, wing, cave) {
   const key =
     kind +
@@ -2540,7 +2564,7 @@ function outfit(kind, weapon, armor, hunt, accent, dungeon, wing, cave) {
   if (court && boss) deepCourt(g, kind, cave)
   else if (royal && wing === 0) hood(g, cloth, trim, gem, false, false)
   else if (armored) helmet(g, trim, gem, boss, royal ? 1 : hunt)
-  else hood(g, cloth, trim, gem, ghost, archer)
+  else if (!mage) hood(g, cloth, trim, gem, ghost, archer)
   if (ghost) specter(g, gem)
   if (armored && !(court && boss) && wing !== 0) helmDetail(g, trim, gem, boss, royal ? 1 : hunt)
   if (mage) vestments(g, cloth, trim, plate, gem)
@@ -2607,7 +2631,7 @@ export function createActor(kind, hunt, accent, dungeon, wing, cave) {
     archer = kind === 'archer',
     boss = kind === 'warden'
   const root = new T.Group(),
-    b = skeleton()
+    b = skeleton(mage)
   const model = new T.SkinnedMesh(outfit(kind, 0, 0, hunt, accent, dungeon, wing, cave), surface(0, false))
   const bones = new T.Skeleton(boneNames.map((name) => b[name]))
   model.add(b.hips)
@@ -2615,6 +2639,17 @@ export function createActor(kind, hunt, accent, dungeon, wing, cave) {
   model.castShadow = model.receiveShadow = true
   model.boundingSphere = new T.Sphere(vec(0, 1.04, 0), 2.52)
   root.add(model)
+  // Face meshes are shared across robes and weapons. The portrait uses a
+  // denser sculpt than the moving player, with the same expression bones.
+  let visage
+  if (mage) {
+    visage = new T.SkinnedMesh(headGeometry(false, false), model.material)
+    visage.name = 'mageHead'
+    model.add(visage)
+    visage.bind(bones, model.bindMatrix)
+    visage.boundingSphere = new T.Sphere(vec(0, 1.65, 0), 1.46)
+    visage.castShadow = visage.receiveShadow = true
+  }
   // Scale the head about the neck socket, after saving the inverse bind
   // matrices. Helm, crown, eyes and cowl then articulate as a single piece.
   if (!boss) b.head.scale.setScalar(people[kind] ? 0.96 : trader ? 0.88 : 0.84)
@@ -2647,7 +2682,7 @@ export function createActor(kind, hunt, accent, dungeon, wing, cave) {
   const magic = halo(mage ? 0x24cdff : accent || 0xff360d, mage ? 1.037 : 0.52)
   if (mage || archer || boss) tip.add(magic)
   const gaze = halo(mage ? 0x249cff : accent || 0xff2805, mage ? 0.196 : 0.382)
-  if (!trader && hunt !== 2) b.head.add(gaze)
+  if (!trader && !mage && hunt !== 2) b.head.add(gaze)
   gaze.position.set(0, 0.165, 0.231)
   const angle = new T.Euler(),
     desired = new T.Quaternion()
@@ -2680,6 +2715,15 @@ export function createActor(kind, hunt, accent, dungeon, wing, cave) {
       }
     }
     model.material = surface(hit, remote, params.fade, tailored)
+    const lady = mage && params.appearance === 'woman'
+    if (mage) {
+      visage.geometry = headGeometry(lady, params.portrait === true)
+      visage.material = model.material
+      // Fit the robes around the same rig and weapon sockets. Keeping the
+      // collider and movement identical makes appearance purely cosmetic.
+      model.scale.set(lady ? 0.815 : 0.932, lady ? 0.977 : 1, lady ? 0.915 : 0.986)
+      b.head.scale.set(lady ? 1.046 : 0.96, lady ? 0.894 : 0.902, lady ? 0.973 : 0.916)
+    }
     const heading = params.yaw ?? root.rotation.y
     const bearing = (params.movingAngle ?? heading) - heading
     const { stride, speed, distance, across, ahead } = advance(moving && !dead, velocity, dt, bearing)
@@ -2754,7 +2798,7 @@ export function createActor(kind, hunt, accent, dungeon, wing, cave) {
         0.19 * stagger * reactionScale,
     )
     b.head.rotation.set(
-      -0.078 +
+      (mage ? 0.035 : -0.078) +
         0.035 * breath -
         0.16 * speed * ahead -
         0.173 * tempest +
@@ -2936,6 +2980,16 @@ export function createActor(kind, hunt, accent, dungeon, wing, cave) {
       }
     }
     if (mage && tailored && tempest) schoolPose(b, tailored, tempest, load)
+    if (lady) {
+      const sway = b.fin1.rotation, end = b['fin-1'].rotation
+      // The trailing half settles after the root when the mage changes
+      // bearing. Counter the neck so the braid clears the moving mantle.
+      const dip = 0.022 + 0.33 * speed + 0.15 * attack - b.head.rotation.x
+      sway.x = T.MathUtils.damp(sway.x, dip + 0.06 * step, 13, dt)
+      sway.z = T.MathUtils.damp(sway.z, 0.17 * gait - 0.43 * turn + 0.05 * breeze, 10, dt)
+      end.z = T.MathUtils.damp(end.z, sway.z * 1.7 + 0.026 * breath, 6, dt)
+      end.x = T.MathUtils.damp(end.x, (dip - sway.x) * 0.81 + 0.105 * speed, 8, dt)
+    }
   }
   animate(0, 0)
   return { root, tip, animate, dispose: () => bones.dispose() }

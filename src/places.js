@@ -1,31 +1,33 @@
+import { LIMIT, roomShift } from './geography.js'
+import { reaches, reachName } from './frontier.js'
 import { CAVES, FALLS } from './caverns.js'
 import { BUILDINGS } from './houses.js'
 // Coordinate contract used by simulation, rendering, map and network.
 // Each interior has its own x range beyond the edge of the outdoor region.
-export const LIMIT = 172
+export { LIMIT }
 export const VILLAGES = [
   { x: -24, z: 7, name: 'Rookhaven', trader: 'Mara', color: '#e5915a' },
   { x: 74, z: 23, name: 'Alderwick', trader: 'Orin', color: '#69cead' },
 ]
 export const CASTLES = [
-  { x: -78, z: -49, name: 'Castle Veyr', cx: 220, color: '#9e50cc' },
-  { x: 81, z: -58, name: 'Sunspire Keep', cx: 310, color: '#e5ad42' },
+  { x: -222, z: -48, name: 'Castle Veyr', cx: roomShift + 220, color: '#9e50cc' },
+  { x: 226, z: -43, name: 'Sunspire Keep', cx: roomShift + 310, color: '#e5ad42' },
 ]
 export const DUNGEONS = [
   {
-    x: -78,
-    z: 62,
+    x: -212,
+    z: 196,
     name: 'Ashen Crypt',
-    cx: 400,
+    cx: roomShift + 400,
     boss: 'The Bone Prior',
     color: '#65e2d2',
     wings: ['Sister Hush', 'The Bell Keeper'],
   },
   {
-    x: 59,
-    z: 83,
+    x: 194,
+    z: 199,
     name: 'Embervault',
-    cx: 490,
+    cx: roomShift + 490,
     boss: 'Lord of Cinders',
     color: '#ff7542',
     wings: ['The Kiln Saint', 'Vorr the Smith'],
@@ -45,6 +47,8 @@ export const WILDS = [
 ]
 export function regionAt(x, z) {
   if (Math.max(Math.abs(x), Math.abs(z)) > LIMIT) return ''
+  const reach = reachName(x, z)
+  if (reach) return reach
   if (z < -91) return Math.abs(x - 21) < 16 ? 'The Whitewater' : x < 21 ? WILDS[0].name : WILDS[2].name
   if (x < -107) return WILDS[1].name
   if (z > 112) return 'Blackbriar Wood'
@@ -56,6 +60,7 @@ export const WAYPOINTS = [
   ...INTERIORS,
   ...WILDS,
   ...FALLS,
+  ...reaches,
 ]
 export const interiorAt = (x) => ROOMS.findIndex((s) => Math.abs(x - s.cx) < 39)
 export const entrance = (i) => ({ x: ROOMS[i].cx, z: ROOMS[i].entryZ ?? (i < 2 ? 10 : 24) })

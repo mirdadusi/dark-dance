@@ -1,10 +1,36 @@
-# Dark Dance · Age of Darkness
+# Dark Dance · The Long Roads
 
 Dark Dance is a dark fantasy action RPG for the browser, Android and iOS. Explore the Vale as a mage, learn one of six schools of magic and defend the cities when the blood moon rises. Play solo, invite a private party or meet other players in one persistent world.
 
-**[Play online](https://relax.inspaired.tech/dark-dance/)** · [Download version 0.9.0](https://github.com/mirdadusi/dark-dance/releases/tag/v0.9.0) · [Controls](#controls) · [Hosting](#host-online) · [Licenses and credits](#licenses-and-credits)
+**[Play online](https://relax.inspaired.tech/dark-dance/)** · [Download version 0.10.0](https://github.com/mirdadusi/dark-dance/releases/tag/v0.10.0) · [Controls](#controls) · [Hosting](#host-online) · [Licenses and credits](#licenses-and-credits)
 
-![A Pyromancer and a stag at Sanctuary under the blood moon](previews/age-moon.jpg)
+![A mage approaches Castle Veyr in the rain](previews/long-roads-veyr.jpg)
+
+## The Long Roads · 0.10.0
+
+Pick **Woman** or **Man** at creation or open **C → Appearance** at any time. Rotate the model and switch between face and full-body views. Appearance is cosmetic. Existing mages keep their levels, gear, spells and progress.
+
+Explore a world spanning 688 units on each axis, four times the previous area. **M** opens the atlas. Scroll the destinations to find the four new waystones. Look for branching roads, drifting weather, amber groves, red cliffs, reeds and distant ridgelines that shift as you travel. Birds cross the landscape in irregular groups and shelter during storms.
+
+### Oaths of the Vaults
+
+Open **J → Vaults**. Choose **M → Rookhaven** and walk to Saint Orra’s Cathedral for the first quest, or travel to the gates of either castle. **T** opens the door. Inside, **M** shows the chambers and offers walking directions outside combat. Follow the gold marker and press **T** at each glowing seal.
+
+| Location | Suggested level | Story | Guardian |
+| --- | ---: | --- | --- |
+| Saint Orra’s Cathedral | 5 | The Choir Below | The Voiceless Cantor |
+| Castle Veyr | 8 | The Traitor’s Standard | Sir Halven the Forsworn |
+| Sunspire Keep | 13 | A Debt of Sunlight | Aster, Keeper of Noon |
+
+![The central aisle and stained glass at Saint Orra’s](previews/long-roads-nave.jpg)
+
+Each location has four clues. Awaken the guardian at the Hall of Oaths and descend into the undercroft. Nearby party members who have completed the ritual share credit for the kill. If the guardian falls while you are away, return to the hall to awaken it again.
+
+Choose **Mercy** in the west cell for 15 extra maximum health or **Power** in the east for 3 extra spell power. Each choice is permanent for that quest. Return to the hall to claim your boon, gold and experience. Each mage keeps their own choices. The two castle thrones still have separate ownership and siege objectives.
+
+![Aster and the Sunspire guard below the stairs](previews/long-roads-vault.jpg)
+
+Older saves migrate once. Mages resting at the former gates move with their destinations. Solo progress stays in this browser or mobile client. Public progress stays with your account. Hosts upgrading an existing deployment should back up world files before starting this version and ask players to reload open tabs.
 
 ## Run locally
 
@@ -17,6 +43,12 @@ npm start
 ```
 
 Open [the local game](http://127.0.0.1:4177/) and keep the terminal running. Local accounts are separate from those on [The Ashen Vale](https://relax.inspaired.tech/dark-dance/).
+
+### Build storage
+
+Run `npm run clean:preview` to see which generated captures qualify for removal. `npm run clean` applies the rule. Before each build the same check trims screenshots and recordings directly under `test-results/`. Files younger than six hours stay, even when over budget. Older files outside the newest 32 MiB expire, as do all captures older than seven days. The build stops below 512 MiB of free space. Rebuilding replaces `dist/`. Packaging replaces one local release archive and removes its staging directory on exit.
+
+This cleanup excludes previews, Git history, releases, keys, world files, accounts, browser data and hand-written diagnostics.
 
 ## Licenses and credits
 
@@ -205,6 +237,10 @@ Open **M** outdoors. Travel between waystones is free within five units of a way
 | Veilfall | Talk to Neris and enter the Glass Hollow. |
 | Wyrmwater | Meet Thane at the mouth of Cinderdeep. |
 | Rimewatch | Fight level 9–12 patrols along the eastern ridge. |
+| Stormglass Ridge | Cross the northern ice fields and mountain passes. |
+| Saffron Reach | Follow the amber forest trails south of Castle Veyr. |
+| Fen of Bells | Explore the southern marshes and reed beds. |
+| The Red Scar | Cross the eastern basalt hills south of Sunspire. |
 | Castle Veyr and Sunspire Keep | Clear the guards. Stand at the throne and claim it for yourself in solo play or for your clan in co-op. |
 | Ashen Crypt | Defeat the Bone Prior to earn the Scepter of the Drowned and Pall of the Deep. |
 | Embervault | Defeat the Lord of Cinders to earn Cinderbrand and Obsidian Regalia. |

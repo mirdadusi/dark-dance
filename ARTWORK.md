@@ -55,6 +55,7 @@ The terrain and masonry use 1K color and OpenGL normal maps from Poly Haven unde
 
 ## In-game art and sound
 
+- The Long Roads uses original geometry and materials from `src/skyline.js`, `src/palace.js` and `src/vault-signs.js`. The two WebP portraits in `src/portraits/` were rendered from the game’s mage sculpts in `src/mage-court.js` and `src/features.js`. The Long Roads previews are in-game Chromium screenshots. The new terrain, paths, foliage colors, mountain silhouettes and bird flight are procedural.
 - The markets, castle halls, thrones and crypts use the building plans and procedural geometry in `src/plan.js`, `src/village.js`, `src/masonry.js` and `src/architecture.js`.
 
 - The mage's skeleton, armor, staff, enemy silhouettes and equipment variants are procedural meshes in `src/actors.js`.

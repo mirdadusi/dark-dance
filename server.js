@@ -53,7 +53,7 @@ function staticFile(req, res) {
   }
   if (req.url === '/health') {
     res.writeHead(200, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' })
-    return res.end(JSON.stringify({ game: 'dark-dance', version: '0.9.0', online: true }))
+    return res.end(JSON.stringify({ game: 'dark-dance', version: '0.10.0', online: true }))
   }
   try {
     const path = decodeURIComponent(new URL(req.url, 'http://localhost').pathname)
@@ -169,7 +169,7 @@ server.on('error', async (error) => {
   if (!friends && error.code === 'EADDRINUSE' && process.argv.includes('--open')) {
     try {
       const response = await fetch(baseUrl('127.0.0.1'), { signal: AbortSignal.timeout(1500) })
-      if ((await response.text()).includes('<title>Dark Dance · Crowns of Ash</title>')) {
+      if ((await response.text()).includes('<title>Dark Dance · ')) {
         launch()
         process.exit(0)
       }

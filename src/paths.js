@@ -3,7 +3,7 @@ import { interiorAt } from './places.js'
 
 const distance = (a, b) => Math.hypot(a.x - b.x, a.z - b.z)
 const stride = 0.5
-const reach = 128
+const reach = 228
 const width = 2 * reach + 1
 const center = reach * width + reach
 
@@ -20,7 +20,11 @@ function straight(a, b) {
 }
 
 export function pathTo(start, goal, range = 1.15) {
-  if (interiorAt(start.x) !== interiorAt(goal.x) || distance(start, goal) > 60) return null
+  if (
+    interiorAt(start.x) !== interiorAt(goal.x) ||
+    distance(start, goal) > (interiorAt(start.x) >= 0 ? 111 : 60)
+  )
+    return null
   if (distance(start, goal) <= range) return []
   // A bounded flood fills the current city only. The actor is always the
   // origin of the lattice, even if they are pressed up against furniture.

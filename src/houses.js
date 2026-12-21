@@ -1,5 +1,7 @@
+import { roomShift } from './geography.js'
 // Coordinates are local to each building except door (x, z) and the interior's
 // x origin (cx). The map, renderers and simulation consume the same footprints.
+import { cathedralFloors, insideFloor, registerPalace } from './palace-plan.js'
 const cathedral = {
   name: 'Saint Orra’s Cathedral',
   town: 0,
@@ -8,10 +10,7 @@ const cathedral = {
   exitYaw: 0,
   entryZ: 16,
   color: '#ffce7e',
-  floors: [
-    [0, 0, 24, 38],
-    [0, -4, 38, 10],
-  ],
+  floors: cathedralFloors,
   rects: [[0, -14, 4.2, 1.8, 'altar']],
   circles: [],
 }
@@ -82,15 +81,16 @@ export const BUILDINGS = [
   shop('Rookhaven Scriptorium', 0, -53.85, 0.9, 'books', '#f6d7a3', Math.PI / 2),
   shop('The Silk House', 1, 77.1, 7.2, 'loom', '#84d4b8'),
   shop('Brass Workshop', 1, 91.85, 35, 'forge', '#ffa870', -Math.PI / 2),
-].map((b, i) => ({ ...b, cx: 580 + 90 * i }))
+].map((b, i) => ({ ...b, cx: roomShift + 580 + 90 * i }))
 
 export function insideHouse(b, x, z) {
   const u = x - b.cx
   if (b.radius) return u * u + z * z <= b.radius * b.radius
-  return b.floors.some(([a, c, w, d]) => Math.abs(u - a) <= w / 2 && Math.abs(z - c) <= d / 2)
+  return insideFloor(b.floors, u, z)
 }
 
 export function registerHouses(add) {
+  registerPalace(add, BUILDINGS[0].cx, true)
   for (const { cx, circles, rects } of BUILDINGS) {
     for (const [x, z, r] of circles) add({ x: cx + x, z, r })
     for (const [x, z, w, d] of rects) {

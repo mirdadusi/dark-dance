@@ -1,6 +1,7 @@
 // Floor plans use the same local coordinates for masonry, collision and maps.
 // The central aisle of every hall and crypt stays clear from entry to goal.
 import { VILLAGES, CASTLES, INTERIORS } from './places.js'
+import { registerPalace } from './palace-plan.js'
 
 export const marketHouses = [
   // x, z, width, depth, storeys
@@ -33,7 +34,7 @@ export const wards = [
     width: 35,
     depth: 26,
     plots: [
-      [-45, -3, 9.6, 11, 0, 'cathedral'],
+      [-45, -7.5, 11, 20, 0, 'cathedral'],
       [-57.7, 0.9, 5.3, 6, 3, 'east'],
       [-29, -10.6, 5.7, 5.4, 2, 'south'],
     ],
@@ -330,6 +331,11 @@ function hall(index) {
 const plans = INTERIORS.map((_, i) => hall(i))
 export const blueprint = (i) => plans[i]
 
+export const courtStandards = [-1, 1].flatMap((sign) => [
+  [sign * 5, 6],
+  [sign * 6.8, 20],
+  [sign * 6.2, 28],
+])
 export function registerBuildings(add) {
   // Rectangles have gently rounded corners, so sliding along a wall uses
   // the same contact normal as running around a column.
@@ -350,8 +356,11 @@ export function registerBuildings(add) {
   for (const { x, z, cx } of INTERIORS) {
     for (const [a, b, r] of [...gatePiers, ...gateFires]) add({ x: x + a, z: z + b, r })
     if (CASTLES.some((c) => c.cx === cx)) {
+      for (const [a, b] of courtStandards) add({ x: x + a, z: z + b, r: 0.77 })
       rectangle(x, z - 8.52, 25, 14)
+      rectangle(x, z - 19.25, 32, 9.5)
       for (const sign of [-1, 1]) {
+        rectangle(x + sign * 14.75, z - 9, 4.5, 12)
         add({ x: x + sign * 8, z: z - 3.24, r: 2.84 })
         add({ x: x + sign * 12.3, z: z - 12.8, r: 2.97 })
       }
@@ -367,10 +376,11 @@ export function registerBuildings(add) {
         rectangle(cx + (x + X) / 2, (z + Z) / 2, Math.abs(x - X) || 0.18, Math.abs(z - Z) || 0.18)
     }
     if (i < 2) {
+      registerPalace(add, cx, false)
       rectangle(cx, -9.26, 2.82, 2.28)
       for (const sign of [-1, 1]) {
         add({ x: cx + sign * 3.93, z: -8.51, r: 0.72 })
-        for (let j = 0; j < 3; j++) rectangle(cx + sign * 9.6, 5.1 * j - 7.5, 1.27, 3.9)
+        for (const z of [-7.5, 7.5]) rectangle(cx + sign * 9.6, z, 1.27, 3.9)
       }
     }
   })
