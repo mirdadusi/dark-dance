@@ -116,7 +116,7 @@ export function glyph(color, size, opacity = 1) {
 }
 const loader = new T.TextureLoader()
 const maps = new Map()
-function surface(name, normal = false) {
+export function surface(name, normal = false) {
   const key = name + normal
   if (maps.has(key)) return maps.get(key)
   const t = loader.load('./assets/' + name + (normal ? '_nor_gl' : '_diff') + '_1k.jpg')

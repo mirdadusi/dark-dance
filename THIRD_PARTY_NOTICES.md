@@ -1,4 +1,4 @@
-# Dark Dance 0.11.0 · Third-party notices
+# Dark Dance 0.12.0 · Third-party notices
 
 The project MIT license covers original Dark Dance software. The components below retain their own licenses and copyright notices. Keep these notices with redistributed copies.
 
@@ -32,6 +32,8 @@ Poly Haven provides these 1K color and normal maps under [CC0 1.0](https://polyh
 The following illustrations were generated for Dark Dance using OpenAI image generation. ARTWORK.md records their provenance. The game synthesizes music and effects using Web Audio.
 
 atlas.webp, crowns.webp, dusk.webp, frontiers.webp, horizon.webp, hunts.webp, meridian.webp, oaths.webp, relics.webp, veil.webp
+
+The rift journal uses captures from the game engine. These show the original gates and scenery with the textures credited above. Files include rift-0.jpg, rift-1.jpg, rift-2.jpg.
 
 The mage portraits in src/portraits are rendered from the original Dark Dance character models.
 

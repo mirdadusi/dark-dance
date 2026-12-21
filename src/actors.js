@@ -1,4 +1,5 @@
 import * as T from 'three'
+import { riftMantles, riftRegalia } from './rift-regalia.js'
 import { fittings } from './armorer.js'
 import { vestures, heraldry } from './heraldry.js'
 import { deepCourt, courts } from './deep-court.js'
@@ -2472,7 +2473,7 @@ function headGeometry(lady, close) {
   return geometry
 }
 
-function outfit(kind, weapon, armor, hunt, accent, dungeon, wing, cave) {
+function outfit(kind, weapon, armor, hunt, accent, dungeon, wing, cave, rift) {
   const key =
     kind +
     '-' +
@@ -2486,7 +2487,9 @@ function outfit(kind, weapon, armor, hunt, accent, dungeon, wing, cave) {
     '-' +
     (wing ?? '') +
     '-' +
-    (cave ?? '')
+    (cave ?? '') +
+    '-' +
+    (rift ?? '')
   if (patterns.has(key)) return patterns.get(key)
   const g = new Suit()
   if (Object.hasOwn(residents, kind)) {
@@ -2503,8 +2506,9 @@ function outfit(kind, weapon, armor, hunt, accent, dungeon, wing, cave) {
   const crypt = dungeon === 0
   const royal = boss && dungeon != null
   const court = courts[cave]
-  const cloth = court
-    ? court.cloth
+  const palette = court ?? riftMantles[rift]
+  const cloth = palette
+    ? palette.cloth
     : royal
       ? crypt
         ? [0x142932]
@@ -2518,8 +2522,8 @@ function outfit(kind, weapon, armor, hunt, accent, dungeon, wing, cave) {
             : archer
               ? [0x65362b]
               : blood
-  const trim = court
-    ? court.trim
+  const trim = palette
+    ? palette.trim
     : royal
       ? crypt
         ? bright
@@ -2533,8 +2537,8 @@ function outfit(kind, weapon, armor, hunt, accent, dungeon, wing, cave) {
             : ghost
               ? iron
               : steel
-  const plate = court
-    ? court.plate
+  const plate = palette
+    ? palette.plate
     : royal
       ? crypt
         ? [0x465b63, 0.49]
@@ -2546,8 +2550,8 @@ function outfit(kind, weapon, armor, hunt, accent, dungeon, wing, cave) {
           : armored
             ? iron
             : leather
-  const gem = court
-    ? court.gem
+  const gem = palette
+    ? palette.gem
     : royal
       ? [dungeonColor(dungeon, wing), 0.1, 2.41]
       : hunt != null
@@ -2563,19 +2567,20 @@ function outfit(kind, weapon, armor, hunt, accent, dungeon, wing, cave) {
   if (!boss) fittings(g, kind, trim, plate, gem)
   if (court && boss) deepCourt(g, kind, cave)
   else if (royal && wing === 0) hood(g, cloth, trim, gem, false, false)
-  else if (armored) helmet(g, trim, gem, boss, royal ? 1 : hunt)
+  else if (armored) helmet(g, trim, gem, boss, royal ? 1 : hunt ?? rift)
   else if (!mage) hood(g, cloth, trim, gem, ghost, archer)
   if (ghost) specter(g, gem)
-  if (armored && !(court && boss) && wing !== 0) helmDetail(g, trim, gem, boss, royal ? 1 : hunt)
+  if (armored && !(court && boss) && wing !== 0) helmDetail(g, trim, gem, boss, royal ? 1 : hunt ?? rift)
   if (mage) vestments(g, cloth, trim, plate, gem)
   if (royal) regent(g, dungeon, wing, trim, plate, gem)
   if (mage && armor >= 4) regalia(g, armor, plate, trim, gem)
   if (mage) staff(g, weapon)
   if (archer) bow(g, gem)
   if (royal && wing === 0) staff(g, crypt ? 6 : 7)
-  else if (armored && !(court && boss)) warGear(g, boss, hunt != null || royal || court ? gem : ember)
+  else if (armored && !(court && boss)) warGear(g, boss, hunt != null || royal || palette ? gem : ember)
   if (court && !boss) deepCourt(g, kind, cave)
   if (hunt != null) huntRegalia(g, hunt, trim, gem)
+  if (rift != null) riftRegalia(g, rift)
   const geometry = g.geometry()
   patterns.set(key, geometry)
   return geometry
@@ -2621,7 +2626,7 @@ export function dungeonColor(dungeon, wing) {
 
 /** Facing along +Z with feet on the origin. Animation values use seconds.
  * Each actor owns only its bone texture. Geometry and materials are shared. */
-export function createActor(kind, hunt, accent, dungeon, wing, cave) {
+export function createActor(kind, hunt, accent, dungeon, wing, cave, rift) {
   const court = courts[cave]
   const elder = people[kind]?.elder
   if (court) accent = court.gem[0]
@@ -2632,7 +2637,7 @@ export function createActor(kind, hunt, accent, dungeon, wing, cave) {
     boss = kind === 'warden'
   const root = new T.Group(),
     b = skeleton(mage)
-  const model = new T.SkinnedMesh(outfit(kind, 0, 0, hunt, accent, dungeon, wing, cave), surface(0, false))
+  const model = new T.SkinnedMesh(outfit(kind, 0, 0, hunt, accent, dungeon, wing, cave, rift), surface(0, false))
   const bones = new T.Skeleton(boneNames.map((name) => b[name]))
   model.add(b.hips)
   model.bind(bones)

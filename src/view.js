@@ -1,3 +1,5 @@
+import { rifts } from './rifts.js'
+import { riftArt, riftEffects } from './rift-art.js'
 import { renderScale } from './mobile-runtime.js'
 import { vaultSigns } from './vault-signs.js'
 import { createWagon } from './wagon.js'
@@ -371,12 +373,15 @@ export function createView(canvas, labels, settings) {
     spray(pos, color, 90, r, 0.8)
   }
   const styles = spellEffects(effect, settings)
+  const breaches = riftArt(scene, camera, settings)
+  const surge = riftEffects({ at, pulse, spray, effect, flat, halo, glyph })
   const ritual = ritualFX({ effect, flashLine, flat, pulse, spray, at, halo })
   function respond(e, me) {
     const { id, x, z, type } = e,
       a = actors.get(id)
     const ground = at(x, z, 0.17),
       mid = at(x, z, 1.12)
+    if (type === 'rift' || type === 'weave') return surge(e)
     if (['signature', 'chain', 'meteor'].includes(type)) return ritual(e, a, t)
     const tint = hueColors[e.hue]
     if (type === 'travel' || type === 'claim' || type === 'dungeon' || type === 'wing') {
@@ -750,15 +755,15 @@ export function createView(canvas, labels, settings) {
   function updateActor(p, me, dt, hover, clan, rival) {
     const hunt = hunts[p.hunt]
     const rank = ranks[p.rank || 0]
-    const regent = p.kind === 'warden' && (p.dungeon != null || p.cave != null)
+    const regent = p.kind === 'warden' && (p.dungeon != null || p.cave != null || p.riftBoss)
     const accent = regent
-      ? CAVES[p.cave]?.color ?? dungeonColor(p.dungeon, p.wing)
+      ? rifts[p.rift]?.color ?? CAVES[p.cave]?.color ?? dungeonColor(p.dungeon, p.wing)
       : rival
       ? '#ff8a7d'
       : hunt?.color || (p.rank > 0 ? rank.color : undefined)
     let a = actors.get(p.id)
     if (!a) {
-      a = createActor(p.kind || 'mage', p.hunt, accent, p.dungeon, p.wing, p.cave)
+      a = createActor(p.kind || 'mage', p.hunt, accent, p.dungeon, p.wing, p.cave, p.riftBoss ? p.rift : undefined)
       const shadow = new T.Mesh(shadeGeo, shadowMat)
       const warning = glyph(0xff351f, 1, 0.8)
       const frozen = halo(0x4eceff, 3.8, 0.66)
@@ -1016,6 +1021,9 @@ export function createView(canvas, labels, settings) {
     plates.length = companions.length = 0
     ctx.clearRect(0, 0, innerWidth, innerHeight)
     targetRing.visible = false
+    breaches(hero, world, t, dt, (site) =>
+      nameplate(site.name, ...project(at(site.x, site.z, 5.32)), site.color, 16),
+    )
     oathSigns(hero, world, t, (a) =>
       nameplate(a.name + ' · Oath', ...project(at(a.x, a.z, 1.82)), '#ffda80', 16),
     )

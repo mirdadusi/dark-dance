@@ -63,7 +63,9 @@ const textures = new Map([
   ['rock_wall_08', 'Rock Wall 08'], ['wood_planks', 'Wood Planks'],
 ])
 const assets = readdirSync(new URL('public/assets/', root)).sort()
-const images = assets.filter(name => name.endsWith('.jpg'))
+const captures = ['rift-0.jpg', 'rift-1.jpg', 'rift-2.jpg']
+assert.ok(captures.every(name => assets.includes(name)), 'Missing rift scene')
+const images = assets.filter(name => name.endsWith('.jpg') && !captures.includes(name))
 assert.deepEqual([...new Set(images.map(name => name.replace(/_(diff|nor_gl)_1k.jpg$/, '')))], [...textures.keys()])
 sections.push(
   [...textures].map(([slug, name]) =>
@@ -71,6 +73,7 @@ sections.push(
   ).join('\n'),
   'The following illustrations were generated for Dark Dance using OpenAI image generation. ARTWORK.md records their provenance. The game synthesizes music and effects using Web Audio.',
   assets.filter(name => name.endsWith('.webp')).join(', '),
+  'The rift journal uses captures from the game engine. These show the original gates and scenery with the textures credited above. Files include ' + captures.join(', ') + '.',
   'The mage portraits in src/portraits are rendered from the original Dark Dance character models.',
   '## Tools and platform dependencies',
   'The table lists the rest of package-lock.json, including build tools, Playwright tests and optional binaries for other platforms. These packages are installed separately for development. They are excluded from the runtime archive. The links point to the exact versions, including their upstream license and notice files.',

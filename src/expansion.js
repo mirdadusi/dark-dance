@@ -1,3 +1,4 @@
+import { rifts, riftAt } from './rifts.js'
 import { vaultRoutes } from './vault-ui.js'
 import { vaultInteraction, vaultAt, vaultTask } from './vaults.js'
 import { hiddenAt, troves, cartNear, atTrove } from './vigil.js'
@@ -38,6 +39,8 @@ const by = (p, point) => Math.hypot(p.x - point.x, p.z - point.z)
 export const trader = (p) => VILLAGES.findIndex((v) => by(p, v) <= 5)
 export function interaction(p, w) {
   if (isFighter(w, p)) return null
+  const site=riftAt(p)
+  if(site>=0 && (!w.rifts?.[site] || w.rifts[site].phase==='cooldown')) return ['rifts',rifts[site].name+' · Inspect']
   const vow = vaultInteraction(w, p)
   if (vow) return vow
   const cache = troves.findIndex((_, i) => atTrove(p, i))

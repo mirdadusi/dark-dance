@@ -1,10 +1,26 @@
-# Dark Dance · The Long Roads
+# Dark Dance · Rifts of the Vale
 
 Dark Dance is a dark fantasy action RPG for the browser, Android and iOS. Explore the Vale as a mage, learn one of six schools of magic and defend the cities when the blood moon rises. Play solo, invite a private party or meet other players in one persistent world.
 
 **[Play online](https://relax.inspaired.tech/dark-dance/)** · [Download version 0.10.0](https://github.com/mirdadusi/dark-dance/releases/tag/v0.10.0) · [Controls](#controls) · [Hosting](#host-online) · [Licenses and credits](#licenses-and-credits)
 
-![A mage approaches Castle Veyr in the rain](previews/long-roads-veyr.jpg)
+![Orven raises his axe in the Lantern Scar](previews/rifts-lantern.jpg)
+
+## Rifts of the Vale · 0.12.0
+
+At Sanctuary, press **N** or tap **Rifts** below the minimap. Choose **Lantern Scar → Walk to the rift**. Combat or manual movement stops the guide. Follow the arrow or reopen the journal after the fight. At the gate use **T → Open rift**. On a controller, use **Menu → Rifts & Spell Marks** and **A** to interact.
+
+Two waves guard each boss. Dodge the glowing circles before the countdown ends. Bring friends or fight alone. Every eligible player who damages a rift enemy and finishes alive inside the ring earns a personal reward. If everyone retreats or falls, the encounter resets. A sealed rift reopens after 60 seconds of world time. Repeat clears pay a quarter of the gold and XP, rounded down.
+
+| Rift and nearby waystone | Boss | First reward | Spell mark |
+| --- | --- | --- | --- |
+| Lantern Scar · Sanctuary · Lv. 1 | Orven the Bellkeeper | 35 gold, 25 XP | **Cinderwake** · Blink then Fireball launches two additional flames, each at 40% power. |
+| Briar Maw · Hollowpine · Lv. 7 | Sythra the Thornweaver | 120 gold, 100 XP | **Briar Volley** · Frost Nova then Arc Bolt fires five projectiles that can shatter ice. |
+| Crown of Winter · Frostvein Pass · Lv. 14 | Veyrith the Pale | 300 gold, 260 XP | **White Silence** · Tempest then Blink freezes enemies at your destination and restores 18 mana. |
+
+Your first mark equips automatically. Use **N** or **Spellbook → Rift marks** to change it outside combat. Cast the first spell, then use the highlighted spell within **five seconds**. Casts cost their usual mana. The mark works in the wilderness and dungeons. It switches off during clan sieges. The unlock and your selection persist across sessions. A partially cast combo ends when you leave.
+
+![A view of the Briar Maw gate](public/assets/rift-1.jpg)
 
 ## Mobile play and realm safety · 0.11.0
 
@@ -14,6 +30,8 @@ Dark Dance is a dark fantasy action RPG for the browser, Android and iOS. Explor
 - Read the [privacy information](https://relax.inspaired.tech/dark-dance/?privacy=1). To remove your public mage, use **Settings → Privacy & safety → Delete public account** or the [web deletion page](https://relax.inspaired.tech/dark-dance/?delete=1). You need your password. This permanently deletes the public account, including equipment, progress, social links, listings and related reports. Private parties and solo saves remain separate.
 
 ## The Long Roads · 0.10.0
+
+![A mage approaches Castle Veyr in the rain](previews/long-roads-veyr.jpg)
 
 Pick **Woman** or **Man** at creation or open **C → Appearance** at any time. Rotate the model and switch between face and full-body views. Appearance is cosmetic. Existing mages keep their levels, gear, spells and progress.
 
@@ -312,6 +330,7 @@ Open **G** in multiplayer and either found a clan or join an existing one. The l
 | V | Invite a nearby mage to trade or answer an invitation |
 | H | World clock, boss hunts, drop chances and solo rest |
 | B | Travel scrolls |
+| N | Rift locations, routes and spell marks |
 | Enter | World or clan chat in the Ashen Vale |
 | O | Friends and online players in the Ashen Vale |
 | L | Player marketplace in the Ashen Vale |
@@ -367,5 +386,7 @@ This project uses ES modules, Three.js, Vite, Web Audio, a Node server and WebSo
 See [ARTWORK.md](ARTWORK.md) for asset provenance, generation prompts, texture links and licenses.
 
 ## Test scope
+
+`node tests/rifts-browser.mjs` walks a new mage from Sanctuary and fights through all three waves at Lantern Scar. `node tests/rifts-touch.mjs` uses prepared level 16 solo saves to check travel, hazards, Blink and spell combinations at both later gates in touch profiles. The rift simulation tests also cover each minimum level, multiplayer participation, reconnection, old saves and repeat rewards.
 
 Chrome checks use two independent browser sessions and touch emulation. The throne claim, final dungeon hit and multi-item loot demonstration use prepared solo checkpoints. The loot demonstration fixes the random seed for repeatability. Simulation tests play the complete fights. Multiplayer checks restart the server, reconnect both mages, and verify shared boss time, spell animations, scroll counts, gold and gear upgrades. The Docker smoke test recreated a local container with its original save volume. The Frontiers checks run two browsers through a castle siege, trade upgraded items, restore a mage file in a fresh browser, and simulate five days away. The local HTTPS proxy test uses two secure WebSocket clients and a temporary certificate. The optional Mac tunnel test substitutes a local stand-in for cloudflared. The shared realm tests also cover name races, sign-in, offline friends, chat boundaries, blocking, escrow, offline seller payments, load, landscape view and entering the crypt together. The landscape checks cover a full rotation, aimed damage, changing the camera in combat, all three new waystones, eastward movement, stored preferences and touch controls. The street conversation check places the mage on Perrin’s route at a known time. The city checks walk from Sanctuary to the cathedral and observatory, complete both stories and reload the saved heroes. Touch emulation covers a recipe delivery from the inn to the Silk House across a screen rotation. Physical phones still need a field test.

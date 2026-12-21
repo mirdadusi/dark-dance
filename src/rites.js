@@ -1,9 +1,12 @@
 import { riteOf, signatureCost, signatureTime } from './disciplines.js'
 import { clearShot } from './land.js'
+import { inRift } from './rifts.js'
 
 const distance = (a, b) => Math.hypot(a.x - b.x, a.z - b.z)
 const circle = (w, p, origin, radius) =>
-  w.enemies.filter((e) => e.hp > 0 && distance(e, origin) <= radius && clearShot(p, e))
+  w.enemies.filter((e) =>
+    e.hp > 0 && distance(e, origin) <= radius && (e.rift == null || inRift(p, e.rift)) && clearShot(p, e),
+  )
 const point = (e) => ({ x: e.x, z: e.z })
 function emit(events, p, type, extra = {}) {
   events.push({ type, id: p.id, school: p.school, ...point(p), ...extra })

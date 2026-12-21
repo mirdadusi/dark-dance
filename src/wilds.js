@@ -1,3 +1,4 @@
+import { riftSites } from './rift-sites.js'
 import { biome } from './frontier.js'
 import * as THREE from 'three'
 import { toCreasedNormals } from 'three/addons/utils/BufferGeometryUtils.js'
@@ -740,7 +741,11 @@ export function createWilds(scene, camera) {
       place(boulder, x, y - h * 0.115 - 0.025, z, a, w, h*rise, w * 0.77)
       shadow(x, y, z, (crag ? 2.16 : 3.36) * w)
     }
+    const gate = riftSites.find(({ x, z }) => Math.abs(x - sx * sectorSize) < 23 && Math.abs(z - sz * sectorSize) < 23)
     grid(21, (x, z) => {
+      // Worn ground around the seal leaves a clear view of incoming strikes.
+      const distance = gate ? Math.hypot(x - gate.x, z - gate.z) : Infinity
+      if (distance < 4.7 + 0.35 * Math.sin(x + z * 1.3)) return
       const road = trail(x, z)
       const y = height(x, z, road)
       if (y < -0.43 || x * x + z * z < 11.6) return
@@ -749,7 +754,7 @@ export function createWilds(scene, camera) {
       if (road > 1.7 && rand() < 0.76 + patch * 0.32 - clamp((y - 6) / 5)) {
         const inTown = clear(x, z) < 0
         if(inTown && Math.abs(x)>180 && (patch < .13 || rand()<.4)) return
-        const s = (0.22 + rand() * 0.45) * (0.82 + edge * 0.33 + patch * 0.29) * (inTown ? 0.56 : 1)
+        const s = (gate ? 0.18 + 0.82 * clamp((distance - 6) / 4) : 1) * (0.22 + rand() * 0.45) * (0.82 + edge * 0.33 + patch * 0.29) * (inTown ? 0.56 : 1)
         const g = rand()
         const kind = inTown || road < 2.11 ? grass : g > 0.9 ? ferns : g < 0.071 ? heather : grass
         const wet = z>158 ? biome(x,z).marsh : 0

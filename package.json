@@ -1,7 +1,7 @@
 {
   "name": "dark-dance",
   "private": true,
-  "version": "0.11.0",
+  "version": "0.12.0",
   "license": "MIT",
   "repository": "github:mirdadusi/dark-dance",
   "homepage": "https://relax.inspaired.tech/dark-dance/",
@@ -16,7 +16,7 @@
     "prebuild": "node tools/housekeeping.mjs --apply --build",
     "build": "npm run notices:check && vite build",
     "test": "node --test tests/*.test.js",
-    "test:browser": "npm run build && node tests/browser.mjs && node tests/expansion-browser.mjs && node tests/hunts-browser.mjs && node tests/quests-browser.mjs && node tests/trade-browser.mjs && node tests/frontiers-browser.mjs && node tests/commons-browser.mjs && node tests/market-browser.mjs && node tests/landscape-browser.mjs && node tests/doors-browser.mjs && node tests/echoes-browser.mjs && node tests/age-browser.mjs && node tests/weather-browser.mjs && node tests/long-roads-browser.mjs && node tests/gamepad-browser.mjs && node tests/mobile-safety-browser.mjs",
+    "test:browser": "npm run build && node tests/browser.mjs && node tests/expansion-browser.mjs && node tests/hunts-browser.mjs && node tests/quests-browser.mjs && node tests/trade-browser.mjs && node tests/frontiers-browser.mjs && node tests/commons-browser.mjs && node tests/market-browser.mjs && node tests/landscape-browser.mjs && node tests/doors-browser.mjs && node tests/echoes-browser.mjs && node tests/age-browser.mjs && node tests/weather-browser.mjs && node tests/long-roads-browser.mjs && node tests/gamepad-browser.mjs && node tests/mobile-safety-browser.mjs && node tests/rifts-browser.mjs && node tests/rifts-touch.mjs",
     "friends": "node server.js --friends --open",
     "lan": "node server.js --lan",
     "package": "npm run build && node tools/package.mjs"

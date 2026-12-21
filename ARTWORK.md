@@ -1,5 +1,11 @@
 # Dark Dance artwork
 
+## Rifts of the Vale
+
+The three rift gateways, animated vortex, danger circles, shards, ice and thorns are procedural geometry and shaders in `src/rift-art.js`. The bosses use original equipment meshes in `src/rift-regalia.js`. The stone and metalwork use the game’s existing materials and credited textures. The spell marks use inline vector paths in `src/rift-ui.js`. The sounds are synthesized in `src/rift-sound.js`.
+
+The journal banners `public/assets/rift-0.jpg`, `rift-1.jpg` and `rift-2.jpg` are landscape captures of the three in-game sites with their own weather and clock settings. The Bellkeeper preview in `previews/rifts-lantern.jpg` comes from a solo browser playthrough.
+
 ## Age of Darkness
 
 The six mantle emblems, etched armor, faces, horse-drawn wagon, deer and ravens are original procedural models and materials. The app crest is drawn by `mobile/crest.swift`. High desktop graphics settings add a lighting and post-processing pass with contact shading and glow. Handsets use a lighter path. Rain, fog, snow, lightning and the blood moon use the simulation clock. All signature spell effects are rendered in real time.

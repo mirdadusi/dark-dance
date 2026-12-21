@@ -1,3 +1,14 @@
+import {
+  approach,
+  recommended,
+  nearRift,
+  activeRift,
+  riftPanel,
+  riftHud,
+  updateRiftPanel,
+} from './rift-ui.js'
+import { rifts } from './rifts.js'
+import { weaves, WEAVE_WINDOW } from './attunement.js'
 import { vaultJournal, vaultDestination } from './vault-ui.js'
 import { cartNear, threatened, roadTarget } from './vigil.js'
 import { academy, schoolLink, ultimateButton } from './grimoire.js'
@@ -101,7 +112,8 @@ const put = (s, v) => {
 let townMap = -1,
   passer = -1,
   more = false
-let selected = 0
+let selected = 0,
+  selectedRift = 0
 let token = null
 const realms = () => read('realms') || {}
 const icons = {
@@ -236,6 +248,17 @@ const actions = allSkills.map((s, i) => {
   el.onpointerenter = (e) => {
     if (e.pointerType === 'touch' || !self()) return
     const skill = i === 5 ? s : spellFor(self(), i)
+    const mark = weaves[self().attunement]
+    const combo =
+      mark && (mark.primer === i || mark.finisher === i)
+        ? '<small class="comboTip">' +
+          mark.name +
+          ' · ' +
+          SPELLS[mark.primer].name +
+          ' → ' +
+          SPELLS[mark.finisher].name +
+          '</small>'
+        : ''
     const cost = i === 5 ? self().potions + ' carried' : skill.cost + ' mana'
     $('#tip').innerHTML =
       '<b>' +
@@ -245,7 +268,8 @@ const actions = allSkills.map((s, i) => {
       ' &nbsp;·&nbsp; ' +
       skill.cd +
       's cooldown</small>' +
-      s.description
+      s.description +
+      combo
     show('#tip', true)
   }
   el.onpointerleave = () => show('#tip', false)
@@ -374,6 +398,7 @@ function open(key, returnTo = '') {
   }
   if (state.chat) social.minimize()
   if (key === 'realmGate') key = read('accountName') ? 'login' : 'register'
+  if (key === 'rifts' && state.panel !== 'rifts') selectedRift = recommended(self(), state.riftGoal)
   if (key === 'map' && state.panel !== 'map') townMap = fallAt(self()) >= 0 ? 2 : -1
   if (key === 'elder' && elderAt(self()) < 0) key = ''
   if (key === 'dialogue' && speakerAt(self()) < 0) key = ''
@@ -513,6 +538,7 @@ function open(key, returnTo = '') {
       row('M &nbsp; / &nbsp; Wheel', 'Map & travel / Zoom') +
       row('T &nbsp; / &nbsp; G', 'Trade, enter or claim / Clans') +
       row('H &nbsp; / &nbsp; B', 'Clock & boss hunts / Scrolls') +
+      row('N', 'Rifts, routes and spell marks') +
       row('J &nbsp; / &nbsp; V', 'Quest journals / Player trade') +
       row('M → Veilfall', 'Waterfall, elder and cave') +
       row('C → Rank', 'Choose mastery') +
@@ -537,6 +563,7 @@ function open(key, returnTo = '') {
       cmd('done', 'Resume', 'primary') +
       cmd('map', 'World Map') +
       cmd('hunts', 'World Hunts') +
+      cmd('rifts', 'Rifts & Spell Marks') +
       cmd('scrolls', 'Travel Scrolls') +
       cmd('quests', 'Village Quests') +
       (online() ? cmd('trade', 'Player Trade') : '') +
@@ -680,10 +707,15 @@ function open(key, returnTo = '') {
       '<small class="receipt" role="status"></small>' +
       cmd('done', 'Farewell')
   }
+  if (key === 'rifts') {
+    heading = 'Rifts of the Vale'
+    mode = 'riftPanel'
+    body = riftPanel(w, p, selectedRift, tile)
+  }
   if (key === 'hunts') {
     heading = 'World Hunts'
     mode = 'huntPanel'
-    body = huntJournal(w, p, online())
+    body = huntJournal(w, p, online()) + cmd('rifts', 'Rifts & Spell Marks', 'framed')
   }
   if (key === 'scrolls') {
     heading = 'Travel Scrolls'
@@ -708,7 +740,10 @@ function open(key, returnTo = '') {
   if (key === 'book') {
     heading = 'Spellbook'
     mode = 'arsenal'
-    body = book(p, selected) + schoolLink(p)
+    body =
+      book(p, selected) +
+      schoolLink(p) +
+      cmd('rifts', 'Rift marks · ' + (weaves[p.attunement]?.name || 'View combos'), 'menuBtn')
   }
   if (key === 'clans') {
     heading = 'Clans & Castles'
@@ -880,6 +915,7 @@ function refreshPanel() {
   if (state.panel === 'market') market.refresh()
   social.update()
   updateWar(w, self())
+  if (state.panel === 'rifts') updateRiftPanel(w, self(), selectedRift)
   if (state.panel === 'hunts') updateJournal(w, self())
   if (state.panel === 'map') {
     drawMap($('#chart'), w, state.me, true, state.view.yaw, townMap)
@@ -1040,6 +1076,7 @@ async function solo() {
 }
 function play(w, me, code) {
   state.world = w
+  state.riftGoal = null
   state.me = me
   state.code = code
   frameTime = performance.now()
@@ -1065,7 +1102,7 @@ function play(w, me, code) {
       'Welcome, ' + self().name,
       matchMedia('(pointer:coarse)').matches
         ? 'Swipe to look around  ·  Tap the map to explore the cities'
-        : 'J → Vaults for the new quests  ·  M map  ·  C character',
+        : 'N for rifts and spell marks  ·  M map  ·  C character',
       4300,
     )
   else if (code)
@@ -1242,6 +1279,8 @@ async function connect(create, importedToken, account) {
           (state.panel === 'passage' && Boolean(prev.combat) !== Boolean(now.combat)))
       )
         repaint()
+      if (state.panel === 'rifts' && (prev.riftMarks !== now.riftMarks || prev.attunement !== now.attunement))
+        repaint()
       if (state.panel === 'hero' && (now.points !== oldPoints || prev.appearance !== now.appearance))
         open('hero')
       if (state.panel === 'gear' && (prev.weapon !== now.weapon || prev.armor !== now.armor)) open('gear')
@@ -1275,6 +1314,17 @@ function startWalk(goal) {
     return toast(goal.name, 'You are here · Use T to interact')
   state.guide = walkGuide(p, goal, goal.range, goal.name)
   if (!state.guide) toast('No clear path', 'Move to the street and try again.')
+}
+function toRift(i) {
+  const p = self(),
+    route = approach(p, i)
+  if (!route.goal || p.combat > 0) return
+  open('')
+  state.riftGoal = i
+  if (route.via != null) {
+    act('travel:' + route.via)
+    state.departure = { ...route.goal, via: route.via, until: performance.now() + 8000 }
+  } else startWalk(route.goal)
 }
 function guide(id) {
   const p = self(),
@@ -1316,6 +1366,7 @@ function act(action) {
         'hero',
         'ascent',
         'schools',
+        'rifts',
         'wagon',
         'elder',
         'pilgrims',
@@ -1342,7 +1393,7 @@ function act(action) {
   }
   if (
     ['revive', 'restart', 'continue', 'exit'].includes(action) ||
-    /^(travel|enter|scroll|door|grotto|hidden):/.test(action)
+    /^(rift|travel|enter|scroll|door|grotto|hidden):/.test(action)
   )
     open('')
 }
@@ -1351,6 +1402,13 @@ document.addEventListener('click', async (e) => {
   if (!id || state.loading) return
   audio.start()
   audio.ui()
+  if (id.startsWith('riftTab:')) {
+    selectedRift = Number(id.split(':')[1])
+    return open('rifts', backTo)
+  }
+  if (id === 'resumeRift') return open('')
+  if (id.startsWith('toRift:')) return toRift(Number(id.split(':')[1]))
+  if (id === 'rifts') return open('rifts', state.panel)
   if (id.startsWith('atlas:')) {
     townMap = Number(id.split(':')[1])
     return repaint()
@@ -1410,12 +1468,15 @@ document.addEventListener('click', async (e) => {
   }
   if (id === 'interact') {
     if (state.guide || state.departure) {
+      state.riftGoal = null
       control.reset()
       return
     }
     const target = interaction(self(), state.world)?.[0]
     if (!target) return
-    return ['wagon', 'shop', 'clans', 'quests', 'dialogue', 'street', 'elder', 'pilgrims'].includes(target)
+    return ['rifts', 'wagon', 'shop', 'clans', 'quests', 'dialogue', 'street', 'elder', 'pilgrims'].includes(
+      target,
+    )
       ? open(target)
       : act(target)
   }
@@ -1461,7 +1522,27 @@ function feedback(e, events) {
   const close = Math.hypot(e.x - self().x, e.z - self().z) < 23
   if (mine && e.type === 'travel' && (buildingAt(e.x) >= 0 || buildingAt(e.fromX) >= 0))
     audio.event({ type: 'door', room: buildingAt(e.x) })
-  else if (close || ['win', 'seal', 'hunt', 'hunted'].includes(e.type)) audio.event(e)
+  else if (['weave', 'riftReward'].includes(e.type)) {
+    if (mine) audio.event(e)
+  } else if (close || ['win', 'seal', 'hunt', 'hunted'].includes(e.type)) audio.event(e)
+  if (e.type === 'rift' && close && ['start', 'reset'].includes(e.stage)) {
+    if (e.stage === 'start') state.riftGoal = e.rift
+    toast(e.name, e.message, 2200)
+  }
+  if (mine && e.type === 'riftReward') {
+    state.riftGoal = null
+    const detail = '+' + e.gold + ' gold' + (e.xp ? ' · +' + e.xp + ' XP' : '')
+    const mark = weaves[e.rift]
+    const tutorial =
+      self().attunement === e.rift
+        ? SPELLS[mark.primer].name + ' → ' + SPELLS[mark.finisher].name + ' within ' + WEAVE_WINDOW + 's'
+        : 'Equip in Rifts'
+    toast(
+      e.first ? mark.name + ' unlocked' : e.name + ' sealed',
+      detail + (e.first ? ' · ' + tutorial : ''),
+      5800,
+    )
+  }
   if (mine && $('.receipt') && ['purchase', 'upgrade', 'notice'].includes(e.type)) {
     put('.receipt', e.message || e.name + ' · −' + e.value + ' gold')
     return
@@ -1493,7 +1574,10 @@ function feedback(e, events) {
     if (state.departure) {
       const goal = state.departure
       state.departure = null
-      if (nearTown(self(), goal.town)) startWalk(goal)
+      if (
+        goal.via != null ? Math.hypot(self().x - goal.x, self().z - goal.z) < 45 : nearTown(self(), goal.town)
+      )
+        startWalk(goal)
     }
     clearTimeout(noticeTimer)
     show('#toast', false)
@@ -1611,18 +1695,35 @@ function hud() {
   ultimateButton($('#ultimate'), p, isFighter(w, p))
   const nearby = ROOMS[room] || [...VILLAGES, ...INTERIORS].find((s) => dist(s) < 11)
   const boss = w.enemies.find((e) => e.kind === 'warden' && dist(e) < 18)
-  const extra = objective(w, p)
-  $('#quest').dataset.do =
-    buildingAt(p.x) >= 0 || caveAt(p.x) >= 0 || fallAt(p) >= 0
-      ? 'map'
-      : activeStory(p) && room < 0
-      ? 'stories'
-      : isFighter(w, p)
-      ? 'clans'
-      : room < 0 && !boss && (activeQuest(p) || extra?.[0] === 'Village Quests')
-      ? 'quests'
-      : 'map'
+  const ring = nearRift(p)
+  const encounter = w.rifts[ring]
+  const fightingRift = activeRift(encounter) && p.level >= rifts[ring].level
+  const foesLeft = fightingRift && w.enemies.filter((e) => e.rift === ring && e.hp > 0).length
+  const extra = fightingRift
+    ? [
+        rifts[ring].name,
+        encounter.phase === 'opening'
+          ? 'Stay in the circle'
+          : encounter.wave === 3
+          ? 'Defeat ' + rifts[ring].boss
+          : foesLeft === 1
+          ? '1 enemy left'
+          : foesLeft + ' enemies left',
+      ]
+    : objective(w, p)
+  $('#quest').dataset.do = fightingRift
+    ? 'rifts'
+    : buildingAt(p.x) >= 0 || caveAt(p.x) >= 0 || fallAt(p) >= 0
+    ? 'map'
+    : activeStory(p) && room < 0
+    ? 'stories'
+    : isFighter(w, p)
+    ? 'clans'
+    : room < 0 && !boss && (activeQuest(p) || extra?.[0] === 'Village Quests')
+    ? 'quests'
+    : 'map'
   const zone =
+    rifts[ring]?.name ??
     hunts.find((h) => dist(h) < 13)?.place ??
     FALLS[fallAt(p)]?.name ??
     nearby?.name ??
@@ -1699,6 +1800,8 @@ function hud() {
       room < 0 && ['rain', 'storm'].includes(air.kind)
         ? air.intensity * (air.kind === 'storm' ? 0.5 : 0.31)
         : 0
+    audio.rifts(w, p, state.view.yaw)
+    riftHud(w, p, state.riftGoal, actions, state.view.yaw)
     audio.water(Math.max(rain, f ? Math.max(wash, 1 - Math.hypot(p.x - f.x + 6, p.z - f.z + 13) / 23) : wash))
     const time = dial(w)
     put(

@@ -8,6 +8,8 @@ Sign out before switching devices, then sign in with the same public mage name a
 
 The clients support portrait and landscape, safe areas and a retry screen for failed loads. A broken game socket returns the player to the game's sign-in flow. The clients do not collect credentials or request storage, camera, contact or location permissions. The Android back action opens the pause menu or backs out of the active panel.
 
+The 0.11.0 clients also load the 0.12.0 Rifts of the Vale gameplay update. Tap **Rifts** below the minimap or choose **Rifts & Spell Marks** in the game menu. Use the same public sign-in to keep your earned marks across devices.
+
 ## Settings and safety
 
 The [native settings guide](native.md) covers the loading screen, device controls and combat feedback. **Settings → Controller guide** explains standard controller mappings. Touch profiles start at Balanced. Adaptive resolution reduces scene detail below 27 frames per second over a sustained interval. Text and touch targets retain their layout.

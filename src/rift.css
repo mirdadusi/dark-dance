@@ -1,0 +1,562 @@
+#panel.riftPanel {
+  width: min(94vw, 740px);
+  padding: 22px 24px 20px;
+}
+#panel.riftPanel .rule {
+  margin-bottom: 13px;
+}
+#panel.riftPanel #heading {
+  font-size: clamp(20px, 3vw, 28px);
+}
+.riftPage {
+  text-align: left;
+}
+.riftTabs {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  border-top: 1px solid #aa8c5944;
+}
+.riftTabs button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 10px 0;
+  gap: 9px;
+  color: #d5d9d7;
+  border-bottom: 2px solid transparent;
+  background: #03091066;
+  font: 500 15px var(--display);
+  text-align: left;
+}
+.riftTabs button[aria-pressed='true'],
+.riftTabs button:hover {
+  color: var(--flame);
+  background: linear-gradient(transparent, color-mix(in srgb, var(--flame) 12%, transparent));
+  border-color: currentColor;
+}
+.riftTabs svg {
+  width: 31px;
+  height: 31px;
+  color: var(--flame);
+}
+#panel .riftTabs small {
+  display: block;
+  font: 500 14px var(--body);
+  margin-top: 3px;
+  letter-spacing: 0.04em;
+}
+.riftBanner {
+  --art: url('/assets/rift-0.jpg');
+  min-height: 196px;
+  display: flex;
+  align-items: center;
+  position: relative;
+  background: linear-gradient(90deg, #03090ff7 0%, #03090fea 20%, #07111cd4 40%, #070d1408 72%),
+    var(--art) center 46% / cover no-repeat;
+  border: 1px solid #c5aa755c;
+  border-top: 0;
+  padding: 22px;
+  text-shadow: 0 2px 6px black;
+}
+.riftBanner[data-i='1'] {
+  --art: url('/assets/rift-1.jpg');
+}
+.riftBanner[data-i='2'] {
+  --art: url('/assets/rift-2.jpg');
+}
+.riftBanner > div {
+  width: 53%;
+}
+#panel .riftBanner small,
+#panel .weaveInfo small,
+#panel .riftPurse small {
+  color: var(--flame);
+  letter-spacing: 0.135em;
+  font: 600 13px var(--body);
+  text-transform: uppercase;
+}
+#panel .riftBanner h3 {
+  margin: 7px 0 11px;
+  font: 550 clamp(21px, 3.3vw, 31px) / 1.07 var(--display);
+  color: #fff1cf;
+}
+#panel .riftBanner p {
+  margin: 0;
+  color: #e3e3da;
+  font: italic 600 18px/1.26 'Cormorant Garamond', Georgia, serif;
+}
+.riftSteps {
+  display: flex;
+  list-style: none;
+  justify-content: space-evenly;
+  padding: 10px 0;
+  margin: 0;
+  font: 500 14px var(--display);
+  background: #070c1299;
+  color: var(--gold);
+  border-bottom: 1px solid #b8945866;
+}
+.riftSteps li:last-child {
+  color: var(--flame);
+}
+.riftBrief,
+.weaveInfo,
+.riftFooter {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  justify-content: space-between;
+}
+.riftBrief {
+  padding: 16px 8px;
+}
+#panel .riftBrief p {
+  color: #f5e8ce;
+  margin: 0 0 4px;
+  line-height: 1.2;
+}
+.riftPurse {
+  flex: none;
+  text-align: right;
+}
+.riftPurse b,
+.riftFooter b {
+  display: block;
+  color: var(--gold);
+  font-size: 17px;
+}
+.riftPurse b {
+  margin-top: 4px;
+}
+.weaveInfo {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  border: 1px solid #99b3ae40;
+  padding: 14px 16px;
+  background: radial-gradient(
+      ellipse at 2% 55%,
+      color-mix(in srgb, var(--flame) 10%, transparent),
+      transparent 72%
+    ),
+    #04090d88;
+}
+.weaveIcon {
+  width: 67px;
+  aspect-ratio: 1;
+  border: 1px solid currentColor;
+  outline: 1px solid #9a8b6a;
+  outline-offset: 4px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  color: var(--flame);
+  margin: 5px;
+  box-shadow: inset 0 0 20px #000b;
+}
+.weaveIcon svg {
+  width: 76%;
+  filter: drop-shadow(0 0 7px currentColor);
+}
+.weaveInfo h4 {
+  margin: 2px 0 4px;
+  font: 550 22px var(--display);
+  color: var(--cream);
+}
+.weavePair {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 16px;
+  color: #e5e3d8;
+}
+.weavePair b {
+  color: var(--flame);
+  font-weight: 500;
+  margin: 0 4px;
+}
+.weavePair .tile {
+  height: 29px;
+  width: 29px;
+  border: 1px solid #bb935e;
+  flex: none;
+}
+#panel .weaveInfo p {
+  margin: 8px 0 0;
+  color: #c1ced4;
+  line-height: 1.24;
+  font-size: 16px;
+}
+#panel .weaveInfo .framed {
+  min-width: 85px;
+}
+.riftFooter {
+  padding: 10px 8px 0;
+}
+#panel .riftFooter .primary {
+  padding: 8px 20px;
+  margin: 6px 0;
+  font-size: 16px;
+  min-width: min(240px, 55vw);
+}
+#riftAction {
+  text-align: right;
+  color: #c3d0d5;
+}
+#riftTrack {
+  max-width: 100%;
+  display: flex;
+  gap: 7px;
+  align-items: center;
+  justify-content: flex-end;
+  background: linear-gradient(90deg, transparent, #070c13df 28%);
+  border-right: 2px solid var(--flame);
+  color: #f8eaca;
+  text-shadow: 0 2px 4px #000;
+  padding: 6px 12px 6px 24px;
+  margin-top: 5px;
+  text-align: right;
+  font: 560 16px var(--body);
+}
+#riftTrack svg {
+  width: 23px;
+  flex-shrink: 0;
+  color: var(--flame);
+  filter: drop-shadow(0 2px 3px #000);
+}
+#riftTrack key {
+  position: static;
+  display: inline-grid;
+  margin-left: 4px;
+}
+#riftAlert {
+  pointer-events: none;
+  position: absolute;
+  left: 50%;
+  bottom: calc(3.55 * var(--unit));
+  transform: translateX(-50%);
+  font: 650 16px var(--display);
+  letter-spacing: 0.08em;
+  text-shadow: 0 2px 5px #000;
+  padding: 6px 27px;
+  background: linear-gradient(90deg, transparent, #070b10eb 12% 88%, transparent);
+  color: var(--flame);
+  white-space: nowrap;
+}
+#riftAlert i {
+  display: block;
+  height: 2px;
+  margin-top: 3px;
+  background: currentColor;
+  box-shadow: 0 0 7px currentColor;
+  transform-origin: left;
+}
+#play .skill.primed {
+  border-color: var(--flame);
+  box-shadow: 0 0 0 2px #100f10, 0 0 0 4px var(--flame), 0 0 20px var(--flame);
+}
+#tip .comboTip {
+  color: var(--gold);
+}
+@media (max-width: 850px), (max-height: 600px) {
+  #riftTrack {
+    font-size: 13px;
+    padding: 4px 6px 4px 14px;
+    min-height: 30px;
+  }
+  #riftTrack svg {
+    width: 18px;
+  }
+  #riftTrack key {
+    display: none !important;
+  }
+  #riftAlert {
+    font-size: 13px;
+    letter-spacing: 0.03em;
+  }
+  #panel.riftPanel {
+    padding: 15px;
+  }
+}
+@media (max-width: 620px) {
+  #panel.riftPanel {
+    padding: 15px 11px;
+  }
+  #panel.riftPanel #heading {
+    font-size: 19px;
+    margin: 4px 20px 10px;
+  }
+  .riftTabs button {
+    flex-direction: column;
+    gap: 4px;
+    font-size: 12px;
+    padding: 7px 1px;
+    text-align: center;
+    justify-content: flex-start;
+  }
+  .riftTabs svg {
+    width: 23px;
+    height: 23px;
+  }
+  #panel .riftTabs small {
+    font-size: 12px;
+  }
+  .riftBanner {
+    padding: 14px;
+    min-height: 159px;
+  }
+  .riftBanner > div {
+    width: 60%;
+  }
+  #panel .riftBanner h3 {
+    font-size: 21px;
+  }
+  #panel .riftBanner p {
+    font-size: 15px;
+  }
+  #panel .riftBanner small,
+  #panel .weaveInfo small,
+  #panel .riftPurse small {
+    font-size: 11px;
+    letter-spacing: 0.07em;
+  }
+  .riftSteps {
+    font-size: 12px;
+    gap: 8px;
+    align-items: center;
+    text-align: center;
+  }
+  .riftBrief {
+    display: block;
+    padding: 11px 5px;
+    font-size: 16px;
+  }
+  .riftPurse,
+  .riftFooter {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 6px;
+  }
+  .riftPurse {
+    margin-top: 7px;
+  }
+  .riftPurse b,
+  .riftFooter b {
+    font-size: 15px;
+  }
+  .weaveInfo {
+    padding: 11px;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 4px;
+    position: relative;
+  }
+  .weaveIcon {
+    display: none;
+  }
+  .weaveInfo h4 {
+    font-size: 17px;
+  }
+  .weavePair {
+    font-size: 14px;
+    gap: 6px;
+  }
+  .weavePair .tile {
+    height: 23px;
+    width: 23px;
+  }
+  #panel .weaveInfo p {
+    font-size: 14px;
+  }
+  #panel .weaveInfo .framed {
+    position: absolute;
+    top: 7px;
+    right: 9px;
+    min-width: 64px;
+    font-size: 13px;
+    padding: 6px;
+  }
+  #panel .riftFooter .primary {
+    min-width: 0;
+    padding: 8px 14px;
+    font-size: 14px;
+    width: auto;
+    min-height: 45px;
+  }
+  .riftFooter {
+    padding: 7px 4px 0;
+  }
+  .riftFooter > div:first-child {
+    min-width: 112px;
+  }
+  #riftAction {
+    font-size: 15px;
+  }
+  #riftAlert {
+    max-width: 94vw;
+    text-align: center;
+    white-space: normal;
+    bottom: calc(4.5vh + 3.2 * var(--unit));
+  }
+}
+@media (max-height: 500px) and (orientation: landscape) {
+  .riftBanner {
+    min-height: 134px;
+    padding: 11px 16px;
+  }
+  #panel .riftBanner p {
+    font-size: 16px;
+  }
+  .riftBrief {
+    padding: 9px;
+  }
+  .riftTabs button {
+    padding: 6px;
+  }
+  #riftAlert {
+    bottom: calc(3.55 * var(--unit));
+    font-size: 12px;
+  }
+}
+#panel #riftSwapHint {
+  display: block;
+  text-align: center;
+  padding-top: 7px;
+  color: var(--flame);
+}
+/* In short landscape windows keep the route button beside the scene. */
+@media (max-height: 510px) and (orientation: landscape) and (min-width: 660px) {
+  #panel.riftPanel {
+    padding: 9px 13px 10px;
+    width: min(94vw, 870px);
+  }
+  #panel.riftPanel #heading {
+    font-size: 18px;
+    margin: 3px 32px 7px;
+  }
+  #panel.riftPanel .rule {
+    display: none;
+  }
+  .riftPage {
+    display: grid;
+    grid-template-columns: 52% 1fr;
+    grid-template-areas: 'tabs tabs' 'scene mark' 'stages mark' 'brief bottom';
+    column-gap: 12px;
+  }
+  .riftTabs {
+    grid-area: tabs;
+  }
+  .riftTabs button {
+    padding: 5px 0;
+    font-size: 13px;
+  }
+  .riftTabs svg {
+    width: 23px;
+  }
+  #panel .riftTabs small {
+    font-size: 12px;
+    margin: 0;
+  }
+  .riftBanner {
+    grid-area: scene;
+    min-height: 115px;
+    padding: 10px 12px;
+  }
+  .riftBanner > div {
+    width: 59%;
+  }
+  #panel .riftBanner small,
+  #panel .weaveInfo small,
+  #panel .riftPurse small {
+    font-size: 11px;
+  }
+  #panel .riftBanner h3 {
+    font-size: 18px;
+    margin: 4px 0;
+  }
+  #panel .riftBanner p {
+    font-size: 14px;
+    line-height: 1.13;
+  }
+  .riftSteps {
+    grid-area: stages;
+    align-items: center;
+    font-size: 11px;
+    padding: 6px 0;
+  }
+  .riftBrief {
+    grid-area: brief;
+    display: block;
+    padding: 7px 4px 0;
+    font-size: 14px;
+  }
+  #panel .riftBrief p {
+    margin: 0 0 2px;
+  }
+  #panel .riftBrief small,
+  #panel .riftFooter small {
+    font-size: 13px;
+    line-height: 1.15;
+    display: block;
+  }
+  .riftPurse {
+    margin-top: 5px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+  .riftPurse b,
+  .riftFooter b {
+    font-size: 14px;
+    margin: 0;
+  }
+  .weaveInfo {
+    grid-area: mark;
+    position: relative;
+    grid-template-columns: 1fr;
+    padding: 9px 12px;
+  }
+  .weaveIcon {
+    display: none;
+  }
+  .weaveInfo h4 {
+    font-size: 18px;
+  }
+  .weavePair {
+    font-size: 14px;
+  }
+  .weavePair .tile {
+    width: 23px;
+    height: 23px;
+  }
+  #panel .weaveInfo p {
+    font-size: 14px;
+    margin-top: 6px;
+  }
+  #panel .weaveInfo .framed {
+    position: absolute;
+    top: 8px;
+    right: 9px;
+    font-size: 12px;
+    padding: 6px;
+    min-width: 60px;
+  }
+  .riftFooter {
+    grid-area: bottom;
+    padding: 6px 0 0;
+    gap: 8px;
+  }
+  #panel .riftFooter .primary {
+    font-size: 13px;
+    min-width: 0;
+    padding: 7px 13px;
+    min-height: 44px;
+  }
+  #riftAction {
+    font-size: 14px;
+    max-width: 57%;
+  }
+  #panel #riftSwapHint {
+    grid-column: 1/-1;
+    font-size: 13px;
+  }
+}

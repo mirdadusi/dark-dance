@@ -1,3 +1,4 @@
+import { rifts, RIFT_RANGE } from './rifts.js'
 import { reaches } from './frontier.js'
 import { vaultAt, vaultTask, vaultBoss } from './vaults.js'
 import { palaceFloors, cathedralFloors, palaceEdges, cathedralEdges, palacePillars } from './palace-plan.js'
@@ -294,7 +295,11 @@ function marker(ctx, x, z, size, kind, done = false, accent) {
     ? '#81eac9'
     : accent || (kind === 'boss' ? '#f2846a' : kind === 'home' ? '#fcf2d4' : '#ffd685')
   const fill = '#15181d'
-  if (kind === 'door') {
+  if (kind==='rift') {
+    ring(ctx,0,0,.98,fill,.12,ink)
+    line(ctx,[[0,-.8],[.49,0],[0,.8],[-.49,0]],.12,ink,true)
+    ring(ctx,0,0,.15,ink,.05,ink)
+  } else if (kind === 'door') {
     ring(ctx, 0, 0, 1.08, fill, 0.1, ink)
     line(
       ctx,
@@ -1249,6 +1254,17 @@ export function drawMap(canvas, world, id, big = false, cameraYaw = 0, town = -1
         ring(ctx, X(obj), Z(obj), unit * 4, '#edc86232', icon * 0.11, '#ffde82')
     }
   const atlas = big && !city && !falls && !hall
+  if (!hall && !city && !falls) {
+    for(const [j,site] of rifts.entries()){
+      const live=world.rifts?.[j]
+      const open=live?.phase==='wave'||live?.phase==='opening'
+      if(!big && open) {
+        ring(ctx,X(site),Z(site),RIFT_RANGE*unit,site.color+'12',icon*.09,site.color)
+        for(const h of live.hazards) ring(ctx,X(h),Z(h),unit*h.radius,'#e4453b66',icon*.12,'#ffb883')
+      }
+      places.push({...site,kind:'rift',accent:live?.phase==='cooldown'?'#998f82':site.color,label:[[3,-2],[-1,2.1],[-1,-1.7]][j]})
+    }
+  }
   const occupied = atlas ? places.map((a) => [X(a), Z(a), icon * 0.84, icon * 0.86]) : []
   const rim = []
   places.forEach((place) => {

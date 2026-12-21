@@ -1,3 +1,4 @@
+import { riftSites } from './rift-sites.js'
 import { reaches, relief } from './frontier.js'
 import { CAVES, caveAt, registerCliffs } from './caverns.js'
 import { insideCave, registerCaveRocks } from './cave-floor.js'
@@ -260,7 +261,25 @@ export function height(x, z, road) {
   return terrainHeight(x, z, road)
 }
 
-export function terrainHeight(x, z, road, clearance = clear(x, z)) {
+// Ease the three combat floors into the local contours. The procedural
+// forest still samples the old heights, so new clearings only remove blockers.
+export function terrainHeight(x, z, road, clearance) {
+  const y = naturalHeight(x, z, road, clearance)
+  for (const site of riftSites) {
+    const dx = x - site.x,
+      dz = z - site.z
+    if (Math.abs(dx) >= 12 || Math.abs(dz) >= 12) continue
+    const radius = Math.sqrt(dx * dx + dz * dz)
+    if (radius < 12) {
+      const centre = naturalHeight(site.x, site.z)
+      const blend = 0.1 + 0.9 * smooth((radius - 5) / 7)
+      return centre + (y - centre) * blend
+    }
+  }
+  return y
+}
+
+export function naturalHeight(x, z, road, clearance = clear(x, z)) {
   const f = smooth((clearance + 2) / 7)
   const riverX = river(z)
   const d = Math.abs(x - riverX)

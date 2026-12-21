@@ -1,7 +1,8 @@
+import { riftSites } from './rift-sites.js'
 import { biome } from './frontier.js'
 // Shared by the renderer and simulation. The terrain imports below are only
 // called lazily, after the shared land module has finished initialising.
-import { terrainHeight as height, trail, clear } from './land.js'
+import { naturalHeight as height, trail, clear } from './land.js'
 import { unobstructed, caveTrail } from './fallbanks.js'
 import { LIMIT } from './places.js'
 
@@ -124,21 +125,36 @@ export function grove(sx, sz) {
       if (caveTrail(x, z) > 0.71) fn(x, z)
     })
   }
+  // Preserve the deterministic grove stream and old collision positions
+  // outside the three fighting circles. Narrow the wooded edge irregularly.
+  const outsideRing = ({ x, z, r = 0 }) =>
+    !riftSites.some((site) => {
+      const dx = x - site.x,
+        dz = z - site.z
+      if (Math.abs(dx) > 16 || Math.abs(dz) > 16) return false
+      return dx * dx + dz * dz < (10 + r + 0.7 * Math.sin(dx * 0.8 + dz)) ** 2
+    })
   return {
     // Thin trees in the grazing meadows and leave long views of the
     // eastern escarpments. Do this after sampling to keep the shared seed.
-    trees: trees.filter(unobstructed).filter((tree) => {
-      const { x, z, a } = tree
-      const { rust, marsh, warmth, ice } = biome(x, z)
-      const glade = 0.5 + 0.5 * Math.sin(x * 0.076 + Math.cos(z * 0.135)) * Math.cos(z * 0.092)
-      const chance = Math.max(0.31 * glade, rust * 0.88, marsh * 0.79, ice * 0.38, warmth * glade * 0.72)
-      if (a / PI2 < chance) return false
-      if (warmth > 0.28 && Math.cos(a * 2.7) < warmth * 0.94) tree.kind %= 2
-      if (rust > 0.36 || marsh > 0.48) tree.kind %= 2
-      return true
-    }),
-    rocks: rocks.filter(unobstructed),
-    shrubs: shrubs.filter(unobstructed).filter(({ x, z, a }) => a / PI2 > biome(x, z).rust * 0.94),
+    trees: trees
+      .filter(unobstructed)
+      .filter(outsideRing)
+      .filter((tree) => {
+        const { x, z, a } = tree
+        const { rust, marsh, warmth, ice } = biome(x, z)
+        const glade = 0.5 + 0.5 * Math.sin(x * 0.076 + Math.cos(z * 0.135)) * Math.cos(z * 0.092)
+        const chance = Math.max(0.31 * glade, rust * 0.88, marsh * 0.79, ice * 0.38, warmth * glade * 0.72)
+        if (a / PI2 < chance) return false
+        if (warmth > 0.28 && Math.cos(a * 2.7) < warmth * 0.94) tree.kind %= 2
+        if (rust > 0.36 || marsh > 0.48) tree.kind %= 2
+        return true
+      }),
+    rocks: rocks.filter(unobstructed).filter(outsideRing),
+    shrubs: shrubs
+      .filter(unobstructed)
+      .filter(outsideRing)
+      .filter(({ x, z, a }) => a / PI2 > biome(x, z).rust * 0.94),
     grid: groundCover,
     rand,
   }

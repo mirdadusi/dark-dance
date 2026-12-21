@@ -26,6 +26,7 @@ try {
     'THIRD_PARTY_NOTICES.md',
     '.gitignore',
     'previews/age-moon.jpg',
+    'previews/rifts-lantern.jpg',
     'previews/long-roads-veyr.jpg',
     'previews/long-roads-nave.jpg',
     'previews/long-roads-vault.jpg',

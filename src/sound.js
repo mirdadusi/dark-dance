@@ -1,6 +1,8 @@
 // Dark Dance • a slow sarabande in D minor. Everything, including the
 // stereo hall response and the bowed-string waveform, is made locally.
-let ctx, master, hall, score, strings, noise
+import { createRiftSound } from './rift-sound.js'
+
+let ctx, master, hall, score, strings, noise, gates
 let level = 0.5,
   inWorld = false,
   beat = 0,
@@ -33,6 +35,7 @@ const melody = [
 
 function volume(value) {
   level = Math.min(1, Math.max(0, Number(value) || 0))
+  if (!level) gates?.stop()
   if (master) master.gain.setTargetAtTime(level, ctx.currentTime, 0.028)
 }
 
@@ -63,7 +66,10 @@ function water(strength) {
 }
 
 function playing(value) {
-  if (!value) water(0)
+  if (!value) {
+    water(0)
+    gates?.stop()
+  }
   inWorld = Boolean(value)
   if (score) score.gain.setTargetAtTime(inWorld ? 0.57 : 0.88, ctx.currentTime, 1.3)
 }
@@ -110,12 +116,15 @@ function start() {
     noise = ctx.createBuffer(1, ctx.sampleRate * 4, ctx.sampleRate)
     const data = noise.getChannelData(0)
     for (let i = 0; i < data.length; i++) data[i] = random(-1, 1)
+    gates = createRiftSound(ctx, master, hall, note, voice)
     nextBeat = ctx.currentTime + 0.05
     schedule()
     setInterval(schedule, 280)
     document.addEventListener('visibilitychange', () => {
-      if (document.hidden) ctx.suspend().catch(() => {})
-      else ctx.resume().catch(() => {})
+      if (document.hidden) {
+        gates.stop()
+        ctx.suspend().catch(() => {})
+      } else ctx.resume().catch(() => {})
     })
   }
   if (ctx.state !== 'running') ctx.resume().catch(() => {})
@@ -124,8 +133,9 @@ function start() {
 // Tones use a pitch contour. Noise uses the same contour to sweep a
 // resonant band of wind, ice or flame. Every source has a hard stop.
 function voice(wave, hz, to, duration, amp, attack, pan, at, bus = master) {
-  const effect = bus === master
-  if (effect && voices >= 28) return
+  const effect = bus !== score
+  // Keep four extra slots for rift cues during crowded spell volleys.
+  if (effect && voices >= (bus === master ? 28 : 32)) return
   const windy = wave === 'air'
   const source = windy ? ctx.createBufferSource() : ctx.createOscillator()
   let out = source
@@ -157,7 +167,7 @@ function voice(wave, hz, to, duration, amp, attack, pan, at, bus = master) {
     source.onended = () => {
       voices--
     }
-    balance.connect(hall)
+    if (bus === master) balance.connect(hall)
   }
   if (windy) source.start(at, random(0, 3.8))
   else source.start(at)
@@ -198,8 +208,16 @@ function schedule() {
   }
 }
 
+function updateRifts(world, p, yaw) {
+  if (inWorld && level && ctx?.state === 'running' && !document.hidden) gates.update(world, p, yaw)
+}
+
 function event(e) {
   if (!ctx || !level || document.hidden) return
+  if (e.type === 'rift' || e.type === 'riftReward' || e.type === 'weave') {
+    if (inWorld && ctx.state === 'running') gates.event(e)
+    return
+  }
   const type = e.type === 'cast' ? 'spell' + e.spell : e.type
   const now = ctx.currentTime
   // Multiple clients can strike the same enemy, level or loot in one frame.
@@ -345,4 +363,12 @@ function event(e) {
   }
 }
 
-export const audio = { start, volume, playing, water, event, ui: () => event({ type: 'ui' }) }
+export const audio = {
+  start,
+  volume,
+  playing,
+  water,
+  rifts: updateRifts,
+  event,
+  ui: () => event({ type: 'ui' }),
+}

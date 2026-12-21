@@ -125,6 +125,7 @@ const privateEvent = new Set([
   'loot',
   'quest',
   'wing',
+  'riftReward',
   'dungeon',
 ])
 
@@ -484,6 +485,7 @@ export function attachRooms(httpServer, { dataDir, hostKey, getOrigin, published
             [
               'claim',
               'wing',
+              'riftReward',
               'spire',
               'reborn',
               'war',

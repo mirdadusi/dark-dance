@@ -6,6 +6,7 @@ import { gamepad, shortcuts, spells } from './gamepad.js'
 const hotkeys = { Digit1: 0, Digit2: 1, Digit3: 2, Digit4: 3, Digit5: 4, KeyQ: 2, Space: 3, KeyE: 4 }
 const menus = {
   KeyY: 'schools',
+  KeyN: 'rifts',
   KeyO: 'friends',
   KeyL: 'market',
   KeyJ: 'quests',
