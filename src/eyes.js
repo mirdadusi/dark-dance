@@ -14,13 +14,13 @@ const dome = (x, y) => 0.1544 - 0.31 * x - 13.32 * (x * x + y * y)
 function mageEye(g, side, p, distant) {
   const high = p.mage === 'woman'
   const eye = (u, v) => {
-    const x = 0.025 + 0.05 * u
+    const x = p.darkElf ? 0.022 + 0.057 * u : 0.025 + 0.0495 * u
     const width = sin(u * PI)
-    const span = (high ? 0.0163 : 0.0148) * (1.126 - 0.25 * u)
-    const line = 1.9802 + (high ? 0.0052 : 0.0038) * u + 0.00067 * side * width
-    const y = line + span * (v - 0.43) * width ** 0.79 - 0.0016 * u ** 9
+    const span = (p.darkElf ? (high ? 0.0193 : 0.0179) : high ? 0.0164 : 0.0152) * (1.126 - 0.25 * u)
+    const line = 1.9802 + (p.darkElf ? 0.0066 : high ? 0.0052 : 0.0038) * u + 0.00067 * side * width
+    const y = line + span * (v - 0.445) * width ** 0.79 - 0.0016 * u ** 9
     const z = dome(x - axis, y - center)
-    const shade = (0.166 + 0.39 * width) * (1 - 0.93 * v ** 1.8)
+    const shade = (p.darkElf ? 0.111 + 0.405 * width : 0.108 + 0.36 * width) * (1 - 0.93 * v ** 1.8)
     const pink = 0.25 * (bell((u - 0.09) / 0.18) + bell((u - 1) / 0.22))
     return [side * x, y, z, [shade * (1 + pink), shade * (1 - pink), shade * (1 - 0.46 * pink)]]
   }
@@ -38,18 +38,21 @@ function mageEye(g, side, p, distant) {
     distant ? 8 : 16,
     (u, r) => {
       const a = u * tau
-      const dx = 0.00986 * r * sin(a)
-      const dy = 0.01027 * r * cos(a)
+      const dx = (p.darkElf ? 0.01096 : 0.00961) * r * sin(a)
+      const dy = (p.darkElf ? 0.01155 : 0.01008) * r * cos(a)
       const bands = 0.048 * sin(13 * a) + 0.036 * cos(9 * a + 3 * r)
       const glow = bell((r - 0.545 + bands) / 0.149)
       const streak = 0.22 * sin(19 * a + 0.43 * cos(3 * r)) + 0.17 * cos(11 * a - 2 * r) + 0.1 * sin(6 * a)
       const mask = Math.min(1, Math.max(0, (r - 0.407) * 16)) * (1 - 0.93 * r ** 7)
-      const shade = (0.01 + mask * max(0.015, 0.312 + streak - 0.241 * cos(a))) * (1 - 0.66 * max(0, cos(a)))
+      const shade =
+        (p.darkElf ? 1.14 : 1) *
+        (0.01 + mask * max(0.015, 0.312 + streak - 0.241 * cos(a))) *
+        (1 - 0.66 * max(0, cos(a)))
       return [
         side * axis + dx,
         center + dy,
         dome(side * dx, dy) + 0.00085 + 0.0019 * (1 - r * r),
-        [shade * (1 + 1.24 * glow), shade, shade * (1 - 0.48 * glow)],
+        [shade * (1 + (p.darkElf ? 0.16 : 1.24) * glow), shade, shade * (1 - 0.48 * glow)],
       ]
     },
     true,
@@ -57,7 +60,7 @@ function mageEye(g, side, p, distant) {
   // Small highlights follow the cornea as the pupil shifts in its socket.
   if (!distant) {
     for (const [dx, dy, rad] of [
-      [0.0031, 0.0031, 0.00124],
+      [0.0031, 0.0031, p.darkElf ? 0.00155 : 0.00124],
       [0.005, 0.0028, 0.00043],
     ]) {
       g.oval(
@@ -143,7 +146,7 @@ export function paintEyes(g, s, p, skin, distant, at) {
     const u = 0.18 + (0.775 * (i + 0.33 * sin(63.13 * i))) / lashes
     const [x, y, z] = eye(u, 1)
     const len = (0.004 + 0.005 * u + 0.0017 * cos(2.77 * i + s)) * (lady ? 1 : 0.75)
-    const f = s * len * (u + 0.19 * sin(i * 7.33))
+    const f = s * len * (u * 0.74 + 0.19 * sin(i * 7.33))
     g.cord(
       soot,
       [
@@ -158,11 +161,15 @@ export function paintEyes(g, s, p, skin, distant, at) {
 }
 
 export function paintBrow(g, s, p, at, distant) {
-  const strand = [p.brine ? 0x283137 : p.mage === 'woman' ? 0x42251c : 0x302018, 0.03, -3]
+  const strand = [
+    p.darkElf ? 0x646262 : p.brine ? 0x283137 : p.mage === 'woman' ? 0x42251c : 0x302018,
+    0.03,
+    -3,
+  ]
   const line = (u, v) => {
-    const x = s * (0.016 + 0.081 * u + 0.002 * v)
+    const x = s * ((p.darkElf ? 0.021 : 0.016) + 0.081 * u + 0.002 * v)
     const y =
-      (p.mage === 'man' ? 1.999 : 2.003) +
+      (p.darkElf ? (p.mage === 'man' ? 2.0045 : 2.009) : p.mage === 'man' ? 1.999 : 2.003) +
       (0.012 + 0.0017 * s) * sin(u * PI * 0.79) +
       0.003 * u * s -
       0.006 * u ** 4

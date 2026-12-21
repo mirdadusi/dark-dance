@@ -145,7 +145,9 @@ export function conversation() {
             armor: display.armor,
             forged: inspect ? { armor: display.forged?.armor } : display.forged,
             eirnQuest: inspect ? undefined : display.eirnQuest,
+            sunMantle: !inspect && display.sunMantle,
             appearance: display.appearance,
+            darkElf: display.darkElf,
             portrait: true,
           }
         : { talking: true, gaze: -0.105 },

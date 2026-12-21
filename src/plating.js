@@ -483,15 +483,15 @@ export function warMantle(g, kind, plate, trim, gem) {
 // When a party member is only a few dozen pixels tall, keep a single mesh
 // with readable armor, hair, cloth, and staff. It uses the same skeleton,
 // so changing distance doesn't restart their gait or move a spell's origin.
-export function marchingMage(g, lady, armor, weapon, cloth, gem, light) {
-  const skin = [lady ? 0xd0967a : 0xb78064, 0.03, -2]
-  const hair = [lady ? 0x62271b : 0x31201b, 0.03, -3]
+export function marchingMage(g, lady, armor, weapon, cloth, gem, light, elf = false) {
+  const skin = [elf ? 0x4e4e53 : lady ? 0xd0967a : 0xb78064, 0.03, -2]
+  const hair = [elf ? 0xc1cfde : lady ? 0x62271b : 0x31201b, 0.03, -3]
   const plate = [leather, black, steel, steel, steel, black, steel, gold][armor]
   const trim = armor % 2 ? steel : bronze
   g.bone = 'head'
   g.oval(skin, 0, 1.97, 0.012, 0.144, 0.186, 0.157, 8, 6)
   g.oval(hair, 0, 2.053, -0.031, 0.178, 0.157, 0.194, 9, 5)
-  if (lady) {
+  if (lady || elf) {
     g.cord(
       hair,
       [
@@ -516,6 +516,18 @@ export function marchingMage(g, lady, armor, weapon, cloth, gem, light) {
         5,
       )
   }
+  if (elf)
+    for (const s of [-1, 1])
+      g.cord(
+        skin,
+        [
+          [s * 0.113, 1.959, 0.01, 0.054],
+          [s * 0.211, 2.025, -0.03, 0.026],
+          [s * 0.319, 2.111, -0.108, 0.001],
+        ],
+        0.009,
+        5,
+      )
   g.oval(skin, 0, 1.951, 0.152, 0.025, 0.048, 0.045, 5, 4)
   g.oval([0x793f30, 0.034, -2], 0, 1.892, 0.157, 0.046, 0.01, 0.014, 5, 3)
   for (const s of [-1, 1]) {

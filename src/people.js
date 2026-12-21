@@ -184,6 +184,54 @@ Object.assign(people, {
     dress: 'armorer',
     tool: 'chronicler',
   },
+  iven: {
+    ...people.innkeeper,
+    cloth: 0x184653,
+    lining: 0x825226,
+    skin: 0xb87949,
+    hair: 0x33231f,
+    stone: 0x8be4c8,
+    age: 0.52,
+    height: 0.979,
+    width: 1.03,
+    cut: 'innkeeper',
+    hat: 'armorer',
+    dress: 'armorer',
+    tool: 'astronomer',
+  },
+  nima: {
+    ...people.chronicler,
+    cloth: 0x933c25,
+    lining: 0x362133,
+    skin: 0x955335,
+    hair: 0x241413,
+    stone: 0xffc248,
+    age: 0.33,
+    height: 0.953,
+    width: 0.92,
+    cut: 'chronicler',
+    hat: 'sister',
+    dress: 'weaver',
+    tool: 'pitcher',
+  },
+  sada: {
+    ...people.weaver,
+    cloth: 0x312254,
+    lining: 0xc98b57,
+    skin: 0x4d4d51,
+    hair: 0xd2d5d9,
+    mage: 'woman',
+    darkElf: true,
+    iris: 0xffbf63,
+    stone: 0x79dce9,
+    age: 0.99,
+    height: 0.902,
+    width: 0.953,
+    cut: 'weaver',
+    hat: 'chronicler',
+    dress: 'astronomer',
+    tool: 'chronicler',
+  },
   aven: {
     ...people.chronicler,
     cloth: 0x563116,
@@ -819,7 +867,7 @@ export function craftsman(g, id) {
     ],
     24,
   )
-  sculpt(g, p)
+  sculpt(g, p, p.darkElf === true)
   coiffure(g, p, p.cut ?? id)
   headwear(g, p, p.hat ?? id)
   attire(g, p.dress ?? id, p)

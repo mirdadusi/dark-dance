@@ -3,6 +3,10 @@ import { repairBreakables, restoreBreakables, shatterBolt, shatterArea } from '.
 import { restoreVows, vaults, vaultAction, applyVows, vaultDefeat, vaultVolley } from './vaults.js'
 import { inNave, inShallows, onEirn } from './eirn-plan.js'
 import { boarding, coastAction, createCoast, tickCoast, endVessa, validCoast, hitVessa, nearPort } from './eirn.js'
+import {
+  createOrsava, validOrsava, barge, sunAction, restoreSun, tickOrsava, sunDefeat,
+  sunHit, contributed, sunVolley, canHitSun, inArena, recordSpell, sunRest, sunSpeed,
+} from './orsava.js'
 import { floors, floorAt } from './abyss-plan.js'
 import { validAbyss, enterFloor, seal, depthStats, floorDefeat, floorVolley, phaseHit } from './abyss.js'
 import {
@@ -227,12 +231,15 @@ export const validAction = (action) =>
   typeof action === 'string' &&
   (actions.test(action) ||
     doors.has(action) ||
+    /^(barge:[01]|sun:([1-9]|1[0-3]))$/.test(action) ||
     /^(sail:[01]|coast:([1-9]|1[01]))$/.test(action) ||
     /^(cache:[0-2]|supply:[01]|hidden:0)$/.test(action) ||
     /^vow:[0-467]$/.test(action) ||
     /^(abyss:[0-5]|bind:[0-2])$/.test(action) ||
     /^(rift:[0-2]|rift:2:ascend|attune:(-1|[0-2]))$/.test(action) ||
     validPilgrimage(action) ||
+    action === 'appearance:elf-woman' ||
+    action === 'appearance:elf-man' ||
     action === 'appearance:woman' ||
     action === 'appearance:man' ||
     isRite(action) ||
@@ -569,6 +576,7 @@ function expansionState(w) {
     rifts: rifts.map(() => null),
     abyss: floors.map(() => null),
     eirn: createCoast(),
+    orsava: createOrsava(),
     completed: w.won,
     entered: INTERIORS.map(() => false),
     dungeons: DUNGEONS.map(() => false),
@@ -619,12 +627,14 @@ export function profileOf(p) {
     ...riftProfile(p.level, p),
     depths: p.depths,
     eirnQuest: p.eirnQuest,
+    sunQuest: p.sunQuest,
     vows: restoreVows(p.vows),
     stories: restoreStories(p.stories),
     caches: p.caches,
     pilgrimage: restorePilgrimage(p.pilgrimage),
     mastery: restoreMastery(p.level, p.mastery),
     appearance: p.appearance,
+    darkElf: p.darkElf,
     ...schooling(p.level, p),
   }
 }
@@ -645,6 +655,8 @@ function stats(p) {
   p.mpRegen = 8 + 0.75 * focus
   applyMastery(p)
   if (p.eirnQuest === 6) p.maxMp += 12
+  p.sunMantle = p.sunQuest === 6
+  if (p.sunMantle) p.power += 6
   schoolStats(p)
   applyVows(p)
   depthStats(p)
@@ -722,6 +734,9 @@ function restore(w, p) {
     weaveUntil: 0,
     riftRun: 0,
     bridalRun: 0,
+    sunRun: 0,
+    tether: false,
+    tetherBeat: 0,
   })
 }
 
@@ -764,6 +779,7 @@ export function join(w, id, name, profile = {}) {
     ...riftProfile(level, profile),
     eirnQuest: Number.isInteger(profile?.eirnQuest) && profile.eirnQuest >= 0 && profile.eirnQuest <= 6 ? profile.eirnQuest : 0,
     bridalRun: 0,
+    sunQuest: Number.isInteger(profile?.sunQuest) && profile.sunQuest >= 0 && profile.sunQuest <= 6 ? profile.sunQuest : 0,
     depths: Number.isInteger(profile?.depths) && profile.depths >= 0 && profile.depths < 64 ? profile.depths : 0,
     vows: restoreVows(profile?.vows),
     stories: restoreStories(profile?.stories),
@@ -771,6 +787,7 @@ export function join(w, id, name, profile = {}) {
     pilgrimage: restorePilgrimage(profile?.pilgrimage),
     mastery: restoreMastery(level, profile?.mastery),
     appearance: profile?.appearance === 'woman' ? 'woman' : 'man',
+    darkElf: profile?.darkElf === true,
     ...schooling(level, profile),
     signatureCd: 0,
     echo: null,
@@ -875,7 +892,7 @@ function awardLoot(w, p, e, events, unclaimed) {
   if (e.kind === 'warden' && e.wing == null && e.dungeon != null) {
     grant(p, 'weapon', 4 + e.dungeon, events)
     grant(p, 'armor', 4 + e.dungeon, events)
-  } else if (!e.vessa && e.kind === 'warden' && e.hunt == null && e.dungeon == null && e.cave == null && e.vault == null && e.abyss == null)
+  } else if (!e.vessa && !e.sunBoss && e.kind === 'warden' && e.hunt == null && e.dungeon == null && e.cave == null && e.vault == null && e.abyss == null)
     grant(p, 'armor', 3, events)
   for (const item of drops) drop(w, p, e, item.slot, item.tier, unclaimed)
 }
@@ -897,6 +914,7 @@ function defeat(w, e, events) {
   }
   const award = (world, hero, foe, log) =>
     awardLoot(world, hero, foe, log, pending ? pending.get(hero.id) ?? [] : world.drops)
+  if (e.sunBoss) return sunDefeat(w, e, events, award, gainXP)
   if (e.vessa) return endVessa(w, e, events, award)
   if (e.vault != null) return vaultDefeat(w, e, events, award)
   if (e.abyss != null) return floorDefeat(w, e, events, award, grant, stats)
@@ -996,16 +1014,20 @@ function damage(w, a, power, events, source) {
     if (!inRift(source, a.rift, w.rifts[a.rift])) return
     source.riftRun = w.rifts[a.rift].run
   }
+  if (a.sunBoss && !sunHit(w, source, a.sunBoss)) return
   if (a.vessa && !hitVessa(w, source)) return
   if (source) source.combat = 5
   if (a.kind) {
     a.aggro = true
     if (a.wards?.[1] === false) power *= 1.35
-    // Only contributing mages in this circle raise a rift enemy's health.
+    // Scale scripted fights by living contributors. Spectators cannot inflate HP.
     let extra = -1
     for (const p of mages(w)) {
-      if (a.vessa ? alive(p) && inNave(p) && p.bridalRun === w.eirn.run : a.rift == null ? alive(p) && (p.x-a.x)**2 + (p.z-a.z)**2 < 361
-        : p.riftRun === source.riftRun && inRift(p, a.rift, w.rifts[a.rift])) extra++
+      const active = a.sunBoss ? contributed(w, p, a.sunBoss)
+        : a.vessa ? alive(p) && inNave(p) && p.bridalRun === w.eirn.run
+        : a.rift == null ? alive(p) && (p.x-a.x)**2 + (p.z-a.z)**2 < 361
+        : p.riftRun === source.riftRun && inRift(p, a.rift, w.rifts[a.rift])
+      if (active) extra++
     }
     power /= 1 + 0.52 * Math.max(0, extra)
   } else a.combat = 5
@@ -1132,7 +1154,7 @@ function blast(w, p, type, target, radius, power, events, hue, style = 0) {
   events.push(event(type, p, { x: target.x, z: target.z, radius, hue, style }))
   for (const e of [...targets(w, p)]) {
     if (!alive(e) || dist(e, target) > radius || e.safe > 0) continue
-    if (type === 'nova' && (!e.vessa || (inNave(p) && w.eirn.exposed > 0))) {
+    if (type === 'nova' && (!e.sunBoss || canHitSun(w, p, e.sunBoss)) && (!e.vessa || (inNave(p) && w.eirn.exposed > 0))) {
       e.frozen = !e.kind ? 1.2 : e.kind === 'warden' ? 0.85 : 2.5
       if (e.kind) e.windup = 0
     }
@@ -1166,6 +1188,7 @@ function cast(w, p, input, events, byAim) {
   p.yaw = Math.atan2(dir.x, dir.z)
   p.mp -= spell.cost
   p.cd[i] = spell.cd
+  if (w.orsava.kiln.fighting) recordSpell(w, p, i)
   const { hue, style } = spell
   // Snapshot relative strength here. Gear swaps cannot amplify a flying bolt.
   const power = (p.power * spell.multiplier) / (isFighter(w, p) ? p.power + 20 : 1)
@@ -1275,7 +1298,8 @@ function buy(w, p, index, notice, events) {
 function interact(w, p, action, events) {
   if (!validAction(action)) return
   if (action.startsWith('appearance:')) {
-    p.appearance = action.slice(11)
+    p.darkElf = action.startsWith('appearance:elf-')
+    p.appearance = action.slice(p.darkElf ? 15 : 11)
     return
   }
   const notice = (message) => events.push(event('notice', p, { message }))
@@ -1300,6 +1324,7 @@ function interact(w, p, action, events) {
     w.rifts.fill(null)
     w.broken = {}
     w.abyss.fill(null)
+    w.orsava = createOrsava(w.orsava)
     w.eirn = { ...createCoast(), run: w.eirn.run }
     w.drops = []
     w.bolts = []
@@ -1324,6 +1349,11 @@ function interact(w, p, action, events) {
   }
   const [verb, index, option] = action.split(':')
   const i = Number(index)
+  if (verb === 'barge' || verb === 'sun') {
+    if (w.won || isFighter(w, p)) return notice('Finish the current battle first.')
+    const api = { spawn, relocate, notice, gainXP, stats }
+    return verb === 'barge' ? barge(w, p, i === 1, events, api) : sunAction(w, p, i, events, api)
+  }
   if (verb === 'sail' || verb === 'coast') {
     if (w.won || isFighter(w,p)) return notice('Finish the current battle first.')
     return verb === 'sail'
@@ -1514,14 +1544,14 @@ function tickPlayer(w, p, input, dt, events, first, byAim) {
   for (let i = 0; i < p.cd.length; i++) p.cd[i] = Math.max(0, p.cd[i] - dt)
   p.mp = Math.min(p.maxMp, p.mp + dt * p.mpRegen)
   if (p.hp !== p.maxHp) {
-    const resting = (onEirn(p.x) && (nearPort(p,1) || nearPort(p,3))) || Math.hypot(p.x, p.z) < 3 || villageAt(p) >= 0 || atRefuge(p)
+    const resting = sunRest(p) || (onEirn(p.x) && (nearPort(p,1) || nearPort(p,3))) || Math.hypot(p.x, p.z) < 3 || villageAt(p) >= 0 || atRefuge(p)
     if (resting || !p.hurt) p.hp = Math.min(p.maxHp, p.hp + dt * (resting ? 12 : 2))
   }
 
   const x = Number.isFinite(input.x) ? clamp(input.x, -1, 1) : 0
   const z = Number.isFinite(input.z) ? clamp(input.z, -1, 1) : 0
   if ((x || z) && !p.frozen) {
-    const scale = ((inShallows(p,w.time) ? 3.65 : 5.8) * dt) / Math.max(1, Math.hypot(x, z))
+    const scale = ((inShallows(p, w.time) ? 3.65 : sunSpeed(p, w.time)) * dt) / Math.max(1, Math.hypot(x, z))
     move(p, x * scale, z * scale)
     p.yaw = Math.atan2(x, z)
   }
@@ -1566,6 +1596,7 @@ function release(w, e, players, events) {
     }
     return
   }
+  if (e.sunBoss) return sunVolley(w, e, power, shoot)
   if (e.riftBoss) return riftVolley(w, e, power, shoot)
   if (e.abyss != null) return floorVolley(w, e, power, shoot)
   if (e.vault != null) return vaultVolley(w, e, power, shoot)
@@ -1635,6 +1666,11 @@ function tickEnemy(w, e, players, dt, events, nearby) {
   if (e.frozen > 0) {
     e.frozen = Math.max(0, e.frozen - dt)
     return
+  }
+  if (e.sunBoss) {
+    if (e.sunBoss === 2 && !w.orsava.court.open) return
+    players = players.filter((p) => inArena(p, e.sunBoss))
+    nearby = null
   }
   if (e.vessa) {
     players = players.filter(inNave)
@@ -1712,6 +1748,7 @@ function tickEnemy(w, e, players, dt, events, nearby) {
 }
 
 function tickBolt(w, b, dt, events, pass) {
+  if (b.life <= 0) return false
   const { players, byBolt, nearby, riftWave } = pass
   const owner = w.players[b.owner]
   if (isFighter(w, owner) && w.war.paused) return true
@@ -1854,6 +1891,7 @@ export function step(w, inputs = {}, dt = 1 / 60) {
     w.enemies = w.enemies.filter(alive)
     tickRifts(w, players, events, spawn, damage, gainXP)
     if (w.eirn.renew || w.eirn.fighting) tickCoast(w, players, delta, events, damage, spawn)
+    tickOrsava(w, players, delta, events, damage, spawn)
     tickWar(w, delta, events)
   }
   liveMages.delete(w)
@@ -1919,6 +1957,7 @@ export function resumeHero(w, id, player) {
     hero.echo = { remaining: q.remaining, timer: clamp(q.timer, 0, 1.3) }
   if (w.rifts.some((state) => state?.run && state.run === player.riftRun)) hero.riftRun = player.riftRun
   if (w.eirn.fighting && inNave(hero) && player.bridalRun === w.eirn.run) hero.bridalRun = player.bridalRun
+  restoreSun(w, hero, player)
   resumeSiege(w, hero, player)
   return hero
 }
@@ -1973,6 +2012,7 @@ export function loadWorld(snapshot, { party = false } = {}) {
     !validRifts(w) ||
     !validAbyss(w) ||
     !validCoast(w) ||
+    !validOrsava(w) ||
     !w.drops.every(
       (d) =>
         position(d) &&
@@ -2004,6 +2044,7 @@ export function loadWorld(snapshot, { party = false } = {}) {
   restored.rifts ??= rifts.map(() => null)
   restored.abyss ??= floors.map(() => null)
   restored.eirn ??= createCoast()
+  restored.orsava ??= createOrsava()
   restored.players = Object.create(null)
   if (!Number.isInteger(restored.lootSeed) || restored.lootSeed < 0 || restored.lootSeed > 4294967295)
     restored.lootSeed = Math.floor(Math.random() * 4294967296)

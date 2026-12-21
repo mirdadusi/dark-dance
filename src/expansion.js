@@ -1,3 +1,6 @@
+import { inOrsava } from './orsava-plan.js'
+import { atScar } from './orsava.js'
+import { sunObjective, sunPrompt, bargeButton, compassRoutes } from './orsava-ui.js'
 import { onEirn } from './eirn-plan.js'
 import { atFen } from './eirn.js'
 import { eirnObjective, coastalPrompt, crossingButton, coastRoutes } from './eirn-ui.js'
@@ -45,6 +48,7 @@ const by = (p, point) => Math.hypot(p.x - point.x, p.z - point.z)
 export const trader = (p) => VILLAGES.findIndex((v) => by(p, v) <= 5)
 export function interaction(p, w) {
   if (isFighter(w, p)) return null
+  if (inOrsava(p.x) || atScar(p)) return sunPrompt(w, p) ?? null
   const prompt = coastalPrompt(w,p) || floorPrompt(w, p)
   if (prompt) return prompt
   const site=riftAt(p)
@@ -85,6 +89,8 @@ export function interaction(p, w) {
   return null
 }
 export function objective(w, p) {
+  if (inOrsava(p.x)) return sunObjective(w,p)
+  if (atScar(p)) return ['Orsava · Lv. 19–23', 'Board the barge to Cinder Steps']
   if(onEirn(p.x)) return eirnObjective(w,p)
   if(atFen(p)) return ['Eirn · Lv. 16–20', 'Board the ferry to Widow’s Sound']
   const i = interiorAt(p.x)
@@ -264,7 +270,7 @@ export function atlas(p, w) {
   const i = interiorAt(p.x)
   const routes =
     i === -1
-      ? `${stairChoices(w, p)}${crossingButton(p, atWaystone(p))}<h3>${atWaystone(p) ? 'Waystones' : 'Scroll of Passage'}</h3>${WAYPOINTS.map((v, n) => {
+      ? `${stairChoices(w, p)}<div class="voyages">${crossingButton(p, atWaystone(p))}${bargeButton(p, atWaystone(p))}</div><h3>${atWaystone(p) ? 'Waystones' : 'Scroll of Passage'}</h3>${WAYPOINTS.map((v, n) => {
           const tag =
             [
               'Safe haven',
@@ -282,6 +288,7 @@ export function atlas(p, w) {
             ][n] ?? v.detail
           return `<button class="route" data-do="${atWaystone(p) ? 'travel' : 'scroll:1'}:${n}"><i data-icon="${['Sparkles', 'Store', 'Store', 'Castle', 'Castle', 'Skull', 'Skull', 'Mountain', 'Trees', 'Mountain', 'Waves', 'Waves'][n] ?? v.icon}"></i><span>${v.name}<small>${esc(tag)}</small></span></button>`
         }).join('')}<small id="travelNote"></small>`
+      : inOrsava(p.x) ? compassRoutes(w,p)
       : onEirn(p.x) ? coastRoutes(w,p) : floorAt(p.x)
         ? floorRoutes(w, p)
       : isFighter(w, p)

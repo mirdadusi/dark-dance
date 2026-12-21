@@ -107,7 +107,7 @@
     grid-template-columns: 1fr;
   }
   .mirror .regalia canvas {
-    max-height: clamp(150px, 92dvh - 360px, 350px);
+    max-height: clamp(150px, 92dvh - 393px, 350px);
   }
 }
 @media (max-width: 390px), (max-height: 520px) {
@@ -206,6 +206,33 @@
     min-height: 44px;
   }
   .mirror .regalia canvas {
-    max-height: max(145px, 92dvh - 340px);
+    max-height: max(145px, 92dvh - 385px);
   }
+}
+.mageChoice > span {
+  grid-row: span 2;
+}
+#panel .mageChoice [data-lineage] {
+  min-height: 34px;
+  letter-spacing: 0.04em;
+}
+@media (max-height: 560px) {
+  #panel .mirror .mageChoice {
+    margin: 3px auto;
+  }
+  #panel .mirror .mageChoice button {
+    min-height: 31px;
+    padding: 2px;
+  }
+  .mirror .likeness {
+    width: 28px;
+  }
+}
+.likeness.elf-woman,
+.portrait [data-appearance='elf-woman'] {
+  --likeness: url('./portraits/elf-woman.webp');
+}
+.likeness.elf-man,
+.portrait [data-appearance='elf-man'] {
+  --likeness: url('./portraits/elf-man.webp');
 }

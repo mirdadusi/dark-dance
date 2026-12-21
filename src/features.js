@@ -1,3 +1,5 @@
+import { elvenFeatures } from './dark-elf.js'
+import { skinCoordinates } from './visages.js'
 import { skull, relief } from './mage-profile.js'
 import { paintBrow, paintEyes } from './eyes.js'
 // Anatomy for close-up dialogue. All details are part of the one skinned
@@ -98,8 +100,9 @@ function cheeks({ jaw, age, brow, nose }, x, y) {
   return [z, [light, light * (1 - blush), light * (1 - blush * 0.61)]]
 }
 export function sculpt(g, p, distant = false) {
+  const start = g.xyz.length / 3
   const { skin: base, hair, age, brow, jaw, nose } = p
-  const skin = [base, p.mage === 'man' ? 0.038 : 0.03, p.mage ? -2.14 : -2]
+  const skin = [base, p.mage === 'man' && !p.darkElf ? 0.038 : 0.03, p.mage ? -2.14 : -2]
   const strand = [hair, 0.03, -3]
   const surface = p.mage ? relief : cheeks
   const shape = p.mage ? skull : profile
@@ -140,7 +143,18 @@ export function sculpt(g, p, distant = false) {
   for (const s of [-1, 1]) {
     // Ears with a raised helix and an inset concha.
     g.oval(skin, s * 0.136, 1.965, 0.009, 0.021, 0.048, 0.024, 10, 7, -0.23 * s)
-    g.oval([0x763a30, 0.03, -2], s * 0.143, 1.965, 0.029, 0.012, 0.024, 0.004, 8, 5, -0.21 * s)
+    g.oval(
+      [p.darkElf ? 0x363539 : 0x763a30, 0.03, -2],
+      s * 0.143,
+      1.965,
+      0.029,
+      0.012,
+      0.024,
+      0.004,
+      8,
+      5,
+      -0.21 * s,
+    )
     g.cord(
       skin,
       Array.from({ length: 15 }, (_, j) => {
@@ -270,7 +284,7 @@ export function sculpt(g, p, distant = false) {
     return [
       x * 0.034,
       mouthY - 0.0032 * (1 - x * x) * v,
-      0.1632 - 0.013 * x * x,
+      0.1621 - 0.013 * x * x,
       0.58 - 0.042 * cos(u * PI * 12),
     ]
   })
@@ -281,7 +295,7 @@ export function sculpt(g, p, distant = false) {
     0.00084 * t -
     0.00073 * bell(t / 0.18) +
     0.00092 * bell((abs(t) - 0.27) / 0.21) +
-    (p.mage ? (p.brine ? -0.0045 : 0.00072) : -0.0015) * t * t
+    (p.mage ? (p.darkElf ? 0.0051 : p.brine ? -0.0045 : 0.00072) : -0.0015) * t * t
   g.grid(shadow, 22, 4, (u, v) => {
     const t = 2 * u - 1,
       w = 1 - t * t
@@ -294,7 +308,9 @@ export function sculpt(g, p, distant = false) {
     ]
   })
   for (const upper of [true, false]) {
-    const lip = p.brine
+    const lip = p.darkElf
+      ? [upper ? 0x3e3135 : 0x645054, 0.035, -7]
+      : p.brine
       ? [upper ? 0x372736 : 0x6a4950, 0.032, -7]
       : upper
         ? [0x80483c, 0.033, -7]
@@ -304,7 +320,13 @@ export function sculpt(g, p, distant = false) {
         w = 1 - t * t
       const x = (p.mage ? 0.0465 : 0.046) * t
       const seam = lipLine(t)
-      const fullness = upper ? 0.0075 + 0.0034 * bell((abs(t) - 0.27) / 0.17) : 0.01
+      const fullness = p.darkElf
+        ? upper
+          ? 0.0086 + 0.0036 * bell((abs(t) - 0.27) / 0.194)
+          : 0.0122
+        : upper
+        ? 0.0075 + 0.0034 * bell((abs(t) - 0.27) / 0.17)
+        : 0.01
       const y = seam + (upper ? 1 : -1) * w * (0.00042 + fullness * v * (p.mage === 'woman' ? 1.16 : 1))
       const z =
         (p.mage ? 0.172 - 0.024 * t * t : 0.1676 - 0.021 * t * t) +
@@ -313,12 +335,14 @@ export function sculpt(g, p, distant = false) {
       return [
         x,
         y,
-        z + (at(x, y) - z) * v + w * 0.0038 * sin(PI * v) - 0.0003 * v ** 3,
+        z + (at(x, y) - z) * v + w * 0.0029 * sin(PI * v) - 0.0003 * v ** 3,
         0.49 + 0.53 * sin(v * PI * 0.75) + 0.033 * cos(73 * t + 0.32 * v),
         ['head', 'jaw', jaw],
       ]
     })
   }
   g.bone = 'head'
+  if (p.darkElf) elvenFeatures(g, p, at, distant)
+  if (p.mage && !p.brine) skinCoordinates(g, start, p.mage === 'woman', p.darkElf)
   return at
 }

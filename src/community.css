@@ -611,3 +611,22 @@
       url(/assets/keepers.webp) center 30% / cover;
   }
 }
+@media (min-width:621px) {
+  #panel .gateArt[data-elf="true"] {
+    background:
+      linear-gradient(0deg,#02080f 6%,transparent 42%),
+      linear-gradient(180deg,#07142120,transparent 35%,#0a111c 95%) 0 0 / 100% calc(var(--art) * 1.4) no-repeat,
+      url(/assets/elf-graphite.webp) var(--portrait-x) 0 / 280% auto no-repeat, #0a111c;
+  }
+}
+@media (max-width:620px) {
+  #panel .gateArt[data-elf="true"] {
+    background:linear-gradient(#07101988, transparent 47%, #07131bef),url(/assets/elf-graphite.webp) center 38% / cover;
+  }
+}
+@media (min-width:621px) {
+  #panel.gate { padding-top: 24px; padding-bottom: 14px }
+  #panel.gate .socialTabs { margin: 10px 0 }
+  #panel.gate .gateLore { margin: 9px 0 }
+  #panel.gate .mageChoice { margin: 7px auto }
+}

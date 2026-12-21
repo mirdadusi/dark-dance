@@ -242,7 +242,7 @@ export function enterParty(room, data, full) {
   const token = randomBytes(32).toString('base64url')
   const id = 'p' + randomBytes(8).toString('hex')
   // An invitation admits a new level-one mage, never client-supplied progress.
-  const hero = join(world, id, name, { appearance: data.appearance })
+  const hero = join(world, id, name, { appearance: data.appearance, darkElf: data.darkElf === true })
   hero.clan = null
   const hash = digest(token)
   accounts.set(hash, { hero, drops: [], cycle: world.cycle })

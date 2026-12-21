@@ -5,15 +5,17 @@ const title = (id) => (id === 'woman' ? 'Woman' : 'Man')
 
 // Use stills of our sculpt on the entry screens to keep WebGL and the
 // Three.js chunk off the critical sign-in path. The mirror uses the live rig.
-export function mageChoice(appearance, label = 'New mage') {
+export function mageChoice(appearance, label = 'New mage', darkElf = false) {
   return `<div class="mageChoice" role="group" aria-label="${label}">
     <span>${label}</span>
+    <button type="button" data-lineage="human" aria-pressed="${!darkElf}">Human</button>
+    <button type="button" data-lineage="elf" aria-pressed="${darkElf}">Dark elf</button>
     ${choices
       .map(
         (id) =>
           `<button type="button" data-appearance="${id}" aria-pressed="${
             id === appearance
-          }"><i class="likeness ${id}"></i>${title(id)}</button>`,
+          }"><i class="likeness ${darkElf ? 'elf-' : ''}${id}"></i>${title(id)}</button>`,
       )
       .join('')}
   </div>`
@@ -21,21 +23,27 @@ export function mageChoice(appearance, label = 'New mage') {
 export function mountChoice(container, onPick) {
   const selector = container.querySelector('.mageChoice')
   if (!selector) return
-  const options = [...selector.querySelectorAll('button')]
-  for (const button of options) {
-    button.onclick = () => {
-      for (const option of options) option.ariaPressed = String(option === button)
-      onPick(button.dataset.appearance)
-    }
+  for (const field of ['lineage', 'appearance']) {
+    const buttons = selector.querySelectorAll('[data-' + field + ']')
+    for (const button of buttons)
+      button.onclick = () => {
+        for (const option of buttons) option.ariaPressed = String(option === button)
+        const elf = selector.querySelector('[data-lineage="elf"]').ariaPressed === 'true'
+        const gate = container.querySelector('.gateArt')
+        if (gate) gate.dataset.elf = String(elf)
+        for (const look of selector.querySelectorAll('[data-appearance]'))
+          look.querySelector('i').className = 'likeness ' + (elf ? 'elf-' : '') + look.dataset.appearance
+        onPick(selector.querySelector('[data-appearance][aria-pressed=true]').dataset.appearance, elf)
+      }
   }
 }
 
 export function mirrorLink(p) {
   const appearance = p.appearance === 'woman' ? 'woman' : 'man'
   return `<button class="studyMagic mirrorLink" data-do="appearance">
-    <i class="likeness ${appearance}"></i><span>Appearance</span><small>${title(
-    appearance,
-  )} ›</small></button>`
+    <i class="likeness ${p.darkElf ? 'elf-' : ''}${appearance}"></i><span>Appearance</span><small>${
+    p.darkElf ? 'Dark elf · ' : ''
+  }${title(appearance)} ›</small></button>`
 }
 export function mirrorPanel(p) {
   return `<div class="mirror">
@@ -58,7 +66,7 @@ export function mirrorPanel(p) {
         <button data-light="dawn" aria-pressed="false">Dawn</button>
         <button data-light="forge" aria-pressed="false">Forge</button>
       </div>
-      ${mageChoice(p.appearance, 'Your mage')}
+      ${mageChoice(p.appearance, 'Your mage', p.darkElf)}
       <p>Your equipment, spells and progress stay with you.</p>
       <button class="primary" id="keepAppearance">Apply</button>
     </div>
@@ -67,11 +75,13 @@ export function mirrorPanel(p) {
 export function mountMirror(panel, portrait, p, apply) {
   const display = {
     appearance: p.appearance,
+    darkElf: p.darkElf,
     school: p.school,
     weapon: p.weapon,
     armor: p.armor,
     forged: p.forged,
     eirnQuest: p.eirnQuest,
+    sunMantle: p.sunMantle,
     framing: 'face',
     zoom: 1,
     light: 'studio',
@@ -80,7 +90,8 @@ export function mountMirror(panel, portrait, p, apply) {
   const canvas = () => panel.querySelector('#speaker')
   const preview = () => portrait.show(canvas(), 'mage', display)
   preview()
-  mountChoice(panel, (appearance) => {
+  mountChoice(panel, (appearance, darkElf) => {
+    display.darkElf = darkElf
     display.appearance = appearance
     preview()
   })
@@ -120,5 +131,5 @@ export function mountMirror(panel, portrait, p, apply) {
     display.yaw += ((event.clientX - fromX) * Math.PI * 2) / viewport.clientWidth
     fromX = event.clientX
   }
-  panel.querySelector('#keepAppearance').onclick = () => apply(display.appearance)
+  panel.querySelector('#keepAppearance').onclick = () => apply(display.appearance, display.darkElf)
 }

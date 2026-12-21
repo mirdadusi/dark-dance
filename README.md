@@ -1,8 +1,26 @@
-# Dark Dance · The Brine Bride
+# Dark Dance · The Second Sun
 
 Dark Dance is a dark fantasy action RPG for the browser, Android and iOS. Explore the Vale as a mage, learn one of six schools of magic and defend the cities when the blood moon rises. Play solo, invite a private party or meet other players in one persistent world.
 
 **[Play online](https://relax.inspaired.tech/dark-dance/)** · [Download version 0.10.0](https://github.com/mirdadusi/dark-dance/releases/tag/v0.10.0) · [Controls](#controls) · [Hosting](#host-online) · [Licenses and credits](#licenses-and-credits)
+
+![The copper market at Cinder Steps](previews/orsava-market.jpg)
+
+## The Second Sun · 0.18.0
+
+From Sanctuary open **World Map → Orsava**. Travel to **The Red Scar**, then press **T** or tap **Board the barge to Orsava**. The round trip is free at the waystones. Any level can cross. Levels 19–23 suit the story. You can play alone, in a private party or on the public realm.
+
+1. **Find Nima.** Meet Glassmaker Iven at [Cinder Steps](previews/orsava-steps.jpg). Follow the moving shade along the Glass Road to avoid the slow sand. Defeat the [mirror hounds](previews/orsava-hound.jpg) and rescue Nima. Take her compass north to Lenskeeper Sada in [Veyra](previews/orsava-veyra.jpg). The gold mark on the map shows your next objective.
+2. **Kiln of Mirrors.** Use the west gate. Turn each mirror twice to focus the light. A party can split up and the mirrors hold their positions. Open the copper lock and fight [the Many-Faced One](previews/orsava-kiln.jpg) beyond it. Watch the lit lane for the returning spell. Each mage should land a hit and survive inside the arena.
+3. **A Furnace for the Sun.** Use the east gate of Veyra. Approach the solar cage to summon [Azra of the Second Sun](previews/orsava-azra.jpg). One mage must activate the glowing anchor and stay beside it until the court turns. Strike during the 14-second opening and watch for the opposite anchor. Survive in the arena after attacking or holding an anchor for credit. Bring the ember back to Iven for the Sun-etched Mantle and **+6 spell power**.
+
+![The two playable dark elf mages](previews/orsava-elves.jpg)
+
+Choose **Human** or **Dark elf** when creating a woman or man. Use **Character → Appearance** to change an existing mage, turn the model and inspect [armor](previews/orsava-armor.jpg) in three lighting conditions. Lineage affects appearance only. Older mages start as human. Compare [human mages](previews/orsava-mages.jpg), [Orsava’s keepers](previews/orsava-keepers.jpg) and [the two bosses](previews/orsava-bosses.jpg). The high-detail [face textures](ARTWORK.md) and live animated models are separate stages of the rendering process.
+
+[Orsava routes and rewards](vault/design/continents.md) · [Vaultbench scenarios](vault/requirements/DD-013-orsava.md) · [Test record](vault/evidence/second-sun.md)
+
+## Earlier releases
 
 ![The road to the Salt Cathedral across the Orchard of Masts](previews/eirn-ship.jpg)
 
@@ -20,15 +38,13 @@ Inspect the [updated faces](previews/eirn-mages.jpg) in **Character → Appearan
 
 **[Level 100](previews/level-100.jpg)** adds 14 mastery milestones in total and 99 talent points. Combat uses a fourfold multiplier on a new base XP table. Previous level costs through 25 and banked experience carry over. Clear the Crown of Winter and reach 25 to open its optional level-scaled encounter. See the [XP curve](vault/design/level-100.md) and [Eirn specifications](vault/requirements/DD-011-eirn.md).
 
-## Earlier releases
-
 ![A mage faces the undead at the ritual circle](previews/drowned-horizon.jpg)
 
 ## Drowned Horizon · 0.16.0
 
 Open **Menu → Combat Codex**. Choose a mage or one of the three guards, switch from the [portrait](previews/vale-codex.jpg) to the live model, rotate it and play the action at half speed. Watch a knight shift weight behind the shield or interrupt a spell mid-cast. **C → Appearance** lets you inspect [your armor](previews/warden-armor.jpg). The still portraits aim for photographic detail. The [live characters](previews/ashen-guard.jpg) use sculpted, articulated models.
 
-Outdoors, open **World Map → Atlas** for the [sea chart](previews/sea-chart.jpg). Explore nine proposed stops across Eirn, Orsava and Norrveil and find each departure point in the Vale. Read the [expansion design](vault/design/continents.md) for the routes, bosses and quests. Eirn opened in 0.17. The other two crossings remain planned.
+Outdoors, open **World Map → Atlas** for the [sea chart](previews/sea-chart.jpg). Explore nine charted stops across Eirn, Orsava and Norrveil and find each departure point in the Vale. Read the [expansion design](vault/design/continents.md) for the routes, bosses and quests. Eirn opened in 0.17 and Orsava in 0.18. Norrveil remains planned.
 
 The public limit stays at **200 simultaneous players**. The highest passing one-minute encrypted test was 450. Delivery fell below target at 500. See the [capacity measurements](vault/evidence/drowned-horizon.md) for the 1,000-player result and test conditions.
 

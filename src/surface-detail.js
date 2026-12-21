@@ -1,9 +1,11 @@
+import { attachVisages, pigments } from './visages.js'
 import { dermis } from './dermis.js'
 
 // The same mesh carries all materials. Surface xy encodes the metal mix and
 // finish, zw is an oblique projection of bind space. Details travel with the
 // bones and use ordinary trilinear filtering down to the distant crowd LOD.
 export function finishShader(shader) {
+  attachVisages(shader.uniforms)
   shader.uniforms.dermis = { value: dermis() }
   shader.vertexShader =
     'attribute vec4 finish; varying vec4 vSurface; varying vec2 vPattern; varying vec3 vBind;\n' +
@@ -15,7 +17,7 @@ export function finishShader(shader) {
       vSurface = vec4(finish.xy,position.xy+position.z*vec2(.49,-.74));`,
     )
   shader.fragmentShader =
-    `uniform sampler2D weave, crest, dermis;
+    `uniform sampler2D weave, crest, dermis, pigment, moonPigment;
     uniform vec3 orderDye, orderLight;
     uniform float enlisted;
     varying vec2 vPattern;
@@ -101,6 +103,25 @@ const materials = `
   roughnessFactor = mix(roughnessFactor, .44-.18*lustre+.19*bruise+.37*pits+.19*nick+.1*wear,metal);
   roughnessFactor += .22*fibers.x+.14*grain.x+.19*oxide+.086*etch+.2*scrape+.12*striation+.12*bloom;
 
+  // Two overlapping rows of flattened rings with alternating cant.
+  // Fade the actual relief into brushed steel below a pixel per link.
+  float mail = 0.;
+  if (abs(code+10.)<.2) {
+    vec2 weaveSize=vec2(23.,31.);
+    vec2 st=vPattern*weaveSize;
+    float visibility=1.-smoothstep(.15,.55,length(fwidth(st)));
+    vec2 a=fract(st)-.5;
+    vec2 b=fract(st+.5)-.5;
+    a.x+=.225*a.y;
+    b.x-=.225*b.y;
+    float gap=min(abs(length(a*vec2(1.,.712))-.329),abs(length(b*vec2(1.,.712))-.329));
+    float link=1.-smoothstep(.045,.103,gap);
+    mail=visibility*(link-.55);
+    diffuseColor.rgb*=1.+mail*1.35;
+    roughnessFactor-=mail*.27;
+    metalnessFactor=clamp(.65+mail*.64,.09,.96);
+  }
+
   // Fossil bone. Broad stains sit under a broken layer of pale cortex.
   // Local warping splits some old cracks into short, dark branches.
   float boneCracks = 0.;
@@ -123,7 +144,7 @@ const materials = `
   if(hair>.5){
     hairLine=(.46*sin(along)+.37*cos(along*2.35)+.17*cos(along*3.2-vPattern.y*6.))*hairAA;
     diffuseColor.rgb*=max(.05,1.+.84*hairLine+.55*grain.x+.24*grain.y+lock*fibers.x);
-    roughnessFactor=.63-.108*hairLine+.22*grain.x+.082*lock;
+    roughnessFactor=.73-.088*hairLine+.22*grain.x+.082*lock;
   }
 
   // The angular coordinate moves with the pupils. Darken under the
@@ -164,7 +185,7 @@ const materials = `
       // under the rim when the eyes are open.
       vec2 socket = (vec2(abs(vBind.x),vBind.y) - vec2(.05,1.995))/vec2(.042,.018);
       float eyeShadow = front*(1.-smoothstep(.27,1.23,dot(socket,socket)));
-      diffuseColor.rgb *= 1.-vec3(.27,.34,.29)*eyeShadow;
+      diffuseColor.rgb *= 1.-vec3(.21,.22,.21)*eyeShadow;
       pores += skinDepth*.83;
       // A low-frequency layer of capillaries softens the transition
       // between the warm cheeks and the cooler skin under the eyes.
@@ -179,20 +200,22 @@ const materials = `
       float chin=1.-smoothstep(.003,.018,abs(vBind.y-1.867));
       float orbit=1.-smoothstep(.017,.041,abs(vBind.y-1.987));
       float bridge=1.-smoothstep(.018,.051,abs(vBind.x));
-      float shelter=.21*jaw+.29*nasal*bridge+.21*chin*bridge+.18*orbit*(1.-bridge);
+      float shelter=.19*jaw+.20*nasal*bridge+.17*chin*bridge+.09*orbit*(1.-bridge);
       diffuseColor.rgb*=max(vec3(.43),vec3(1.)-shelter*vec3(.76,.97,1.)*front);
       float blush = front*cheek*(.61+fibers.x+grain.z);
-      diffuseColor.rgb *= 1. - vec3(.38,.51,.55)*spots - vec3(.014,.079,.086)*blush;
+      diffuseColor.rgb *= 1. - vec3(.38,.51,.55)*spots - vec3(.014,.043,.051)*blush;
       diffuseColor.rgb *= 1. + vec3(.064,.22,.28)*(grain.x+fibers.z);
     }
     diffuseColor.rgb *= 1.+.22*pores+.13*grain.y+.27*fibers.x;
-    roughnessFactor=.68-.077*oil+.184*pores+.12*grain.x-.157*lips;
+    roughnessFactor=.67-.077*oil+.163*pores+.112*grain.x-.031*lips;
     if(lips>.5){
+      roughnessFactor = .85 + .071*grain.x;
       float furrow = .5+.5*sin(vBind.x*2410.+.48*grain.x+vBind.y*130.);
       diffuseColor.rgb*=.87+.22*furrow;
       skinDepth+=.125*furrow;
     }
   }
+  ${pigments}
   roughnessFactor=clamp(mix(roughnessFactor,.28-.086*iris,wet+nacre),.15,.97);
 
   // Relief in metres. Distant pixels average more weave samples and the
@@ -201,7 +224,7 @@ const materials = `
     + hide*(.73*fibers.x+.61*grain.y-.42*(1.-patina.a))
     + metal*(.38*fibers.x+.14*grain.y-.63*etch-.72*scrape+.29*striation-.18*wear-.48*pits+.37*hammer.z)
     + bone*(.7*fibers.x+.24*grain.x-1.3*boneCracks-.59*flake)
-    + thread*.58 + hairLine*.121 + (skin+lips)*(pores*.19+skinDepth) + warp*.44;
+    + .97*mail + thread*.58 + hairLine*.121 + (skin+lips)*(pores*.19+skinDepth) + warp*.44;
 `
 
 const relief = `
@@ -251,7 +274,7 @@ const relief = `
       float lobe = pow(max(0.,1.-alignment*alignment),34.);
       float scatter = .23+.77*max(0.,dot(normal,lightDir));
       totalEmissiveRadiance += directionalLights[0].color*vec3(.91,.71,.58)
-        *(.63+.46*hairLine)*scatter*lobe*.011*hair;
+        *(.63+.46*hairLine)*scatter*lobe*.007*hair;
     }
     // A soft key reflection travels over the cornea with the viewer.
     if(iris>.5){
@@ -271,7 +294,7 @@ const relief = `
   float scatter = skin*(.24+.56*(1.-smoothstep(.022,.055,abs(vBind.z))))+.62*lips;
   totalEmissiveRadiance += diffuseColor.rgb*(max(0.,code)*.75+.031+edge*.074)
     + (skin+lips)*diffuseColor.rgb*vec3(.084,.046,.039)
-    + scatter*diffuseColor.rgb*vec3(.68,.27,.11)*edge
+    + scatter*diffuseColor.rgb*vec3(.48,.22,.11)*edge
     + iris*upper*.068 + orderLight*herald.g*.81+rim*(.014+.092*metal+.033*hair+.046*wet)
     + (upper+embers)*metal*polish*(.036+diffuseColor.rgb*.76);
 `

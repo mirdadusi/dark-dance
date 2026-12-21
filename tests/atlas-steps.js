@@ -15,7 +15,7 @@ export const atlasSteps = {
   'each area shows the correct availability and no travel command'({ pages, mage, before }) {
     assert.equal(pages.length, 9)
     for (const [i, { a, html }] of pages.entries()) {
-      assert.match(html, i < 3 ? /Playable coast/ : /Planned continent/)
+      assert.match(html, i < 3 ? /Playable coast/ : i < 6 ? /Playable desert/ : /Planned continent/)
       assert.ok(html.includes(a.name) && html.includes(a.task))
       assert.doesNotMatch(html, /data-do=|data-route=|travel:|scroll:/)
     }

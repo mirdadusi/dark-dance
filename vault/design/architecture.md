@@ -56,6 +56,18 @@ The [shore plan](../../src/eirn-plan.js) uses a dedicated coordinate range after
 
 [Level costs](level-100.md) are shared by all clients. The server validates talent budgets and individual mastery unlocks at each save boundary. An ascended encounter records the opener's level before spawning its first wave.
 
+## Orsava and the two dungeons
+
+The [Orsava plan](../../src/orsava-plan.js) reserves three separate coordinate ranges for the cities, Kiln and Court. Their room indices follow Eirn. A barge or gate command checks the origin, quest stage where applicable, combat, siege and trading before relocating the mage. The [shared terrain](../../src/orsava-obstacles.js) defines the shade and collision boundaries. Only the simulation applies movement speed and resolves incoming hits.
+
+The [encounter rules](../../src/orsava.js) keep two independent fights, each with a run number, inactivity timer and next start time. A reflection records the incoming lane and spell when its warning begins. It applies trap damage once at zero. The [dungeon renderer](../../src/orsava-temples.js) moves the background around a stationary floor during inversion. Tether ownership requires a living player in range and the current inversion number. A disconnected mage can resume that inversion, even across a checkpoint. An old tether cannot reactivate when the same side lights again.
+
+The permanent hero field `sunQuest` advances from 0 to 6. The final stage determines the mantle and power bonus whenever stats are rebuilt. Live credit uses `sunRun` with positive values for the Kiln, negative for the Court and zero for no contribution. A profile export keeps quest progress and drops transient credit. The [realm projection](../../src/realm-stream.js) sends Orsava clocks to regional viewers. Current clients receive hounds, projectiles and casts from their own Orsava room. Returning to the Vale clears the expedition state in the client.
+
+## Lineage and visible equipment
+
+A mage chooses `appearance` and `darkElf` independently. Legacy mages default to human. The [actor](../../src/actors.js) can change the head mesh while keeping the same skeleton, armor and staff. The [sun mantle](../../src/solar-regalia.js) shares the shoulder and spine rig. A public row reveals the visible lineage and ornament while the recipient keeps their own quest record. The [encoder](../../src/scene-delta.js) preserves the existing 22-field equipment tuple for common cases and sends the public object for extra cosmetics. Switching either flag replaces the public row before the next motion update.
+
 ## Decisions
 
 [Simulation and delivery](ADR-001-realm.md) · [Character animation](ADR-002-rigs.md) · [Compact records](ADR-003-delivery.md) · [Continents and crossings](continents.md)

@@ -7,13 +7,13 @@ status: active
 
 # Drowned Horizon · Beyond the Vale
 
-The [atlas](../requirements/DD-007-atlas.md) charts three expeditions. Eirn opened in 0.17. Orsava and Norrveil remain proposals. Levels are recommendations, independent of the [level 100 cap](level-100.md).
+The [atlas](../requirements/DD-007-atlas.md) charts three expeditions. Eirn opened in 0.17 and Orsava in 0.18. Norrveil remains a proposal. Levels are recommendations, independent of the [level 100 cap](level-100.md).
 
 ## Geography and progression
 
 A storm has uncovered three broken navigation instruments. Linn needs a bell rope to find a coast in fog, Iven can read a compass made from volcanic glass and Soren’s star chart can still locate true north. Each voyage has its own story and return route. None requires beating another continent.
 
-| Departure in the Vale | Proposed crossing | Opening area | Interior | Final encounter |
+| Departure in the Vale | Crossing | Opening area | Interior | Final encounter |
 | --- | --- | --- | --- | --- |
 | Fen of Bells | Southwest by packet boat | Widow’s Sound · 16 | Orchard of Masts · 18 | Salt Cathedral · 20 |
 | The Red Scar | East aboard a covered caravan barge | Cinder Steps · 19 | Kiln of Mirrors · 21 | The Inverted Court · 23 |
@@ -35,13 +35,23 @@ The tide runs from low to high in 72 seconds and returns in another 72. At flood
 
 See [DD-011](../requirements/DD-011-eirn.md) for executable examples and the [verification record](../evidence/brine-bride.md) for test scope.
 
-## Orsava · A Furnace for the Sun
+## Orsava · A Furnace for the Sun · Playable
 
-**Desert.** The river from the Red Scar cools into glass terraces. Shaded awnings move with Iven’s caravan at the Cinder Steps. Rescue his missing guide from mirror hounds, then enter the suspended city at the Kiln of Mirrors. The copper lock opens when two adjustable mirrors focus a beam on it. Fixed mechanical stops let one mage align them in turn. Reflections replay the school of the last spell in a marked lane.
+From a Vale waystone, **Map → Orsava** selects the Red Scar. Board within five metres of the stone after combat clears. Any living mage can visit Cinder Steps and take the southern barge home for free. Speak with Glassmaker Iven to begin. The awnings move with world time. On the Glass Road, stay within four metres of the moving shade to travel at full speed. Hot sand reduces speed from 5.8 to 4.15 metres per second. Recover health beside Iven or Sada.
 
-**Court.** Azra of the Second Sun inverts the court when the cage glows white. Hold a copper anchor through the inversion, then break the cage with her beam. Keep the player camera upright by moving the ceiling and floor around stable footing. A sun-etched mantle records the first victory.
+| Personal quest | How to advance | First completion |
+| --- | --- | --- |
+| Find Nima | Clear the pair of mirror hounds, speak with Nima and deliver her glass compass to Lenskeeper Sada in Veyra. | 160 gold and 330 XP |
+| Kiln of Mirrors | Enter the west gate. Turn each mirror twice, awaken the Many-Faced One at the copper lock and defeat him. | 210 gold and 420 XP |
+| A Furnace for the Sun | Enter the east gate. Defeat Azra of the Second Sun and carry the ember to Iven. | 400 gold, 610 XP and a sun-etched mantle with permanent +6 spell power |
 
-**First playable check.** The shadow route stays readable at night and with reduced effects. A disconnected player rejoins on a stable ledge. An inversion cannot move an anchored player through a floor or turn a reflected attack into an extra reward.
+**The Many-Faced One.** The mirrors hold their positions across restarts. Split the work or turn them alone. A reflection copies the latest Arc Bolt, Fireball, Frost Nova or Tempest. The warning fixes the spell and the lane for 2.4 seconds. Cross the stripe before impact. Subsequent casts influence the next reflection. Frost can root a mage. Strike the boss and stay alive in the arena through victory to earn credit.
+
+**Azra of the Second Sun.** Use the glowing west anchor, then stay within 3.5 metres until the seven-second countdown ends. One mage can protect the entire party. A successful tether redirects Azra’s beam into the cage and exposes her for fourteen seconds. A missed tether damages the party. The next warning switches sides. The court turns around stationary footing. Deal damage or hold a successful tether, then survive in the arena. Each mage returns an individual ember.
+
+**Return trips.** The encounter resets after 45 seconds with no living mage in its arena. After victory, the copper lock recovers in 60 seconds and the cage in 90. Both dungeons stay accessible and can run at the same time. Mirror hounds renew after three minutes and wait while the approach is occupied. Story payments and the mantle are permanent first completions. Repeat victories pay normal combat rewards.
+
+See [DD-013](../requirements/DD-013-orsava.md) and the [verification record](../evidence/second-sun.md) for executable examples and test scope.
 
 ## Norrveil · Where the Stars Fell
 
@@ -62,4 +72,4 @@ See [DD-011](../requirements/DD-011-eirn.md) for executable examples and the [ve
 
 ## Verification
 
-Run the [atlas examples](../../tests/atlas-steps.js), [browser tour](../../tests/atlas-browser.mjs) and [Eirn socket test](../../tests/eirn-network.test.js). For the two proposed crossings, turn each playable check into an executable requirement before changing simulation or saves.
+Run the [atlas examples](../../tests/atlas-steps.js), [browser tour](../../tests/atlas-browser.mjs), [Eirn socket test](../../tests/eirn-network.test.js) and [Orsava socket test](../../tests/orsava-network.test.js). For Norrveil, turn each playable check into an executable requirement before changing simulation or saves.

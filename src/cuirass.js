@@ -144,3 +144,59 @@ export function celestialPlate(g, lunar, plate, trim) {
     }
   }
 }
+
+// A curved skirt of interlocking steel links covers the gap between the
+// plates and the top of each boot. Blend into both thighs while striding.
+export function hauberk(g, trim) {
+  const chain = [0x675e51, 0.53, -10, 'mail']
+  g.bone = 'hips'
+  const panel = (u, v, d = 0) => {
+    const t = u * 2 - 1
+    const width = 0.152 + 0.031 * v
+    const x = t * width
+    const depth = 0.178 + 0.053 * v - 0.043 * t * t + 0.007 * cos(6 * t) * v + d
+    const y = 1.147 - 0.45 * v + 0.081 * t * t * v
+    return [
+      x,
+      y,
+      depth,
+      0.43 + 0.31 * cos(4.7 * v - 0.031) + 0.18 * cos(t * 4.8),
+      ['hips', 'leg-1', v * (1 - t) * 0.342, 'leg1', v * (1 + t) * 0.342],
+    ]
+  }
+  g.grid(chain, 18, 8, (u, v) => panel(u, v))
+  for (const a of [0.92, 0.975]) g.grid(trim, 18, 1, (u, v) => panel(u, a + v * 0.025, 0.004))
+  for (const s of [-1, 1]) {
+    g.bone = 'arm' + s
+    g.shell(
+      chain,
+      s * 0.322,
+      0,
+      [
+        [1.31, 0.091],
+        [1.347, 0.109],
+        [1.415, 0.12],
+        [1.508, 0.138],
+        [1.566, 0.132],
+      ],
+      18,
+    )
+    g.shell(
+      trim,
+      s * 0.322,
+      0,
+      [
+        [1.332, 0.106],
+        [1.346, 0.112],
+      ],
+      18,
+    )
+    // Raised bosses pin the rim of the vambrace into the mail.
+    g.bone = 'elbow' + s
+    for (let i = 0; i < 5; i++) {
+      const a = i * 0.552 - 0.99
+      const z = 0.129 * cos(a) + 0.008
+      g.oval(trim, s * (0.337 + 0.106 * sin(a)), 1.26, z, 0.011, 0.011, 0.01, 5, 3)
+    }
+  }
+}

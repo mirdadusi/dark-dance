@@ -4,7 +4,9 @@ import { visualEvent, projectile, equipped } from './packed.js'
 // cells, dropping a packet, and joining mid-stream each get the right base.
 const idleStatuses = ',0,0,0,0,0,0]'
 function rowJSON(entry, packed) {
-  if (packed && (entry.shot || !entry.row.kind)) {
+  // Preserve the established 22-field tuple when possible. New optional
+  // cosmetics use the normal public object, understood by older readers.
+  if (packed && (entry.shot || (!entry.row.kind && !entry.row.sunMantle && !entry.row.darkElf))) {
     return (entry.birth ??= JSON.stringify(entry.shot ? projectile(entry.row) : equipped(entry.row)))
   }
   return (entry.full ??= JSON.stringify(entry.row))

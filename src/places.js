@@ -1,3 +1,4 @@
+import { inOrsava, stops, sunCenters, sunWidths } from './orsava-plan.js'
 import { EIRN, EIRN_RADIUS, onEirn, ports } from './eirn-plan.js'
 import { LIMIT, roomShift } from './geography.js'
 import { floors } from './abyss-plan.js'
@@ -44,6 +45,11 @@ export const ROOMS = [
   ...CAVES,
   ...floors.map((f) => ({ ...DUNGEONS[Number(f.fire)], ...f })),
   { ...reaches.find((s) => s.name === 'Fen of Bells'), name: 'Eirn', cx: EIRN, halfWidth: EIRN_RADIUS, entryZ: ports[0].z },
+  ...[0, 5, 10].map((id, i) => ({
+    ...(i ? stops[id - 1] : reaches.find((s) => s.name === 'The Red Scar')),
+    name: ['Orsava', stops[4].name, stops[9].name][i],
+    cx: sunCenters[i], halfWidth: sunWidths[i], entryZ: stops[id].z,
+  })),
 
 ]
 export const buildingAt = (x) => BUILDINGS.findIndex((b) => Math.abs(x - b.cx) < 39)
@@ -83,7 +89,7 @@ export const wingPoint = (i, wing) => ({ x: DUNGEONS[i].cx + (wing ? 26 : -26), 
 // the interaction prompt, map button and server-authoritative exit action.
 export function atExit(w, p, hall) {
   const near = (a) => Math.hypot(p.x - a.x, p.z - a.z) <= 4
-  if (onEirn(p.x)) return false // The ferry has its own boarding rules.
+  if (onEirn(p.x) || inOrsava(p.x)) return false // Expeditions use their own gates.
   const floor = ROOMS[hall]
   if (floor?.points)
     return near(floor.points[4]) || (floor.depth === 2 && w.abyss[floor.i]?.done && near(floor.points[3]))

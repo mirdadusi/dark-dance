@@ -6,53 +6,12 @@ import { randomUUID } from 'node:crypto'
 import { mkdtempSync, rmSync } from 'node:fs'
 import { join } from 'node:path'
 import { tmpdir } from 'node:os'
-import { WebSocket } from 'ws'
 import { attachRooms } from '../src/rooms.js'
 import { partyStore } from '../src/party-store.js'
-import { readState } from '../src/stream.js'
-import { decodeEffects } from '../src/packed.js'
 import { WAYPOINTS } from '../src/places.js'
 import { ports, onEirn, EIRN } from '../src/eirn-plan.js'
 import { bride, nearPort } from '../src/eirn.js'
-
-// Exercise both compact and standard v2 clients on the same disposable public realm.
-// Wait on incoming authoritative frames rather than fixed wall-clock sleeps.
-async function enter(http, name, password, action, packed) {
-  const host = '127.0.0.1:' + http.address().port
-  const ws = new WebSocket('ws://' + host + '/party?stream=2', { origin: 'http://' + host })
-  const log = []
-  let world, id, rejection
-  ws.on('message', (buffer) => {
-    const message = JSON.parse(buffer)
-    if (message.type === 'error') rejection = message.message
-    if (message.type === 'welcome') ({ id, world } = message)
-    if (message.type !== 'state') return
-    decodeEffects(message)
-    world = readState(world, message, id)
-    log.push(...message.events)
-  })
-  async function until(predicate) {
-    const signal = AbortSignal.timeout(10000)
-    for (;;) {
-      if (rejection) assert.fail(rejection)
-      if (world && predicate(world, world.players[id])) return world
-      await once(ws, 'message', { signal })
-    }
-  }
-  await once(ws, 'open')
-  ws.send(JSON.stringify({ type: 'account', action, conduct: true, stream: 2, packed, name, password }))
-  await until(() => true)
-  const send = (packet) => ws.send(JSON.stringify({ type: 'input', ...packet }))
-  return {
-    id,
-    log,
-    until,
-    send,
-    act: (action) => send({ action }),
-    hero: () => world.players[id],
-    world: () => world,
-  }
-}
+import { enter } from './realm-client.js'
 
 test(
   'Two public mages cross the Fen, share three capstans and beat Vessa after a restart',

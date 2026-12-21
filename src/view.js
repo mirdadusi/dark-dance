@@ -1,3 +1,5 @@
+import { orsavaArt } from './orsava-art.js'
+import { inOrsava, orsavaZone } from './orsava-plan.js'
 import { eirnCoast } from './eirn-art.js'
 import { onEirn } from './eirn-plan.js'
 import { castDuration } from './spell-duration.js'
@@ -549,6 +551,7 @@ export function createView(canvas, labels, settings) {
     depthWrite: false,
   })
   const shadeGeo = new T.PlaneGeometry(3.1, 2.21).rotateX(-PI / 2)
+  const desert = orsavaArt(scene, skyView.uniforms, () => new T.Mesh(shadeGeo, shadowMat))
   const coast = eirnCoast(scene, skyView.uniforms, () => new T.Mesh(shadeGeo, shadowMat))
   const targetRing = flat(circle, 0xff562e, 0.73)
   scene.add(targetRing)
@@ -759,7 +762,7 @@ export function createView(canvas, labels, settings) {
         f.position.y = 0.12 + 0.1 * sin(t * 2.7 + j * 2)
       })
     }
-    gateway.visible = !!door && !goal.visible && !onEirn(hero.x)
+    gateway.visible = !!door && !goal.visible && !onEirn(hero.x) && !inOrsava(hero.x)
     if (gateway.visible) {
       gateway.material.color.setHex(returnRift ? 0x55ffdc : 0xffcc88)
       gateway.position.copy(at(door.x, door.z, 0.09))
@@ -771,11 +774,11 @@ export function createView(canvas, labels, settings) {
       }
     }
   }
-  function updateActor(p, me, dt, hover, clan, rival) {
+  function updateActor(p, me, dt, hover, clan, rival, sun) {
     const hunt = hunts[p.hunt]
     const rank = ranks[p.rank || 0]
-    const regent = p.kind === 'warden' && (p.abyss != null || p.dungeon != null || p.cave != null || p.riftBoss || p.vessa)
-    const accent = p.vessa ? '#70ebda' : regent
+    const regent = p.kind === 'warden' && (p.abyss != null || p.dungeon != null || p.cave != null || p.riftBoss || p.vessa || p.sunBoss)
+    const accent = p.sunBoss ? (p.sunBoss === 1 ? '#70efff' : '#ffae45') : p.vessa ? '#70ebda' : regent
       ? floors[p.abyss]?.color ?? rifts[p.rift]?.color ?? CAVES[p.cave]?.color ?? dungeonColor(p.dungeon, p.wing)
       : rival
       ? '#ff8a7d'
@@ -785,7 +788,7 @@ export function createView(canvas, labels, settings) {
       a = createActor(
         p.kind || 'mage', p.hunt, accent, p.dungeon, p.wing, p.cave,
         p.riftBoss ? p.rift : undefined, p.abyss, p.rank,
-        p.vessa ? 'vessa' : p.sailor != null ? 'sailor' : undefined,
+        p.sunBoss ? (p.sunBoss === 1 ? 'kiln' : 'azra') : p.mirrorHound ? 'hound' : p.vessa ? 'vessa' : p.sailor != null ? 'sailor' : undefined,
       )
       const shadow = new T.Mesh(shadeGeo, shadowMat)
       const warning = glyph(0xff351f, 1, 0.8)
@@ -864,6 +867,9 @@ export function createView(canvas, labels, settings) {
       armor: p.armor,
       forged: p.forged,
       eirnQuest: p.eirnQuest,
+      sunMantle: p.sunMantle,
+      darkElf: p.darkElf,
+      sun: p.sunBoss === 1 ? sun?.kiln : p.sunBoss === 2 ? sun?.court : undefined,
       abyss: p.abyss,
       phase: p.act,
       unveiled: p.unveiled,
@@ -878,7 +884,7 @@ export function createView(canvas, labels, settings) {
         a.crest.material.color.set(hue)
         a.aura.material.color.set(hue)
       }
-      a.aura.material.opacity = (hunt ? 0.63 : p.vessa ? 0.29 : p.rank * 0.092) * (0.88 + 0.12 * sin(t * 4.2))
+      a.aura.material.opacity = (hunt ? 0.63 : p.sunBoss ? 0.21 : p.vessa ? 0.29 : p.rank * 0.092) * (0.88 + 0.12 * sin(t * 4.2))
       if (a.crest) a.crest.rotation.y = t * 0.66 - a.root.rotation.y
       if ((hunt || regent) && t > (a.scatter || 0)) {
         const angle = t * 5.4
@@ -1042,7 +1048,8 @@ export function createView(canvas, labels, settings) {
     panX = T.MathUtils.clamp(T.MathUtils.damp(panX, dx * bias, 8, dt), -maxPan, maxPan)
     panZ = T.MathUtils.damp(panZ, dz * bias, 8, dt)
     const shore = onEirn(cx)
-    const room = shore ? -1 : interiorAt(cx)
+    const zone = orsavaZone(cx)
+    const room = shore || zone === 0 ? -1 : interiorAt(cx)
     tilt = T.MathUtils.clamp(tilt + (cinematic ? 1.28 : -2.94) * dt, 0, 1)
     const low = T.MathUtils.smoothstep(tilt, 0, 1)
     const blend = (from, to) => T.MathUtils.lerp(from, to, low)
@@ -1072,6 +1079,10 @@ export function createView(canvas, labels, settings) {
       scene.fog.near = blend(22, 13)
       scene.fog.far = blend(58, 83)
     }
+    if (zone >= 0) {
+      scene.fog.near = zone ? 15 : 18
+      scene.fog.far = zone ? 74 : 102
+    }
     shake *= Math.exp(-dt * 12)
     moon.position.set(Math.round(cx) - 16, 26, Math.round(cz) - 15)
     moon.target.position.set(Math.round(cx), Math.round(cy), Math.round(cz))
@@ -1082,9 +1093,10 @@ export function createView(canvas, labels, settings) {
     wildlife(hero, world, t, room, air)
     plates.length = companions.length = 0
     ctx.clearRect(0, 0, innerWidth, innerHeight)
-    const lamps = coast(hero, world, camera, t, dt, (point, rise, color) =>
-      nameplate(point.name, ...project(at(point.x, point.z, rise)), color, 15),
-    )
+    const localName = (point, rise, color) =>
+      nameplate(point.name, ...project(at(point.x, point.z, rise)), color, 15)
+    const shoreLights = coast(hero, world, camera, t, dt, localName)
+    const lamps = desert(hero, world, camera, t, dt, localName) ?? shoreLights
     terrain(cx, cz, t, world, hunt, hero, air, lamps)
     targetRing.visible = false
     breaches(hero, world, t, dt, (site) =>
@@ -1125,7 +1137,7 @@ export function createView(canvas, labels, settings) {
     for (const a of actors.values()) a.seen = false
     const near = (p) => hypot(p.x - cx, p.z - cz) < 27
     for (const p of [...Object.values(world.players), ...world.enemies])
-      if (near(p)) updateActor(p, me, dt, hover, world.clans[p.clan], !p.kind && opponent(world, hero, p))
+      if (near(p)) updateActor(p, me, dt, hover, world.clans[p.clan], !p.kind && opponent(world, hero, p), world.orsava)
     companionLabels(actors.get(me), hero)
     for (const [id, a] of actors) {
       if (a.seen) continue

@@ -16,6 +16,8 @@ try {
   await page.goto(server.resolvedUrls.local[0] + 'portrait.html')
   const stills = await page.evaluate(async () => {
     const { conversation } = await import('/src/conversation.js')
+    const { prepareVisages } = await import('/src/visages.js')
+    if (!(await prepareVisages())) throw Error('Cannot load mage skin texture')
     const portrait = conversation()
     const canvas = document.querySelector('canvas')
     const image = document.createElement('canvas')
@@ -23,21 +25,23 @@ try {
     const paint = image.getContext('2d')
     paint.imageSmoothingQuality = 'high'
     const result = {}
-    for (const appearance of ['woman', 'man']) {
-      portrait.show(canvas, 'mage', {
-        appearance,
-        armor: 0,
-        weapon: 0,
-        light: 'studio',
-        framing: 'face',
-        zoom: 1.16,
-        yaw: appearance === 'woman' ? 0.21 : -0.22,
-      })
-      portrait.update(450)
-      paint.clearRect(0, 0, 180, 180)
-      paint.drawImage(canvas, 0, 22, 456, 456, 0, 0, 180, 180)
-      result[appearance] = image.toDataURL('image/webp', 0.95).split(',')[1]
-    }
+    for (const darkElf of [false, true])
+      for (const appearance of ['woman', 'man']) {
+        portrait.show(canvas, 'mage', {
+          appearance,
+          darkElf,
+          armor: 0,
+          weapon: 0,
+          light: 'studio',
+          framing: 'face',
+          zoom: 1.16,
+          yaw: appearance === 'woman' ? 0.21 : -0.22,
+        })
+        portrait.update(450)
+        paint.clearRect(0, 0, 180, 180)
+        paint.drawImage(canvas, 0, 22, 456, 456, 0, 0, 180, 180)
+        result[(darkElf ? 'elf-' : '') + appearance] = image.toDataURL('image/webp', 0.95).split(',')[1]
+      }
     return result
   })
   for (const [id, image] of Object.entries(stills)) {

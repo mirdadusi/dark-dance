@@ -528,7 +528,7 @@ export function combatFootwork(b, knight) {
     const t = 1 - clamp(cast, 0, 1)
     const free = (1 - speed) * (1 - fall)
     const step = knight ? pose.step : smoothstep(t, 0, 0.29) * (1 - smoothstep(t, 0.63, 1))
-    const span = knight ? 0.189 : (stepLength[spell] ?? 0.115)
+    const span = knight ? 0.189 : stepLength[spell] ?? 0.115
     const lift = sin(step * PI) * free
     stance.advance = step * span * free
     stance.lift = lift * (knight ? 0.081 : 0.058)
@@ -558,5 +558,48 @@ export function combatFootwork(b, knight) {
       }
     }
     return stance
+  }
+}
+
+// A clavicle slides up and forward as the arm rises. The two sides reach
+// their maxima at different times on a throw. On a radial spell they lift
+// together. Preserve an arm's original socket when returning to idle.
+export function shoulderGirdle(b, mage, heavy) {
+  const pulse = spring(0, heavy ? 17 : 29, heavy ? 19 : 31)
+  const release = spring(0, heavy ? 14 : 22, heavy ? 16 : 21)
+  const sockets = [-1, 1].map((s) => ({
+    s,
+    arm: b['arm' + s],
+    rest: b['arm' + s].position.clone(),
+  }))
+  return (dt, attack, wind, swing, spell, step, hit, fall) => {
+    const thrust = pulse(mage ? attack : swing - 0.75 * wind, dt)
+    const delayed = release(thrust, dt)
+    const open = mage && (spell === 2 || spell === 4)
+    const free = 1 - fall
+    for (const { s, arm, rest } of sockets) {
+      const along = s > 0 ? thrust : open ? delayed : -0.62 * delayed
+      const lift = clamp((-arm.rotation.x - 0.39) / 1.44, 0, 1)
+      // The socket follows the arc of a shoulder blade over the ribs.
+      // Let the scapula follow the upper arm, then recoil on contact.
+      const rise = lift * 0.039 + 0.016 * along - 0.023 * hit
+      arm.position.set(
+        rest.x - s * 0.015 * lift * free,
+        rest.y + free * (rise + 0.008 * step * s),
+        rest.z + free * (0.051 * along + 0.026 * lift - 0.022 * hit),
+      )
+    }
+    const roll = free * (thrust - delayed) * (open ? 0.072 : 0.148)
+    b.spine.rotation.z += roll
+    b.head.rotation.z -= 0.78 * roll
+    if (mage) {
+      // A staff's weight rotates the gripping hand before the forearm
+      // unwinds. The free hand stays raised a little longer on release.
+      b.hand1.rotation.z -= 0.21 * (thrust - delayed) * free
+      b.elbow1.rotation.y += 0.13 * delayed * free
+      b['arm-1'].rotation.x -= 0.113 * delayed * free
+      b['hand-1'].rotation.x += 0.24 * (thrust - delayed) * free
+      b['digits-1'].rotation.y = 0.14 * (delayed - thrust) * free
+    }
   }
 }

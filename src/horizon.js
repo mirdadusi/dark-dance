@@ -1,7 +1,7 @@
 import { charts, paintSeas } from './sea-chart.js'
 import { WAYPOINTS } from './places.js'
 
-// Only Eirn is playable. Each crossing resolves by name to a live
+// Eirn and Orsava are playable. Each crossing resolves by name to a live
 // waystone. No future site is assigned a world coordinate or a travel ID.
 export const continents = [
   {
@@ -44,20 +44,20 @@ export const continents = [
         name: 'Cinder Steps',
         level: 19,
         story: 'Three shadows follow the glassmaker Iven. Only one belongs to a living man.',
-        task: 'Move with the caravan’s shadow as molten sand hardens. Rescue the guide from the mirror hounds.',
+        task: 'Board the barge at the Red Scar. Follow Iven’s caravan shade to rescue Nima from the mirror hounds.',
       },
       {
         name: 'Kiln of Mirrors',
         level: 21,
         story: 'An upside-down city hangs beneath a bridge of glass. Its streets catch fire at noon.',
-        task: 'Angle two heliostats to melt the copper lock. Repel the copies that answer each spell with its reflection.',
+        task: 'Visit Sada in Veyra. Align both mirrors and dodge the spells reflected by the Many-Faced One.',
       },
       {
         name: 'The Inverted Court',
         level: 23,
         boss: 'Azra of the Second Sun',
         story: 'The empress keeps a second dawn in a copper cage. When it rises, the floor becomes the sky.',
-        task: 'Anchor to a pillar before each inversion. Turn Azra’s beam against the cage and break the false dawn.',
+        task: 'Hold the lit anchor through each inversion. Turn Azra’s beam against the cage and break the false dawn.',
       },
     ],
   },
@@ -101,7 +101,7 @@ export function expedition(i, j) {
   const land = at(continents, i)
   const area = land && at(land.areas, j)
   if (!area) return ''
-  return `<div class="seaKicker">${i===0?'Playable coast':'Planned continent'} · Lv. ${land.areas[0].level}–${
+  return `<div class="seaKicker">${i===0?'Playable coast':i===1?'Playable desert':'Planned continent'} · Lv. ${land.areas[0].level}–${
     land.areas.at(-1).level
   }</div>
     <h3>${land.name}</h3>
@@ -144,7 +144,7 @@ export function horizonPanel() {
           .join('')}
         <div class="seaPins"></div>
       </div>
-      <div class="seaKey"><span>Vale & Eirn · Playable</span><span>2 planned</span></div>
+      <div class="seaKey"><span>Vale · Eirn · Orsava</span><span>1 planned</span></div>
     </div>
     <div class="seaBook"></div>
     <div class="seaFoot"></div>

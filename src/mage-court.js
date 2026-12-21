@@ -1,3 +1,4 @@
+import { elvenHair } from './dark-elf.js'
 // The same head geometry fits every staff, robe and order. The face, braid
 // and engraved pins share the body rig, so they turn with the neck and cast.
 import { sculpt } from './features.js'
@@ -66,15 +67,16 @@ function coiffure(g, lady, close) {
       0.012 * front ** 30 +
       0.026 * abs(sin(a)) ** 22 -
       0.068 * cheek +
-      0.003 * sin(a * 9.3) +
-      0.0025 * sin(a * 22)
+      0.006 * sin(a * 9.3) +
+      0.0034 * sin(a * 22) +
+      0.0021 * sin(a * 37)
     const root = Math.asin((edge - 2) / 0.199)
     const h = root + (PI / 2 - root) * v
     const swell = sin(PI * v) ** 0.81
     const crest = front ** 1.1 * (0.73 + 0.27 * cos(a * 3 + 1.6))
-    const comb = a - (lady ? 0.26 : 0.48) * swell + 0.056 * sin(5 * a + 7 * v) * swell
+    const comb = a - (lady ? 0.43 : 0.73) * swell + 0.056 * sin(5 * a + 7 * v) * swell
     const waves = 0.0015 * cos(28 * a - 3 * v) + 0.0012 * sin(13 * a + 5 * v) + 0.0016 * sin(a * 47 + 11 * v)
-    const r = cos(h) * (0.152 + waves + lift + 0.012 * swell + 0.013 * swell * crest)
+    const r = cos(h) * (0.152 + waves + lift + 0.009 * swell + 0.011 * swell * crest)
     const blend = Math.min(1, v * 7)
     return [
       r * sin(comb) - 0.026 * v ** 2,
@@ -135,7 +137,7 @@ function coiffure(g, lady, close) {
           x,
           y - 0.021 * (1 - t) * (0.54 + 0.5 * cos(17.7 * i)),
           z,
-          0.000037 + 0.00056 * t,
+          0.00004 + 0.00079 * t,
           0.71 + 0.33 * t,
         ]
       }),
@@ -193,7 +195,7 @@ function coiffure(g, lady, close) {
         const flyaway = i > 4
         const d = flyaway ? 0.0235 * sin(13 * i) : (i - 2) * 0.0059
         const bend = 0.008 * cos(4.14 * i + s) + (s === 1 ? 0.019 : -0.003)
-        const width = flyaway ? 0.044 + 0.019 * cos(i * 5) : 0.68
+        const width = flyaway ? 0.044 + 0.019 * cos(i * 5) : 0.61
         const tip = 1.703 + 0.025 * s + d + 0.046 * sin(i * 7.7)
         lock(
           g,
@@ -223,10 +225,10 @@ function beard(g, at, close) {
     const t = 2 * u - 1,
       r = abs(t)
     const top = 1.864 + 0.091 * r ** 2.96 - 0.004 * sin(11 * t) + 0.011 * exp(-52 * t * t) + 0.011 * (1 - r)
-    const y = top + (1.793 + 0.038 * r * r - top) * f
-    const x = 0.126 * t * (1 - 0.48 * f * f)
-    const z = at(x, y) + 0.0007 + f * f * 0.029 + d
-    return [x, y - f * f * 0.013, z, 0.53 - 0.32 * f]
+    const y = top + (1.796 + 0.045 * r * r - top) * f
+    const x = 0.126 * t * (1 - 0.42 * f * f)
+    const z = at(x, y) + 0.0003 + f * f * 0.025 + d
+    return [x, y - f * f * 0.008, z, 0.53 - 0.32 * f]
   }
   g.grid(strand(0x453731), close ? 62 : 34, 12, (u, v) => line(u, v))
   for (const side of [-1, 1]) {
@@ -418,8 +420,21 @@ function adorn(g, lady) {
   }
 }
 
-export function mageHead(g, lady, close) {
-  const p = lady ? woman : man
+export function mageHead(g, lady, close, elf = false) {
+  const human = lady ? woman : man
+  const p = elf
+    ? {
+        mage: human.mage,
+        darkElf: true,
+        skin: lady ? 0x505054 : 0x464649,
+        hair: 0x6a627f,
+        iris: lady ? 0xffca7c : 0xedb568,
+        jaw: lady ? 0.854 : 1.047,
+        age: lady ? 0.19 : 0.33,
+        brow: lady ? 0.69 : 0.911,
+        nose: lady ? 0.751 : 0.879,
+      }
+    : human
   g.bone = 'spine'
   g.shell([p.skin, 0.03, -2], 0, 0, [
     [1.63, 0.12],
@@ -427,6 +442,7 @@ export function mageHead(g, lady, close) {
     [1.95, 0.09],
   ])
   const at = sculpt(g, p, !close)
+  if (elf) return elvenHair(g, lady, close)
   if (!lady) beard(g, at, close)
   if (close) {
     // Freckles and one healed cut below the temple echo the weathered

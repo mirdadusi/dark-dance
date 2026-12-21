@@ -1,6 +1,7 @@
 // One process hosts persistent worlds. The simulation only sees online mages.
 // The invitation code identifies a world. A private key identifies one mage.
 import { deliveryDue, realmClock, STEP_MS } from './realm-clock.js'
+import { orsavaZone } from './orsava-plan.js'
 import { streamFrame } from './stream.js'
 import { realmBroadcast, privateEvent, publicMage, publicEnemy } from './realm-stream.js'
 import { isIP } from 'node:net'
@@ -49,9 +50,12 @@ function notice(ws, message) {
 function battlefield(world, id) {
   const players = Object.create(null)
   const me = world.players[id]
+  const zone = me ? orsavaZone(me.x) : -1
+  const local = (a) => !me || orsavaZone(a.x) === zone
   const all = Object.values(world.players)
   let count = 0
   for (const p of all) {
+    if (!local(p)) continue
     if (me && all.length > 64 && (p.x - me.x) ** 2 + (p.z - me.z) ** 2 > 48 ** 2) continue
     if (me && count++ >= 64) break
     players[p.id] = publicMage(p)
@@ -60,7 +64,9 @@ function battlefield(world, id) {
     ...world,
     online: all.length,
     players,
-    enemies: world.enemies.map(publicEnemy),
+    enemies: world.enemies.filter(local).map(publicEnemy),
+    bolts: world.bolts.filter(local),
+    orsava: !me || zone >= 0 ? world.orsava : undefined,
     drops: [],
     lootSeed: undefined,
   }
@@ -72,9 +78,9 @@ function tick(room, now, steps, deadline) {
   for (let i = 0; i < steps; i++) {
     for (const peer of room.members) {
       const input = inputForStep(peer, now)
-      if (input.action?.startsWith('sail:') && trading(room, peer.id)) {
+      if (input.action && /^(sail:|barge:|sun:(4|5|9|10)$)/.test(input.action) && trading(room, peer.id)) {
         input.action = undefined
-        notice(peer.ws, 'Finish the trade before boarding.')
+        notice(peer.ws, 'Finish the trade before boarding or passing a gate.')
       }
       inputs[peer.id] = input
     }

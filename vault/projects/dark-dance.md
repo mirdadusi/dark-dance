@@ -9,9 +9,9 @@ tags: [dark-dance, sdd, bdd, tdd]
 
 Open the repository root in VS Code. In **Vaultbench → Projects → Dark Dance**, expand a requirement to follow its design, implementation and verification. Use **Connections** on a source file to trace a change back to its requirements.
 
-**The Brine Bride · 0.17.0** has 21 executable examples across 12 requirements. See the [release checks](../evidence/brine-bride.md). To run one, open its Markdown file and choose **Terminal → Run Task → Dark Dance · Run open requirement**.
+**The Second Sun · 0.18.0** has 28 executable examples across 14 requirements. See the [release checks](../evidence/second-sun.md). To run one, open its Markdown file and choose **Terminal → Run Task → Dark Dance · Run open requirement**.
 
-**World planning.** Take the ferry to Eirn and explore the [next two continents](../design/continents.md) on the chart. Open **World Map → Atlas** outdoors in the Vale to view the chart.
+Take the ferry to Eirn or the barge to Orsava. Open **World Map → Atlas** outdoors in the Vale for both routes and the [planned crossing to Norrveil](../design/continents.md).
 
 **Capacity.** Public admission stays at 200. Read the [0.16 host test](../evidence/drowned-horizon.md) for the measured ceiling and the first missed stage.
 
@@ -29,5 +29,7 @@ Open the repository root in VS Code. In **Vaultbench → Projects → Dark Dance
 | How do we measure the active player ceiling? | [DD-010 · Population survey](../requirements/DD-010-survey.md) |
 | Can a crew share a crossing and survive the flood? | [DD-011 · Sail to Eirn](../requirements/DD-011-eirn.md) |
 | What does it cost to reach level 100? | [DD-012 · Progression](../requirements/DD-012-ascent.md) · [XP table](../design/level-100.md) |
+| Can a crew solve the Kiln and survive an inversion? | [DD-013 · Cross Orsava](../requirements/DD-013-orsava.md) · [Dungeons and rewards](../design/continents.md) |
+| Does lineage stay visible after reconnecting? | [DD-014 · Human and dark elf mages](../requirements/DD-014-lineage.md) |
 
-Use the [development guide](../workflow.md) for a change, the [architecture](../design/architecture.md) for boundaries and the [test record](../evidence/drowned-horizon.md) for release decisions.
+Use the [development guide](../workflow.md) for a change, the [architecture](../design/architecture.md) for boundaries and the [test record](../evidence/second-sun.md) for release decisions.

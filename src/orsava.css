@@ -1,0 +1,58 @@
+#panel .voyages {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(158px, 100%), 1fr));
+  gap: 6px;
+  margin-bottom: 8px;
+}
+#panel .voyages button {
+  margin: 0;
+  padding: 8px 10px;
+  text-align: left;
+  font: 600 15px var(--display);
+}
+#panel .sunCross {
+  color: #ffd799;
+  border: 1px solid #e6ac5799;
+  background: linear-gradient(90deg, #965e2359, #391e18);
+}
+#panel .sunCross:hover {
+  background: #9e61344a;
+}
+#panel .sunCross small {
+  display: block;
+  font: normal 15px var(--body);
+  color: #e2c29c;
+}
+.sunStory {
+  background: linear-gradient(135deg, #402c20d4, #170f0b77 42%, #121a20);
+}
+.sunPortrait {
+  background: radial-gradient(ellipse at 38% 38%, #92724f50, #120e0de3 75%),
+    url('/assets/rock_wall_08_diff_1k.jpg') center / cover;
+}
+#panel .sunPortrait::before {
+  content: none;
+}
+.sunPortrait #speaker {
+  position: absolute;
+  width: 100%;
+  height: 100%;
+  inset: 0;
+  object-fit: cover;
+  object-position: 50% 24%;
+}
+#panel .sunPortrait strong {
+  background: linear-gradient(transparent, #07070ee8 65%);
+  bottom: 0;
+  left: 0;
+  right: 0;
+  padding: 24px 0 12px;
+}
+#panel .sunStory .eText small,
+.sunLog .seaStep span {
+  color: #e5bc7e;
+}
+.sunLog .eOpen {
+  border-bottom: 1px solid #e3b76452;
+  margin-bottom: 8px;
+}

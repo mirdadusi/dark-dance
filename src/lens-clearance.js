@@ -1,3 +1,4 @@
+import { sunObstacles } from './orsava-obstacles.js'
 import { coastObstacles } from './eirn-obstacles.js'
 import { registerBuildings } from './plan.js'
 import { registerHouses } from './houses.js'
@@ -34,7 +35,12 @@ function cast(box, x, z, dx, dz, rise, margin) {
 }
 
 export function lensClearance(
-  register = [registerBuildings, registerHouses, (add) => coastObstacles.forEach(add)],
+  register = [
+    registerBuildings,
+    registerHouses,
+    (add) => coastObstacles.forEach(add),
+    (add) => sunObstacles.forEach(add),
+  ],
 ) {
   const objects = []
   function add({ x, z, r, halfX = 0, halfZ = 0 }) {

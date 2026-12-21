@@ -17,7 +17,7 @@ Keep the existing ordered WebSocket path and version 2 patches. Request `packed:
 
 | Record | Rule |
 | --- | --- |
-| Public mage | The first public row and changes of equipment send a 22-value tuple. Include two equipped forge ranks. Inventory stays in the owner envelope. |
+| Public mage | Send a 22-value tuple with two equipped forge ranks on first sight or an equipment change. A visible [dark elf or mantle](../requirements/DD-014-lineage.md) uses the public object form so earlier clients can still read equipment. Changing either cosmetic replaces the row. Inventory stays in the owner envelope. |
 | Motion | An 11-value player update can omit the last six status values only if all six are zero. Missing values explicitly clear earlier effects. Enemy motion retains its original layout. |
 | Missile | A 13-value birth record includes owner, kind, color, velocity, hostility, optional rift and remaining lifetime. Updates use the four-value motion tuple. |
 | Hit and cast | Ordered tagged arrays retain actor, source or spell, customization and visual position. Other effects keep their original objects. Convert fractional visual coordinates and timing to thousandths. |
@@ -35,4 +35,4 @@ The [projection profile](../../tests/replica-profile.mjs) can compare `--plain` 
 
 ## Verification
 
-[DD-008](../requirements/DD-008-delivery.md) · [Compatibility tests](../../tests/packed.test.js) · [Release measurements](../evidence/drowned-horizon.md)
+[DD-008](../requirements/DD-008-delivery.md) · [Compatibility tests](../../tests/packed.test.js) · [Lineage and room changes](../../tests/orsava.test.js) · [Release measurements](../evidence/drowned-horizon.md)
