@@ -8,7 +8,7 @@ Dark Dance is a dark fantasy action RPG for the browser, Android and iOS. Explor
 
 ## Iron Vigil · 0.15.0
 
-Try **C → Appearance**. Use **Face** to compare [both mages](previews/iron-faces.jpg) under the three lights. Turn the model to see the eyelids follow the curve of the eye and watch the highlights move across the cheek and hair. Switch to **Armor** to inspect [rolled edges, rivets and jeweled crests](previews/iron-armor.jpg). The staff moves out of the inspection view. Return to the full figure to see your weapon.
+Try **C → Appearance**. Use **Portrait** to compare [both mages](previews/iron-faces.jpg) under the three lights. Turn the model to see the eyelids follow the curve of the eye and watch the highlights move across the cheek and hair. Switch to **Armor** to inspect [rolled edges, rivets and jeweled crests](previews/iron-armor.jpg). The staff moves out of the inspection view. Return to the full figure to see your weapon.
 
 Face [an archer, knight or wraith](previews/iron-warband.jpg) in landscape view. Watch the bow limbs flex on the draw and the knight brace before the swing. Freeze an enemy mid-attack or interrupt one of your own spells. The transition begins from the pose you can see. The server still decides when a hit lands. The figures are procedural, with visible sculpted forms at close range.
 
