@@ -80,6 +80,13 @@ async function tour(touch) {
   await go('#radar')
   await click('horizon')
   await go('[data-future]')
+  // A rehearsal creates the reusable WebGL canvas without a speaker ID.
+  // The next journal must still inherit its own sizing and accessibility.
+  await go('.farRoute [data-way="1"]')
+  await go('[data-rehearse]')
+  await page.waitForSelector('.farBoss canvas')
+  await go('[data-return]')
+  await go('.farRoute [data-way="0"]')
   await go('[data-via-eirn]')
   await go('.seaOrigin')
   await go('.eirnCross')
@@ -104,6 +111,27 @@ async function tour(touch) {
   await page.waitForSelector('.reedStory canvas')
   await fits()
   await shot('journal')
+  if (touch) await page.setViewportSize({ width: 844, height: 390 })
+  await page.evaluate(() => document.fonts.ready)
+  await page.waitForFunction(
+    () => {
+      const panel = document.querySelector('#panel')
+      const portrait = panel.querySelector('.reedStory .sunPortrait')
+      const canvas = portrait?.querySelector('#speaker')
+      const action = panel.querySelector('.reedStory button')
+      return (
+        canvas &&
+        canvas.clientWidth <= portrait.clientWidth + 1 &&
+        action.getBoundingClientRect().bottom <= panel.getBoundingClientRect().bottom + 1
+      )
+    },
+    null,
+    { timeout: 3000 },
+  )
+  if (touch) {
+    await shot('journal-wide')
+    await page.setViewportSize({ width: 390, height: 844 })
+  }
   await click('reed:1')
   assert.equal((await snap()).p.selkaQuest, 1)
   await enter()

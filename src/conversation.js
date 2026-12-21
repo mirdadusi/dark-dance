@@ -59,6 +59,10 @@ export function conversation() {
       renderer.toneMapping = T.ACESFilmicToneMapping
       renderer.toneMappingExposure = 1.14
     } else if (canvas !== renderer.domElement) {
+      // A Codex or Atlas preview has no ID. A journal uses #speaker to
+      // size the same WebGL surface inside its portrait, including on rotation.
+      if (canvas.id) renderer.domElement.id = canvas.id
+      else renderer.domElement.removeAttribute('id')
       renderer.domElement.ariaLabel = canvas.ariaLabel || id
       canvas.replaceWith(renderer.domElement)
     }
