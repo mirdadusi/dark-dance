@@ -44,7 +44,7 @@ async function connect(name) {
     }
   })
   await once(ws, 'open')
-  ws.send(JSON.stringify({ type: 'account', name, action: 'register', password: randomUUID() }))
+  ws.send(JSON.stringify({ type: 'account', name, action: 'register', conduct: true, password: randomUUID() }))
   await until(() => client.hero || client.error, name)
   assert.ifError(client.error)
   return client

@@ -1,0 +1,28 @@
+# Dark Dance device settings
+
+In the 0.11.0 (1100) Android and iOS apps, open **Device settings & haptics** from the game menu. Choose **Low**, **Balanced**, **High** or **Ultra** graphics, set game volume and switch combat haptics on or off. Tap **Apply** to save on this device. **Cancel** discards edits. The defaults are Balanced, 45% and haptics on. Feedback depends on device support and system settings.
+
+The loading screen shows web page progress. **Reconnect** retries failed loads. The [live game](https://relax.inspaired.tech/dark-dance/) must also serve the matching web code for the native menu and feedback to work.
+
+## Integration
+
+Both clients restrict the settings bridge to the main game document. Android transfers a dedicated message port to the game origin. iOS checks the sending frame and URL in WebKit. Neither client exposes general native method calls. The interface accepts one string of at most 48 characters.
+
+| Call to `window.DarkDanceNative` | Action |
+| --- | --- |
+| `settings` | Open the native sheet or dialog |
+| `sync` | Request saved device preferences |
+| `prefs:1.25:0.45` | Update graphics and volume from game controls |
+| `cast`, `hit`, `hurt`, `level` | Request foreground feedback, limited to once every 120 ms |
+
+The game listens for `dd-native-settings` on `window` at startup. Startup, sync and Apply send a custom event with numeric `detail.quality` (0.75, 1, 1.25 or 2), numeric `detail.volume` (0–1) and boolean `detail.haptics`. Only the native controls can change haptics. The bridge carries no player names, credentials, chat or world data. Android uses private preferences and the iOS privacy manifest declares [app-only UserDefaults access](https://developer.apple.com/documentation/technotes/tn3183-adding-required-reason-api-entries-to-your-privacy-manifest).
+
+## Device checks before release
+
+1. Launch offline in landscape. Reconnect after restoring the network and verify the loading cover clears.
+2. Open the sheet during play, rotate, change all three settings and cancel. Confirm the original values remain.
+3. Apply changes, toggle sound in the game and relaunch. Check both menus reflect the saved values.
+4. On supported hardware, cast, land a hit, take damage and level up. Disable haptics and repeat. Check that backgrounding suspends feedback.
+5. Export a private party mage with the system picker, then reopen settings. Check the two operations remain independent.
+
+See [mobile builds and verification](README.md) for SDK requirements and test artifacts.

@@ -928,7 +928,7 @@ function damage(w, a, power, events, source) {
     duel ? siegeDamage(a, power) : Math.max(1, Math.round(power) - (a.defense || 0)),
   )
   a.hp -= value
-  events.push(event('hit', a, { value }))
+  events.push(event('hit', a, { value, source: source?.id }))
   if (a.kind === 'warden' && a.wing == null && alive(a) && !a.summoned && a.hp <= a.maxHp * 0.55) {
     a.summoned = true
     // Both flanks open only once, even if a party hits the threshold together.

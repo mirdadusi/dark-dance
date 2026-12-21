@@ -132,6 +132,7 @@ async function start(shared, mobile = false) {
     await page.fill('#accountName', 'Neri')
     await page.fill('#pass', 'Prism and key 39')
     await page.fill('#passAgain', 'Prism and key 39')
+    await page.check('#conduct')
     await page.click('#accountForm button')
     await see('#heroName', 'Neri')
   } else {
@@ -230,6 +231,7 @@ try {
     await page.reload()
     await page.waitForSelector('.census.ready')
     await page.fill('#pass', 'Prism and key 39')
+    await page.check('#conduct')
     await page.click('#accountForm button')
     await see('#heroName', 'Neri')
     await see('#zone', BUILDINGS[1].name)

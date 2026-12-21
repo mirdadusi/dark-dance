@@ -40,7 +40,11 @@ with zipfile.ZipFile(path) as archive:
     check(archive.testzip() is None, "corrupt ZIP")
     dex = archive.read("base/dex/classes.dex" if bundle else "classes.dex")
     check(b"https://relax.inspaired.tech/dark-dance/" in dex, "client endpoint")
+    check(b"dd-native-settings" in dex and b"DarkDanceNative" in dex, "native settings bridge")
+    check(b"addJavascriptInterface" not in dex, "unrestricted JavaScript interface")
     names = archive.namelist()
+    check(any(n.startswith(prefix + "res/drawable") and n.endswith("/crest.png") for n in names),
+          "loading screen crest")
     check(not any(n.lower().endswith((".jks", ".keystore", ".p12", ".pfx", ".key", ".pem"))
                   for n in names), "unexpected signing material")
     for notice in ("LICENSE", "PHILOSOPHY.md", "THIRD_PARTY_NOTICES.md"):

@@ -1,5 +1,6 @@
 import UIKit
 import WebKit
+import SwiftUI
 
 @main
 final class DanceApp: UIResponder, UIApplicationDelegate {
@@ -24,17 +25,31 @@ final class GameScene: UIResponder, UIWindowSceneDelegate {
     }
 }
 
+// WKUserContentController retains its handlers for the lifetime of the web view.
+private final class GameBridge: NSObject, WKScriptMessageHandler {
+    weak var owner: GameController?
+    func userContentController(_ userContentController: WKUserContentController,
+                               didReceive message: WKScriptMessage) {
+        owner?.receive(message)
+    }
+}
+
 final class GameController: UIViewController, WKNavigationDelegate, WKDownloadDelegate {
     private static let endpoint = URL(string: "https://relax.inspaired.tech/dark-dance/")!
     private let ink = UIColor(red: 0.027, green: 0.063, blue: 0.090, alpha: 1)
     private let gold = UIColor(red: 0.894, green: 0.765, blue: 0.518, alpha: 1)
     private let cover = UIView()
+    private let sky = CAGradientLayer()
+    private let progress = UIProgressView(progressViewStyle: .default)
+    private var observation: NSKeyValueObservation?
     private let message = UILabel()
     private let retry = UIButton(type: .system)
     private var game: WKWebView!
     private var current: WKNavigation?
     private var timeout: Timer?
     private var transfers: [ObjectIdentifier: URL] = [:]
+    private var settings = DeviceSettings.load()
+    private var lastHaptic = Date.distantPast
     override var prefersStatusBarHidden: Bool { true }
     override var prefersHomeIndicatorAutoHidden: Bool { true }
     override var preferredScreenEdgesDeferringSystemGestures: UIRectEdge { .all }
@@ -46,7 +61,20 @@ final class GameController: UIViewController, WKNavigationDelegate, WKDownloadDe
         config.websiteDataStore = .default()
         config.allowsInlineMediaPlayback = true
         config.limitsNavigationsToAppBoundDomains = true
-        config.applicationNameForUserAgent = "DarkDanceiOS/0.10"
+        config.applicationNameForUserAgent = "DarkDanceiOS/0.11"
+        let bridge = GameBridge()
+        bridge.owner = self
+        config.userContentController.add(bridge, name: "dance")
+        let script = """
+            if (location.href === '\(Self.endpoint.absoluteString)') {
+                Object.defineProperty(window, 'DarkDanceNative', {value(command) {
+                    if (typeof command === 'string' && command.length <= 48)
+                        window.webkit.messageHandlers.dance.postMessage(command)
+                }})
+            }
+            """
+        config.userContentController.addUserScript(WKUserScript(source: script,
+            injectionTime: .atDocumentStart, forMainFrameOnly: true))
         game = WKWebView(frame: .zero, configuration: config)
         game.navigationDelegate = self
         game.isOpaque = false
@@ -68,39 +96,122 @@ final class GameController: UIViewController, WKNavigationDelegate, WKDownloadDe
             ])
         }
         cover.backgroundColor = ink
+        sky.type = .radial
+        sky.colors = [UIColor(red: 0.10, green: 0.25, blue: 0.32, alpha: 1).cgColor, ink.cgColor]
+        sky.startPoint = CGPoint(x: 0.5, y: 0.40)
+        sky.endPoint = CGPoint(x: 0.97, y: 0.96)
+        cover.layer.addSublayer(sky)
         let crest = UIImageView(image: UIImage(named: "Crest"))
         crest.contentMode = .scaleAspectFit
+        crest.layer.cornerRadius = 56
+        crest.layer.borderWidth = 1
+        crest.layer.borderColor = gold.withAlphaComponent(0.55).cgColor
+        crest.clipsToBounds = true
         let title = UILabel()
         title.textColor = gold
-        title.font = UIFont(name: "Georgia", size: 25)
+        title.font = UIFont(name: "Georgia", size: 28)
         title.attributedText = NSAttributedString(string: "DARK DANCE", attributes: [.kern: 3])
-        message.textColor = UIColor(white: 0.84, alpha: 1)
+        title.adjustsFontSizeToFitWidth = true
+        progress.progressTintColor = gold
+        progress.trackTintColor = .white.withAlphaComponent(0.14)
+        observation = game.observe(\.estimatedProgress, options: [.new]) { [weak self] web, _ in
+            self?.progress.setProgress(Float(web.estimatedProgress), animated: !UIAccessibility.isReduceMotionEnabled)
+        }
+        message.textColor = UIColor(red: 0.77, green: 0.87, blue: 0.91, alpha: 1)
         message.textAlignment = .center
         message.font = UIFont.preferredFont(forTextStyle: .body)
         message.numberOfLines = 0
-        retry.tintColor = gold
+        var reconnect = UIButton.Configuration.filled()
+        reconnect.baseBackgroundColor = gold
+        reconnect.baseForegroundColor = ink
+        reconnect.buttonSize = .large
+        retry.configuration = reconnect
         retry.setTitle("Reconnect", for: .normal)
         retry.addTarget(self, action: #selector(connect), for: .touchUpInside)
-        let stack = UIStackView(arrangedSubviews: [crest, title, message, retry])
+        // Keep Reconnect reachable at large text sizes and on short landscape screens.
+        let scroll = UIScrollView()
+        scroll.translatesAutoresizingMaskIntoConstraints = false
+        cover.addSubview(scroll)
+        let stack = UIStackView(arrangedSubviews: [crest, title, progress, message, retry])
         stack.axis = .vertical
         stack.alignment = .center
-        stack.spacing = 12
+        stack.spacing = 14
         stack.translatesAutoresizingMaskIntoConstraints = false
-        cover.addSubview(stack)
+        scroll.addSubview(stack)
+        let fit = scroll.contentLayoutGuide.heightAnchor.constraint(equalTo: scroll.frameLayoutGuide.heightAnchor)
+        fit.priority = .defaultLow
         NSLayoutConstraint.activate([
-            stack.centerXAnchor.constraint(equalTo: cover.centerXAnchor),
-            stack.centerYAnchor.constraint(equalTo: cover.centerYAnchor),
-            stack.widthAnchor.constraint(lessThanOrEqualTo: cover.widthAnchor, constant: -40),
-            crest.widthAnchor.constraint(equalToConstant: 92),
-            crest.heightAnchor.constraint(equalToConstant: 92),
-            retry.heightAnchor.constraint(greaterThanOrEqualToConstant: 44)
+            scroll.leadingAnchor.constraint(equalTo: cover.leadingAnchor),
+            scroll.trailingAnchor.constraint(equalTo: cover.trailingAnchor),
+            scroll.topAnchor.constraint(equalTo: cover.topAnchor),
+            scroll.bottomAnchor.constraint(equalTo: cover.bottomAnchor),
+            scroll.contentLayoutGuide.widthAnchor.constraint(equalTo: scroll.frameLayoutGuide.widthAnchor),
+            scroll.contentLayoutGuide.heightAnchor.constraint(greaterThanOrEqualTo: scroll.frameLayoutGuide.heightAnchor),
+            fit,
+            stack.topAnchor.constraint(greaterThanOrEqualTo: scroll.contentLayoutGuide.topAnchor, constant: 12),
+            stack.centerYAnchor.constraint(equalTo: scroll.contentLayoutGuide.centerYAnchor),
+            stack.centerXAnchor.constraint(equalTo: scroll.contentLayoutGuide.centerXAnchor),
+            stack.widthAnchor.constraint(lessThanOrEqualTo: scroll.frameLayoutGuide.widthAnchor, constant: -40),
+            crest.widthAnchor.constraint(equalToConstant: 112),
+            crest.heightAnchor.constraint(equalToConstant: 112),
+            progress.widthAnchor.constraint(equalToConstant: 218)
         ])
         connect()
+    }
+
+    override func viewDidLayoutSubviews() {
+        super.viewDidLayoutSubviews()
+        sky.frame = cover.bounds
+    }
+
+    fileprivate func receive(_ message: WKScriptMessage) {
+        guard message.webView === game, game.url == Self.endpoint, message.frameInfo.isMainFrame,
+              message.frameInfo.request.url == Self.endpoint,
+              let command = message.body as? String, command.utf8.count <= 48 else { return }
+        if command == "sync" { syncSettings(); return }
+        if let updated = settings.updating(from: command) {
+            if updated != settings { settings = updated; settings.save() }
+            return
+        }
+        guard cover.isHidden, presentedViewController == nil,
+              view.window?.windowScene?.activationState == .foregroundActive else { return }
+        if command == "settings" {
+            let sheet = DeviceSheet(settings: settings) { [weak self] value in
+                self?.settings = value
+                value.save()
+                self?.syncSettings()
+            }
+            present(UIHostingController(rootView: sheet), animated: true)
+            return
+        }
+        let now = Date()
+        guard settings.haptics, abs(now.timeIntervalSince(lastHaptic)) >= 0.12 else { return }
+        switch command {
+        case "cast": UIImpactFeedbackGenerator(style: .light).impactOccurred()
+        case "hit": UIImpactFeedbackGenerator(style: .rigid).impactOccurred()
+        case "hurt": UIImpactFeedbackGenerator(style: .heavy).impactOccurred()
+        case "level": UINotificationFeedbackGenerator().notificationOccurred(.success)
+        default: return
+        }
+        lastHaptic = now
+    }
+
+    private func syncSettings() {
+        guard game.url == Self.endpoint else { return }
+        game.callAsyncJavaScript("""
+            if (location.href === endpoint)
+                window.dispatchEvent(new CustomEvent('dd-native-settings', {detail}))
+            """, arguments: ["endpoint": Self.endpoint.absoluteString, "detail": [
+                "quality": settings.quality, "volume": settings.volume, "haptics": settings.haptics
+            ] as [String: Any]], in: nil, in: .page, completionHandler: nil)
     }
 
     @objc private func connect() {
         timeout?.invalidate()
         cover.isHidden = false
+        game.accessibilityElementsHidden = true
+        progress.progress = 0
+        progress.isHidden = false
         message.text = "Entering the Ashen Vale…"
         retry.isHidden = true
         timeout = Timer.scheduledTimer(withTimeInterval: 35, repeats: false) { [weak self] _ in
@@ -113,6 +224,8 @@ final class GameController: UIViewController, WKNavigationDelegate, WKDownloadDe
         current = nil
         timeout?.invalidate()
         cover.isHidden = false
+        game.accessibilityElementsHidden = true
+        progress.isHidden = true
         retry.isHidden = false
         message.text = reason
     }
@@ -147,6 +260,8 @@ final class GameController: UIViewController, WKNavigationDelegate, WKDownloadDe
             if result as? Bool == true {
                 self.current = nil
                 self.cover.isHidden = true
+                self.game.accessibilityElementsHidden = false
+                self.syncSettings()
             } else {
                 self.fail("The game could not start. Check your connection and try again.")
             }

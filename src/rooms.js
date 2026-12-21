@@ -5,14 +5,17 @@ import { isIP } from 'node:net'
 import { randomBytes } from 'node:crypto'
 import { trade, checkTrades } from './trade.js'
 import { WebSocket, WebSocketServer } from 'ws'
-import { market } from './market.js'
+import { market, refreshMarket } from './market.js'
+import { deleteAccount } from './account-deletion.js'
+import { moderate, pruneSafety, reportPlayer } from './moderation.js'
+import { reviewInbox } from './review-inbox.js'
 import {
   admitCitizens,
   chat,
   friendship,
-  hiddenFrom,
   indexCitizens,
   presence,
+  privacy,
   PUBLIC_CODE,
   REALM_SIZE,
   sendPeer,
@@ -172,6 +175,7 @@ function tick(room, now) {
 
 export function attachRooms(httpServer, { dataDir, hostKey, getOrigin, published, trustProxy = false } = {}) {
   const store = partyStore(dataDir)
+  const inbox = reviewInbox(store.directory)
   const rooms = new Map(),
     attempts = new Map()
   const createTimes = new Map()
@@ -194,7 +198,9 @@ export function attachRooms(httpServer, { dataDir, hostKey, getOrigin, published
   // Keep unsaved rooms in memory for retries on transient disk failures.
   function checkpoint(room) {
     room.nextSave = Date.now() + SAVE_MS
-    if (!room.accounts.size) return false
+    // The last public account can be deleted. Replace the old checkpoint
+    // with an empty roster so that restarting cannot resurrect it.
+    if (!room.accounts.size && !room.world.publicRealm) return false
     try {
       store.save(room)
     } catch (error) {
@@ -211,9 +217,7 @@ export function attachRooms(httpServer, { dataDir, hostKey, getOrigin, published
     return true
   }
 
-  async function enterRealm(peer, data) {
-    const { ws } = peer
-    if (!realmEnabled || !peer.safeOrigin) return reject(ws, 'Join the Ashen Vale on inspaired.tech.')
+  function openRealm() {
     if (!realm) {
       realm = store.realm()
       realm.members = new Set()
@@ -221,10 +225,29 @@ export function attachRooms(httpServer, { dataDir, hostKey, getOrigin, published
       realm.nextSave = Date.now() + SAVE_MS
       realm.at = Date.now()
       rooms.set(PUBLIC_CODE, realm)
+      if (pruneSafety(realm)) checkpoint(realm)
     }
+  }
+
+  async function enterRealm(peer, data) {
+    const { ws } = peer
+    if (!realmEnabled || !peer.safeOrigin) return reject(ws, 'Join the Ashen Vale on inspaired.tech.')
+    openRealm()
     const result = await authenticate(realm, peer, data, checkpoint)
-    if (result.error) return reject(ws, result.error)
+    if (ws.readyState !== WebSocket.OPEN) return
+    const fail = (message) => peer.room ? sendPeer(peer, { type: 'socialError', message }) : reject(ws, message)
+    if (result.error) return fail(result.error)
     const { id, hash } = result
+    if (result.deleting) {
+      const signedIn = !!peer.room
+      if (!deleteAccount(realm, hash, checkpoint)) return fail('Could not delete the account. Try again later.')
+      // deleteAccount already notified and closed the signed-in socket.
+      if (!signedIn) {
+        ws.send(JSON.stringify({ type: 'accountDeleted' }))
+        ws.close(1000)
+      }
+      return
+    }
     Object.assign(peer, { room: realm, id, hash, stream: data.stream === 1 })
     realm.members.add(peer)
     const world = battlefield(realm.world)
@@ -381,6 +404,13 @@ export function attachRooms(httpServer, { dataDir, hostKey, getOrigin, published
         enter(peer, data, budget)
       } else if (data?.type === 'input' && peer.room) {
         acceptInput(peer, data)
+      } else if (data?.type === 'deleteAccount' && peer.room?.world.publicRealm) {
+        if (peer.deleting) return
+        // Keep ordinary gameplay packets flowing while deriving the proof.
+        peer.deleting = true
+        enterRealm(peer, { action: 'delete', password: data.password })
+          .catch(() => sendPeer(peer, { type: 'socialError', message: 'Could not delete the account.' }))
+          .finally(() => { peer.deleting = false })
       } else if (data?.type === 'market' && peer.room?.world.publicRealm) {
         if (++changes > 12)
           return sendPeer(peer, { type: 'market', message: 'Slow down before the next change.' })
@@ -388,17 +418,22 @@ export function attachRooms(httpServer, { dataDir, hostKey, getOrigin, published
       } else if (data?.type === 'friends' && peer.room?.world.publicRealm) {
         if (++changes > 5)
           return sendPeer(peer, { type: 'socialError', message: 'Wait before changing friends again.' })
-        friendship(peer, data, checkpoint)
+        const target = friendship(peer, data, checkpoint)
+        if (typeof target !== 'string') return
+        checkTrades(peer.room)
+        if (data.action === 'block' || data.action === 'unblock') refreshMarket(peer.room, [peer.id, target])
+      } else if ((data?.type === 'privacy' || data?.type === 'report') && peer.room?.world.publicRealm) {
+        if (++changes > 8)
+          return sendPeer(peer, { type: 'socialError', message: 'Wait a moment and try again.' })
+        if (data.type === 'report') sendPeer(peer, reportPlayer(peer, data, checkpoint))
+        else {
+          privacy(peer, data, checkpoint)
+          checkTrades(peer.room)
+        }
       } else if (data?.type === 'chat' && peer.room?.world.publicRealm) {
         if (++changes > 8) return
         chat(peer, data)
       } else if (data?.type === 'trade' && peer.room) {
-        if (
-          data.action === 'invite' &&
-          peer.room.world.publicRealm &&
-          hiddenFrom(peer.room, peer.id, data.target)
-        )
-          return sendPeer(peer, { type: 'trade', message: 'Mage unavailable.' })
         if (++changes > 12) return notice(ws, 'Slow down before the next trade change.')
         trade(peer.room, peer.id, data, checkpoint)
       } else if (data?.type === 'clan' && peer.room) {
@@ -469,6 +504,33 @@ export function attachRooms(httpServer, { dataDir, hostKey, getOrigin, published
       }
     }
   }, STEP_MS).unref()
+  // Owner decisions arrive through the private directory only. Keep the
+  // queue moving and expire old evidence even while all mages are offline.
+  let nextPrune = 0, reviewFailed = false
+  const reviews = setInterval(() => {
+    if (!realmEnabled) return
+    try {
+      if (!realm && inbox.existing()) openRealm()
+      if (!realm) return
+      if (Date.now() >= nextPrune) {
+        nextPrune = Date.now() + 60_000
+        if (pruneSafety(realm)) checkpoint(realm)
+      }
+      inbox.drain((decision) => {
+        const result = moderate(realm, decision, checkpoint)
+        if (!result) return false
+        const peer = [...realm.members].find((member) => member.id === result.target)
+        if (peer && result.action === 'suspend') reject(peer.ws, 'Account suspended for a conduct violation.')
+        if (peer && result.action === 'mute') notice(peer.ws, 'Chat muted for 24 hours for a conduct violation.')
+        if (peer && result.action === 'restore') notice(peer.ws, 'Conduct restrictions removed.')
+        return true
+      })
+      reviewFailed = false
+    } catch (error) {
+      if (!reviewFailed) console.error('Dark Dance could not process moderation decisions.', error.code || '')
+      reviewFailed = true
+    }
+  }, 1000).unref()
   const heartbeat = setInterval(() => {
     for (const [ip, budget] of attempts) if (budget.until <= Date.now()) attempts.delete(ip)
     for (const [ip, times] of createTimes) if (Date.now() - times.at(-1) >= 3600_000) createTimes.delete(ip)
@@ -486,6 +548,7 @@ export function attachRooms(httpServer, { dataDir, hostKey, getOrigin, published
     if (stopped) return
     stopped = true
     clearInterval(timer)
+    clearInterval(reviews)
     clearInterval(heartbeat)
     httpServer.off('close', cleanup)
     for (const room of rooms.values()) {

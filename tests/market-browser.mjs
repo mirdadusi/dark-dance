@@ -43,6 +43,7 @@ async function account(name, mobile = false) {
   const pw = randomUUID()
   await page.fill('#pass', pw)
   await page.fill('#passAgain', pw)
+  await page.check('#conduct')
   await page.click('#accountForm button[type=submit]')
   await page.waitForSelector('#play.citizen')
   if (mobile) await page.click('#communityTools [data-do=market]')

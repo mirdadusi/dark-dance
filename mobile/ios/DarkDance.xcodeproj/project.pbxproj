@@ -20,7 +20,8 @@
         D00000000000000000000002 = {
             isa = PBXGroup;
             children = (D00000000000000000000005, D00000000000000000000006,
-                D00000000000000000000007, D00000000000000000000041,
+                D00000000000000000000007, D00000000000000000000014,
+                D00000000000000000000016, D00000000000000000000041,
                 D00000000000000000000042, D00000000000000000000043, D00000000000000000000003);
             sourceTree = "<group>";
         };
@@ -47,18 +48,22 @@
         D00000000000000000000008 = { isa = PBXFileReference; explicitFileType = wrapper.application; path = DarkDance.app; sourceTree = BUILT_PRODUCTS_DIR; };
         D00000000000000000000009 = { isa = PBXBuildFile; fileRef = D00000000000000000000005; };
         D00000000000000000000010 = { isa = PBXBuildFile; fileRef = D00000000000000000000007; };
+        D00000000000000000000014 = { isa = PBXFileReference; lastKnownFileType = text.xml; path = PrivacyInfo.xcprivacy; sourceTree = "<group>"; };
+        D00000000000000000000015 = { isa = PBXBuildFile; fileRef = D00000000000000000000014; };
+        D00000000000000000000016 = { isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DeviceSettings.swift; sourceTree = "<group>"; };
+        D00000000000000000000017 = { isa = PBXBuildFile; fileRef = D00000000000000000000016; };
         D00000000000000000000041 = { isa = PBXFileReference; lastKnownFileType = text; name = LICENSE; path = "../../LICENSE"; sourceTree = SOURCE_ROOT; };
         D00000000000000000000042 = { isa = PBXFileReference; lastKnownFileType = net.daringfireball.markdown; name = PHILOSOPHY.md; path = "../../PHILOSOPHY.md"; sourceTree = SOURCE_ROOT; };
         D00000000000000000000043 = { isa = PBXFileReference; lastKnownFileType = net.daringfireball.markdown; name = THIRD_PARTY_NOTICES.md; path = "../../THIRD_PARTY_NOTICES.md"; sourceTree = SOURCE_ROOT; };
         D00000000000000000000044 = { isa = PBXBuildFile; fileRef = D00000000000000000000041; };
         D00000000000000000000045 = { isa = PBXBuildFile; fileRef = D00000000000000000000042; };
         D00000000000000000000046 = { isa = PBXBuildFile; fileRef = D00000000000000000000043; };
-        D00000000000000000000011 = { isa = PBXSourcesBuildPhase; buildActionMask = 2147483647; files = (D00000000000000000000009); runOnlyForDeploymentPostprocessing = 0; };
+        D00000000000000000000011 = { isa = PBXSourcesBuildPhase; buildActionMask = 2147483647; files = (D00000000000000000000009, D00000000000000000000017); runOnlyForDeploymentPostprocessing = 0; };
         D00000000000000000000012 = { isa = PBXFrameworksBuildPhase; buildActionMask = 2147483647; files = (); runOnlyForDeploymentPostprocessing = 0; };
         D00000000000000000000013 = {
             isa = PBXResourcesBuildPhase;
             buildActionMask = 2147483647;
-            files = (D00000000000000000000010, D00000000000000000000044,
+            files = (D00000000000000000000010, D00000000000000000000015, D00000000000000000000044,
                 D00000000000000000000045, D00000000000000000000046);
             runOnlyForDeploymentPostprocessing = 0;
         };

@@ -23,6 +23,8 @@ import { storyJournal, dialogue } from './story-ui.js'
 import { activeStory, speakers, speakerAt } from './stories.js'
 import { passerby, streetPeople } from './streets.js'
 import './base.css'
+import './gamepad.css'
+import { adaptiveGraphics, mobileDevice, nativeBridge } from './mobile-runtime.js'
 import { mageChoice, mountChoice, mirrorLink, mirrorPanel, mountMirror } from './mage-choice.js'
 import './hud.css'
 import './panels.css'
@@ -30,6 +32,7 @@ import './expansion.css'
 import './chronicle.css'
 import './frontiers.css'
 import { createMarket } from './market-ui.js'
+import { deletionPending, conduct, privacyPanel, deletePanel, reportPanel, mountSafety } from './safety-ui.js'
 import { gateway, mountGateway, community } from './community.js'
 import { invited, inviteKey, hostKey, isLocal, invitation, backupMage, restoreMage } from './online.js'
 import { questJournal } from './quest-ui.js'
@@ -153,8 +156,17 @@ function save(key, data) {
     return false
   }
 }
-const prefs = { name: 'Vael', volume: 0.45, quality: 1.25, ...read('settings') }
-const newMage = () => prefs.appearance === 'woman' ? 'woman' : 'man'
+const device = mobileDevice(window)
+const prefs = {
+  name: 'Vael',
+  volume: 0.45,
+  quality: device.mobile ? 1 : 1.25,
+  adaptive: true,
+  ...read('settings'),
+}
+const governor = adaptiveGraphics()
+const graphics = { mobile: device.mobile, quality: governor.reset(prefs.quality) }
+const newMage = () => (prefs.appearance === 'woman' ? 'woman' : 'man')
 const state = { panel: '', world: null, me: 'me', code: '', loading: false, view: null }
 const self = () => state.world?.players[state.me]
 let socket = null,
@@ -190,12 +202,18 @@ function toast(title, desc = '', delay = 2900) {
   show('#toast', true)
   noticeTimer = setTimeout(() => show('#toast', false), delay)
 }
-function volume(n) {
+function updateGraphics(quality = governor.reset(prefs.quality)) {
+  if (graphics.quality === quality) return
+  graphics.quality = quality
+  state.view?.resize()
+}
+function volume(n, sync = true) {
   prefs.volume = n
   audio.volume(n)
   $('#sound').replaceChildren(createElement(n ? Volume2 : VolumeX))
   if ($('#volume')) $('#volume').value = n
   save('settings', prefs)
+  if (sync) bridge.save(prefs)
 }
 for (let n = 0; n < 41; n++) {
   const ember = document.createElement('i')
@@ -236,7 +254,13 @@ const actions = allSkills.map((s, i) => {
 })
 decorate()
 titleLabel()
-volume(prefs.volume)
+volume(prefs.volume, false)
+const bridge = nativeBridge(window, (values) => {
+  prefs.quality = values.quality
+  if ($('#quality')) $('#quality').value = values.quality
+  volume(values.volume, false)
+  updateGraphics()
+})
 const exchange = createExchange(
   state,
   (data) => {
@@ -250,7 +274,11 @@ const send = (data) => {
   if (socket?.readyState === WebSocket.OPEN) socket.send(JSON.stringify(data))
 }
 const market = createMarket(state, send, toast, decorate)
-const social = community(state, send, toast, control.reset)
+let reportedPlayer
+const social = community(state, send, toast, control.reset, (person) => {
+  reportedPlayer = person
+  open('reportPlayer', state.panel)
+})
 const shared = () => !!state.world?.publicRealm
 const gate = (key) => ['register', 'login'].includes(key)
 function vista(on, initial = false) {
@@ -277,7 +305,7 @@ function vista(on, initial = false) {
 function settingsBody() {
   return (
     '<label>Mage name <input id="name" maxlength="16" spellcheck="false" value="' +
-    esc(prefs.name) +
+    esc(online() ? self().name : prefs.name) +
     '" ' +
     (online() ? 'disabled' : '') +
     '></label>' +
@@ -298,7 +326,15 @@ function settingsBody() {
       )
       .join('') +
     '</select></label>' +
-    cmd('full', 'Toggle Fullscreen', 'framed') +
+    (device.mobile
+      ? '<label>Adaptive resolution <input type="checkbox" id="adaptive" ' +
+        (prefs.adaptive ? 'checked' : '') +
+        '></label><small>Temporarily lower detail when frames slow down. Your chosen quality sets the maximum.</small>'
+      : '') +
+    (device.native ? cmd('nativeSettings', 'Device settings & haptics', 'framed') : '') +
+    control.padSettings() +
+    cmd('privacy', 'Privacy & safety', 'framed') +
+    (device.native ? '' : cmd('full', 'Toggle Fullscreen', 'framed')) +
     '<br>' +
     cmd('done', 'Done', 'primary')
   )
@@ -313,7 +349,7 @@ function cleanName(value) {
 }
 function saveSettings() {
   const el = $('#name')
-  if (!el) return
+  if (!el || el.disabled) return
   if (state.panel === 'coop') {
     prefs.onlineName = cleanName(el.value)
     save('settings', prefs)
@@ -351,6 +387,7 @@ function open(key, returnTo = '') {
   if (state.panel === 'trade' && key !== 'trade') exchange.leave()
   if (state.panel === 'settings' || state.panel === 'coop') saveSettings()
   if ((state.panel === 'coop' || gate(state.panel)) && !state.code && socket) disconnect()
+  if (key !== 'reportPlayer') reportedPlayer = undefined
   state.panel = key
   backTo = returnTo
   control.reset()
@@ -373,7 +410,26 @@ function open(key, returnTo = '') {
   if (gate(key)) {
     heading = 'The Ashen Vale'
     mode = 'gate'
-    body = gateway(entered || read('accountName'), key === 'login', !!saved, newMage())
+    body = gateway(entered || read('accountName'), key === 'login', !!saved, newMage(), read('conduct') === 1)
+  }
+  if (key === 'privacy') {
+    heading = 'Privacy & safety'
+    mode = 'wide'
+    body = privacyPanel(shared() ? social.privacy() : null)
+  }
+  if (key === 'deleteAccount') {
+    heading = 'Delete account'
+    body = deletePanel(shared() ? self().name : read('accountName'), shared())
+  }
+  if (key === 'deleted') {
+    heading = 'Account deleted'
+    body =
+      lore('Your public mage and account have been removed from the realm.') +
+      cmd('realmGate', 'Return to the Vale', 'primary')
+  }
+  if (key === 'reportPlayer' && reportedPlayer) {
+    heading = 'Report player'
+    body = reportPanel(reportedPlayer)
   }
   if (key === 'market') {
     heading = 'Marketplace'
@@ -399,12 +455,15 @@ function open(key, returnTo = '') {
           : 'A private party for up to eight mages.',
       ) +
       (!invited && !hostKey ? cmd('realmGate', 'Join the Ashen Vale', 'framed') : '') +
+      conduct(read('conduct') === 1) +
       (recent.length
         ? '<h3>Return to your worlds</h3><div class="recent">' +
           recent
             .map(
               ([code, m]) =>
-                `<button class="row" data-do="resume:${code}"><b>${code} · ${esc(m.name)}</b><span>Level ${m.level} · Resume</span></button>`,
+                `<button class="row" data-do="resume:${code}"><b>${code} · ${esc(m.name)}</b><span>Level ${
+                  m.level
+                } · Resume</span></button>`,
             )
             .join('') +
           '</div>'
@@ -428,6 +487,7 @@ function open(key, returnTo = '') {
         : '')
   }
   if (key === 'settings') {
+    mode = 'devicePrefs'
     heading = 'Settings'
     body = settingsBody()
   }
@@ -439,6 +499,7 @@ function open(key, returnTo = '') {
       ) +
       '<p><small>Use the same Ashen Vale sign-in on your computer, Android or iPhone. Leave the realm before switching devices. Solo journeys stay on this device.</small></p>' +
       row('W A S D', 'Move relative to camera') +
+      row('Controller', 'Open Settings for gamepad controls') +
       row('P', 'Landscape / Overhead') +
       row('Right-drag or Shift-drag', 'Rotate and tilt in either view') +
       row('Arrow keys', 'Look in landscape, move overhead') +
@@ -470,9 +531,9 @@ function open(key, returnTo = '') {
       (shared()
         ? cmd('friends', 'Friends & Realm') + cmd('market', 'Marketplace') + cmd('chat', 'Chat')
         : online()
-          ? '<p class="notice">The party keeps fighting while this menu is open.</p>' +
-            cmd('party', 'Party · ' + state.code)
-          : '') +
+        ? '<p class="notice">The party keeps fighting while this menu is open.</p>' +
+          cmd('party', 'Party · ' + state.code)
+        : '') +
       cmd('done', 'Resume', 'primary') +
       cmd('map', 'World Map') +
       cmd('hunts', 'World Hunts') +
@@ -579,7 +640,7 @@ function open(key, returnTo = '') {
   if (key === 'vows') {
     heading = 'Oaths of the Vaults'
     mode = 'questJournal'
-    body = journalTabs(3) + vaultJournal(w,p)
+    body = journalTabs(3) + vaultJournal(w, p)
   }
   if (key === 'stories') {
     heading = 'City Stories'
@@ -663,8 +724,8 @@ function open(key, returnTo = '') {
       isLocal && !state.publicOrigin
         ? 'This address works on this computer. Use Host Friends Online for internet play.'
         : state.invite
-          ? 'Send the full invitation link privately. Anyone with it can join.'
-          : 'Send this world invitation to trusted friends.'
+        ? 'Send the full invitation link privately. Anyone with it can join.'
+        : 'Send this world invitation to trusted friends.'
     body =
       '<div class="panorama"></div><div class="code">' +
       state.code +
@@ -693,11 +754,11 @@ function open(key, returnTo = '') {
       caveAt(p.x) >= 0
         ? riverside(p, w)
         : b >= 0
-          ? floorPanel(p, w, b)
-          : room >= 0
-            ? atlas(p, w)
-            : mapTabs(townMap, fallAt(p) >= 0) +
-              (townMap === 2 ? riverside(p, w) : townMap >= 0 ? cityPanel(p, townMap) : atlas(p, w))
+        ? floorPanel(p, w, b)
+        : room >= 0
+        ? atlas(p, w)
+        : mapTabs(townMap, fallAt(p) >= 0) +
+          (townMap === 2 ? riverside(p, w) : townMap >= 0 ? cityPanel(p, townMap) : atlas(p, w))
   }
   if (key === 'death') {
     heading = 'You have fallen'
@@ -762,6 +823,9 @@ function open(key, returnTo = '') {
       back()
     })
   }
+  if (['privacy', 'reportPlayer', 'deleteAccount'].includes(key)) {
+    mountSafety(panel, send, shared(), reportedPlayer, deleted)
+  }
   if (gate(key)) mountGateway(key === 'login', connect)
   if (key === 'schools') state.view.portrait.show($('#speaker'), 'mage', { ...p, school: rites[preview].key })
   if (key === 'dialogue' || key === 'street' || key === 'elder') {
@@ -769,17 +833,24 @@ function open(key, returnTo = '') {
       key === 'elder'
         ? elders[elderAt(p)]
         : key === 'dialogue'
-          ? speakers[speakerAt(p)]
-          : streetPeople[passer]
+        ? speakers[speakerAt(p)]
+        : streetPeople[passer]
     state.view.portrait.show($('#speaker'), npc.kind)
   }
   if (key === 'settings') {
     $('#volume').oninput = (e) => volume(+e.target.value)
     $('#quality').onchange = (e) => {
       prefs.quality = +e.target.value
-      state.view?.resize()
+      updateGraphics()
+      bridge.save(prefs)
       save('settings', prefs)
     }
+    if ($('#adaptive'))
+      $('#adaptive').onchange = (e) => {
+        prefs.adaptive = e.target.checked
+        updateGraphics()
+        save('settings', prefs)
+      }
   }
   if (key === 'coop') {
     if (invited) $('#code').value = invited
@@ -829,10 +900,10 @@ function refreshPanel() {
           ? 'Gold marks the capture zone'
           : '↓ Entrance  ·  Red marks enemies'
         : w.completed
-          ? 'The Warden has fallen. Explore the Vale.'
-          : w.seals.every(Boolean)
-            ? 'Defeat the Warden at the Black Spire.'
-            : 'Break the three seals marked with gold diamonds.',
+        ? 'The Warden has fallen. Explore the Vale.'
+        : w.seals.every(Boolean)
+        ? 'Defeat the Warden at the Black Spire.'
+        : 'Break the three seals marked with gold diamonds.',
     )
     if (!inside) {
       const free = atWaystone(self())
@@ -842,10 +913,10 @@ function refreshPanel() {
         self().combat > 0
           ? 'Travel available after combat'
           : free
-            ? 'Free travel from this waystone.'
-            : lock
-              ? 'No scrolls. Walk to a waystone.'
-              : 'Costs 1 Passage scroll · ' + self().scrolls[1] + ' held',
+          ? 'Free travel from this waystone.'
+          : lock
+          ? 'No scrolls. Walk to a waystone.'
+          : 'Costs 1 Passage scroll · ' + self().scrolls[1] + ' held',
       )
       for (const b of document.querySelectorAll('.route')) b.disabled = lock
     }
@@ -871,6 +942,7 @@ function refreshPanel() {
   }
 }
 function back() {
+  if ($('#deletion[aria-busy="true"]')) return
   if ($('#play').classList.contains('unframed')) return $('#play').classList.remove('unframed')
   if (state.chat) return social.minimize()
   if (['death', 'victory'].includes(state.panel)) return
@@ -889,6 +961,16 @@ function persist() {
     saveFailed = true
     toast('Saving unavailable', 'Browser storage is full or disabled.')
   }
+}
+function deleted(name) {
+  if (name?.toLowerCase() === read('accountName')?.toLowerCase()) {
+    try {
+      localStorage.removeItem('dd.accountName')
+    } catch {}
+  }
+  if (shared() && name?.toLowerCase() === self()?.name.toLowerCase()) home()
+  if (state.panel === 'deleteAccount' || !state.world) open('deleted')
+  else toast('Account deleted', 'Your public mage and account were removed.')
 }
 function disconnect() {
   social.clear()
@@ -932,7 +1014,7 @@ async function initialize() {
     const ready = new Promise((resolve) => {
       assets.onLoad = resolve
     })
-    state.view = createView($('#realm'), $('#labels'), prefs)
+    state.view = createView($('#realm'), $('#labels'), graphics)
     await ready
     assets.onLoad = undefined
   } catch (e) {
@@ -998,6 +1080,12 @@ function play(w, me, code) {
 }
 async function connect(create, importedToken, account) {
   if (socket || state.loading) return
+  const pledge = $('#conduct')
+  if (!pledge?.checked) {
+    pledge?.reportValidity()
+    return
+  }
+  save('conduct', 1)
   saveSettings()
   const code = create || account ? '' : $('#code').value.trim().toUpperCase()
   if (!account && !create && !/^[A-Z]{5}$/.test(code)) {
@@ -1020,6 +1108,7 @@ async function connect(create, importedToken, account) {
           ? { ...account, appearance: newMage(), stream: 1 }
           : {
               type: 'join',
+              conduct: true,
               name: prefs.onlineName || prefs.name,
               appearance: newMage(),
               code,
@@ -1038,7 +1127,25 @@ async function connect(create, importedToken, account) {
     if (socket !== ws) return
     const m = JSON.parse(e.data)
     if (m.type === 'market') return market.receive(m)
-    if (['friends', 'chat', 'socialError'].includes(m.type)) return social.receive(m)
+    if (m.type === 'accountDeleted') return deleted(self()?.name)
+    if (m.type === 'reported') {
+      if (state.panel === 'reportPlayer') back()
+      return toast(m.message)
+    }
+    if (m.type === 'forget' && m.id === reportedPlayer?.id) back()
+    const status = $('#safetyStatus')
+    if (
+      status &&
+      (m.type === 'socialError' || (m.type === 'friends' && state.panel === 'privacy' && m.message))
+    ) {
+      status.textContent = m.message
+      status.closest('form').querySelector('[type=submit]').disabled = false
+      if (m.type === 'socialError') {
+        deletionPending($('#panel'), false)
+        return
+      }
+    }
+    if (['friends', 'chat', 'socialError', 'forget'].includes(m.type)) return social.receive(m)
     if (m.type === 'trade') return exchange.receive(m)
     if (m.type === 'error') return home(m.message)
     if (m.type === 'notice') {
@@ -1097,7 +1204,7 @@ async function connect(create, importedToken, account) {
         (prev.quests.join() !== now.quests.join() || villagerAt(now) !== villagerAt(prev))
       )
         repaint()
-      queue.push(...m.events)
+      if (!document.hidden) queue.push(...m.events)
       if (
         state.panel === 'book' &&
         (prev.hues.join() !== now.hues.join() ||
@@ -1135,7 +1242,8 @@ async function connect(create, importedToken, account) {
           (state.panel === 'passage' && Boolean(prev.combat) !== Boolean(now.combat)))
       )
         repaint()
-      if (state.panel === 'hero' && (now.points !== oldPoints || prev.appearance !== now.appearance)) open('hero')
+      if (state.panel === 'hero' && (now.points !== oldPoints || prev.appearance !== now.appearance))
+        open('hero')
       if (state.panel === 'gear' && (prev.weapon !== now.weapon || prev.armor !== now.armor)) open('gear')
     }
   }
@@ -1174,10 +1282,12 @@ function guide(id) {
       id === 'vigil'
         ? threatened(state.world)
         : id === 'wagon'
-          ? roadTarget(state.world)
-          : id.startsWith('river')
-            ? riverGoal(p, id.slice(5))
-            : id.startsWith('vault') ? vaultDestination(state.world,p,id.slice(5)) : destination(p, id)
+        ? roadTarget(state.world)
+        : id.startsWith('river')
+        ? riverGoal(p, id.slice(5))
+        : id.startsWith('vault')
+        ? vaultDestination(state.world, p, id.slice(5))
+        : destination(p, id)
   open('')
   if (!goal) return toast('Return outside', 'Leave through the south entrance, then open the city map.')
   if (p.combat > 0) return toast('Finish fighting before using a guide.')
@@ -1269,6 +1379,11 @@ document.addEventListener('click', async (e) => {
     return
   }
   if (id === 'sound') return volume(prefs.volume ? 0 : 0.45)
+  if (id === 'privacy' || id === 'deleteAccount') return open(id, state.panel)
+  if (id === 'nativeSettings') {
+    if (!bridge.settings()) toast('Device settings unavailable', 'Try again when the game finishes loading.')
+    return
+  }
   if (id === 'full') {
     try {
       if (document.fullscreenElement) await document.exitFullscreen()
@@ -1314,8 +1429,8 @@ document.addEventListener('click', async (e) => {
       id === 'found'
         ? { action: 'create', name: $('#clanName').value, color: $('#clanColor').value }
         : id === 'confirmLeave'
-          ? { action: 'leave' }
-          : { action: 'join', id: id.split(':')[1] }
+        ? { action: 'leave' }
+        : { action: 'join', id: id.split(':')[1] }
     if (socket?.readyState === WebSocket.OPEN) socket.send(JSON.stringify({ type: 'clan', ...packet }))
     return
   }
@@ -1330,6 +1445,7 @@ window.addEventListener('pagehide', persist)
 document.addEventListener('visibilitychange', () => {
   if (document.hidden && state.world) {
     persist()
+    governor.sample(0)
     if (!online() && !state.panel) open('pause')
     control.reset()
   }
@@ -1395,12 +1511,12 @@ function feedback(e, events) {
       e.value === 10
         ? 'Schools of Magic unlocked · Choose a school [Y]'
         : e.value === 14 || e.value === 20
-          ? 'Choose a new school gift [Y] · Spend talent points [C]'
-          : e.value === 2
-            ? 'Tempest unlocked · Spend your first talent point [C]'
-            : milestones.some((m) => m.level === e.value)
-              ? 'New mastery · Press C and open your rank'
-              : 'New talent point available [C]',
+        ? 'Choose a new school gift [Y] · Spend talent points [C]'
+        : e.value === 2
+        ? 'Tempest unlocked · Spend your first talent point [C]'
+        : milestones.some((m) => m.level === e.value)
+        ? 'New mastery · Press C and open your rank'
+        : 'New talent point available [C]',
     )
   if (
     mine &&
@@ -1414,8 +1530,8 @@ function feedback(e, events) {
       e.slot === 'potion'
         ? 'Added to your belt'
         : e.slot === 'scroll'
-          ? 'Added to travel scrolls [B]'
-          : 'Added to your equipment [I]',
+        ? 'Added to travel scrolls [B]'
+        : 'Added to your equipment [I]',
       1900,
     )
   if (mine && e.type === 'hit') $('#hurt').animate([{ opacity: 1 }, { opacity: 0 }], { duration: 380 })
@@ -1500,12 +1616,12 @@ function hud() {
     buildingAt(p.x) >= 0 || caveAt(p.x) >= 0 || fallAt(p) >= 0
       ? 'map'
       : activeStory(p) && room < 0
-        ? 'stories'
-        : isFighter(w, p)
-          ? 'clans'
-          : room < 0 && !boss && (activeQuest(p) || extra?.[0] === 'Village Quests')
-            ? 'quests'
-            : 'map'
+      ? 'stories'
+      : isFighter(w, p)
+      ? 'clans'
+      : room < 0 && !boss && (activeQuest(p) || extra?.[0] === 'Village Quests')
+      ? 'quests'
+      : 'map'
   const zone =
     hunts.find((h) => dist(h) < 13)?.place ??
     FALLS[fallAt(p)]?.name ??
@@ -1516,12 +1632,12 @@ function hud() {
     (Math.hypot(p.x, p.z) < 6
       ? 'Sanctuary'
       : Math.abs(p.x - river(p.z)) < 4
-        ? 'The Silver Run'
-        : p.z > 15
-          ? 'The Ashwoods'
-          : p.x < 0
-            ? 'Thornwood'
-            : 'The Marches')
+      ? 'The Silver Run'
+      : p.z > 15
+      ? 'The Ashwoods'
+      : p.x < 0
+      ? 'Thornwood'
+      : 'The Marches')
   show('#boss', !!boss)
   show('#bossLevel', !!boss)
   if (boss) put('#bossLevel', 'Lv. ' + boss.level)
@@ -1530,7 +1646,7 @@ function hud() {
   const seals = w.seals.filter(Boolean).length
   put(
     '#questTitle',
-    boss?.hunt != null ? 'World Hunt' : (extra?.[0] ?? (seals === 3 ? 'The Black Spire' : 'The Three Seals')),
+    boss?.hunt != null ? 'World Hunt' : extra?.[0] ?? (seals === 3 ? 'The Black Spire' : 'The Three Seals'),
   )
   const index = SITES.indexOf(here)
   const guardians = w.enemies.filter((e) => e.site === index).length
@@ -1538,12 +1654,12 @@ function hud() {
     '#goal',
     boss?.hunt != null
       ? 'Slay ' + boss.name
-      : (extra?.[1] ??
+      : extra?.[1] ??
           (seals === 3
             ? 'Slay the Warden'
             : index >= 0 && index < 3 && guardians
-              ? guardians + ' guardians left'
-              : 'Break the seals  ·  ' + seals + ' / 3')),
+            ? guardians + ' guardians left'
+            : 'Break the seals  ·  ' + seals + ' / 3'),
   )
   const first = !p.kills && w.time < 18 && Math.hypot(p.x, p.z) < 5
   const drop = w.drops.find((d) => d.owner === me && dist(d) < 3.5)
@@ -1554,17 +1670,20 @@ function hud() {
   $('#interact').classList.toggle('walking', !!guide)
   show('#interact', !!interact && $('#tip').hidden)
   if (interact) put('#interact span', interact[1])
+  const usingPad = document.body.classList.contains('usingPad')
   const tip = drop
     ? drop.slot === 'potion' && p.potions === 5
       ? 'Potion belt full'
       : drop.slot === 'scroll' && p.scrolls[drop.tier] >= SCROLL_CAP
-        ? 'Scroll stack full'
-        : 'R   ·   Collect ' + drop.name
+      ? 'Scroll stack full'
+      : (usingPad ? 'A' : 'R') + '   ·   Collect ' + drop.name
     : edge
-      ? 'The mist blocks your way'
-      : first
-        ? 'WASD   Move     ·     Hold 1   Auto-cast     ·     M   Map'
-        : ''
+    ? 'The mist blocks your way'
+    : first
+    ? usingPad
+      ? 'Left stick   Move    ·    Hold RT   Auto-cast    ·    ↑   Map'
+      : 'WASD   Move     ·     Hold 1   Auto-cast     ·     M   Map'
+    : ''
   put('#hint', tip)
   show('#hint', !interact && !!tip && $('#tip').hidden)
   if (performance.now() - mapAt > 75) {
@@ -1602,14 +1721,22 @@ function hud() {
 }
 function frame(now) {
   requestAnimationFrame(frame)
-  if (!state.world) return
-  const dt = Math.max(0.001, Math.min(0.1, (now - frameTime) * 0.001))
+  const elapsed = (now - frameTime) * 0.001
+  const dt = Math.max(0.001, Math.min(0.1, elapsed))
   frameTime = now
+  if (document.hidden) return
+  control.pollPad(dt)
+  if (!state.world) return
+  if (device.mobile && prefs.adaptive && !state.panel) {
+    const next = governor.sample(elapsed)
+    if (next !== undefined) updateGraphics(next)
+  }
   if (now - checkpoint > 2500) {
     persist()
     checkpoint = now
   }
-  if (['schools', 'appearance', 'dialogue', 'street', 'elder'].includes(state.panel)) state.view.portrait.update(now)
+  if (['schools', 'appearance', 'dialogue', 'street', 'elder'].includes(state.panel))
+    state.view.portrait.update(now)
   if (!online() && state.panel) return
   // A cross-city route follows the road back to the local waystone.
   // Never spend a scroll, skip combat or send a travel action from afar.
@@ -1618,6 +1745,7 @@ function frame(now) {
   control.update(dt)
   if (!online()) queue.push(...step(state.world, { me: control.input() }, dt))
   const events = queue.splice(0)
+  if (!state.panel && !state.chat) bridge.feedback(events, state.me, now)
   for (const e of events) feedback(e, events)
   state.view.render(state.world, state.me, dt, events, control.hover)
   hud()
@@ -1626,5 +1754,8 @@ requestAnimationFrame(frame)
 if (import.meta.env.PROD && 'serviceWorker' in navigator && location.protocol === 'https:') {
   navigator.serviceWorker.register('./vale-worker.js', { scope: './' }).catch(() => {})
 }
-if (invited || hostKey || new URLSearchParams(location.search).get('online') === '1') open('coop')
-else if (new URLSearchParams(location.search).get('menu') !== '1') open('realmGate')
+const route = new URLSearchParams(location.search)
+if (route.get('delete') === '1') open('deleteAccount', 'realmGate')
+else if (route.get('privacy') === '1') open('privacy', 'realmGate')
+else if (invited || hostKey || route.get('online') === '1') open('coop')
+else if (route.get('menu') !== '1') open('realmGate')

@@ -1,6 +1,7 @@
 import { followGuide } from './paths.js'
 import { relative } from './camera.js'
 import { opponent } from './siege.js'
+import { gamepad, shortcuts, spells } from './gamepad.js'
 // Canonical input for both the solo simulation and the co-op server.
 const hotkeys = { Digit1: 0, Digit2: 1, Digit3: 2, Digit4: 3, Digit5: 4, KeyQ: 2, Space: 3, KeyE: 4 }
 const menus = {
@@ -23,6 +24,12 @@ export function controls(state, open, back) {
     held = new Map()
   const canvas = document.querySelector('#realm')
   const stick = document.querySelector('#walk')
+  const pad = gamepad(state, back)
+  const padKeys = spells.map(() => Symbol())
+  let padX = 0,
+    padZ = 0,
+    padAction,
+    padLive = false
   let gesture,
     pointer,
     cursor,
@@ -77,11 +84,49 @@ export function controls(state, open, back) {
       action = 'potion'
       return
     }
-    const input = { cast, auto }
+    const input = { id, cast, auto }
     pending = input
     held.set(id, input)
   }
+  function clearPad() {
+    if (!padLive) return
+    padLive = false
+    padX = padZ = 0
+    padAction = null
+    for (const id of padKeys) held.delete(id)
+    if (padKeys.includes(pending?.id)) pending = null
+  }
+  function pollPad(dt) {
+    const frame = pad.poll(dt)
+    if (!frame) {
+      clearPad()
+      return
+    }
+    padLive = true
+    const { x, z, turn, tilt, hit, down } = frame
+    if (hit(9)) return back()
+    if (hit(11)) return open('vista')
+    for (const key in shortcuts) if (hit(key)) return open(shortcuts[key])
+    if (frame.active) forgetAim()
+    padX = x
+    padZ = z
+    if (hit(10)) state.view.center()
+    else if (turn || tilt) rotate(turn * 2.65 * dt, tilt * 1.45 * dt)
+    for (const [cast, button] of spells.entries()) {
+      if (hit(button)) press(padKeys[cast], cast, true)
+      else if (!down(button)) held.delete(padKeys[cast])
+    }
+    if (hit(0)) {
+      const interact = document.querySelector('#interact:not([hidden])')
+      if (interact) return interact.click()
+      padAction = 'pickup'
+    }
+    if (hit(2)) padAction = 'potion'
+    if (hit(3)) padAction = 'ultimate'
+  }
   function reset() {
+    pad.reset()
+    clearPad()
     releaseGesture()
     state.guide = state.departure = null
     keys.clear()
@@ -95,8 +140,8 @@ export function controls(state, open, back) {
     const p = state.world.players[state.me]
     if (cursor) aimAt(cursor)
     const moves = (key, arrow) => Number(keys.has(key) || (!state.vista && keys.has(arrow)))
-    let x = stickX + moves('KeyD', 'ArrowRight') - moves('KeyA', 'ArrowLeft')
-    let z = stickZ + moves('KeyS', 'ArrowDown') - moves('KeyW', 'ArrowUp')
+    let x = stickX + padX + moves('KeyD', 'ArrowRight') - moves('KeyA', 'ArrowLeft')
+    let z = stickZ + padZ + moves('KeyS', 'ArrowDown') - moves('KeyW', 'ArrowUp')
     if (x || z) {
       state.guide = state.departure = null
       moveGoal = null
@@ -134,8 +179,8 @@ export function controls(state, open, back) {
       const d = Math.hypot(x, z)
       target = { x: p.x + (x * 10) / d, z: p.z + (z * 10) / d }
     }
-    const data = { x, z, cast, action, auto: !target, ax: target?.x, az: target?.z }
-    action = pending = null
+    const data = { x, z, cast, action: action || padAction, auto: !target, ax: target?.x, az: target?.z }
+    action = padAction = pending = null
     return data
   }
   window.addEventListener('keydown', (e) => {
@@ -310,6 +355,8 @@ export function controls(state, open, back) {
     input,
     update,
     reset,
+    pollPad,
+    padSettings: pad.settings,
     get hover() {
       return hover
     },

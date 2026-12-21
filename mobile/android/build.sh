@@ -52,7 +52,7 @@ cp ../icons/crest-512.png "$tmp/res/drawable-nodpi/crest.png"
 "$aapt" link ${link_options[@]+"${link_options[@]}"} -I "$api" -A "$tmp/assets" --manifest AndroidManifest.xml --java "$tmp/gen" \
     -o "$tmp/base.apk" "$tmp/res.zip"
 javac -encoding UTF-8 --release 8 -classpath "$api" -d "$tmp/classes" \
-    GameActivity.java "$tmp/gen/tech/inspaired/darkdance/R.java"
+    GameActivity.java DeviceSettings.java "$tmp/gen/tech/inspaired/darkdance/R.java"
 jar cf "$tmp/classes.jar" -C "$tmp/classes" .
 "${dex[@]}" --lib "$api" --min-api 26 --release --output "$tmp" "$tmp/classes.jar"
 if [[ "$mode" == --bundle ]]; then

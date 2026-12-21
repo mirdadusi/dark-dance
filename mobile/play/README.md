@@ -1,6 +1,6 @@
 # Dark Dance · Google Play preparation
 
-**Local candidate only.** Android 0.10.1 (1001) loads the shared web game. No upload key, Play Console app, testing track or release is created by the build. The developer account owner handles identity and device verification directly with Google.
+**Local candidate only.** Android 0.11.0 (1100) loads the shared web game. No upload key, Play Console app, testing track or release is created by the build. The developer account owner handles identity and device verification directly with Google.
 
 ## While verification is pending
 
@@ -18,7 +18,7 @@
 
 ```sh
 src=mobile-builds/Dark-Dance-unsigned.aab
-out=mobile-builds/Dark-Dance-1001-upload.aab
+out=mobile-builds/Dark-Dance-1100-upload.aab
 test ! -e "$out" &&
   jarsigner -keystore "$UPLOAD_KEYSTORE" -signedjar "$out" "$src" "$UPLOAD_ALIAS" &&
   jarsigner -verify -strict -keystore "$UPLOAD_KEYSTORE" "$out" "$UPLOAD_ALIAS" &&
@@ -34,7 +34,8 @@ test ! -e "$out" &&
 | Landscape, portrait and keyboard | Controls stay clear of cutouts and the keyboard. Back closes the current panel without losing the session. |
 | Combat and travel | Rotate beside a building, enter the cathedral, cast at a boss and travel through a waystone. Check frame pacing, heat and readability. |
 | Save and resume | Solo survives force-close and relaunch. The same online character can sign in through the browser after leaving the phone session. |
-| Party and account controls | Export and restore a private party on a test account. Confirm blocking, reporting and deletion once implemented. |
+| Party and account controls | Export and restore a private party on a test account. Check friend-only and disabled chat, blocking, both reporting routes and deletion with a disposable public account. |
+| Device feedback and gamepads | Apply graphics and sound settings, disable haptics, reconnect a standard controller, and verify movement, spells and menu navigation. |
 | Release review | Check Play’s pre-launch report, WebGL support, stability, permissions and screenshots against the Play-delivered version. |
 
 ## Closed test and production

@@ -2,7 +2,9 @@
 # Simulator build for Apple Silicon and an optional unsigned arm64 iPhone compile check.
 set -euo pipefail
 cd "$(dirname "$0")"
-out="$(cd ../.. && pwd)/mobile-builds"
+out="${DD_BUILD_DIR:-$(cd ../.. && pwd)/mobile-builds}"
+node ../../tools/housekeeping.mjs --build
+node ../../tools/notices.mjs --check
 mkdir -p "$out"
 tmp="$(mktemp -d "${TMPDIR:-/tmp}/dance-ios.XXXXXXXX")"
 trap 'rm -rf "$tmp"' EXIT
@@ -36,6 +38,16 @@ build() {
         plutil -remove UILaunchScreen.UIColorName "$app/Info.plist"
     fi
     plutil -lint "$app/Info.plist"
+    plutil -lint "$app/PrivacyInfo.xcprivacy"
+    [[ -s "$app/Assets.car" || -s "$app/Crest.png" ]]
+    for symbol in 'https://relax.inspaired.tech/dark-dance/' DarkDanceNative dd-native-settings; do
+        LC_ALL=C grep -aFq "$symbol" "$app/DarkDance"
+    done
+    [[ "$(plutil -extract NSPrivacyAccessedAPITypes.0.NSPrivacyAccessedAPIType raw "$app/PrivacyInfo.xcprivacy")" == NSPrivacyAccessedAPICategoryUserDefaults ]]
+    [[ "$(plutil -extract NSPrivacyAccessedAPITypes.0.NSPrivacyAccessedAPITypeReasons.0 raw "$app/PrivacyInfo.xcprivacy")" == CA92.1 ]]
+    for key in CFBundleVersion CFBundleShortVersionString; do
+        [[ "$(plutil -extract "$key" raw "$app/Info.plist")" == "$(plutil -extract "$key" raw Info.plist)" ]]
+    done
     for notice in LICENSE PHILOSOPHY.md THIRD_PARTY_NOTICES.md; do
         cmp "../../$notice" "$app/$notice"
     done

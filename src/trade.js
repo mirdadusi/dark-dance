@@ -1,5 +1,6 @@
 import { randomUUID } from 'node:crypto'
 import { capacity, emptyOffer, isEmpty, readOffer, tradeBlock } from './barter.js'
+import { acceptsInvite } from './citizens.js'
 
 // One session per pair. Invitations, proposals and confirmations never enter a
 // world snapshot or the stream seen by spectators.
@@ -47,6 +48,7 @@ function obstruction(room, session) {
   if (session.cycle !== world.cycle) return 'A new journey ended the trade.'
   if (session.players.some((id) => ![...members].some((m) => m.id === id && m.ws.readyState === 1)))
     return 'Trade partner disconnected.'
+  if (world.publicRealm && !acceptsInvite(room, ...session.players)) return 'Mage unavailable.'
   const players = session.players.map((id) => world.players[id])
   const reason = tradeBlock(world, ...players)
   if (reason) return reason
@@ -123,6 +125,7 @@ export function trade(room, player, data, checkpoint) {
     const { target } = data
     if (typeof target !== 'string' || !Object.hasOwn(world.players, target))
       return warn('Mage unavailable.')
+    if (world.publicRealm && !acceptsInvite(room, player, target)) return warn('Mage unavailable.')
     const reason = tradeBlock(world, p, world.players[target])
     if (reason) return warn(reason)
     if (current(room, target)) return warn('That mage is already trading.')

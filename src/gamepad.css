@@ -1,0 +1,55 @@
+#panel .padOptions {
+  text-align: left;
+  border-block: 1px solid #aa8c5955;
+  margin: 16px 0;
+  padding-bottom: 12px;
+  color: #c3ced4;
+  font-size: 15px;
+}
+#panel .padOptions label {
+  margin: 6px 0 0;
+  min-height: 36px;
+  cursor: pointer;
+}
+#panel #gamepad {
+  width: 21px;
+  height: 21px;
+  margin: 0;
+  cursor: pointer;
+}
+.padOptions summary {
+  color: var(--cream);
+  cursor: pointer;
+  padding: 4px 0;
+}
+.padOptions dl {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 5px 16px;
+  padding: 12px;
+  background: #070d1280;
+}
+.padOptions dt {
+  color: var(--gold);
+  font-weight: 600;
+}
+.padOptions dd {
+  margin: 0;
+}
+.usingPad :is(#panel, #home, #whispers) :focus {
+  outline: 2px solid #f4cd83;
+  outline-offset: 2px;
+  scroll-margin: 9px;
+}
+.usingPad #play key:not(:empty) {
+  display: flex;
+  border-color: #dbb26e;
+}
+.usingPad #interact kbd,
+.usingPad #hint {
+  display: inline-block;
+}
+.usingPad #play key:empty,
+.usingPad #walk {
+  display: none;
+}

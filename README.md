@@ -6,6 +6,13 @@ Dark Dance is a dark fantasy action RPG for the browser, Android and iOS. Explor
 
 ![A mage approaches Castle Veyr in the rain](previews/long-roads-veyr.jpg)
 
+## Mobile play and realm safety · 0.11.0
+
+- In the Android and iOS 0.11 apps, open **Settings → Device settings & haptics**. Set graphics, sound and combat feedback. See the [device guide](mobile/native.md) for hardware checks. Touch devices can adjust scene resolution during combat. Turn off **Adaptive resolution** to keep a fixed detail level.
+- Pair a standard controller supported by your browser or web view. Press a button, release it and open the **Controller guide** in Settings. Use the left stick to move and the right stick to look around. **RT** casts Arc Bolt, **A** interacts and **Menu** pauses or goes back.
+- Open **Friends → Privacy & safety** for chat and invitation controls. Use **Report** beside a message or player to send a private report. Blocking also hides that player’s messages. Server operators should monitor the [private review queue](src/MODERATION.md).
+- Read the [privacy information](https://relax.inspaired.tech/dark-dance/?privacy=1). To remove your public mage, use **Settings → Privacy & safety → Delete public account** or the [web deletion page](https://relax.inspaired.tech/dark-dance/?delete=1). You need your password. This permanently deletes the public account, including equipment, progress, social links, listings and related reports. Private parties and solo saves remain separate.
+
 ## The Long Roads · 0.10.0
 
 Pick **Woman** or **Man** at creation or open **C → Appearance** at any time. Rotate the model and switch between face and full-body views. Appearance is cosmetic. Existing mages keep their levels, gear, spells and progress.
@@ -134,10 +141,10 @@ Shared characters start in landscape view. Solo and private games start overhead
 
 ## Join the public realm
 
-1. Open [The Ashen Vale](https://relax.inspaired.tech/dark-dance/). Choose **Create account**. Pick a unique public mage name of 3–16 characters, starting with A–Z. Use letters, digits, underscores or dashes. Use a unique password of 12–128 characters and keep it somewhere safe. No email is collected and there is no password reset.
+1. Open [The Ashen Vale](https://relax.inspaired.tech/dark-dance/). Choose **Create account** and review the realm rules. Pick a unique public mage name of 3–16 characters, starting with A–Z. Use letters, digits, underscores or dashes. Use a unique password of 12–128 characters and keep it somewhere safe. No email is collected and there is no password reset.
 2. Share the same URL with friends. Everyone who signs in meets in one world, with up to 64 simultaneous players. No invitation code is needed. A new mage starts at level 1. Each account owns one mage and can play from one device at a time.
 3. You start at the Sanctuary. Press **O** for **Friends & Realm**. Find a mage by name even when they are offline, or choose **Realm** to see who is online. A friendship begins when the other player accepts. The panel shows levels, presence and current destination. You can remove friends or block chat, friend requests, new trade invitations and market listings from a player.
-4. Press **Enter** to type in chat. Select **World** for everyone online, or join a clan with **G** and choose **Clan**. Only current members receive clan messages. Clans have open enrollment. Chat is live and the server keeps no transcript. Keep personal information out of chat. Press **Esc** to stop typing. On a phone tap the speech bubble.
+4. Press **Enter** to type in chat. Select **World** for everyone online, or join a clan with **G** and choose **Clan**. Only current members receive clan messages. Clans have open enrollment. Recent chat is held in memory. Reported messages can be kept for review for up to 30 days. Keep personal information out of chat. Press **Esc** to stop typing. On a phone tap the speech bubble.
 5. Press **L** outside combat to open the marketplace. Browse or filter listings, select a lot, review the total gold price and confirm. To sell, choose **Sell**, select spare equipment, scrolls or potions, then enter a quantity and a total price. The market holds your goods for seven days. Up to six listings or returns are allowed per seller. Gear keeps its forge rank. Gold arrives even if you are offline. **My listings** shows your last three sales and lets you cancel or collect unsold goods. If a return would overflow your pack, it waits here. For immediate two-way trades, press **V**.
 6. Open **M** at the Sanctuary and select **Frostvein Pass**, **Hollowpine** or **Rimewatch** to see the new country. Near each stone you can travel again for free. The wilderness beyond the landing has high-level patrols. For a gentler first visit, choose **Rookhaven** and walk west to Cathedral Close.
 7. Use **Esc → Sign out**, then **Sign in** on any device to return to the same mage. Only the name is remembered by the game on that browser. Public accounts, private party keys and solo saves are separate.

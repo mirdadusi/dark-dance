@@ -75,6 +75,7 @@ async function start(shared, mobile = false) {
     await page.fill('#accountName', 'Neri')
     await page.fill('#pass', 'Prism and key 39')
     await page.fill('#passAgain', 'Prism and key 39')
+    await page.check('#conduct')
     await page.click('#accountForm button')
     await see('#heroName', 'Neri')
   } else {
@@ -141,6 +142,7 @@ async function tour(i) {
   await page.waitForSelector('.census.ready')
   if (i) {
     await page.fill('#pass', 'Prism and key 39')
+    await page.check('#conduct')
     await page.click('#accountForm button')
   } else await click('enter')
   await ready('Enter ' + cave.name)

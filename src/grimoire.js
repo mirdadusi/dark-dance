@@ -43,22 +43,27 @@ export function academy(p, index) {
  <div class="study">
  <div class="regalia"><canvas id="speaker" width="456" height="512" aria-label="${r.title} in your equipment"></canvas><small>${r.title} · ${chosen ? 'Active' : 'Preview'}</small></div>
  <section>
- <div class="ritual"><h3>${r.name}</h3><small>X · ${signatureCost} mana · ${signatureTime}s</small></div>
+ <div class="ritual"><h3>${r.name}</h3><small>${signatureKey()} · ${signatureCost} mana · ${signatureTime}s</small></div>
  <p>${r.description}</p>${lessons}
  ${chosen ? '<small>Choose one permanent gift per row. Your gifts stay with this school.</small>' : `<button data-do="school:${r.index}" class="primary" ${blocked ? 'disabled' : ''}>${p.level < 10 ? 'Unlock at level 10' : lock ? 'Leave combat first' : change ? 'Change school · ' + fee + ' gold' : 'Become a ' + r.title}</button>`}
  <small>${change ? 'Change at an outdoor waystone. You have ' + p.gold + ' gold.' : chosen ? 'School spells are sealed during clan sieges.' : 'Your first school is free. Changing later costs 500 gold.'}</small>
  </section></div></div>`
 }
+function signatureKey() {
+  return document.body.classList.contains('usingPad') ? 'Y' : 'X'
+}
 export function ultimateButton(el, p, fighter) {
   const r = riteOf(p)
   el.hidden = !r || fighter
   if (el.hidden) return
-  if (el.dataset.school !== r.key) {
+  const key = signatureKey()
+  if (el.dataset.school !== r.key || el.dataset.shortcut !== key) {
     el.dataset.school = r.key
+    el.dataset.shortcut = key
     el.style.setProperty('--ink', r.color)
     el.querySelector('span').innerHTML = crest(r.index)
-    el.title = el.ariaLabel = r.name + ' (X) · ' + signatureCost + ' mana'
+    el.title = el.ariaLabel = r.name + ' (' + key + ') · ' + signatureCost + ' mana'
   }
   el.classList.toggle('dim', p.signatureCd > 0 || p.mp < signatureCost)
-  el.querySelector('kbd').textContent = p.signatureCd > 0 ? Math.ceil(p.signatureCd) : 'X'
+  el.querySelector('kbd').textContent = p.signatureCd > 0 ? Math.ceil(p.signatureCd) : key
 }

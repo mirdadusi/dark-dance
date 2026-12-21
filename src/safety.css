@@ -1,0 +1,126 @@
+#panel .safety {
+  text-align: left;
+  overflow-wrap: anywhere;
+  line-height: 1.4;
+  user-select: text;
+}
+#panel .safety h3 {
+  color: var(--gold);
+  line-height: 1.25;
+}
+#panel .safety small {
+  display: block;
+  margin-bottom: 10px;
+}
+#panel .safety form {
+  text-align: center;
+}
+#panel .safety input:not([type='checkbox']),
+#panel .safety select {
+  width: 54%;
+  min-width: 0;
+  font-size: 16px;
+}
+#panel .safety blockquote {
+  margin: 12px 0;
+  padding: 10px 12px;
+  border-left: 2px solid #ad8957;
+  background: #050d1688;
+}
+#panel .safety .framed,
+#panel.devicePrefs .framed {
+  margin: 5px 2px;
+  max-width: 100%;
+  min-height: 44px;
+}
+#panel .safety .danger {
+  color: #ffd2c5;
+  border-color: #b66852;
+  background: #431c198c;
+}
+#panel .safety [role='alert'] {
+  color: #ffb699;
+}
+#panel .safety [role='status'] {
+  color: #9fe0c6;
+}
+#panel input[type='checkbox']:is(#eraseConfirm, #alsoBlock, #conduct, #adaptive) {
+  appearance: auto;
+  flex: none;
+  width: 20px;
+  height: 20px;
+  margin: 0;
+  accent-color: #cca968;
+  cursor: pointer;
+}
+#panel label.pledge {
+  justify-content: center;
+  gap: 9px;
+  font-size: 16px;
+  cursor: pointer;
+  margin: 10px 0;
+}
+#panel .rules {
+  color: #bcced6;
+  font-size: 15px;
+  margin-top: 10px;
+}
+#panel .rules summary {
+  cursor: pointer;
+  color: var(--gold);
+  padding: 4px 0;
+}
+#panel .person div:last-child,
+#panel.company .warActions {
+  flex-wrap: wrap;
+}
+#chatLog button[data-report] {
+  color: #efc98f;
+  float: right;
+  padding: 2px 6px;
+  font-size: 14px;
+  text-decoration: underline;
+}
+#chatLog .line {
+  display: flow-root;
+}
+@media (max-width: 580px) {
+  #panel .person {
+    grid-template-columns: 9px 1fr;
+  }
+  #panel .person div:last-child {
+    grid-column: 2;
+  }
+  #panel .safety label:not(.pledge) {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 5px;
+  }
+  #panel .safety input:not([type='checkbox']),
+  #panel .safety select {
+    width: 100%;
+  }
+}
+
+#panel.gate .gateway > [data-do='privacy'] {
+  margin: 3px 0 0;
+  padding: 6px 12px;
+}
+#panel #deletion button:disabled {
+  opacity: 0.55;
+}
+@media (max-width: 620px) {
+  #panel.gate .gateway .gateLore {
+    margin: 8px 0 4px;
+    font-size: 15px;
+  }
+  #panel.gate .gateway .socialTabs {
+    margin: 10px 0;
+  }
+  #panel.gate .gateway .rules {
+    margin-top: 5px;
+  }
+  #panel.gate .gateway small {
+    margin-top: 10px;
+  }
+}

@@ -1,6 +1,6 @@
-# Dark Dance mobile clients 0.10
+# Dark Dance mobile clients 0.11.0
 
-The [GitHub release](https://github.com/mirdadusi/dark-dance/releases/tag/v0.10.0) includes an Android test APK and an iOS Simulator archive. Both clients carry the [MIT license](../LICENSE), the [M.I.R.D.A. philosophy](../PHILOSOPHY.md) and [third-party notices](../THIRD_PARTY_NOTICES.md). Save individual downloads under `mobile-builds/` to use the commands below.
+The previous [0.10.0 GitHub release](https://github.com/mirdadusi/dark-dance/releases/tag/v0.10.0) includes an Android test APK and an iOS Simulator archive. Both clients carry the [MIT license](../LICENSE), the [M.I.R.D.A. philosophy](../PHILOSOPHY.md) and [third-party notices](../THIRD_PARTY_NOTICES.md). Build from this checkout for 0.11.0. Test packages are written to `mobile-builds/`.
 
 Both app targets load the same live [Ashen Vale](https://relax.inspaired.tech/dark-dance/) as the browser. The Android app uses Android System WebView. The iPhone and iPad app uses WKWebView. The game downloads from the server at launch, so gameplay updates reach all three clients together. Each native app needs internet access and WebGL 2.
 
@@ -8,13 +8,19 @@ Sign out before switching devices, then sign in with the same public mage name a
 
 The clients support portrait and landscape, safe areas and a retry screen for failed loads. A broken game socket returns the player to the game's sign-in flow. The clients do not collect credentials or request storage, camera, contact or location permissions. The Android back action opens the pause menu or backs out of the active panel.
 
+## Settings and safety
+
+The [native settings guide](native.md) covers the loading screen, device controls and combat feedback. **Settings → Controller guide** explains standard controller mappings. Touch profiles start at Balanced. Adaptive resolution reduces scene detail below 27 frames per second over a sustained interval. Text and touch targets retain their layout.
+
+**Friends → Privacy & safety** controls incoming chat, new friend requests and trades. Reports can include a message that the server delivered to the reporting player. The [moderation guide](../src/MODERATION.md) covers private review and sanctions. The [web deletion page](https://relax.inspaired.tech/dark-dance/?delete=1) also works without installing an app.
+
 ## Android
 
 Use Android 8 or later with an up-to-date System WebView and OpenGL ES 3. From the game directory, a developer with a connected test phone can install the test APK with `adb install mobile-builds/Dark-Dance-Android-debug.apk`. This APK has a local development signature. It has no production signing identity.
 
 ### Google Play candidate
 
-The Android wrapper is **0.10.1 (1001)**, with package ID `tech.inspaired.darkdance`. It targets Android 16 (API 36), supports API 26 and later, and loads the live web game. The older 0.10.0 APK on GitHub remains a development build. See the [Play checklist](play/README.md) for signing, testing and store materials.
+The Android wrapper is **0.11.0 (1100)**, with package ID `tech.inspaired.darkdance`. It targets Android 16 (API 36), supports API 26 and later, and loads the live web game. The older 0.10.0 APK on GitHub remains a development build. See the [Play checklist](play/README.md) for signing, testing and store materials.
 
 Build from the game directory with JDK 17, Android SDK platform 36, build-tools 36, Node.js, Python 3, ZIP and unzip. Set `ANDROID_HOME` to your SDK directory and optionally `BUILD_TOOLS` to the build-tools folder. The script also supports the Xamarin.Android tools on macOS and the [Android 16 public API stubs](https://android.googlesource.com/platform/prebuilts/sdk/+/refs/tags/android-16.0.0_r1/36/public/android.jar) using `ANDROID_JAR`. Provide the decoded jar file. The tested stubs have SHA-256 `738e68485655e955b2703adfdd838f27b62a2f5fc4f95b2ad1be82ca3d7a9f46`.
 
@@ -42,6 +48,8 @@ xcrun simctl launch booted tech.inspaired.darkdance
 ```
 
 ## Verification
+
+Run `node tests/mobile-safety-browser.mjs` after building to exercise the page with a simulated native callback, including combat feedback, privacy, reports, both account deletion routes and remote sign-out. Run `node tests/gamepad-browser.mjs` for standard controller input using a synthetic gamepad.
 
 Run `npm run build` then `node mobile/checks/cross-platform.mjs` from the game directory with Playwright Chromium and WebKit available. Set `WEBKIT_BIN` to an alternative installed WebKit Playwright executable if needed. The test starts a disposable loopback server and creates two temporary accounts. It checks WebGL 2, world chat, rotation, touch travel, accepting an elder quest and reopening the same mage on a different engine.
 

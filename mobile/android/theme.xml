@@ -5,4 +5,8 @@
         <item name="android:colorAccent">#e4c384</item>
         <item name="android:fontFamily">serif</item>
     </style>
+    <style name="DeviceDialog" parent="@android:style/Theme.Material.Dialog.Alert">
+        <item name="android:colorAccent">#e4c384</item>
+        <item name="android:colorBackground">#10212c</item>
+    </style>
 </resources>

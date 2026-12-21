@@ -1,3 +1,4 @@
+import { execFileSync } from 'node:child_process'
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { mkdtempSync, readFileSync, rmSync } from 'node:fs'
@@ -13,6 +14,7 @@ import { PUBLIC_CODE } from '../src/citizens.js'
 const password = randomUUID()
 const sign = (name, action = 'register', pass = password) => ({
   type: 'account',
+  conduct: true,
   name,
   action,
   password: pass,
@@ -67,7 +69,7 @@ async function world(t, options = {}) {
     }
     await once(ws, 'open')
     send(first)
-    const result = await take((p) => ['error', 'welcome'].includes(p.type))
+    const result = await take((p) => ['error', 'welcome', 'accountDeleted'].includes(p.type))
     return {
       ...result,
       ws,
@@ -82,6 +84,7 @@ async function world(t, options = {}) {
   }
   return {
     client,
+    dataDir,
     save: () => readFileSync(join(dataDir, PUBLIC_CODE + '.dd-world.json'), 'utf8'),
     restart: async () => {
       stop()
@@ -238,4 +241,155 @@ test('Peers see appearance changes and signing in restores the saved mage', { ti
   await realm.restart()
   const back = await realm.client({ ...sign('Beren', 'login'), appearance: 'man' })
   assert.equal(back.world.players[b.id].appearance, 'woman')
+})
+
+test('realm conduct is required before registration and filters apply before publication', { timeout: 10000 }, async (t) => {
+  const r = await world(t)
+  assert.match((await r.client({ ...sign('Flint'), conduct: 'yes' })).message, /conduct/)
+  assert.match((await r.client(sign('Send_Nudes'))).message, /different/)
+  const a = await r.client(sign('Flint'))
+  const b = await r.client(sign('Sable'))
+  a.send({ type: 'clan', action: 'create', name: 'Sénd Nudes', color: '#443322' })
+  assert.match((await a.take('notice')).message, /different/)
+  a.send({ type: 'chat', channel: 'world', text: 'https://spoof.invalid' })
+  assert.match((await a.take('socialError')).message, /links/)
+  a.send({ type: 'chat', channel: 'world', text: 'To the castle' })
+  assert.equal((await b.take('chat')).text, 'To the castle')
+  assert.doesNotMatch(r.save(), /spoof|Nudes|To the castle/)
+})
+
+test('privacy changes cancel unwanted contact, gate incoming chat and persist across restart', { timeout: 15000 }, async (t) => {
+  const r = await world(t)
+  const a = await r.client(sign('Flint')), b = await r.client(sign('Sable')), c = await r.client(sign('Fern'))
+  assert.deepEqual((await b.take('friends')).privacy, { chat: 'all', invites: 'all' })
+  a.send({ type: 'friends', action: 'request', id: b.id })
+  await b.take('friends', (m) => m.requests[0]?.id === a.id)
+  b.send({ type: 'friends', action: 'accept', id: a.id })
+  await a.take('friends', (m) => m.friends[0]?.id === b.id)
+  c.send({ type: 'friends', action: 'request', id: b.id })
+  await c.take('friends', (m) => m.sent[0]?.id === b.id)
+  c.send({ type: 'trade', action: 'invite', target: b.id })
+  await b.take('trade', (m) => m.trade)
+  b.send({ type: 'privacy', chat: 'friends', invites: 'friends' })
+  assert.deepEqual((await b.take('friends', (m) => m.privacy.chat === 'friends')).requests, [])
+  assert.equal((await c.take('trade', (m) => !m.trade)).message, 'Mage unavailable.')
+  c.send({ type: 'friends', action: 'request', id: b.id })
+  assert.match((await c.take('socialError')).message, /unavailable/)
+  c.send({ type: 'chat', channel: 'world', text: 'Hidden' })
+  await a.take('chat', (m) => m.text === 'Hidden')
+  a.send({ type: 'chat', channel: 'world', text: 'Visible' })
+  assert.equal((await b.take('chat')).text, 'Visible')
+  a.send({ type: 'trade', action: 'invite', target: b.id })
+  await b.take('trade', (m) => m.trade?.players.includes(a.id))
+  b.send({ type: 'privacy', chat: 'off', invites: 'off' })
+  await b.take('friends', (m) => m.privacy.invites === 'off')
+  await r.restart()
+  const back = await r.client(sign('Sable', 'login'))
+  assert.deepEqual((await back.take('friends')).privacy, { chat: 'off', invites: 'off' })
+  back.send({ type: 'chat', channel: 'world', text: 'No sending' })
+  assert.match((await back.take('socialError')).message, /Enable/)
+  back.send({ type: 'privacy', chat: 'all', invites: 'spoof' })
+  await back.take('socialError')
+  const friend = await r.client(sign('Flint', 'login'))
+  friend.send({ type: 'trade', action: 'invite', target: b.id })
+  assert.match((await friend.take('trade')).message, /unavailable/)
+})
+
+test('only delivered chat is reportable and private owner actions affect live and future sessions', { timeout: 20000 }, async (t) => {
+  const r = await world(t)
+  const admin = (...args) => execFileSync(process.execPath, ['src/moderate.js', ...args], {
+    env: { ...process.env, DARK_DANCE_DATA_DIR: r.dataDir }, encoding: 'utf8',
+  })
+  const a = await r.client(sign('Caster')), b = await r.client(sign('Healer')), c = await r.client(sign('Bard'))
+  a.send({ type: 'clan', action: 'create', name: 'North Watch', color: '#114973' })
+  const clan = (await a.take('state', (s) => s.hero.clan)).hero.clan
+  b.send({ type: 'clan', action: 'join', id: clan })
+  await b.take('notice')
+  a.send({ type: 'chat', channel: 'clan', text: 'Message for my clan', messageId: 'spoof' })
+  const { messageId } = await b.take('chat')
+  assert.match(messageId, /^[a-f0-9]{24}$/)
+  const packet = { type: 'report', id: a.id, reason: 'harassment', messageId, text: 'forged' }
+  c.send(packet)
+  assert.match((await c.take('socialError')).message, /no longer/)
+  b.send({ ...packet, id: c.id })
+  await b.take('socialError')
+  assert.doesNotMatch(r.save(), /Message for my clan|forged evidence/)
+  b.send(packet)
+  await b.take('reported')
+  b.send(packet)
+  assert.match((await b.take('socialError')).message, /Already/)
+  const saved = JSON.parse(r.save())
+  assert.equal(saved.reports.length, 1)
+  assert.equal(saved.reports[0].message.text, 'Message for my clan')
+  assert.equal(saved.reports[0].message.channel, 'clan')
+  assert.equal(saved.reports[0].reporter, b.id)
+  assert.doesNotMatch(JSON.stringify((await c.take('state'))), /reports|reportTimes|Message for my clan/)
+  await r.restart()
+  const list = admin('list')
+  assert.doesNotMatch(list, /verifier|salt|password|Healer|Bard/)
+  const [report] = JSON.parse(list).cases
+  assert.equal(report.target, a.id)
+  const caster = await r.client(sign('Caster', 'login'))
+  admin('mute', report.id)
+  await caster.take('notice', (m) => m.message.includes('muted'))
+  caster.send({ type: 'chat', channel: 'world', text: 'Silenced' })
+  assert.match((await caster.take('socialError')).message, /muted/)
+  assert.doesNotMatch(r.save(), /Message for my clan/)
+  const player = await r.client(sign('Bard', 'login'))
+  player.send({ type: 'report', id: a.id, reason: 'cheating' })
+  await player.take('reported')
+  admin('suspend', JSON.parse(admin('list')).cases[0].id)
+  assert.match((await caster.take('error')).message, /suspended/)
+  await r.restart()
+  assert.match((await r.client(sign('Caster', 'login'))).message, /suspended/)
+  assert.equal((await r.client(sign('Caster', 'delete'))).type, 'accountDeleted')
+  assert.deepEqual(JSON.parse(admin('list')), { cases: [], active: [] })
+})
+
+test('password-confirmed deletion removes linked data atomically, through the last account', { timeout: 18000 }, async (t) => {
+  const r = await world(t)
+  const a = await r.client(sign('Elm')), b = await r.client(sign('Willow'))
+  a.send({ type: 'clan', action: 'create', name: 'Last Watch', color: '#484848' })
+  await a.take('notice')
+  a.send({ type: 'market', action: 'open' })
+  const { nonce } = await a.take('market')
+  a.send({ type: 'market', action: 'list', nonce, slot: 'potion', tier: 0, count: 1, rank: 0, price: 8 })
+  await a.take('market', (m) => m.complete === 'list')
+  a.send({ type: 'friends', action: 'request', id: b.id })
+  await b.take('friends', (m) => m.requests.length)
+  b.send({ type: 'chat', channel: 'world', text: 'Evidence' })
+  const { messageId } = await a.take('chat')
+  a.send({ type: 'report', id: b.id, reason: 'spam', messageId })
+  await a.take('reported')
+  b.send({ type: 'report', id: a.id, reason: 'other' })
+  await b.take('reported')
+  a.send({ type: 'deleteAccount', password: randomUUID() })
+  assert.match((await a.take('socialError')).message, /password/)
+  assert.equal((await r.client(sign('Elm', 'delete', randomUUID()))).type, 'error')
+  const before = JSON.parse(r.save())
+  assert.equal(before.reports.length, 2)
+  assert.equal(before.market.lots.length, 1)
+  // The target cannot be supplied by a signed-in client.
+  a.send({ type: 'deleteAccount', password, name: 'Willow', id: b.id })
+  a.send({ type: 'input', x: 1 })
+  await a.take('accountDeleted')
+  assert.equal((await b.take('forget')).id, a.id)
+  await b.take('friends', (m) => !m.requests.length)
+  const after = JSON.parse(r.save())
+  assert.equal(after.roster[0].hero.id, b.id)
+  assert.equal(after.market.lots.length, 0)
+  assert.equal(after.reports, undefined)
+  assert.equal(after.roster[0].profile.requests.length, 0)
+  assert.deepEqual(after.snapshot.world.clans, {})
+  assert.ok(!r.save().includes(a.id) && !r.save().includes('Evidence'))
+  assert.ok(!r.save().includes(before.roster[0].profile.verifier))
+  assert.equal((await r.client(sign('Elm', 'login'))).type, 'error')
+  assert.equal((await r.client(sign('Willow', 'delete'))).type, 'accountDeleted')
+  await b.take('accountDeleted')
+  assert.deepEqual(JSON.parse(r.save()).roster, [])
+  await r.restart()
+  assert.equal((await r.client(sign('Willow', 'login'))).type, 'error')
+  const reused = await r.client(sign('Willow'))
+  assert.equal(reused.type, 'welcome')
+  assert.notEqual(reused.id, b.id)
 })

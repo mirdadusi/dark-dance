@@ -1,20 +1,29 @@
 package tech.inspaired.darkdance;
 
 import android.app.Activity;
+import android.app.AlertDialog;
 import android.content.Intent;
+import android.content.SharedPreferences;
+import android.graphics.Bitmap;
 import android.graphics.Color;
+import android.graphics.Outline;
+import android.graphics.drawable.GradientDrawable;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
+import android.os.SystemClock;
 import android.view.Gravity;
+import android.view.HapticFeedbackConstants;
 import android.view.View;
 import android.view.ViewGroup;
+import android.view.ViewOutlineProvider;
 import android.view.WindowInsets;
 import android.view.WindowInsetsController;
 import android.webkit.*;
 import android.widget.*;
 import java.io.OutputStream;
 import java.nio.charset.StandardCharsets;
+import java.util.UUID;
 import org.json.JSONObject;
 
 /** The native client keeps the first-party HTTPS origin for WebSockets and storage. */
@@ -24,13 +33,19 @@ public final class GameActivity extends Activity {
     private static final int OPEN = 1, SAVE = 2;
     private static final int INK = 0xff071017, GOLD = 0xffe4c384;
     private WebView game;
-    private LinearLayout cover;
+    private ScrollView cover;
+    private ProgressBar loading;
     private TextView message;
     private Button retry;
     private boolean failed;
     private ValueCallback<Uri[]> chooser;
     private byte[] pendingExport;
     private WebMessagePort exportPort;
+    private WebMessagePort settingsPort;
+    private SharedPreferences prefs;
+    private final DeviceSettings device = new DeviceSettings();
+    private AlertDialog sheet;
+    private long lastHaptic;
     private final Runnable timeout = () -> fail("The realm took too long to respond.");
 
     @Override public void onCreate(Bundle state) {
@@ -38,6 +53,8 @@ public final class GameActivity extends Activity {
         FrameLayout root = new FrameLayout(this);
         root.setBackgroundColor(INK);
         setContentView(root);
+        prefs = getSharedPreferences("device", MODE_PRIVATE);
+        device.load(prefs);
         game = new WebView(this);
         game.setBackgroundColor(INK);
         game.setVerticalScrollBarEnabled(false);
@@ -64,11 +81,15 @@ public final class GameActivity extends Activity {
         settings.setMixedContentMode(WebSettings.MIXED_CONTENT_NEVER_ALLOW);
         settings.setSupportZoom(false);
         settings.setUseWideViewPort(true);
-        settings.setUserAgentString(settings.getUserAgentString() + " DarkDanceAndroid/0.10.1");
+        settings.setUserAgentString(settings.getUserAgentString() + " DarkDanceAndroid/0.11");
         CookieManager.getInstance().setAcceptThirdPartyCookies(game, false);
         game.setWebViewClient(new WebViewClient() {
             @Override public boolean shouldOverrideUrlLoading(WebView w, WebResourceRequest q) {
-                return !GAME.equals(q.getUrl().toString());
+                return !q.isForMainFrame() || !GAME.equals(q.getUrl().toString());
+            }
+            @Override public void onPageStarted(WebView w, String url, Bitmap icon) {
+                closeSettingsPort();
+                if (!GAME.equals(url)) fail("The realm is temporarily unavailable.");
             }
             @Override public void onReceivedError(WebView w, WebResourceRequest q, WebResourceError e) {
                 if (q.isForMainFrame()) fail("Check your connection and try again.");
@@ -77,6 +98,7 @@ public final class GameActivity extends Activity {
                 if (q.isForMainFrame()) fail("The realm is temporarily unavailable.");
             }
             @Override public boolean onRenderProcessGone(WebView w, RenderProcessGoneDetail d) {
+                closeSettingsPort();
                 ((ViewGroup) w.getParent()).removeView(w);
                 w.destroy();
                 game = null;
@@ -84,18 +106,23 @@ public final class GameActivity extends Activity {
                 return true;
             }
             @Override public void onPageFinished(WebView w, String url) {
-                if (failed || !GAME.equals(url)) return;
+                if (failed || !GAME.equals(url) || !GAME.equals(w.getUrl())) return;
                 w.evaluateJavascript("!!document.querySelector('#panel button, #play:not([hidden])')", ready -> {
-                    if (failed || game != w) return;
+                    if (failed || game != w || !GAME.equals(w.getUrl())) return;
                     if ("true".equals(ready)) {
                         cover.removeCallbacks(timeout);
                         cover.setVisibility(View.GONE);
+                        w.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_AUTO);
+                        if (settingsPort == null) installSettingsPort(w);
                         w.requestFocus();
                     } else fail("The game could not start. Check your WebView and try again.");
                 });
             }
         });
         game.setWebChromeClient(new WebChromeClient() {
+            @Override public void onProgressChanged(WebView w, int progress) {
+                if (!failed) loading.setProgress(progress, true);
+            }
             @Override public boolean onShowFileChooser(WebView w, ValueCallback<Uri[]> result,
                                                        FileChooserParams params) {
                 if (!GAME.equals(w.getUrl()) || chooser != null) return false;
@@ -113,7 +140,10 @@ public final class GameActivity extends Activity {
     private void connect() {
         if (game == null) { recreate(); return; }
         failed = false;
+        game.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS);
         retry.setVisibility(View.GONE);
+        loading.setProgress(0);
+        loading.setVisibility(View.VISIBLE);
         message.setText("Entering the Ashen Vale…");
         cover.removeCallbacks(timeout);
         cover.postDelayed(timeout, 35000);
@@ -123,41 +153,67 @@ public final class GameActivity extends Activity {
     private void fail(String why) {
         if (failed || isDestroyed()) return;
         failed = true;
+        closeSettingsPort();
+        if (game != null) game.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS);
         cover.removeCallbacks(timeout);
         cover.setVisibility(View.VISIBLE);
+        loading.setVisibility(View.GONE);
         message.setText(why);
         retry.setVisibility(View.VISIBLE);
     }
 
+    private int dp(int value) { return Math.round(value * getResources().getDisplayMetrics().density); }
+
     private void setUpCover(FrameLayout root) {
-        cover = new LinearLayout(this);
-        cover.setOrientation(LinearLayout.VERTICAL);
-        cover.setBackgroundColor(INK);
-        cover.setGravity(Gravity.CENTER);
-        cover.setPadding(24, 0, 24, 0);
+        cover = new ScrollView(this);
+        cover.setFillViewport(true);
+        GradientDrawable sky = new GradientDrawable();
+        sky.setGradientType(GradientDrawable.RADIAL_GRADIENT);
+        sky.setGradientCenter(0.5f, 0.4f);
+        sky.setColors(new int[]{0xff1a4052, INK});
+        sky.setGradientRadius(dp(300));
+        cover.setBackground(sky);
         root.addView(cover);
+        LinearLayout content = new LinearLayout(this);
+        content.setOrientation(LinearLayout.VERTICAL);
+        content.setGravity(Gravity.CENTER);
+        content.setPadding(dp(20), dp(12), dp(20), dp(12));
+        cover.addView(content);
         ImageView crest = new ImageView(this);
         crest.setImageResource(R.drawable.crest);
-        int h = Math.round(92 * getResources().getDisplayMetrics().density);
-        cover.addView(crest, h, h);
+        crest.setOutlineProvider(new ViewOutlineProvider() {
+            @Override public void getOutline(View view, Outline outline) {
+                outline.setOval(0, 0, view.getWidth(), view.getHeight());
+            }
+        });
+        crest.setClipToOutline(true);
+        content.addView(crest, dp(112), dp(112));
         TextView heading = new TextView(this);
         heading.setText("DARK DANCE");
         heading.setTextColor(GOLD);
-        heading.setTextSize(25);
+        heading.setTextSize(28);
         heading.setLetterSpacing(0.13f);
         heading.setGravity(Gravity.CENTER);
-        cover.addView(heading);
+        heading.setPadding(0, dp(12), 0, dp(8));
+        content.addView(heading);
+        loading = new ProgressBar(this, null, android.R.attr.progressBarStyleHorizontal);
+        loading.setIndeterminate(false);
+        loading.setMax(100);
+        content.addView(loading, dp(218), dp(10));
         message = new TextView(this);
         message.setGravity(Gravity.CENTER);
         message.setTextSize(16);
+        message.setTypeface(android.graphics.Typeface.SANS_SERIF);
         message.setTextColor(Color.rgb(205, 218, 227));
-        message.setPadding(0, 18, 0, 24);
-        cover.addView(message);
-        retry = new Button(this);
+        message.setPadding(0, dp(8), 0, dp(12));
+        content.addView(message);
+        retry = new Button(this, null, android.R.attr.buttonStyle);
         retry.setText("Reconnect");
-        retry.setTextColor(GOLD);
+        retry.setTextColor(INK);
+        retry.setBackgroundTintList(android.content.res.ColorStateList.valueOf(GOLD));
+        retry.setPadding(dp(24), 0, dp(24), 0);
         retry.setOnClickListener(v -> connect());
-        cover.addView(retry);
+        content.addView(retry);
     }
 
     @SuppressWarnings("deprecation")
@@ -188,6 +244,76 @@ public final class GameActivity extends Activity {
     }
     @SuppressWarnings("deprecation") @Override public void onBackPressed() { gameBack(); }
 
+    // Transfer a dedicated port to the exact top-level game document. No Android
+    // classes or arbitrary method names are exposed to page JavaScript.
+    private void installSettingsPort(WebView web) {
+        String ticket = UUID.randomUUID().toString();
+        WebMessagePort[] ports = web.createWebMessageChannel();
+        settingsPort = ports[0];
+        settingsPort.setWebMessageCallback(new WebMessagePort.WebMessageCallback() {
+            @Override public void onMessage(WebMessagePort port, WebMessage message) {
+                if (ports[0] != settingsPort || game != web || failed || !GAME.equals(web.getUrl())) return;
+                String command = message.getData();
+                if (command == null || command.length() > 48) return;
+                if ("sync".equals(command)) syncSettings();
+                else if (command.startsWith("prefs:")) {
+                    if (device.update(command)) device.save(prefs);
+                } else if (sheet == null && hasWindowFocus() && game.isShown()) {
+                    if ("settings".equals(command)) {
+                        sheet = device.dialog(GameActivity.this, () -> {
+                            device.save(prefs);
+                            syncSettings();
+                        });
+                        sheet.setOnDismissListener(dialog -> { if (dialog == sheet) sheet = null; });
+                        sheet.show();
+                    } else haptic(command);
+                }
+            }
+        });
+        web.evaluateJavascript("window.addEventListener('message', function receive(e) {" +
+            "if(e.data!=='" + ticket + "' || e.ports.length!==1) return;" +
+            "window.removeEventListener('message',receive);" +
+            "if(location.href!=='" + GAME + "' || window!==window.top) return;" +
+            "const port=e.ports[0];" +
+            "Object.defineProperty(window,'DarkDanceNative',{value(command){" +
+                "if(typeof command==='string' && command.length<=48) port.postMessage(command)" +
+            "}});" +
+            "port.onmessage=event=>window.dispatchEvent(new CustomEvent('dd-native-settings'," +
+                "{detail:JSON.parse(event.data)}));" +
+            "port.postMessage('sync')" +
+            "})", ignored -> {
+                if (settingsPort == ports[0] && game == web && GAME.equals(web.getUrl()))
+                    web.postWebMessage(new WebMessage(ticket, new WebMessagePort[]{ports[1]}), Uri.parse(ORIGIN));
+                else ports[1].close();
+            });
+    }
+
+    private void syncSettings() {
+        if (settingsPort != null && game != null && GAME.equals(game.getUrl()))
+            settingsPort.postMessage(new WebMessage(device.asJson()));
+    }
+
+    private void closeSettingsPort() {
+        if (sheet != null) { sheet.dismiss(); sheet = null; }
+        if (settingsPort != null) { settingsPort.close(); settingsPort = null; }
+    }
+
+    private void haptic(String command) {
+        long now = SystemClock.elapsedRealtime();
+        if (!device.haptics || now - lastHaptic < 120) return;
+        int effect;
+        switch (command) {
+            case "cast": effect = HapticFeedbackConstants.CLOCK_TICK; break;
+            case "hit": effect = HapticFeedbackConstants.VIRTUAL_KEY; break;
+            case "hurt": effect = HapticFeedbackConstants.LONG_PRESS; break;
+            case "level": effect = Build.VERSION.SDK_INT >= 30
+                    ? HapticFeedbackConstants.CONFIRM : HapticFeedbackConstants.LONG_PRESS; break;
+            default: return;
+        }
+        lastHaptic = now;
+        game.performHapticFeedback(effect);
+    }
+
     // Private parties use a small JSON credential. Read only the first-party blob URL the
     // game downloaded. The one-shot port has no file system, device or application APIs.
     private void saveMage(String url) {
@@ -215,11 +341,14 @@ public final class GameActivity extends Activity {
                 } catch (Exception e) { exportError(); }
             }
         });
-        game.evaluateJavascript("window.addEventListener('message', async e => { try {" +
+        String ticket = UUID.randomUUID().toString();
+        game.evaluateJavascript("window.addEventListener('message', async function receive(e) {" +
+                "if(e.data!=='" + ticket + "' || e.ports.length!==1) return;" +
+                "window.removeEventListener('message',receive); try {" +
                 "const r=await fetch(" + JSONObject.quote(url) + "); e.ports[0].postMessage(await r.text())" +
-                "}catch{ e.ports[0].postMessage('') } }, {once:true})",
-            r -> { if (game != null && exportPort == ports[0]) game.postWebMessage(
-                    new WebMessage("mage", new WebMessagePort[]{ports[1]}), Uri.parse(ORIGIN)); });
+                "}catch{ e.ports[0].postMessage('') } })",
+            r -> { if (game != null && GAME.equals(game.getUrl()) && exportPort == ports[0]) game.postWebMessage(
+                    new WebMessage(ticket, new WebMessagePort[]{ports[1]}), Uri.parse(ORIGIN)); });
         cover.postDelayed(() -> {
             if (exportPort == ports[0]) { exportPort.close(); exportPort = null; exportError(); }
         }, 5000);
@@ -248,6 +377,7 @@ public final class GameActivity extends Activity {
     @Override protected void onResume() { super.onResume(); if (game != null) game.onResume(); }
     @Override protected void onDestroy() {
         cover.removeCallbacks(timeout);
+        closeSettingsPort();
         if (chooser != null) chooser.onReceiveValue(null);
         if (exportPort != null) { exportPort.close(); exportPort = null; }
         if (game != null) {

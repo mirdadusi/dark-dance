@@ -336,7 +336,7 @@ test(
         nonce = packet.nonce
         return packet
       }
-      ws.send(JSON.stringify({ type: 'account', name, action, password }))
+      ws.send(JSON.stringify({ type: 'account', name, action, password, conduct: true }))
       return { ...(await receive('welcome')), exchange }
     }
     await launch()

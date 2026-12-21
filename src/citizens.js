@@ -3,6 +3,7 @@
 import { randomBytes, scrypt, timingSafeEqual } from 'node:crypto'
 import { promisify } from 'node:util'
 import { join, resumeHero } from './sim.js'
+import { acceptableContent, validSafety } from './moderation.js'
 
 export const PUBLIC_CODE = 'ashen-vale'
 export const REALM_SIZE = 64
@@ -15,10 +16,15 @@ const key = (pass, salt) => derive(pass, Buffer.from(salt, 'hex'), 32, settings)
 const passwordOK = (pass) => typeof pass === 'string' && pass.trim().length >= 12 && pass.length <= 128
 const lists = ['friends', 'requests', 'blocked']
 const limit = 64
+const defaults = { chat: 'all', invites: 'all' }
+const visible = (choice) => ['all', 'friends', 'off'].includes(choice)
+const validPrivacy = (privacy) => visible(privacy?.chat) && visible(privacy?.invites)
 export function validProfile(profile, name) {
   return (
     namePattern.test(name) &&
     profile?.version === 1 &&
+    (profile.privacy === undefined || validPrivacy(profile.privacy)) &&
+    validSafety(profile) &&
     /^[a-f0-9]{32}$/.test(profile.salt) &&
     /^[a-f0-9]{64}$/.test(profile.verifier) &&
     lists.every(
@@ -50,11 +56,16 @@ export function admitCitizens() {
   }
   async function authenticate(room, peer, data, checkpoint) {
     const create = data.action === 'register'
-    const name = typeof data.name === 'string' ? data.name.trim() : ''
+    const deleting = data.action === 'delete'
+    // A connected player can only erase the account bound to this socket.
+    const input = peer.room ? room.byId.get(peer.id)?.hero.name : data.name
+    const name = typeof input === 'string' ? input.trim() : ''
     if (!namePattern.test(name))
       return { error: 'Use 3–16 letters, numbers, underscores or dashes. Start with a letter.' }
-    if (!create && data.action !== 'login') return { error: 'Choose Sign in or Create account.' }
+    if (!create && !deleting && data.action !== 'login') return { error: 'Choose Sign in or Create account.' }
     if (!passwordOK(data.password)) return { error: 'Choose a password with 12–128 characters.' }
+    if (create && data.conduct !== true) return { error: 'Accept the rules of conduct to create an account.' }
+    if (create && !acceptableContent(name)) return { error: 'Choose a different mage name.' }
     const now = Date.now()
     prune()
     if (!buckets.has(peer.ip) && buckets.size >= 4096) return { error: 'Please try later.' }
@@ -67,8 +78,7 @@ export function admitCitizens() {
     if (busy >= 3) return { error: 'Sign-in is busy. Please try again in a moment.' }
     const canonical = name.toLowerCase()
     const previous = room.byName.get(canonical)
-    const account = room.accounts.get(previous)
-    const salt = account?.profile.salt || random(16)
+    const salt = room.accounts.get(previous)?.profile.salt || random(16)
     let proof
     busy++
     try {
@@ -76,13 +86,20 @@ export function admitCitizens() {
     } finally {
       busy--
     }
-    if (peer.ws.readyState !== 1 || peer.room) return { error: 'Connection closed.' }
+    if (peer.ws.readyState !== 1 || (peer.room && (!deleting || peer.hash !== previous)))
+      return { error: 'Connection closed.' }
     // From here through checkpoint do not yield. A concurrent registration
     // or a second browser signing into the same character may have won.
     if (create && room.byName.has(canonical))
       return { error: 'That mage name is taken. Sign in or choose another.' }
+    // Re-read by immutable account key after scrypt. Deletion or re-registration
+    // under the same name must invalidate any in-flight proof.
+    const account = room.accounts.get(previous)
     if (!create && (!account || !timingSafeEqual(proof, Buffer.from(account.profile.verifier, 'hex'))))
       return { error: 'Check your mage name and password.' }
+    if (deleting) return { deleting: true, hash: previous, id: account.hero.id }
+    if (!create && account.profile.suspendedUntil > Date.now())
+      return { error: 'This account has been temporarily suspended for a conduct violation.' }
     if (room.members.size >= REALM_SIZE) return { error: 'The Ashen Vale is full. Try again soon.' }
     const { world } = room
     if (!create) {
@@ -123,7 +140,9 @@ export function admitCitizens() {
 }
 
 export function sendPeer(peer, data) {
-  if (peer.ws.readyState === 1 && peer.ws.bufferedAmount < 256 * 1024) peer.ws.send(JSON.stringify(data))
+  if (peer.ws.readyState !== 1 || peer.ws.bufferedAmount >= 256 * 1024) return false
+  peer.ws.send(JSON.stringify(data))
+  return true
 }
 
 export function sendFriends(peer, message = '') {
@@ -140,6 +159,7 @@ export function sendFriends(peer, message = '') {
     friends: profile.friends.map(person),
     requests: profile.requests.map(person),
     blocked: profile.blocked.map(person),
+    privacy: profile.privacy ?? defaults,
     sent,
     message,
   })
@@ -156,6 +176,34 @@ export function hiddenFrom(room, id, target) {
   const a = room.byId.get(id),
     b = room.byId.get(target)
   return !a || !b || a.profile.blocked.includes(target) || b.profile.blocked.includes(id)
+}
+
+function accepts(profile, type, sender) {
+  const choice = (profile.privacy ?? defaults)[type]
+  return choice === 'all' || (choice === 'friends' && profile.friends.includes(sender))
+}
+
+export function acceptsInvite(room, sender, target) {
+  return !hiddenFrom(room, sender, target) && accepts(room.byId.get(target).profile, 'invites', sender)
+}
+
+export function privacy(peer, data, checkpoint) {
+  const { room, id } = peer
+  const error = (message) => sendPeer(peer, { type: 'socialError', message })
+  if (!validPrivacy(data)) return error('Choose who can chat and send invitations.')
+  const p = room.byId.get(id).profile
+  const { privacy, requests } = p
+  if (privacy?.chat === data.chat && privacy.invites === data.invites)
+    return sendFriends(peer, 'Privacy settings saved.')
+  p.privacy = { chat: data.chat, invites: data.invites }
+  if (data.invites !== 'all') p.requests = []
+  if (!checkpoint(room)) {
+    Object.assign(p, { privacy, requests })
+    return error('Could not save your privacy settings.')
+  }
+  sendFriends(peer, 'Privacy settings saved.')
+  if (requests !== p.requests)
+    for (const other of room.members) if (requests.includes(other.id)) sendFriends(other)
 }
 
 export function friendship(peer, data, checkpoint) {
@@ -178,6 +226,7 @@ export function friendship(peer, data, checkpoint) {
   }
   let message
   if (action === 'request') {
+    if (!acceptsInvite(room, id, target)) return error('That mage is unavailable.')
     if (a.friends.includes(target) || a.requests.includes(target) || b.requests.includes(id))
       return error('You are already connected or have a pending request.')
     if (
@@ -222,15 +271,19 @@ export function friendship(peer, data, checkpoint) {
   const recipient = [...room.members].find((m) => m.id === target)
   if (recipient)
     sendFriends(recipient, action === 'request' ? room.world.players[id].name + ' wants to be friends.' : '')
+  return target
 }
 
-// Neither channel is saved to disk. New clan members cannot read messages
-// sent before they joined. The client never supplies the sender or clan.
+// Only a submitted report can persist a message. The server keeps a small
+// buffer per recipient so clients cannot fabricate evidence or read past chat.
 export function chat(peer, data) {
   const { room, id } = peer
   const hero = room.world.players[id]
   const error = (message) => sendPeer(peer, { type: 'socialError', message })
   const channel = data.channel
+  const { profile } = room.byId.get(id)
+  if (profile.mutedUntil > Date.now()) return error('Chat has been temporarily muted for a conduct violation.')
+  if (profile.privacy?.chat === 'off') return error('Enable chat in privacy settings first.')
   if (channel !== 'world' && channel !== 'clan') return error('Choose World or Clan.')
   if (channel === 'clan' && !hero.clan) return error('Join a clan to use clan chat.')
   const text =
@@ -245,8 +298,10 @@ export function chat(peer, data) {
   peer.recent = (peer.recent || []).filter((ts) => at - ts < 10_000)
   if (peer.recent.length >= 6) return error('Chat is moving too quickly. Wait a few seconds.')
   peer.recent.push(at)
+  if (!acceptableContent(text)) return error('Keep chat respectful and free of links or contact details.')
   const message = {
     type: 'chat',
+    messageId: random(12),
     channel,
     id,
     name: hero.name,
@@ -256,6 +311,15 @@ export function chat(peer, data) {
   }
   for (const recipient of room.members) {
     if (channel === 'clan' && room.world.players[recipient.id].clan !== hero.clan) continue
-    if (!hiddenFrom(room, id, recipient.id)) sendPeer(recipient, message)
+    if (recipient.id === id) {
+      sendPeer(recipient, message)
+      continue
+    }
+    if (hiddenFrom(room, id, recipient.id) || !accepts(room.byId.get(recipient.id).profile, 'chat', id))
+      continue
+    if (!sendPeer(recipient, message)) continue
+    recipient.received ??= []
+    recipient.received.push(message)
+    if (recipient.received.length > 150) recipient.received.shift()
   }
 }

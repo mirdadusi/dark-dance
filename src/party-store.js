@@ -18,6 +18,7 @@ import { join as pathJoin, resolve, sep } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { validMarket } from './market.js'
 import { PUBLIC_CODE, validProfile, MAX_ACCOUNTS } from './citizens.js'
+import { acceptableContent, validReports } from './moderation.js'
 import { clanLocked } from './siege.js'
 import { advanceTime, createWorld, join, leave, loadWorld, resumeHero, saveWorld } from './sim.js'
 
@@ -67,6 +68,7 @@ function archive(room) {
     savedAt: Date.now(),
     invite: room.invite,
     market: room.market,
+    reports: room.reports?.length ? room.reports : undefined,
     snapshot,
     roster,
   })
@@ -77,12 +79,12 @@ function check(condition) {
 }
 
 function restore(code, file) {
-  const { schema, code: savedCode, snapshot, roster, savedAt, invite, market } = JSON.parse(file)
+  const { schema, code: savedCode, snapshot, roster, savedAt, invite, market, reports } = JSON.parse(file)
   check(
     schema === SCHEMA &&
       savedCode === code &&
       Array.isArray(roster) &&
-      roster.length > 0 &&
+      (roster.length > 0 || code === PUBLIC_CODE) &&
       roster.length <= (code === PUBLIC_CODE ? MAX_ACCOUNTS : MAX_HEROES),
   )
   const world = loadWorld(snapshot, { party: true })
@@ -113,11 +115,12 @@ function restore(code, file) {
   if (code === PUBLIC_CODE) {
     world.publicRealm = true
     check(validMarket(market, accounts))
+    check(validReports(reports, heroes))
     for (const { profile } of accounts.values()) {
       for (const ids of [profile.friends, profile.requests, profile.blocked])
         check(ids.every((id) => heroes.has(id)))
     }
-  } else check(!world.publicRealm && market === undefined)
+  } else check(!world.publicRealm && market === undefined && reports === undefined)
   world.drops = []
   check(world.clans && Object.keys(world.clans).length <= (world.publicRealm ? 64 : MAX_CLANS))
   const claimed = new Set()
@@ -141,7 +144,7 @@ function restore(code, file) {
       if (world.war.remaining <= 0) world.war = null
     }
   }
-  return { code, world, accounts, invite, market }
+  return { code, world, accounts, invite, market, reports }
 }
 
 // A host runs one writer per data directory. At most MAX_WORLDS files can
@@ -163,6 +166,7 @@ export function partyStore(
     if (CODE.test(code) && file === code + SUFFIX) codes.add(code)
   }
   return {
+    directory: dir,
     realm() {
       const file = pathJoin(dir, PUBLIC_CODE + SUFFIX)
       try {
@@ -234,6 +238,7 @@ export function enterParty(room, data, full) {
   if (accounts.size >= MAX_HEROES) return { error: 'This world has reached its limit of saved mages.' }
   const name = cleanName(data.name ?? 'Mage', 16)
   if (!name) return { error: 'Use a mage name of 1–16 letters or numbers.' }
+  if (!acceptableContent(name)) return { error: 'Choose a different mage name.' }
   const token = randomBytes(32).toString('base64url')
   const id = 'p' + randomBytes(8).toString('hex')
   // An invitation admits a new level-one mage, never client-supplied progress.
@@ -276,6 +281,7 @@ export function changeClan(world, hero, data) {
         : 'This world already has eight clans.'
     const name = cleanName(data.name, 24)
     if (name.length < 2) return 'Use a clan name of 2–24 letters or numbers.'
+    if (!acceptableContent(name)) return 'Choose a different clan name.'
     if (Object.values(clans).some((c) => c.name.toLowerCase() === name.toLowerCase()))
       return 'That clan name is taken.'
     if (typeof data.color !== 'string' || !COLOR.test(data.color)) return 'Choose a banner color.'

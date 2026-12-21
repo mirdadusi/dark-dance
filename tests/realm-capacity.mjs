@@ -52,6 +52,7 @@ async function seat(i) {
       stream: 1,
       name: 'Guest' + i,
       action: 'register',
+      conduct: true,
       password: randomUUID(),
     }),
   )

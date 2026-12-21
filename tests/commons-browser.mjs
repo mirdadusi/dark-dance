@@ -61,6 +61,7 @@ async function enter(p, name, register = true) {
   await p.fill('#accountName', name)
   await p.fill('#pass', password)
   if (register) await p.fill('#passAgain', password)
+  await p.check('#conduct')
   await p.click('#accountForm button')
   await see(p, '#heroName', name)
 }

@@ -33,6 +33,7 @@ async function login(code, token, phone = false) {
   })
   await page.goto(url + '/?menu=1')
   await page.click('[data-do=coop]')
+  await page.check('#conduct')
   await page.setInputFiles('#mageFile', {
     name: 'Trade-test.mage.json',
     mimeType: 'application/json',

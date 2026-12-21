@@ -59,6 +59,13 @@ function report(peer, board, room, now, result) {
   send(peer, { listings, sales, now, nonce: peer.marketNonce, ...result })
 }
 
+export function refreshMarket(room, affected) {
+  if (!room.market) return
+  for (const peer of room.members)
+    if (peer.marketNonce && (!affected || affected.includes(peer.id)))
+      report(peer, room.market, room, Date.now())
+}
+
 function transfer(p, { slot, tier, count, rank }, sign) {
   if (slot === 'potion') return { potions: p.potions + sign * count }
   if (slot === 'scroll') {

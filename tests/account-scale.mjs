@@ -24,7 +24,7 @@ try {
   async function signup(i) {
     const name = 'Traveler' + i,
       password = randomUUID()
-    const { id, hash, error } = await enter(w, guest(i), { action: 'register', name, password }, () => true)
+    const { id, hash, error } = await enter(w, guest(i), { action: 'register', conduct: true, name, password }, () => true)
     assert.ok(id, error)
     ids.set(i, { name, password, id })
     w.world.players[id].gold = 5000 + i

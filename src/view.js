@@ -1,3 +1,4 @@
+import { renderScale } from './mobile-runtime.js'
 import { vaultSigns } from './vault-signs.js'
 import { createWagon } from './wagon.js'
 import { troves, caravan, hiddenDoors } from './vigil.js'
@@ -30,7 +31,8 @@ import { createRealm, halo, glowMap, glyph } from './realm.js'
 export const assets = T.DefaultLoadingManager
 const { cos, sin, PI, random, hypot } = Math
 const TAU = 2 * PI
-const at = (x, z, h = 0) => new T.Vector3(x, (interiorAt(x) < 0 ? Math.max(-0.43, height(x, z)) : height(x, z)) + h, z)
+const at = (x, z, h = 0) =>
+  new T.Vector3(x, (interiorAt(x) < 0 ? Math.max(-0.43, height(x, z)) : height(x, z)) + h, z)
 const circle = new T.RingGeometry(0.94, 1, 80).rotateX(-PI / 2)
 const gem = new T.OctahedronGeometry(0.25)
 function flat(geo, color, opacity = 1) {
@@ -170,13 +172,19 @@ export function createView(canvas, labels, settings) {
   function resize() {
     camera.aspect = innerWidth / innerHeight
     camera.updateProjectionMatrix()
-    renderer.setPixelRatio(Math.min(devicePixelRatio, settings.quality))
-    renderer.setSize(innerWidth, innerHeight, false)
+    const ratio = renderScale(settings.quality, innerWidth, innerHeight, devicePixelRatio, settings.mobile)
+    renderer.setDrawingBufferSize(innerWidth, innerHeight, ratio)
     renderer.shadowMap.enabled = settings.quality >= 1
     lens.resize()
-    labels.width = innerWidth * devicePixelRatio
-    labels.height = innerHeight * devicePixelRatio
-    ctx.setTransform(devicePixelRatio, 0, 0, devicePixelRatio, 0, 0)
+    const textScale = settings.mobile ? Math.min(2, devicePixelRatio) : devicePixelRatio
+    if (
+      labels.width !== Math.floor(innerWidth * textScale) ||
+      labels.height !== Math.floor(innerHeight * textScale)
+    ) {
+      labels.width = innerWidth * textScale
+      labels.height = innerHeight * textScale
+      ctx.setTransform(textScale, 0, 0, textScale, 0, 0)
+    }
   }
   resize()
   window.addEventListener('resize', resize)
@@ -282,8 +290,8 @@ export function createView(canvas, labels, settings) {
           p.respawn > 0
             ? 'Returns in ' + Math.ceil(p.respawn) + 's'
             : p.rescue
-              ? 'Reviving ' + Math.min(100, Math.round(p.rescue * 40)) + '%'
-              : 'Stand nearby to revive'
+            ? 'Reviving ' + Math.min(100, Math.round(p.rescue * 40)) + '%'
+            : 'Stand nearby to revive'
         nameplate(p.name + ' · ' + status, x, y, color, 15)
         continue
       }
@@ -744,10 +752,10 @@ export function createView(canvas, labels, settings) {
     const rank = ranks[p.rank || 0]
     const regent = p.kind === 'warden' && (p.dungeon != null || p.cave != null)
     const accent = regent
-      ? (CAVES[p.cave]?.color ?? dungeonColor(p.dungeon, p.wing))
+      ? CAVES[p.cave]?.color ?? dungeonColor(p.dungeon, p.wing)
       : rival
-        ? '#ff8a7d'
-        : hunt?.color || (p.rank > 0 ? rank.color : undefined)
+      ? '#ff8a7d'
+      : hunt?.color || (p.rank > 0 ? rank.color : undefined)
     let a = actors.get(p.id)
     if (!a) {
       a = createActor(p.kind || 'mage', p.hunt, accent, p.dungeon, p.wing, p.cave)
@@ -953,7 +961,7 @@ export function createView(canvas, labels, settings) {
     // Match the visible actor's XZ filtering. A teleport snaps all axes,
     // including small offsets, before testing the new surroundings.
     const jumped = (hero.x - cx) ** 2 + (hero.z - cz) ** 2 > 9 || !actors.has(me)
-    const follow = (v, d) => jumped ? d : T.MathUtils.damp(v, d, 21, dt)
+    const follow = (v, d) => (jumped ? d : T.MathUtils.damp(v, d, 21, dt))
     cx = follow(cx, hero.x)
     cz = follow(cz, hero.z)
     const elevation = height(cx, cz)
@@ -985,16 +993,14 @@ export function createView(canvas, labels, settings) {
     camera.lookAt(pose.fx, pose.fy, pose.fz)
     camera.updateMatrixWorld()
     const roomId = room - INTERIORS.length
-    scene.fog.near = caveAt(cx) >= 0 ? 11 : roomId >= 0 ? ([20, 16][roomId] ?? 12) : blend(21 * q, 8)
+    scene.fog.near = caveAt(cx) >= 0 ? 11 : roomId >= 0 ? [20, 16][roomId] ?? 12 : blend(21 * q, 8)
     scene.fog.far =
-      caveAt(cx) >= 0
-        ? 51
-        : roomId >= 0
-          ? ([60, 55][roomId] ?? 38)
-          : blend(21 * q + 22, room === -1 ? 35 : 42)
+      caveAt(cx) >= 0 ? 51 : roomId >= 0 ? [60, 55][roomId] ?? 38 : blend(21 * q + 22, room === -1 ? 35 : 42)
     if (room < 0) {
       // Let the towers emerge gradually above the mist on the approach.
-      const distance = Math.min(...[INTERIORS[0], INTERIORS[1], BUILDINGS[0]].map(g => hypot(cx-g.x,cz-g.z)))
+      const distance = Math.min(
+        ...[INTERIORS[0], INTERIORS[1], BUILDINGS[0]].map((g) => hypot(cx - g.x, cz - g.z)),
+      )
       const skyline = low * (1 - T.MathUtils.smoothstep(distance, 18, 78))
       scene.fog.far = T.MathUtils.lerp(scene.fog.far, 74, skyline)
     } else if (room < 2 || room === 4) scene.fog.far = 59
@@ -1010,7 +1016,9 @@ export function createView(canvas, labels, settings) {
     plates.length = companions.length = 0
     ctx.clearRect(0, 0, innerWidth, innerHeight)
     targetRing.visible = false
-    oathSigns(hero, world, t, a => nameplate(a.name+' · Oath', ...project(at(a.x,a.z,1.82)), '#ffda80', 16))
+    oathSigns(hero, world, t, (a) =>
+      nameplate(a.name + ' · Oath', ...project(at(a.x, a.z, 1.82)), '#ffda80', 16),
+    )
     const cart = caravan(world)
     const byCart = hypot(cart.x - cx, cart.z - cz)
     wagon(
@@ -1087,8 +1095,8 @@ export function createView(canvas, labels, settings) {
         d.slot === 'potion'
           ? '#ff676e'
           : d.slot === 'scroll'
-            ? scrolls[d.tier].color
-            : gearColors[d.tier] || '#ffc054'
+          ? scrolls[d.tier].color
+          : gearColors[d.tier] || '#ffc054'
       if (!obj) {
         obj = dropMesh(d.slot, color)
         const beam = halo(color, 2)
