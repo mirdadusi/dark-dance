@@ -88,6 +88,83 @@
   line-height: 1.25;
   font-size: 17px;
 }
+.rankIntro {
+  display: grid;
+  grid-template-columns: 66px 1fr auto;
+  align-items: center;
+  gap: 14px;
+  text-align: left;
+  padding: 10px 16px;
+  background: linear-gradient(110deg, #274450aa, #18303660 60%, #070c1177);
+  border-block: 1px solid #aa8c595c;
+  font: 500 18px var(--body);
+}
+.rankCrest {
+  display: grid;
+  place-items: center;
+}
+.rankCrest > * {
+  grid-area: 1 / 1;
+}
+.rankCrest svg {
+  width: 100%;
+}
+.rankIntro b {
+  font: 550 17px var(--display);
+}
+.rankIntro .rankCrest b {
+  font-size: 19px;
+}
+#panel .rankIntro small {
+  display: block;
+  color: #b6cdd1;
+  font: 500 16px var(--body);
+  margin-top: 3px;
+}
+.rankRate {
+  text-align: right;
+  color: #8ce2d8;
+}
+.crownPath {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 14px;
+  background: #75caff0e;
+  width: 100%;
+  font: 550 15px var(--display);
+  text-align: left;
+  color: #b8dfff;
+}
+.crownPath:hover {
+  background: #75caff22;
+}
+.crownPath span {
+  font: 550 16px var(--body);
+  text-align: right;
+}
+@media (max-width: 640px) {
+  .rankIntro {
+    grid-template-columns: 54px 1fr;
+    gap: 4px 10px;
+    padding: 9px;
+    font-size: 16px;
+  }
+  .rankIntro .rankCrest b {
+    font-size: 15px;
+  }
+  .rankRate {
+    grid-column: 1 / -1;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+  .crownPath {
+    padding-inline: 8px;
+    font-size: 13px;
+  }
+}
 .rankStep {
   display: grid;
   align-items: center;

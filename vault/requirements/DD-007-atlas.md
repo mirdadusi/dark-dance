@@ -8,17 +8,17 @@ status: active
 
 # Drowned Horizon atlas
 
-A mage outdoors can open **World Map → Atlas** and inspect Eirn, Orsava and Norrveil at any level. Each continent has a proposed route, three areas, a local quest and a final encounter. The map labels the continents as planned. Only the Ashen Vale is playable in this release.
+A mage outdoors can open **World Map → Atlas** and inspect Eirn, Orsava and Norrveil at any level. Each crossing has three stops, a local quest and a final encounter. Eirn and the Ashen Vale are playable. Orsava and Norrveil remain planned.
 
 The atlas may point to a real waystone for exploration today. Locating a waystone must never move a mage, spend a scroll, accept a quest or submit a command to the server. Normal combat and travel restrictions apply after returning to the map.
 
 ## Acceptance criteria
 
 ```gherkin
-Scenario: Inspect every proposed crossing
+Scenario: Inspect every crossing
   Given a level one mage in the Vale
-  When the mage reads all nine proposed areas
-  Then each area shows a planned encounter and no travel command
+  When the mage reads all nine charted areas
+  Then each area shows the correct availability and no travel command
 
 Scenario: Find the northern expedition's starting point
   Given a level one mage in the Vale

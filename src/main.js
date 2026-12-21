@@ -9,7 +9,7 @@ import {
   riftHud,
   updateRiftPanel,
 } from './rift-ui.js'
-import { rifts } from './rifts.js'
+import { rifts, riftLevel } from './rifts.js'
 import { weaves, WEAVE_WINDOW } from './attunement.js'
 import { vaultJournal, vaultDestination } from './vault-ui.js'
 import { floorAt, floors } from './abyss-plan.js'
@@ -24,7 +24,7 @@ import { readState } from './stream.js'
 import { elderTalk, elderJournal, rankSummary, ascentPanel, riverside, riverGoal } from './echoes.js'
 import { elderAt } from './pilgrimage.js'
 import { caveAt, fallAt, elders, FALLS } from './caverns.js'
-import { masteryAvailable, milestones } from './ascent.js'
+import { masteryAvailable, milestones, talentCap } from './ascent.js'
 import {
   mapTabs,
   cityPanel,
@@ -105,6 +105,9 @@ import {
   xpFor,
 } from './sim.js'
 import { drawMap } from './chart.js'
+import { onEirn, ports, coastName } from './eirn-plan.js'
+import { logbook, updateTide } from './eirn-ui.js'
+import './eirn.css'
 import { horizonPanel, mountHorizon } from './horizon.js'
 import './horizon.css'
 import { SITES, river } from './land.js'
@@ -406,7 +409,8 @@ function open(key, returnTo = '') {
   }
   if (state.chat) social.minimize()
   if (key === 'realmGate') key = read('accountName') ? 'login' : 'register'
-  if (key === 'rifts' && state.panel !== 'rifts') selectedRift = recommended(self(), state.riftGoal)
+  if (key === 'rifts' && state.panel !== 'rifts')
+    selectedRift = state.panel === 'ascent' ? 2 : recommended(self(), state.riftGoal)
   if (key === 'map' && !['map', 'horizon'].includes(state.panel)) townMap = fallAt(self()) >= 0 ? 2 : -1
   if (key === 'elder' && elderAt(self()) < 0) key = ''
   if (key === 'dialogue' && speakerAt(self()) < 0) key = ''
@@ -639,17 +643,19 @@ function open(key, returnTo = '') {
           name +
           ' &nbsp; ' +
           p.talents[i] +
-          ' / 8</b><br><small>' +
+          ' / ' +
+          talentCap(p.level) +
+          '</b><br><small>' +
           description +
           '</small></div><button class="framed" aria-label="Raise ' +
           name +
           '" data-do="talent:' +
           i +
           '" ' +
-          (!p.points || p.talents[i] >= 8 ? 'disabled' : '') +
+          (!p.points || p.talents[i] >= talentCap(p.level) ? 'disabled' : '') +
           '>+</button></div>',
       ).join('') +
-      '<p><small>Gain one permanent talent point each time you level up.</small></p>' +
+      '<p><small>Gain one point per level. Each path gains a rank every two levels from 26. Choices are permanent.</small></p>' +
       '<p><small>Village training · Spellcraft ' +
       p.training[0] +
       ' · Vigor ' +
@@ -792,6 +798,11 @@ function open(key, returnTo = '') {
       cmd('backupKey', 'Save mage file', 'framed') +
       '<small>Keep this file private. It restores your mage on another device or when the host’s address changes.</small></div>' +
       cmd('home', 'Leave Party')
+  }
+  if (key === 'logbook' && onEirn(p.x)) {
+    heading = 'The Ship’s Journal'
+    mode = 'logbook'
+    body = logbook(w,p)
   }
   if (key === 'horizon') {
     heading = 'Drowned Horizon'
@@ -948,6 +959,11 @@ function refreshPanel() {
   if (state.panel === 'hunts') updateJournal(w, self())
   if (state.panel === 'map') {
     drawMap($('#chart'), w, state.me, true, state.view.yaw, townMap)
+    if (onEirn(self().x)) {
+      updateTide(w.time)
+      put('#mapGoal', 'Gold marks your next stop. Choose a route to walk there.')
+      return
+    }
     if (townMap >= 0 || buildingAt(self().x) >= 0 || caveAt(self().x) >= 0 || floorAt(self().x)) {
       put(
         '#mapGoal',
@@ -1260,6 +1276,14 @@ async function connect(create, importedToken, account) {
         (prev.xp !== now.xp || prev.level !== now.level || prev.mastery.join() !== now.mastery.join())
       )
         repaint()
+      if (['logbook', 'map'].includes(state.panel) && onEirn(now.x) && onEirn(prev.x)) {
+        const a = before.eirn, b = m.world.eirn
+        // Another mage may turn the final capstan or start the fight
+        // while this chart is open. Keep the route and action in sync.
+        if (a.mask !== b.mask || a.fighting !== b.fighting || a.bell !== b.bell ||
+          Boolean(a.exposed) !== Boolean(b.exposed) || Boolean(prev.combat) !== Boolean(now.combat) ||
+          (a.until > before.time) !== (b.until > m.world.time)) repaint()
+      }
       if (state.panel === 'dialogue' && speakerAt(now) !== speakerAt(prev)) open('')
       if (['stories', 'dialogue', 'map'].includes(state.panel) && prev.stories.join() !== now.stories.join())
         repaint()
@@ -1309,7 +1333,13 @@ async function connect(create, importedToken, account) {
           (state.panel === 'passage' && Boolean(prev.combat) !== Boolean(now.combat)))
       )
         repaint()
-      if (state.panel === 'rifts' && (prev.riftMarks !== now.riftMarks || prev.attunement !== now.attunement))
+      if (
+        state.panel === 'rifts' &&
+        (prev.riftMarks !== now.riftMarks ||
+          prev.attunement !== now.attunement ||
+          prev.level !== now.level ||
+          before.rifts[selectedRift]?.ascended !== m.world.rifts[selectedRift]?.ascended)
+      )
         repaint()
       if (state.panel === 'hero' && (now.points !== oldPoints || prev.appearance !== now.appearance))
         open('hero')
@@ -1365,6 +1395,8 @@ function guide(id) {
         ? roadTarget(state.world)
         : id.startsWith('river')
         ? riverGoal(p, id.slice(5))
+        : id.startsWith('port') && onEirn(p.x)
+        ? { ...ports[Number(id.slice(4))], range: 1.65 }
         : id.startsWith('abyss')
         ? floorDestination(p, id.slice(5))
         : id.startsWith('vault')
@@ -1425,7 +1457,7 @@ function act(action) {
   }
   if (
     ['revive', 'restart', 'continue', 'exit'].includes(action) ||
-    /^(abyss|bind|rift|travel|enter|scroll|door|grotto|hidden):/.test(action)
+    /^(coast|sail|abyss|bind|rift|travel|enter|scroll|door|grotto|hidden):/.test(action)
   )
     open('')
 }
@@ -1506,7 +1538,7 @@ document.addEventListener('click', async (e) => {
     }
     const target = interaction(self(), state.world)?.[0]
     if (!target) return
-    return ['map', 'rifts', 'wagon', 'shop', 'clans', 'quests', 'dialogue', 'street', 'elder', 'pilgrims'].includes(
+    return ['map', 'logbook', 'rifts', 'wagon', 'shop', 'clans', 'quests', 'dialogue', 'street', 'elder', 'pilgrims'].includes(
       target,
     )
       ? open(target)
@@ -1600,7 +1632,7 @@ function feedback(e, events) {
   if (e.type === 'hunted') toast(e.name + ' defeated', 'Returns at the next scheduled hunt.', 3500)
   if (mine && e.type === 'travel') {
     state.guide = null
-    if (buildingAt(self().x) >= 0 || caveAt(self().x) >= 0 || fallAt(self()) >= 0 || floorAt(self().x)) state.view.center()
+    if (buildingAt(self().x) >= 0 || caveAt(self().x) >= 0 || fallAt(self()) >= 0 || onEirn(self().x) || floorAt(self().x)) state.view.center()
     else if (buildingAt(e.fromX) >= 0 && state.vista) {
       state.view.center()
       state.view.orbit(Math.PI - self().yaw, 0)
@@ -1730,11 +1762,11 @@ function hud() {
   const room = interiorAt(p.x)
   ultimateButton($('#ultimate'), p, isFighter(w, p))
   const nearby = ROOMS[room] || [...VILLAGES, ...INTERIORS].find((s) => dist(s) < 11)
-  const boss = w.enemies.find((e) => e.kind === 'warden' && dist(e) < 18)
+  const boss = w.enemies.find((e) => e.kind === 'warden' && dist(e) < (e.vessa ? 25 : 18))
   $('#play').classList.toggle('lordRevealed', boss?.intro > 0.63 && boss.act === 0 && p.hp > 0 && p.z < -117)
   const ring = nearRift(p)
   const encounter = w.rifts[ring]
-  const fightingRift = activeRift(encounter) && p.level >= rifts[ring].level
+  const fightingRift = activeRift(encounter) && p.level >= riftLevel(ring, encounter)
   const foesLeft = fightingRift && w.enemies.filter((e) => e.rift === ring && e.hp > 0).length
   const extra = fightingRift
     ? [
@@ -1760,6 +1792,7 @@ function hud() {
     ? 'quests'
     : 'map'
   const zone =
+    (onEirn(p.x) ? coastName(p) : null) ??
     rifts[ring]?.name ??
     hunts.find((h) => dist(h) < 13)?.place ??
     FALLS[fallAt(p)]?.name ??

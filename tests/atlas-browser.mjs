@@ -96,7 +96,7 @@ try {
   await tour(true)
   assert.deepEqual(errors, [])
   console.log(
-    'Passed atlas keyboard, touch, rotation, nine proposed areas, Vale marker and unchanged player state.',
+    'Passed atlas keyboard, touch, rotation, nine charted areas, Vale marker and unchanged player state.',
   )
 } catch (error) {
   if (page && !page.isClosed()) await page.screenshot({ path: 'test-results/dd016-atlas-failure.jpg' })

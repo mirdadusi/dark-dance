@@ -278,6 +278,9 @@ function event(e) {
       } else if (e.room === 1) chime([74, 81, 86, 88], 0.18, 0.042)
       else if (e.room >= 2) tone(117, 87, 0.43, 0.045, 'bow', 0.04)
       break
+    case 'toll':
+      for(const [hz,gain] of [[146.83,.14],[295,.08],[353.3,.04],[787,.022]]) tone(hz,hz*.997,2.95,gain,'sine',.009)
+      break
     case 'quest':
       chime([69, 74, 77], 0.105, 0.035)
       break

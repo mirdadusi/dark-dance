@@ -43,6 +43,7 @@ const materials = `
   float wet = 1.-step(.6,abs(code+5.5));
   float lips = 1.-step(.4,abs(code+7.));
   float jewels = smoothstep(.22,.96,code);
+  float nacre = 1.-step(.4,abs(code+9.));
   vec3 herald = vec3(0.);
   if(code>.9){
     diffuseColor.rgb=mix(diffuseColor.rgb,orderLight*(.38+max(max(diffuseColor.r,diffuseColor.g),diffuseColor.b)*.67),enlisted);
@@ -171,19 +172,28 @@ const materials = `
       float veins = smoothstep(.05,.24,abs(fibers.x+grain.z*.25));
       float cavity = smoothstep(2.011,2.095,vBind.y)+temple*.48;
       diffuseColor.rgb *= (1.-.34*cavity)*mix(vec3(1.),vec3(.91,.957,1.12),veins*temple);
+      // Overhanging brows, the wings of the nose and the lower lip
+      // occlude diffuse skylight. Keep the shadow in bind coordinates.
+      float jaw=smoothstep(.103,.163,abs(vBind.x))+.5*(1.-smoothstep(1.81,1.874,vBind.y));
+      float nasal=1.-smoothstep(.004,.023,abs(vBind.y-1.922));
+      float chin=1.-smoothstep(.003,.018,abs(vBind.y-1.867));
+      float orbit=1.-smoothstep(.017,.041,abs(vBind.y-1.987));
+      float bridge=1.-smoothstep(.018,.051,abs(vBind.x));
+      float shelter=.21*jaw+.29*nasal*bridge+.21*chin*bridge+.18*orbit*(1.-bridge);
+      diffuseColor.rgb*=max(vec3(.43),vec3(1.)-shelter*vec3(.76,.97,1.)*front);
       float blush = front*cheek*(.61+fibers.x+grain.z);
       diffuseColor.rgb *= 1. - vec3(.38,.51,.55)*spots - vec3(.014,.079,.086)*blush;
       diffuseColor.rgb *= 1. + vec3(.064,.22,.28)*(grain.x+fibers.z);
     }
     diffuseColor.rgb *= 1.+.22*pores+.13*grain.y+.27*fibers.x;
-    roughnessFactor=.651-.103*oil+.227*pores+.13*grain.x-.17*lips;
+    roughnessFactor=.68-.077*oil+.184*pores+.12*grain.x-.157*lips;
     if(lips>.5){
       float furrow = .5+.5*sin(vBind.x*2410.+.48*grain.x+vBind.y*130.);
       diffuseColor.rgb*=.87+.22*furrow;
       skinDepth+=.125*furrow;
     }
   }
-  roughnessFactor=clamp(mix(roughnessFactor,.28-.086*iris,wet),.15,.97);
+  roughnessFactor=clamp(mix(roughnessFactor,.28-.086*iris,wet+nacre),.15,.97);
 
   // Relief in metres. Distant pixels average more weave samples and the
   // surface smoothly approaches its geometric normal.
@@ -220,6 +230,15 @@ const relief = `
   vec3 embers = vec3(.68,.35,.15)*pow(max(0.,1.-abs(reflective.y+.27)),15.);
   vec3 rim = vec3(.63,.76,.98)*edge;
   float polish = max(0.,.84 - roughnessFactor);
+  if(nacre>.5){
+    // Multilayer shell flashes blue, violet and green with viewing angle.
+    // Keep these crystals independent of the school dye on the main gem.
+    float angle=clamp(dot(normal,eye),0.,1.);
+    vec3 gleam=.5+.5*cos(vec3(13.,10.,8.)*angle + .85*patina.r + vec3(1.,.7,-.5));
+    vec3 opal=vec3(.19,.62,.97) + vec3(.51,.32,.17)*gleam;
+    diffuseColor.rgb=opal*(.54+.39*edge);
+    totalEmissiveRadiance+=opal*(.54+edge*.32);
+  }
   #if NUM_DIR_LIGHTS > 0
     // Tangent along each lock recovered from its transverse coordinate.
     // The lobes travel across the hair as the wearer moves past a light.

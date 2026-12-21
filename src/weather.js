@@ -1,3 +1,4 @@
+import { onEirn } from './eirn-plan.js'
 import { biome } from './frontier.js'
 import { caveAt } from './caverns.js'
 import * as T from 'three'
@@ -79,7 +80,7 @@ export function atmosphere(scene, moon, sky, dust) {
   })
   const wrap = (v, s) => v - s * Math.floor(v / s + 0.5)
   return (x, z, t, world = { time: 0 }, vista = 0, quality = 1, ground = 0, air) => {
-    const room = interiorAt(x)
+    const room = onEirn(x) ? -1 : interiorAt(x)
     particles(x, z, t, ground, room < 0 ? air : { kind: 'clear', intensity: 0 }, quality)
     dust.visible = room >= 0 || !['rain', 'storm', 'snow', 'blood'].includes(air.kind)
     if (room >= 0) {

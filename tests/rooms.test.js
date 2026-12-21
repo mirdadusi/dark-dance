@@ -124,7 +124,7 @@ test('two actual sockets see the same fight, rewards and departure', { timeout: 
   const back = await connect()
   const resume = await back.join('Other', leader.code, ally.token)
   assert.equal(resume.id, ally.id)
-  assert.equal(resume.world.players[ally.id].xp, hero.xp + 27)
+  assert.equal(resume.world.players[ally.id].xp, hero.xp + 28)
   assert.ok(resume.world.drops.some((d) => d.owner === ally.id))
 })
 

@@ -1,7 +1,7 @@
 import { charts, paintSeas } from './sea-chart.js'
 import { WAYPOINTS } from './places.js'
 
-// These are chart entries only. Each crossing resolves by name to a live
+// Only Eirn is playable. Each crossing resolves by name to a live
 // waystone. No future site is assigned a world coordinate or a travel ID.
 export const continents = [
   {
@@ -15,13 +15,13 @@ export const continents = [
         name: 'Widow’s Sound',
         level: 16,
         story: 'The cormorants bring home wedding rings. Ferryman Linn recognises his own.',
-        task: 'Follow the wreck lights at ebb tide. Carry the bell rope back over the mudflats before the sea returns.',
+        task: 'Board at the Fen of Bells. Meet Linn, then carry the wedding skiff’s bell rope to Gullwatch.',
       },
       {
         name: 'Orchard of Masts',
         level: 18,
         story: 'Trees grow through the hulls of a lost fleet. Their bark whispers the names of the crew.',
-        task: 'Turn three flooded capstans to lift the flagship. Frost holds a gate while an ally dives for the log.',
+        task: 'Turn the three capstans to raise the flagship. Read the log to find the missing bell.',
       },
       {
         name: 'Salt Cathedral',
@@ -29,7 +29,7 @@ export const continents = [
         boss: 'Vessa, the Brine Bride',
         story:
           'Vessa has waited a century beneath the tide, ringing the names of sailors who never came ashore.',
-        task: 'Shelter in the choir stalls as the nave floods. Silence the false bell and return Linn’s ring.',
+        task: 'Ring the missing bell to expose Vessa. Dodge the flooding aisles and return Linn’s ring.',
       },
     ],
   },
@@ -101,7 +101,7 @@ export function expedition(i, j) {
   const land = at(continents, i)
   const area = land && at(land.areas, j)
   if (!area) return ''
-  return `<div class="seaKicker">Planned continent · Lv. ${land.areas[0].level}–${
+  return `<div class="seaKicker">${i===0?'Playable coast':'Planned continent'} · Lv. ${land.areas[0].level}–${
     land.areas.at(-1).level
   }</div>
     <h3>${land.name}</h3>
@@ -132,19 +132,19 @@ export function horizonPanel() {
   return `<div class="seaLayout">
     <div class="seaPlate">
       <div class="seaPaper">
-        <canvas aria-label="Planned crossings from the Ashen Vale" width="1400" height="960"></canvas>
+        <canvas aria-label="Crossings from the Ashen Vale" width="1400" height="960"></canvas>
         <span class="seaHome">Ashen Vale</span>
         ${continents
           .map(
             (land, i) =>
               `<button data-land="${i}" style="${position(charts[i].label)};--tint:${
                 land.color
-              }" aria-label="Explore the plan for ${land.name}">${land.name}</button>`,
+              }" aria-label="Explore ${land.name}">${land.name}</button>`,
           )
           .join('')}
         <div class="seaPins"></div>
       </div>
-      <div class="seaKey"><span>Ashen Vale · Playable</span><span>3 continents · Planned</span></div>
+      <div class="seaKey"><span>Vale & Eirn · Playable</span><span>2 planned</span></div>
     </div>
     <div class="seaBook"></div>
     <div class="seaFoot"></div>

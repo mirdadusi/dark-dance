@@ -1,0 +1,207 @@
+#panel.logbook {
+  width: min(94vw, 810px);
+}
+#panel.logbook .rule {
+  margin-bottom: 13px;
+}
+.seaStory {
+  display: grid;
+  grid-template-columns: minmax(0, 0.85fr) minmax(0, 1.15fr);
+  text-align: left;
+  background: #06151ba1;
+  border: 1px solid #ae996c68;
+}
+.ePortrait {
+  position: relative;
+  overflow: hidden;
+  isolation: isolate;
+  min-height: 290px;
+}
+.ePortrait::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(transparent 62%, #020b10ef), url('/assets/eirn.webp');
+  background-repeat: no-repeat;
+  background-size: 100% 100%, 300% auto;
+  background-position: 50% 50%, var(--cut, 0%) 36%;
+  z-index: -1;
+}
+.ePortrait.p1 {
+  --cut: 50%;
+}
+.ePortrait.p2 {
+  --cut: 100%;
+}
+.ePortrait strong {
+  font: 600 clamp(13px, 1.5vw, 19px) var(--display);
+  color: #e4c185;
+  position: absolute;
+  bottom: 15px;
+  left: 8px;
+  right: 8px;
+  text-align: center;
+  text-shadow: 0 2px 6px black;
+}
+.eText {
+  padding: clamp(14px, 2.4vw, 27px);
+  align-self: center;
+  line-height: 1.32;
+  color: #cfddd9;
+}
+#panel .eText h3 {
+  margin: 8px 0;
+  color: var(--gold);
+  font: 600 clamp(18px, 2vw, 24px) var(--display);
+}
+#panel .eText p {
+  font: italic 600 clamp(17px, 1.6vw, 21px) / 1.21 'Cormorant Garamond', Georgia, serif;
+  color: #f8eaca;
+  margin: 12px auto;
+}
+#panel .eText small,
+.eText b {
+  display: block;
+  color: #a8e7d6;
+  letter-spacing: 0.04em;
+}
+.eText div,
+.eText b {
+  margin-bottom: 10px;
+  font-size: 16px;
+}
+#panel .eText button {
+  margin: 16px auto 0;
+  width: 100%;
+  font-size: 15px;
+  padding: 8px 4px;
+  line-height: 1.2;
+}
+#panel .eirnCross {
+  width: 100%;
+  margin-bottom: 9px;
+  padding: 9px;
+  background: linear-gradient(90deg, #25494a99, #133039);
+  border: 1px solid #6ead999e;
+  text-align: left;
+  color: #c5f6e5;
+  font: 600 16px var(--display);
+}
+#panel .eirnCross small,
+#panel .coastLog small {
+  display: block;
+  font: normal 15px var(--body);
+  color: #cdbb94;
+}
+#panel .coastLog {
+  display: block;
+  text-align: left;
+  overflow: hidden;
+  padding-right: 4px;
+}
+.waveRow {
+  display: flex;
+  justify-content: space-between;
+  font-size: 15px;
+  color: #90cecc;
+}
+.waveMeter {
+  height: 3px;
+  background: #224048;
+  margin: 5px 0 15px;
+}
+.waveMeter i {
+  display: block;
+  height: 100%;
+  background: #83dfca;
+}
+#panel .eOpen {
+  color: #f3e4c2;
+  text-align: left;
+  width: 100%;
+  padding: 0 0 4px;
+}
+#panel .eOpen strong {
+  font: 600 16px var(--display);
+}
+#panel .seaStep {
+  display: flex;
+  align-items: center;
+  text-align: left;
+  width: 100%;
+  gap: 9px;
+  font-size: 16px;
+  line-height: 1.08;
+  min-height: 35px;
+  padding: 8px 3px;
+  border-bottom: 1px solid #e6c18436;
+}
+.seaStep span {
+  color: #74c3b4;
+}
+#panel .seaStep:first-of-type,
+.seaStep[data-stop-id]:nth-of-type(2) {
+  color: var(--gold);
+  margin-top: 5px;
+  background: #99835728;
+}
+#panel .seaStep:hover,
+#panel .eOpen:hover,
+#panel .eirnCross:hover {
+  background: #52746f52;
+}
+@media (max-width: 620px) and (orientation: portrait) {
+  #panel.logbook {
+    padding-inline: 13px;
+  }
+  .seaStory {
+    grid-template-columns: 1fr;
+  }
+  .ePortrait {
+    min-height: 0;
+    height: clamp(115px, 25dvh, 200px);
+  }
+  .ePortrait::before {
+    background-position: 50%, var(--cut, 0%) 34%;
+  }
+  .ePortrait strong {
+    bottom: 8px;
+  }
+  .eText div {
+    font-size: 15px;
+  }
+  #panel .eText p {
+    margin: 9px 0;
+  }
+}
+@media (max-height: 520px) and (orientation: landscape) {
+  #panel.logbook {
+    padding: 10px 24px;
+  }
+  #panel.logbook .rule,
+  #panel.logbook h2 {
+    display: none;
+  }
+  .seaStory {
+    grid-template-columns: minmax(0, 0.63fr) minmax(0, 1.37fr);
+  }
+  .ePortrait {
+    min-height: 225px;
+  }
+  .eText {
+    padding: 11px 16px;
+  }
+  #panel .eText p,
+  #panel .eText h3 {
+    margin: 5px 0;
+  }
+  .eText div,
+  .eText b {
+    font-size: 14px;
+    margin-bottom: 6px;
+  }
+  #panel .eText button {
+    margin-top: 7px;
+    min-height: 33px;
+  }
+}

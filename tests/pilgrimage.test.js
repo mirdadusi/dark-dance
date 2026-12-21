@@ -21,19 +21,20 @@ test('Later ranks take longer, dangerous enemies remain worth hunting, choices a
   assert.ok(combatXP({ level: 2 }, foe) < combatXP({ level: 2 }, { ...foe, rank: 2 }))
   const w = createWorld()
   const p = join(w, 'me', 'Wren', { level: 8, xp: 89, mastery: [-1, 4, 2, 1] })
-  assert.deepEqual(p.mastery, [0, 0, 0, 0, 0, 0])
+  assert.deepEqual(p.mastery, milestones.map(() => 0))
   const hp = p.maxHp,
     mp = p.maxMp
   for (const action of ['mastery:0:1', 'mastery:0:2', 'mastery:1:2', 'mastery:2:1', 'mastery:5:2'])
     step(w, { me: { action } })
-  assert.deepEqual(p.mastery, [1, 2, 0, 0, 0, 0])
+  assert.deepEqual(p.mastery, milestones.map((_, i) => (i < 2 ? i + 1 : 0)))
   assert.equal(p.maxHp, hp + 28)
   assert.equal(p.maxMp, mp + 32)
   const q = join(createWorld(), 'me', 'Wren', profileOf(p))
   assert.equal(q.maxHp, p.maxHp)
   assert.equal(q.maxMp, p.maxMp)
   assert.equal(q.xp, 89)
-  assert.equal(milestones.at(-1).level, 25)
+  assert.equal(milestones[5].level, 25)
+  assert.equal(milestones.at(-1).level, 100)
 })
 
 for (const [i, c] of CAVES.entries())

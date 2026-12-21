@@ -51,7 +51,8 @@
   display: flex;
   align-items: center;
   position: relative;
-  background: linear-gradient(90deg, #03090ff7 0%, #03090fea 20%, #07111cd4 40%, #070d1408 72%),
+  background:
+    linear-gradient(90deg, #03090ff7 0%, #03090fea 20%, #07111cd4 40%, #070d1408 72%),
     var(--art) center 46% / cover no-repeat;
   border: 1px solid #c5aa755c;
   border-top: 0;
@@ -83,7 +84,10 @@
 #panel .riftBanner p {
   margin: 0;
   color: #e3e3da;
-  font: italic 600 18px/1.26 'Cormorant Garamond', Georgia, serif;
+  font:
+    italic 600 18px/1.26 'Cormorant Garamond',
+    Georgia,
+    serif;
 }
 .riftSteps {
   display: flex;
@@ -133,11 +137,8 @@
   grid-template-columns: auto 1fr auto;
   border: 1px solid #99b3ae40;
   padding: 14px 16px;
-  background: radial-gradient(
-      ellipse at 2% 55%,
-      color-mix(in srgb, var(--flame) 10%, transparent),
-      transparent 72%
-    ),
+  background:
+    radial-gradient(ellipse at 2% 55%, color-mix(in srgb, var(--flame) 10%, transparent), transparent 72%),
     #04090d88;
 }
 .weaveIcon {
@@ -202,6 +203,25 @@
   text-align: right;
   color: #c3d0d5;
 }
+#panel .crownNote {
+  margin: 10px 0 0;
+  color: #c0dcf5;
+  font: 500 16px/1.2 var(--body);
+}
+.raiseCrown {
+  display: block;
+  margin-left: auto;
+  width: 100%;
+  min-height: 44px;
+  padding: 6px 12px;
+  border: 1px solid var(--flame);
+  background: linear-gradient(110deg, #123349, #132134);
+  color: #d3ecff;
+  font: 550 14px var(--display);
+}
+.raiseCrown:hover {
+  background: #254a68;
+}
 #riftTrack {
   max-width: 100%;
   display: flex;
@@ -252,7 +272,10 @@
 }
 #play .skill.primed {
   border-color: var(--flame);
-  box-shadow: 0 0 0 2px #100f10, 0 0 0 4px var(--flame), 0 0 20px var(--flame);
+  box-shadow:
+    0 0 0 2px #100f10,
+    0 0 0 4px var(--flame),
+    0 0 20px var(--flame);
 }
 #tip .comboTip {
   color: var(--gold);
@@ -558,5 +581,21 @@
   #panel #riftSwapHint {
     grid-column: 1/-1;
     font-size: 13px;
+  }
+  #panel .riftPage:has(.crownNote) .riftBrief > div:first-child small {
+    display: none;
+  }
+  #panel .crownNote {
+    grid-area: brief;
+    align-self: end;
+    font-size: 13px;
+    padding: 2px 4px;
+  }
+  .riftPage:has(.crownNote) .riftBrief {
+    padding-bottom: 36px;
+  }
+  .raiseCrown {
+    font-size: 12px;
+    padding: 4px 9px;
   }
 }

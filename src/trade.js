@@ -175,6 +175,10 @@ export function trade(room, player, data, checkpoint) {
   publish(room, session)
 }
 
+export function trading(room, id) {
+  return current(room, id)?.open === true
+}
+
 // A crowd should never make an already invited trade partner disappear.
 export function tradePartner(room, id) {
   return current(room, id)?.players.find((other) => other !== id)

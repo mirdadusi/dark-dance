@@ -1,3 +1,4 @@
+import { brineSteps } from './brine-steps.js'
 // Execute the examples written in Vaultbench directly. Unknown or unfinished
 // steps fail the test so a change to the specification cannot silently pass.
 import { readFileSync, readdirSync } from 'node:fs'
@@ -25,7 +26,7 @@ function receive(peer, encode) {
 }
 
 const steps = {
-  ...atlasSteps,
+  ...brineSteps, ...atlasSteps,
   ...horizonSteps,
   'a mage running north'(ctx) {
     ctx.send = controlChannel()

@@ -1,3 +1,6 @@
+import { onEirn } from './eirn-plan.js'
+import { atFen } from './eirn.js'
+import { eirnObjective, coastalPrompt, crossingButton, coastRoutes } from './eirn-ui.js'
 import { rifts, riftAt } from './rifts.js'
 import { vaultRoutes } from './vault-ui.js'
 import { floorPrompt, floorTask, gateAt } from './abyss.js'
@@ -42,7 +45,7 @@ const by = (p, point) => Math.hypot(p.x - point.x, p.z - point.z)
 export const trader = (p) => VILLAGES.findIndex((v) => by(p, v) <= 5)
 export function interaction(p, w) {
   if (isFighter(w, p)) return null
-  const prompt = floorPrompt(w, p)
+  const prompt = coastalPrompt(w,p) || floorPrompt(w, p)
   if (prompt) return prompt
   const site=riftAt(p)
   if(site>=0 && (!w.rifts?.[site] || w.rifts[site].phase==='cooldown')) return ['rifts',rifts[site].name+' · Inspect']
@@ -82,6 +85,8 @@ export function interaction(p, w) {
   return null
 }
 export function objective(w, p) {
+  if(onEirn(p.x)) return eirnObjective(w,p)
+  if(atFen(p)) return ['Eirn · Lv. 16–20', 'Board the ferry to Widow’s Sound']
   const i = interiorAt(p.x)
   const f = floorAt(p.x)
   if (f) return [f.group + ' · ' + (f.depth + 1) + '/3', floorTask(w, p)?.text]
@@ -259,7 +264,7 @@ export function atlas(p, w) {
   const i = interiorAt(p.x)
   const routes =
     i === -1
-      ? `${stairChoices(w, p)}<h3>${atWaystone(p) ? 'Waystones' : 'Scroll of Passage'}</h3>${WAYPOINTS.map((v, n) => {
+      ? `${stairChoices(w, p)}${crossingButton(p, atWaystone(p))}<h3>${atWaystone(p) ? 'Waystones' : 'Scroll of Passage'}</h3>${WAYPOINTS.map((v, n) => {
           const tag =
             [
               'Safe haven',
@@ -277,7 +282,7 @@ export function atlas(p, w) {
             ][n] ?? v.detail
           return `<button class="route" data-do="${atWaystone(p) ? 'travel' : 'scroll:1'}:${n}"><i data-icon="${['Sparkles', 'Store', 'Store', 'Castle', 'Castle', 'Skull', 'Skull', 'Mountain', 'Trees', 'Mountain', 'Waves', 'Waves'][n] ?? v.icon}"></i><span>${v.name}<small>${esc(tag)}</small></span></button>`
         }).join('')}<small id="travelNote"></small>`
-      : floorAt(p.x)
+      : onEirn(p.x) ? coastRoutes(w,p) : floorAt(p.x)
         ? floorRoutes(w, p)
       : isFighter(w, p)
         ? `<h3>${INTERIORS[i].name}</h3><p>${objective(w, p).join(' · ')}</p><small>The gold circle is the active objective. Red arrows mark rival mages. Travel resumes after the siege.</small>`

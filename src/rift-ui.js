@@ -1,5 +1,5 @@
 import './rift.css'
-import { rifts, RIFT_RANGE, RIFT_TOUCH, riftAt, riftPayout } from './rifts.js'
+import { rifts, RIFT_RANGE, RIFT_TOUCH, riftAt, riftPayout, inRift, mayAscend, riftLevel } from './rifts.js'
 import { weaves, WEAVE_WINDOW } from './attunement.js'
 import { WAYPOINTS, interiorAt } from './places.js'
 import { isFighter } from './siege.js'
@@ -45,10 +45,9 @@ export function approach(p, i) {
 }
 
 function availability(w, p, i) {
-  const site = rifts[i],
-    live = w.rifts[i],
+  const live = w.rifts[i],
     won = cleared(p, i)
-  if (p.level < site.level) return 'Requires level ' + site.level
+  if (p.level < riftLevel(i, live)) return 'Requires level ' + riftLevel(i, live)
   if (live?.phase === 'cooldown') return 'Opens in ' + Math.ceil(live.until - w.time) + 's'
   if (activeRift(live)) return 'Wave ' + live.wave + ' of 3'
   return won ? 'Ready to replay' : 'Ready to open'
@@ -63,10 +62,20 @@ function actions(w, p, i) {
     return (
       '<span>' + (p.id === 'me' ? 'Resume play to let the seal cool.' : 'The seal is cooling.') + '</span>'
     )
-  if (p.level < s.level) return '<span>Reach level ' + s.level + ' to fight here.</span>'
+  if (p.level < riftLevel(i, live))
+    return '<span>Reach level ' + riftLevel(i, live) + ' to fight here.</span>'
   if (open && distance(p, s) <= RIFT_RANGE)
     return '<button data-do="resumeRift" class="primary">Return to battle</button>'
-  if (!open && riftAt(p) === i) return `<button data-do="rift:${i}" class="primary">Open rift</button>`
+  if (!open && riftAt(p) === i) {
+    const normal = `<button data-do="rift:${i}" class="primary">Open rift</button>`
+    if (!mayAscend(p, i)) return normal
+    const { xp } = riftPayout(p, i, false, p.level)
+    return (
+      normal +
+      `<button data-do="rift:2:ascend" class="raiseCrown">
+      Ascend · Lv. ${p.level}${xp ? ' · ' + xp + ' XP' : ''}</button>`
+    )
+  }
   if (p.combat > 0) return '<span>Finish fighting to use the guide.</span>'
   const route = approach(p, i)
   return route.goal
@@ -83,18 +92,24 @@ export function riftPanel(w, p, i, tile) {
     .map(
       (r, j) => `<button style="--flame:${r.color}" aria-pressed="${i === j}" data-do="riftTab:${j}">
     ${sigil(j)}<span>${r.name}<small>${
-        cleared(p, j) ? (p.attunement === j ? 'Equipped' : 'Sealed') : 'Level ' + r.level
-      }</small></span></button>`,
+      cleared(p, j) ? (p.attunement === j ? 'Equipped' : 'Sealed') : 'Level ' + r.level
+    }</small></span></button>`,
     )
     .join('')
-  const { xp, gold } = riftPayout(p, i)
+  const live = w.rifts[i]
+  const { xp, gold } = riftPayout(p, i, !won, live?.ascended)
+  const note = live?.ascended
+    ? `Ascended · Level ${live.ascended}. Mages of level ${riftLevel(i, live)} and above can join.`
+    : mayAscend(p, i)
+      ? `At the seal, choose Ascend to fight at your level. Allies need level ${riftLevel(i, { ascended: p.level })}.`
+      : ''
   const stages = ['I', 'II', 'III']
     .map((n, j) => `<li>${n} · ${j === 2 ? s.boss : 'Wave ' + (j + 1)}</li>`)
     .join('')
   return `<div class="riftPage" style="--flame:${s.color}">
     <div role="group" class="riftTabs" aria-label="Rift locations">${tabs}</div>
     <div class="riftBanner" data-i="${i}">
-      <div><small>${stone.name} &nbsp;·&nbsp; Level ${s.level}</small>
+      <div><small>${stone.name} &nbsp;·&nbsp; Level ${live?.ascended ?? s.level}</small>
       <h3>${s.name}</h3>
       <p>${lore[i]}</p></div>
     </div>
@@ -103,18 +118,18 @@ export function riftPanel(w, p, i, tile) {
       <div><p>${
         danger[i]
       }</p><small>Fight alone or together. Land a hit and stay alive inside the circle until the boss falls.</small></div>
-      <div class="riftPurse"><small>${won ? 'Replay reward' : 'First victory'}</small><b>${gold} gold${
-    xp ? ' &nbsp;·&nbsp; ' + xp + ' XP' : ''
-  }</b></div>
+      <div class="riftPurse"><small>${live?.ascended ? 'Ascended reward' : won ? 'Replay reward' : 'First victory'}</small><b>${gold} gold${
+        xp ? ' &nbsp;·&nbsp; ' + xp + ' XP' : ''
+      }</b></div>
     </div>
     <section class="weaveInfo">
       <div class="weaveIcon">${sigil(i)}</div>
       <div><small>${equipped ? 'Equipped mark' : won ? 'Mark unlocked' : 'Unlock this mark'}</small><h4>${
-    mark.name
-  }</h4>
+        mark.name
+      }</h4>
         <div class="weavePair">${tile(mark.primer)} ${SPELLS[mark.primer].name} <b>→</b> ${tile(
-    mark.finisher,
-  )} ${SPELLS[mark.finisher].name}</div>
+          mark.finisher,
+        )} ${SPELLS[mark.finisher].name}</div>
         <p>Cast in order within ${WEAVE_WINDOW}s. ${mark.effect}</p>
       </div>
       ${
@@ -132,15 +147,14 @@ export function riftPanel(w, p, i, tile) {
           '>Resume play and stay out of combat for five seconds to change marks.</small>'
         : ''
     }
+    ${note ? `<p class="crownNote">${note}</p>` : ''}
     <div class="riftFooter"><div><b id="riftAvailability">${availability(w, p, i)}</b>
     <small>3 waves &nbsp;·&nbsp; ${openCount(w, p, i)}</small></div>
     <div id="riftAction">${actions(w, p, i)}</div></div>
   </div>`
 }
 function openCount(w, p, i) {
-  const count = w.riftCounts?.[i] ?? Object.values(w.players).filter(
-    (m) => m.hp > 0 && distance(m, rifts[i]) <= RIFT_RANGE && m.level >= rifts[i].level,
-  ).length
+  const count = w.riftCounts?.[i] ?? Object.values(w.players).filter((m) => inRift(m, i, w.rifts[i])).length
   return count ? count + ' mage' + (count === 1 ? '' : 's') + ' nearby' : 'Solo or co-op'
 }
 export function updateRiftPanel(w, p, i) {
@@ -185,10 +199,10 @@ export function riftHud(w, p, tracking, skills, yaw) {
   const headline = live
     ? availability(w, p, local)
     : site && (riftAt(p) === local || tracking !== local)
-    ? site.name
-    : rifts[tracking]
-    ? arrow + ' ' + chosen.name + ' · ' + Math.ceil(distance(p, chosen)) + 'm'
-    : 'Rifts · ' + rifts.filter((_, index) => cleared(p, index)).length + '/3'
+      ? site.name
+      : rifts[tracking]
+        ? arrow + ' ' + chosen.name + ' · ' + Math.ceil(distance(p, chosen)) + 'm'
+        : 'Rifts · ' + rifts.filter((_, index) => cleared(p, index)).length + '/3'
   if (text.textContent !== headline) text.textContent = headline
   const mark = weaves[p.attunement],
     primed = !!mark && p.weaveUntil > w.time && !hidden
@@ -200,7 +214,7 @@ export function riftHud(w, p, tracking, skills, yaw) {
   const hazard = battle && live.hazards.find((h) => distance(p, h) <= h.radius)
   let line = '',
     progress = 0
-  if (battle && p.level >= site.level) {
+  if (battle && p.level >= riftLevel(local, live)) {
     if (hazard) {
       line = 'Dodge now'
       progress = (hazard.end - w.time) / (hazard.end - hazard.start)

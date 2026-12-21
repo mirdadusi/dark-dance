@@ -3,6 +3,7 @@
 import { personal } from './hero-snapshot.js'
 import { sceneDelta } from './scene-delta.js'
 import { inRift, rifts } from './rifts.js'
+import { onEirn } from './eirn-plan.js'
 import { floorAt } from './abyss-plan.js'
 import { tradePartner } from './trade.js'
 
@@ -91,7 +92,11 @@ export function publicMage(p) {
   }
 }
 
-export const publicEnemy = ({ home, patrol, post, cd, attacks, ...visible }) => visible
+export function publicEnemy({ home, patrol, post, cd, attacks, ...visible }) {
+  // The HUD uses the coastal clock. Only resend the rig when its veil changes.
+  if (visible.vessa) visible.unveiled = Number(visible.unveiled > 0)
+  return visible
+}
 
 // Replicas are materialized only for rows that somebody can see. Do not
 // copy or serialize all 1,000 private mages in a densely packed village.
@@ -165,15 +170,17 @@ function globalState(room, globals) {
 // nearby actors. Friends, the current trade partner and siege opponents
 // take priority even in a crowd at a waystone.
 export function realmBroadcast(room, events) {
-  const { players, enemies, bolts, drops, lootSeed, ...world } = room.world
+  const { players, enemies, bolts, drops, lootSeed, eirn, ...world } = room.world
   const heroes = Object.values(players)
   const crowded = heroes.length > 64
   world.online = heroes.length
   world.clanRoster = Object.create(null)
   for (const { id, name, level, clan } of heroes) if (clan) world.clanRoster[id] = { id, name, level, clan }
-  world.riftCounts = rifts.map((_, i) => heroes.reduce((n, p) => n + Number(inRift(p, i)), 0))
+  world.riftCounts = rifts.map((_, i) => heroes.reduce((n, p) => n + Number(inRift(p, i, world.rifts[i])), 0))
   const globals = globalState(room, world)
-  let resetWorld
+  // Only Eirn viewers need the changing veil and flood clocks. Send a
+  // complete coastal record on every visit, even after a skipped send.
+  let resetWorld, coastState, resetCoast
   const next = new Map(),
     prior = room.spatialRows
   const mages = new Map()
@@ -236,7 +243,12 @@ export function realmBroadcast(room, events) {
     const scene = {
       list,
       foes: foes.filter(
-        ({ row: e }) => near(e) || e.kind === 'warden' || e.site >= 0 || (floor && floor.i === e.abyss),
+        ({ row: e }) =>
+          near(e) ||
+          (e.kind === 'warden' && !e.vessa) ||
+          (onEirn(hero.x) && onEirn(e.x)) ||
+          e.site >= 0 ||
+          (floor && floor.i === e.abyss),
       ),
       dangers: dangers.filter((s) => near(s.row)),
       effects: effects.filter((e) => globalEvents.has(e.type) || !Number.isFinite(e.x) || near(e)),
@@ -280,6 +292,7 @@ export function realmBroadcast(room, events) {
         events: localEvents,
         world: {
           ...world,
+          eirn,
           players: nearbyPlayers,
           enemies: scene.foes.map((e) => e.row),
           bolts: nearbyBolts,
@@ -288,7 +301,14 @@ export function realmBroadcast(room, events) {
       })
     }
     if (!peer.rows) peer.cold = null
-    const globalsJSON = peer.rows ? globals : (resetWorld ??= JSON.stringify(world))
+    let globalsJSON = peer.rows ? globals : (resetWorld ??= JSON.stringify(world))
+    if (onEirn(hero.x)) {
+      if (!peer.rows) globalsJSON = resetCoast ??= JSON.stringify({ ...world, eirn })
+      else {
+        const separator = globals.length > 2 ? ',' : ''
+        globalsJSON = coastState ??= globals.slice(0, -1) + separator + '"eirn":' + JSON.stringify(eirn) + '}'
+      }
+    }
     const drops = ownDrops.get(peer.id)
     const loot = drops ? JSON.stringify(drops) : '[]'
     const reuse = peer.packed && peer.rows && peer.lastLoot === loot

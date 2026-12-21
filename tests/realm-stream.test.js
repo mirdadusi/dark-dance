@@ -1,3 +1,4 @@
+import { EIRN, ports } from '../src/eirn-plan.js'
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { createWorld, join, step } from '../src/sim.js'
@@ -197,4 +198,32 @@ test('private snapshots detect optional key replacements and simultaneous deep m
   player.items[0].gems[0] = 6
   assert.equal(personal(player, peer), player)
   assert.equal(personal(player, peer).id, undefined)
+})
+
+test('only Eirn receives the tide encounter and the first frame after sailing includes both clocks', () => {
+  const room = town(70)
+  const { world: w } = room
+  const p = w.players.p0,
+    a = { id: p.id, packed: true },
+    b = { id: 'p1' }
+  const send = realmBroadcast(room, [])
+  const before = next(send, a)
+  const shoreless = next(send, b)
+  assert.equal(shoreless.eirn, undefined)
+  const { x, z } = ports[0]
+  Object.assign(p, { x, z })
+  Object.assign(w.eirn, { fighting: true, exposed: 12.5, surge: 1.75 })
+  w.enemies.push({ ...w.enemies[0], x: EIRN, z: -60, id: 'queen', kind: 'warden', vessa: true, unveiled: 13 })
+  const cross = realmBroadcast(room, [])
+  const present = next(cross, a, before)
+  assert.deepEqual(present.eirn, w.eirn)
+  assert.equal(present.enemies.find((e) => e.vessa).unveiled, 1)
+  const vale = next(cross, b, shoreless)
+  assert.equal(vale.eirn, undefined)
+  assert.ok(!vale.enemies.some((e) => e.vessa))
+  w.eirn.exposed = 0
+  w.enemies.at(-1).unveiled = 0
+  const after = next(realmBroadcast(room, []), a, present)
+  assert.equal(after.eirn.exposed, 0)
+  assert.equal(after.enemies.find((e) => e.vessa).unveiled, 0)
 })

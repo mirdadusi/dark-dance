@@ -16,11 +16,11 @@ function mageEye(g, side, p, distant) {
   const eye = (u, v) => {
     const x = 0.025 + 0.05 * u
     const width = sin(u * PI)
-    const span = (high ? 0.01755 : 0.0154) * (1.126 - 0.25 * u)
-    const line = 1.9802 + (high ? 0.0042 : 0.0039) * u
+    const span = (high ? 0.0163 : 0.0148) * (1.126 - 0.25 * u)
+    const line = 1.9802 + (high ? 0.0052 : 0.0038) * u + 0.00067 * side * width
     const y = line + span * (v - 0.43) * width ** 0.79 - 0.0016 * u ** 9
     const z = dome(x - axis, y - center)
-    const shade = (0.24 + 0.42 * width) * (1 - 0.88 * v ** 2)
+    const shade = (0.166 + 0.39 * width) * (1 - 0.93 * v ** 1.8)
     const pink = 0.25 * (bell((u - 0.09) / 0.18) + bell((u - 1) / 0.22))
     return [side * x, y, z, [shade * (1 + pink), shade * (1 - pink), shade * (1 - 0.46 * pink)]]
   }
@@ -38,13 +38,13 @@ function mageEye(g, side, p, distant) {
     distant ? 8 : 16,
     (u, r) => {
       const a = u * tau
-      const dx = 0.01035 * r * sin(a)
-      const dy = 0.01127 * r * cos(a)
+      const dx = 0.00986 * r * sin(a)
+      const dy = 0.01027 * r * cos(a)
       const bands = 0.048 * sin(13 * a) + 0.036 * cos(9 * a + 3 * r)
       const glow = bell((r - 0.545 + bands) / 0.149)
       const streak = 0.22 * sin(19 * a + 0.43 * cos(3 * r)) + 0.17 * cos(11 * a - 2 * r) + 0.1 * sin(6 * a)
       const mask = Math.min(1, Math.max(0, (r - 0.407) * 16)) * (1 - 0.93 * r ** 7)
-      const shade = (0.01 + mask * max(0.015, 0.46 + streak - 0.39 * cos(a))) * (1 - 0.66 * max(0, cos(a)))
+      const shade = (0.01 + mask * max(0.015, 0.312 + streak - 0.241 * cos(a))) * (1 - 0.66 * max(0, cos(a)))
       return [
         side * axis + dx,
         center + dy,
@@ -117,7 +117,7 @@ export function paintEyes(g, s, p, skin, distant, at) {
         ? surface + (z + 0.00236 - surface) * (1 - v) ** 1.62 * (1 + 0.31 * v) - 0.00081 * v
         : surface + (z + 0.0025 - at(x, y)) * curvature - 0.00067 * v + 0.00069 * width * sin(PI * v)
       const shade = p.mage
-        ? Math.max(0.095, (upper ? 0.16 : 0.44) + 0.38 * v - (0.131 + 0.13 * p.age) * crease)
+        ? Math.max(0.095, (upper ? 0.123 : 0.327) + 0.38 * v - (0.22 + 0.19 * p.age) * crease)
         : (upper ? 0.32 : 0.84) + 0.21 * v - (0.08 + 0.12 * p.age) * crease
       return [
         x,
@@ -158,12 +158,15 @@ export function paintEyes(g, s, p, skin, distant, at) {
 }
 
 export function paintBrow(g, s, p, at, distant) {
-  const strand = [p.mage === 'woman' ? 0x543225 : 0x37251b, 0.03, -3]
+  const strand = [p.brine ? 0x283137 : p.mage === 'woman' ? 0x42251c : 0x302018, 0.03, -3]
   const line = (u, v) => {
     const x = s * (0.016 + 0.081 * u + 0.002 * v)
     const y =
-      (p.mage === 'man' ? 2.001 : 2.003) + 0.013 * sin(u * PI * 0.84) + 0.0017 * u * s - 0.008 * u ** 4
-    const width = 0.00054 + 0.0117 * p.brow * (1 - u ** 1.65) * Math.min(1, 0.082 + 7 * u)
+      (p.mage === 'man' ? 1.999 : 2.003) +
+      (0.012 + 0.0017 * s) * sin(u * PI * 0.79) +
+      0.003 * u * s -
+      0.006 * u ** 4
+    const width = 0.00054 + 0.0126 * p.brow * (1 - u ** 1.65) * Math.min(1, 0.082 + 7 * u)
     return [x, y + (v - 0.35) * width]
   }
   g.bone = 'brow'

@@ -5,7 +5,7 @@ import { streamFrame } from './stream.js'
 import { realmBroadcast, privateEvent, publicMage, publicEnemy } from './realm-stream.js'
 import { isIP } from 'node:net'
 import { randomBytes } from 'node:crypto'
-import { trade, checkTrades } from './trade.js'
+import { trade, trading, checkTrades } from './trade.js'
 import { WebSocket, WebSocketServer } from 'ws'
 import { market, refreshMarket } from './market.js'
 import { deleteAccount } from './account-deletion.js'
@@ -70,7 +70,14 @@ function tick(room, now, steps, deadline) {
   const inputs = Object.create(null)
   let events
   for (let i = 0; i < steps; i++) {
-    for (const peer of room.members) inputs[peer.id] = inputForStep(peer, now)
+    for (const peer of room.members) {
+      const input = inputForStep(peer, now)
+      if (input.action?.startsWith('sail:') && trading(room, peer.id)) {
+        input.action = undefined
+        notice(peer.ws, 'Finish the trade before boarding.')
+      }
+      inputs[peer.id] = input
+    }
     const changes = step(room.world, inputs, STEP_MS / 1000)
     if (!events) events = changes
     else for (const event of changes) events.push(event)

@@ -1,6 +1,8 @@
 import { rifts, RIFT_RANGE } from './rifts.js'
 import { reaches } from './frontier.js'
 import { vaultAt, vaultTask, vaultBoss } from './vaults.js'
+import { onEirn } from './eirn-plan.js'
+import { drawCoast, coastalPlaces } from './eirn-map.js'
 import { floorAt } from './abyss-plan.js'
 import { drawAbyss, floorPlaces } from './abyss-ui.js'
 import { palaceFloors, cathedralFloors, palaceEdges, cathedralEdges, palacePillars } from './palace-plan.js'
@@ -1077,7 +1079,8 @@ export function drawMap(canvas, world, id, big = false, cameraYaw = 0, town = -1
   const city = big && town >= 0 && town < 2 && !hall
   const vault = vaultAt(self)
   const deep = floorAt(self.x)
-  const zoom = deep && big ? 107 : vault
+  const coast=onEirn(self.x)
+  const zoom = coast ? (big?88:19) : deep && big ? 107 : vault
     ? big
       ? 61
       : 14
@@ -1108,7 +1111,7 @@ export function drawMap(canvas, world, id, big = false, cameraYaw = 0, town = -1
     icon = side / (big ? (hall || city ? 42 : 52) : 21)
   const cx = falls ? FALLS[shore].x - 1 : city ? (town ? 76 : -37) : big ? hall?.cx || 0 : self.x,
     cz =
-      deep && big ? -66 : vault && big
+      coast && big ? -9 : deep && big ? -66 : vault && big
         ? -32
         : falls
           ? FALLS[shore].z - 5
@@ -1136,7 +1139,8 @@ export function drawMap(canvas, world, id, big = false, cameraYaw = 0, town = -1
   if (hall) {
     ctx.fillStyle = '#101b23'
     ctx.fillRect(0, 0, side, side)
-    if (deep) drawAbyss(ctx, deep, mid + (hall.cx - cx) * unit, mid - cz * unit, unit)
+    if(coast) drawCoast(ctx, world, mid + (hall.cx - cx) * unit, mid - cz * unit, unit)
+    else if (deep) drawAbyss(ctx, deep, mid + (hall.cx - cx) * unit, mid - cz * unit, unit)
     else if (c >= 0) caveMap(ctx, c, X, Z, unit)
     else if (vault) drawVault(ctx, vault, mid + (hall.cx - cx) * unit, mid - cz * unit, unit)
     else if (building) drawBuilding(ctx, building, mid + (hall.cx - cx) * unit, mid - cz * unit, unit)
@@ -1192,7 +1196,7 @@ export function drawMap(canvas, world, id, big = false, cameraYaw = 0, town = -1
     ctx.fillText('The Southern Bogs', mid, side * 0.953)
     ctx.fillText('The Whitewater', side * 0.57, side * 0.094)
   }
-  if (hall && big && !deep) caption(ctx, mid, side * 0.046, hall.name, side * 0.033)
+  if (hall && big && !deep && !coast) caption(ctx, mid, side * 0.046, hall.name, side * 0.033)
   for (const e of world.enemies) {
     if (e.hp <= 0 || e.kind === 'warden' || interiorAt(e.x) !== index) continue
     const x = X(e),
@@ -1208,7 +1212,7 @@ export function drawMap(canvas, world, id, big = false, cameraYaw = 0, town = -1
       '#39181c',
     )
   }
-  const places = deep ? floorPlaces(world, self, big) : falls
+  const places = coast ? coastalPlaces(world,self,big) : deep ? floorPlaces(world, self, big) : falls
     ? waterfallPlaces(shore)
     : c >= 0
       ? cavePlaces(world, self, c, index)
@@ -1335,7 +1339,7 @@ export function drawMap(canvas, world, id, big = false, cameraYaw = 0, town = -1
         px,
         py,
         place.name,
-        side * (atlas ? 0.019 : vault ? 0.022 : city ? 0.028 : 0.026),
+        side * (coast ? 0.022 : atlas ? 0.019 : vault ? 0.022 : city ? 0.028 : 0.026),
         done,
         accent,
         side * (atlas ? 0.18 : vault ? 0.179 : city ? 0.334 : 0.305),

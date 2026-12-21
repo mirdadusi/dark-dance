@@ -2,7 +2,7 @@ import { CAVES, FALLS, caveAt, elders, fallAt } from './caverns.js'
 import { WAYPOINTS, entrance, interiorAt, atExit } from './places.js'
 import { atWaystone } from './sim.js'
 import { chapters, boons, chapterIndex, elderAt, nextStep, shrines, springs } from './pilgrimage.js'
-import { MAX_LEVEL, xpFor, milestones, rankTitle, masteryAvailable } from './ascent.js'
+import { MAX_LEVEL, COMBAT_RATE, xpFor, xpUntil, milestones, rankTitle, masteryAvailable } from './ascent.js'
 import './echoes.css'
 
 const reward = (q, i, j) => q.gold + ' gold · ' + q.xp + ' XP' + (j === 2 ? ' · ' + boons[i] : '')
@@ -142,6 +142,13 @@ export function rankSummary(p) {
 }
 export function ascentPanel(p) {
   const max = p.level === MAX_LEVEL
+  const next = milestones.find((m) => p.level < m.level)
+  const percent = max ? 100 : (p.xp * 100) / xpFor(p.level)
+  const format = (n) => n.toLocaleString('en-US')
+  const horizon = next
+    ? `${next.title} at level ${next.level} · ${format(xpUntil(p, next.level))} XP to go`
+    : 'All fourteen mastery ranks unlocked'
+  const progress = max ? 'Maximum level' : `${format(xpFor(p.level) - p.xp)} XP to level ${p.level + 1}`
   const track = milestones
     .map(({ level, title, options }, i) => {
       const locked = level > p.level,
@@ -150,8 +157,21 @@ export function ascentPanel(p) {
     ${options.map(({ name, amount, stat }, k) => `<button data-do="mastery:${i}:${k + 1}" ${locked || chosen ? 'disabled' : ''} class="${chosen === k + 1 ? 'picked' : ''}">${chosen === k + 1 ? '✓ ' : ''}${name}<small>+${amount} ${stats[stat]}</small></button>`).join('')}</div>`
     })
     .join('')
-  return `<div class="rankIntro">${rankTitle(p.level)} · Level ${p.level} · ${max ? 'Maximum level' : xpFor(p.level) - p.xp + ' XP to level ' + (p.level + 1)}</div>
- <p>Every level grants a talent point. At each rank, choose one permanent mastery. Weaker foes give less XP once you outlevel them by three levels.</p>
+  return `<div class="rankIntro">
+   <div class="rankCrest" aria-label="Level ${p.level}">
+     <svg viewBox="0 0 64 64" aria-hidden="true">
+       <path d="M32 1 63 32 32 63 1 32Z" fill="#081018" stroke="#ad8b56" />
+       <circle cx="32" cy="32" r="20" fill="#10212a" stroke="#614e3a" stroke-width="2"/>
+       <circle cx="32" cy="32" r="20" fill="none" stroke="#74e2db" stroke-width="2" pathLength="100"
+         transform="rotate(-90 32 32)" stroke-dasharray="${percent} 100"/>
+     </svg>
+     <b>${p.level}</b>
+   </div>
+   <div><b>${rankTitle(p.level)}</b> · ${progress}<small>${horizon}</small></div>
+   <div class="rankRate">${COMBAT_RATE}× combat XP<small>Level ${MAX_LEVEL} cap</small></div>
+ </div>
+ ${p.level >= 25 ? `<button class="crownPath" data-do="rifts">Crown of Winter <span>${p.riftMarks & 4 ? 'Ascend at your level' : 'Seal the rift to unlock Ascension'} &nbsp; ›</span></button>` : ''}
+ <p>Each level grants a talent point. Choose one permanent mastery per rank. Foes three levels below you or weaker yield less XP. Bosses always pay in full.</p>
  <div class="rankSteps">${track}</div>
  <div class="ascentLinks">${btn('hero', 'Talents')}${btn('pilgrims', 'Elder tales')}</div>`
 }

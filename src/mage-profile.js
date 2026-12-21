@@ -2,12 +2,12 @@
 // rest coordinates. The mandibular angle lies behind the chin. The cheek
 // projects laterally below the temporal fossa, beside the eye socket.
 export const skull = [
-  [1.781, 0.009, 0.014, 0.093],
-  [1.789, 0.038, 0.054, 0.081],
-  [1.805, 0.064, 0.084, 0.065],
-  [1.831, 0.092, 0.112, 0.042],
-  [1.854, 0.11, 0.119, 0.034],
-  [1.882, 0.119, 0.127, 0.031],
+  [1.781, 0.009, 0.015, 0.087],
+  [1.789, 0.036, 0.05, 0.077],
+  [1.805, 0.061, 0.081, 0.064],
+  [1.831, 0.087, 0.109, 0.043],
+  [1.854, 0.105, 0.117, 0.035],
+  [1.882, 0.116, 0.126, 0.032],
   [1.915, 0.125, 0.132, 0.026],
   [1.942, 0.131, 0.139, 0.021],
   [1.958, 0.133, 0.143, 0.018],
@@ -38,10 +38,17 @@ export function relief({ mage, jaw, brow, age, nose }, x, y) {
   const hollow = patch(0.089, 1.896 + 0.2 * r, 0.03, 0.031)
   const cheek = patch(0.076, 1.944 + 0.061 * r, 0.044, 0.031)
   const lid = patch(0.056, 1.967 + 0.034 * r, 0.03, 0.008)
-  const trough = patch(0.05, 1.966 - 0.152 * r, 0.038, 0.006)
+  // The medial orbital furrow sweeps down from the nose, curving
+  // back over the raised cheek. Narrow lines soften past the temple.
+  const orbitY = 1.956 + 10.1 * (r - 0.055) ** 2 + 0.003 * x
+  const trough = patch(0.054, orbitY, 0.031, 0.0042)
+  const lidFold = patch(0.053, 1.969 + 8.3 * (r - 0.046) ** 2, 0.024, 0.002)
+  const bag = patch(0.051, orbitY + 0.0044, 0.031, 0.004)
+  const canthus = patch(0.086, 1.981 - 0.27 * (r - 0.075), 0.015, 0.0028)
+  const suture = patch(0.1, 1.969 - 0.42 * (r - 0.091), 0.014, 0.0024)
   const glabella = patch(0, 2.015, 0.025, 0.025)
   const frown = patch(0.011 + 0.18 * (y - 2.021), 2.021, 0.003, 0.017)
-  const fold = patch(0.036 - 0.49 * (y - 1.917), 1.904, 0.006, 0.027)
+  const fold = patch(0.036 - 0.49 * (y - 1.919), 1.905, 0.005, 0.024)
   const smile = patch(0.046, 1.889, 0.018, 0.024)
   const chin = patch(0, 1.821, 0.042, 0.027)
   const cleft = patch(0, 1.825, 0.008, 0.013)
@@ -54,35 +61,36 @@ export function relief({ mage, jaw, brow, age, nose }, x, y) {
   const bridge = patch(0, 1.967, 0.019 * nose, 0.046)
   const tip = patch(0, 1.938, 0.0175, 0.018)
   const septum = patch(0, 1.926, 0.008, 0.01)
-  const wings = patch(0.021, 1.931, 0.01, 0.011)
-  const nares = patch(0.0145, 1.924, 0.007, 0.004)
+  const wings = patch(0.021, 1.931, 0.011, 0.011)
+  const nares = patch(0.0145, 1.924, 0.007, 0.005)
   const root = patch(0.02, 1.985, 0.009, 0.021)
   const planes =
-    0.011 * cheek -
+    (0.015 + 0.017 * x) * cheek -
     0.004 * temple -
     0.008 * socket -
-    0.0026 * hollow +
+    0.0056 * hollow +
     0.008 * arc * brow +
     0.004 * glabella -
     age * 0.005 * frown +
     0.004 * lid -
-    0.003 * trough * age
+    0.0019 * trough * age +
+    age * (0.0027 * bag - 0.001 * lidFold - 0.002 * canthus - 0.001 * suture)
   const muzzle =
     0.006 * arch -
     0.003 * mouth -
-    0.002 * fold -
-    0.001 * smile +
-    0.0017 * philtrum -
-    0.0042 * crease +
+    0.0037 * fold -
+    0.0031 * smile +
+    0.0034 * philtrum -
+    0.0054 * crease +
     0.008 * chin * jaw -
     (woman ? 0.0006 : 0.0026) * cleft
-  const nasal = nose * (0.032 * bridge + 0.031 * tip + 0.0046 * septum + 0.0165 * wings - 0.003 * nares)
+  const nasal = nose * (0.032 * bridge + 0.035 * tip + 0.0046 * septum + 0.017 * wings - 0.006 * nares)
   const forehead = patch(0, 2.05, 0.094, 0.035)
   const lines =
     patch(0.018, 2.046 + 0.002 * sin(x * 69), 0.078, 0.0024) +
     patch(0, 2.06 - 0.003 * sin(x * 53), 0.08, 0.002)
   const scar = woman ? 0 : patch(0.086 + 0.39 * (y - 1.948), 1.948, 0.002, 0.025)
-  const depth = planes + muzzle + nasal - 0.0014 * lines * age - 0.001 * scar
+  const depth = planes + muzzle + nasal - 0.0024 * lines * age - 0.001 * scar
   const value =
     0.95 +
     0.079 * cheek +
@@ -90,24 +98,25 @@ export function relief({ mage, jaw, brow, age, nose }, x, y) {
     0.042 * chin +
     0.082 * arc -
     0.617 * socket -
-    0.12 * root -
+    0.26 * root -
     0.18 * age * frown -
     0.16 * fold -
-    0.105 * smile -
+    0.21 * smile -
     0.41 * mouth -
     0.17 * crease -
     0.25 * temple -
-    0.12 * hollow -
-    0.29 * age * trough -
+    0.27 * hollow -
+    age * (0.47 * trough + 0.32 * lidFold + 0.29 * canthus + 0.17 * suture) +
+    0.031 * bag -
     0.52 * nares -
-    0.14 * lines * age -
+    0.261 * lines * age -
     0.047 * forehead
   const jawHair = 1.87 + 0.096 * (r / 0.134) ** 2.4 + 0.004 * sin(137 * x)
   const beard = woman
     ? 0
     : clamp((jawHair - y) * 21 + 0.63) * 0.82 + 0.6 * patch(0, 1.901 - 4 * r * r, 0.06, 0.012)
   const shade = max(0.056, value) * (1 - min(0.91, beard))
-  const red = 0.104 * cheek + 0.1 * tip + 0.082 * wings + 0.201 * mouth + 0.075 * socket
+  const red = 0.14 * cheek + 0.119 * tip + 0.082 * wings + 0.201 * mouth + 0.075 * socket
   return [
     depth,
     [shade * (1 + 0.11 * scar), shade * (1 - red), shade * (1 - 0.65 * red + 0.164 * socket + 0.24 * beard)],

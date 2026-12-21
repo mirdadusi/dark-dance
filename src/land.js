@@ -1,3 +1,5 @@
+import { onEirn, EIRN, shoreWidth, shoreHeight } from './eirn-plan.js'
+import { coastObstacles } from './eirn-obstacles.js'
 import { riftSites } from './rift-sites.js'
 import { floorAt, abyssHeight, registerAbyss } from './abyss-plan.js'
 import { reaches, relief } from './frontier.js'
@@ -249,6 +251,7 @@ export function river(z) {
 }
 export function height(x, z, road) {
   if (x > INTERIORS[0].cx - 39) {
+    if (onEirn(x)) return shoreHeight(x, z)
     if (floorAt(x)) return abyssHeight(z)
     const i = interiorAt(x)
     if ((i >= 0 && i < 2) || i === INTERIORS.length) {
@@ -400,6 +403,7 @@ function buildGrid() {
   registerCliffs(add)
   registerCaveRocks(add)
   registerAbyss(add)
+  coastObstacles.forEach(add)
   return add
 }
 
@@ -439,6 +443,7 @@ export function walkable(x, z) {
   if (Math.abs(x) <= LIMIT && Math.abs(z) <= LIMIT) return !obstacle(x, z)
   const i = interiorAt(x)
   if (i < 0) return false
+  if (onEirn(x)) return z >= -81 && z <= 63 && Math.abs(x - EIRN) <= shoreWidth(z) && !obstacle(x, z)
   const c = caveAt(x)
   const floor = floorAt(x)
   if (floor) return insideFloor(floor.halls, x - floor.cx, z) && !obstacle(x, z)

@@ -7,7 +7,7 @@ status: active
 
 # Drowned Horizon · Beyond the Vale
 
-**Shipping scope.** The [atlas](../requirements/DD-007-atlas.md) charts three proposed expeditions. Readers can inspect all nine areas and locate their starting waystones in the Ashen Vale. Terrain, characters, quests, bosses, equipment and crossings on this page are design proposals. Each level is a recommendation within the existing level 25 cap.
+The [atlas](../requirements/DD-007-atlas.md) charts three expeditions. Eirn opened in 0.17. Orsava and Norrveil remain proposals. Levels are recommendations, independent of the [level 100 cap](level-100.md).
 
 ## Geography and progression
 
@@ -19,15 +19,21 @@ A storm has uncovered three broken navigation instruments. Linn needs a bell rop
 | The Red Scar | East aboard a covered caravan barge | Cinder Steps · 19 | Kiln of Mirrors · 21 | The Inverted Court · 23 |
 | Stormglass Ridge | North on an icebreaker | Hushwater · 21 | The Tilted Abbey · 23 | The Black Meridian · 25 |
 
-The proposed sequence starts with Eirn. A pilot would connect the Fen to one beach, one inland refuge and a return boat, then test travel, rejoining and encounters before adding the other landmasses. Do not promise release dates or enable paid passage from an atlas entry.
+## Eirn · The Names Below · Playable
 
-## Eirn · The Names Below
+From any Vale waystone, **Map → Eirn** selects the Fen of Bells. Board within five metres of the stone after combat clears. The boat south of Widow’s Sound returns to the Fen for free. Each crossing relocates the mage inside the same server tick. The boat does not use a scroll.
 
-**Coast.** A slate fishing village clings to a leaning breakwater. Kelp hangs from the roofs. At low tide the roofs become a high road over drowned streets. Ferryman Linn asks for the bell rope from his own wedding boat. Search wreck lights at Widow’s Sound, then haul the flagship upright at the Orchard of Masts. Each capstan holds its last position so a solo mage can solve the lock. A team can raise the wreck faster by splitting the work.
+The tide runs from low to high in 72 seconds and returns in another 72. At flood, the lower mudflats reduce walking speed from 5.8 to 3.65 metres per second. Take the raised middle path to stay dry. At the two village keepers, health regenerates faster. The sailors return after the coast’s three-minute renewal interval.
 
-**Cathedral.** At the bottom of the wreck lies the choir of the Salt Cathedral. Vessa, the Brine Bride, floods a third of the nave with each toll. Water stains mark the next flood line. Ring the one bell missing from the recovered log to expose her veil. A late arrival waits on the dry gallery. Returning Linn’s ring unlocks a cosmetic salt patina for the staff. An optional second visit can recover the names of those lost below.
+| Personal quest | How to advance | First completion |
+| --- | --- | --- |
+| The Bell Rope | Speak with Linn, salvage the wedding skiff to the west and take the rope to Maera in Gullwatch. | 120 gold and 260 XP |
+| Orchard of Masts | Turn all three capstans. These persist across disconnections and count for the crew. Each mage must read the raised flagship’s log. | 80 gold and 210 XP |
+| The Names Below | Fight in the Salt Cathedral, collect the wedding ring, then return it to Linn. | 300 gold, 450 XP, permanent +12 max mana and an opalescent staff ornament |
 
-**First playable check.** Enter at high water and find a dry route without waiting. Interrupt the puzzle with a disconnect and restore the last capstan position. Defeat Vessa with one mage and with a mixed-level group. Each eligible character can return the ring once.
+**Salt Cathedral.** Start at the altar. The log names a missing bell. Ring that bell to expose Vessa for 14 seconds. The next opening moves to a different bell. A striped aisle signals an incoming flood 2.5 seconds before the hit. Her second phase shortens the interval and increases the number of rays. All mages can assist. Ring the correct bell or deal damage, then survive in the nave until her defeat for kill credit. Only readers of the log receive the quest ring. The fight resets after 45 seconds with no living mage in the nave. The altar can summon her again 90 seconds after victory. The one-time blessing cannot stack.
+
+See [DD-011](../requirements/DD-011-eirn.md) for executable examples and the [verification record](../evidence/brine-bride.md) for test scope.
 
 ## Orsava · A Furnace for the Sun
 
@@ -45,7 +51,7 @@ The proposed sequence starts with Eirn. A pilot would connect the Fen to one bea
 
 **First playable check.** Finish the organ without sound. Leave the party while carrying the lantern and verify exactly one light returns to the nearest stand. Rejoin during a dive and confirm the same safe floes and time remaining as the other players.
 
-## Implementation boundaries for a playable expansion
+## Design constraints for future crossings
 
 - Introduce stable region identifiers before adding coordinates. Existing saves resolve to the Vale. Preserve all [waystone indices and interior ranges](../../src/places.js). A chart coordinate never resolves a combat position.
 - Keep one authority for each mage. Validate the crossing, party destination and combat lock on the server. Store departure, destination and a unique crossing ID in one checkpoint. A retried request resolves to that same crossing. Restore the last safe departure after an incomplete transfer.
@@ -56,4 +62,4 @@ The proposed sequence starts with Eirn. A pilot would connect the Fen to one bea
 
 ## Verification
 
-Run the [atlas examples](../../tests/atlas-steps.js) and [browser tour](../../tests/atlas-browser.mjs) for the current preview. For the proposed gameplay, turn each first playable check above into its own failing requirement before changing simulation or saves. A successful atlas test establishes only chart behavior.
+Run the [atlas examples](../../tests/atlas-steps.js), [browser tour](../../tests/atlas-browser.mjs) and [Eirn socket test](../../tests/eirn-network.test.js). For the two proposed crossings, turn each playable check into an executable requirement before changing simulation or saves.

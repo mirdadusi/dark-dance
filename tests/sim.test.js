@@ -287,7 +287,7 @@ test('talents improve power, health, mana and regeneration across saves and prof
   assert.equal(next.maxMp, p.maxMp)
 })
 
-test('talents enforce eight ranks per path and cannot exceed character level budget', () => {
+test('talents enforce eight ranks per path through 25 and cannot exceed the character budget', () => {
   const [w, p] = solo({ level: 13, talents: [9, -1, 1.5], points: 400 })
   assert.deepEqual(p.talents, [8, 0, 0])
   assert.equal(p.points, 4)
@@ -297,7 +297,7 @@ test('talents enforce eight ranks per path and cannot exceed character level bud
   const [, constrained] = solo({ level: 10, talents: [8, 8, 8] })
   assert.deepEqual(constrained.talents, [8, 1, 0])
   assert.equal(constrained.points, 0)
-  const [, max] = solo({ level: MAX_LEVEL, talents: [8, 8, 8] })
+  const [, max] = solo({ level: 25, talents: [8, 8, 8] })
   assert.deepEqual(max.talents, [8, 8, 8])
   assert.equal(max.points, 0)
 })

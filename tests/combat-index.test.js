@@ -38,7 +38,7 @@ test('Given adjoining rooms, projectiles cannot cross the boundary at either lip
   for (const x of [-LIMIT, 0, LIMIT]) assert.equal(interiorAt(x), -1)
   for (const [i, room] of ROOMS.entries()) {
     for (const side of [-1, 1]) {
-      const lip = room.cx + side * 39
+      const lip = room.cx + side * (room.halfWidth ?? 39)
       const justInside = lip - side * 0.0001
       assert.equal(interiorAt(lip), -1)
       assert.equal(interiorAt(justInside), i)

@@ -9,13 +9,13 @@ export const atlasSteps = {
     ctx.before = structuredClone(ctx.mage)
     assert.equal(ctx.mage.level, 1)
   },
-  'the mage reads all nine proposed areas'(ctx) {
+  'the mage reads all nine charted areas'(ctx) {
     ctx.pages = continents.flatMap((land, i) => land.areas.map((a, j) => ({ a, html: expedition(i, j) })))
   },
-  'each area shows a planned encounter and no travel command'({ pages, mage, before }) {
+  'each area shows the correct availability and no travel command'({ pages, mage, before }) {
     assert.equal(pages.length, 9)
-    for (const { a, html } of pages) {
-      assert.match(html, /Planned continent/)
+    for (const [i, { a, html }] of pages.entries()) {
+      assert.match(html, i < 3 ? /Playable coast/ : /Planned continent/)
       assert.ok(html.includes(a.name) && html.includes(a.task))
       assert.doesNotMatch(html, /data-do=|data-route=|travel:|scroll:/)
     }

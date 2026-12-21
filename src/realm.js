@@ -607,13 +607,13 @@ export function createRealm(scene, camera, sky) {
     fort = ruins(scene),
     forest = createWilds(outdoors, camera, surface),
     buildings = createArchitecture(scene, surface, halo, glyph, camera)
-  return (x, z, t, world, hunt, hero, air) => {
+  return (x, z, t, world, hunt, hero, air, coastLamps) => {
     outdoors.visible = interiorAt(x) === -1
     if (outdoors.visible) {
       land(x, z, t, air)
       forest(x, z, t, hunt, air)
     }
     const lamps = buildings(x, z, t, world, hero)
-    fort(x, z, t, world, lamps)
+    fort(x, z, t, world, coastLamps ?? lamps)
   }
 }

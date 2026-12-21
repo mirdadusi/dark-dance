@@ -1,3 +1,4 @@
+import { EIRN, EIRN_RADIUS, onEirn, ports } from './eirn-plan.js'
 import { LIMIT, roomShift } from './geography.js'
 import { floors } from './abyss-plan.js'
 import { reaches, reachName } from './frontier.js'
@@ -42,6 +43,8 @@ export const ROOMS = [
   ...BUILDINGS,
   ...CAVES,
   ...floors.map((f) => ({ ...DUNGEONS[Number(f.fire)], ...f })),
+  { ...reaches.find((s) => s.name === 'Fen of Bells'), name: 'Eirn', cx: EIRN, halfWidth: EIRN_RADIUS, entryZ: ports[0].z },
+
 ]
 export const buildingAt = (x) => BUILDINGS.findIndex((b) => Math.abs(x - b.cx) < 39)
 export const doorAt = (p) => BUILDINGS.findIndex((b) => Math.hypot(p.x - b.x, p.z - b.z) <= 2.65)
@@ -70,7 +73,7 @@ export const WAYPOINTS = [
 ]
 // Every interior is stored east of the outdoor map. The vast majority
 // of collision checks can reject the entire room list immediately.
-export const interiorAt = (x) => x <= LIMIT ? -1 : ROOMS.findIndex((s) => Math.abs(x - s.cx) < 39)
+export const interiorAt = (x) => x <= LIMIT ? -1 : ROOMS.findIndex((s) => Math.abs(x - s.cx) < (s.halfWidth ?? 39))
 export const entrance = (i) => ({ x: ROOMS[i].cx, z: ROOMS[i].entryZ ?? (i < 2 ? 10 : 24) })
 export const throne = (i) => ({ x: CASTLES[i].cx, z: -7 })
 export const bossPoint = (i) => ({ x: DUNGEONS[i].cx, z: -62 })
@@ -80,6 +83,7 @@ export const wingPoint = (i, wing) => ({ x: DUNGEONS[i].cx + (wing ? 26 : -26), 
 // the interaction prompt, map button and server-authoritative exit action.
 export function atExit(w, p, hall) {
   const near = (a) => Math.hypot(p.x - a.x, p.z - a.z) <= 4
+  if (onEirn(p.x)) return false // The ferry has its own boarding rules.
   const floor = ROOMS[hall]
   if (floor?.points)
     return near(floor.points[4]) || (floor.depth === 2 && w.abyss[floor.i]?.done && near(floor.points[3]))

@@ -1,9 +1,10 @@
 import { riftSites } from './rift-sites.js'
-import { MAX_LEVEL, xpFor } from './ascent.js'
+import { COMBAT_RATE, MAX_LEVEL, xpUntil } from './ascent.js'
 
 export const RIFT_TOUCH = 3.5
 export const RIFT_RANGE = 14
 export const RIFT_COOLDOWN = 60
+export const ASCENSION_LEVEL = 25
 export const rifts = [
   { name: 'Lantern Scar', boss: 'Orven the Bellkeeper', color: '#ff9959', level: 1, gold: 35, xp: 25 },
   { name: 'Briar Maw', boss: 'Sythra the Thornweaver', color: '#59f7bd', level: 7, gold: 120, xp: 100 },
@@ -26,7 +27,13 @@ const waves = [
 ]
 const distance = (a, b) => Math.hypot(a.x - b.x, a.z - b.z)
 export const riftAt = (p) => rifts.findIndex((r) => distance(p, r) <= RIFT_TOUCH)
-export const inRift = (p, i) => p?.hp > 0 && p.level >= rifts[i].level && distance(p, rifts[i]) <= RIFT_RANGE
+// Only the opener needs the Crown mark. Friends up to ten levels behind can join.
+// The same minimum applies to targeting, area damage, hazards and rewards.
+export const mayAscend = (p, i) => i === 2 && p.level >= ASCENSION_LEVEL && !!(p.riftMarks & (1 << i))
+export const riftLevel = (i, state) =>
+  state?.ascended ? Math.max(ASCENSION_LEVEL, state.ascended - 10) : rifts[i].level
+export const inRift = (p, i, state) =>
+  p?.hp > 0 && p.level >= riftLevel(i, state) && distance(p, rifts[i]) <= RIFT_RANGE
 
 export function riftProfile(level, profile) {
   let riftMarks = 0
@@ -54,13 +61,15 @@ function announce(events, i, state, stage, message, point = rifts[i]) {
   })
 }
 
-export function startRift(w, p, i, events, notice) {
+export function startRift(w, p, i, events, notice, ascend = false) {
   const site = rifts[i]
   if (riftAt(p) !== i) return notice('Stand beside the rift to open it.')
   if (p.level < site.level) return notice('Reach level ' + site.level + ' to enter ' + site.name + '.')
   if (w.rifts[i])
     return notice(w.rifts[i].phase === 'cooldown' ? 'The rift is recovering.' : 'The rift is already open.')
+  if (ascend && !mayAscend(p, i)) return notice('Reach level 25 and seal the Crown of Winter first.')
   const state = { run: ++w.serial, phase: 'opening', wave: 1, until: w.time + 2, hazards: [] }
+  if (ascend) state.ascended = p.level
   w.rifts[i] = state
   announce(events, i, state, 'start', 'Three waves. Dodge the circles and stay inside the boundary.')
 }
@@ -74,14 +83,15 @@ function muster(w, i, state, spawn, events) {
     const angle = (j - (group.length - 1) / 2) * 0.9 + (state.wave === 2 ? Math.PI : 0)
     const x = site.x + Math.sin(angle) * 6
     const z = site.z - Math.cos(angle) * 6
-    const e = spawn(w, kind, x, z, site.level)
+    const e = spawn(w, kind, x, z, state.ascended ?? site.level)
     e.rift = i
     e.aggro = true
     if (boss) {
       e.name = site.boss
       e.riftBoss = true
       e.summoned = true
-      e.maxHp = e.hp = Math.round([300, 1120, 2450][i] * (1 + w.cycle * 0.45))
+      const base = state.ascended ? 2450 + (state.ascended - site.level) * 145 : [300, 1120, 2450][i]
+      e.maxHp = e.hp = Math.round(base * (1 + w.cycle * 0.45))
     }
   }
   Object.assign(state, { phase: 'wave', until: 0, next: w.time + 1, pulse: 0 })
@@ -111,19 +121,22 @@ function warn(w, i, state, players, events) {
 
 function strike(w, i, state, players, damage, events) {
   announce(events, i, state, 'strike', '', state.hazards[0])
+  const power = state.ascended ? 65 + (state.ascended - rifts[i].level) * 3 : [14, 38, 65][i]
   for (const p of players)
-    if (state.hazards.some((h) => distance(p, h) <= h.radius))
-      damage(w, p, [14, 38, 65][i] + w.cycle * 8, events)
+    if (state.hazards.some((h) => distance(p, h) <= h.radius)) damage(w, p, power + w.cycle * 8, events)
   state.hazards = []
   state.next = w.time + (state.wave === 3 ? 1.6 : 2.4)
 }
 
-export function riftPayout(p, i, first = !(p.riftMarks & (1 << i))) {
+export function riftPayout(p, i, first = !(p.riftMarks & (1 << i)), ascended = 0) {
   const site = rifts[i]
   const gold = Math.min(1e9 - p.gold, first ? site.gold : Math.floor(site.gold / 4))
-  const base = first ? site.xp : Math.floor(site.xp / 4)
-  const xp =
-    p.level === MAX_LEVEL ? 0 : p.level === MAX_LEVEL - 1 ? Math.min(base, xpFor(p.level) - p.xp) : base
+  const base = ascended
+    ? COMBAT_RATE * (100 + 5 * Math.min(ascended, p.level))
+    : first
+      ? site.xp
+      : Math.floor(site.xp / 4)
+  const xp = Math.min(base, xpUntil(p))
   return { gold, xp }
 }
 
@@ -138,7 +151,7 @@ function settle(w, i, state, players, gainXP, events) {
     const first = !(p.riftMarks & (1 << i))
     if (p.riftMarks === 0) p.attunement = i
     p.riftMarks |= 1 << i
-    const { gold, xp } = riftPayout(p, i, first)
+    const { gold, xp } = riftPayout(p, i, first, state.ascended)
     p.gold += gold
     gainXP(p, xp, events)
     events.push({
@@ -189,7 +202,7 @@ export function tickRifts(w, players, events, spawn, damage, gainXP) {
       if (w.time >= state.until) w.rifts[i] = null
       continue
     }
-    const here = players.filter((p) => inRift(p, i))
+    const here = players.filter((p) => inRift(p, i, state))
     if (!here.length) {
       abandon(w, i, state, events)
       continue
@@ -245,6 +258,15 @@ export function validRifts(w) {
     w.rifts.every((s, i) => {
       if (s === null) return true
       if (!Number.isFinite(s?.until) || !Array.isArray(s.hazards) || ![1, 2, 3].includes(s.wave)) return false
+      if (
+        s.ascended !== undefined &&
+        (i !== 2 ||
+          !Number.isInteger(s.ascended) ||
+          s.ascended < ASCENSION_LEVEL ||
+          s.ascended > MAX_LEVEL ||
+          s.phase === 'cooldown')
+      )
+        return false
       if (s.phase === 'cooldown') return s.wave === 3 && !s.hazards.length
       if (!Number.isSafeInteger(s.run) || s.run <= 0 || s.run > w.serial) return false
       if (s.phase === 'opening') return !s.hazards.length

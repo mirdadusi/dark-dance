@@ -1,6 +1,6 @@
 import { BUILDINGS } from './houses.js'
 import { furnish } from './interiors.js'
-import { VILLAGES, INTERIORS, ROOMS, interiorAt, bossPoint, wingPoint } from './places.js'
+import { VILLAGES, INTERIORS, interiorAt, bossPoint, wingPoint } from './places.js'
 import { floors, abyssHeight } from './abyss-plan.js'
 import { buildAbyss } from './abyss-art.js'
 import { courtStandards, gatePiers, gateFires, blueprint, depthFloors, depthEdges } from './plan.js'
@@ -939,7 +939,7 @@ export function createArchitecture(scene, surface, halo, glyph, camera) {
       x: f.cx,
       z: 0,
       inside: true,
-      crown: ROOMS.length - floors.length + f.i,
+      crown: interiorAt(f.cx),
       build: () => buildAbyss(region(f.cx, 0, abyssHeight), f, glyph),
     })),
     ...cityZones(region),

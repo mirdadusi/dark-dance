@@ -144,6 +144,7 @@ export function conversation() {
             weapon: display.weapon,
             armor: display.armor,
             forged: inspect ? { armor: display.forged?.armor } : display.forged,
+            eirnQuest: inspect ? undefined : display.eirnQuest,
             appearance: display.appearance,
             portrait: true,
           }

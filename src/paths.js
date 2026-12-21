@@ -1,5 +1,6 @@
 import { walkable } from './land.js'
 import { interiorAt } from './places.js'
+import { onEirn } from './eirn-plan.js'
 import { floorAt } from './abyss-plan.js'
 
 const distance = (a, b) => Math.hypot(a.x - b.x, a.z - b.z)
@@ -22,12 +23,12 @@ export function pathTo(start, goal, range = 1.15) {
   // The deep halls are much longer than wide. Bound the two axes
   // separately so their route buffers stay as small as a city search.
   const across = abyss ? 148 : 228
-  const along = abyss ? 378 : 228
+  const along = abyss || onEirn(start.x) ? 378 : 228
   const width = 2 * across + 1
   const center = along * width + across
   if (
     interiorAt(start.x) !== interiorAt(goal.x) ||
-    distance(start, goal) > (abyss ? 192 : interiorAt(start.x) >= 0 ? 111 : 60)
+    distance(start, goal) > (abyss || onEirn(start.x) ? 192 : interiorAt(start.x) >= 0 ? 111 : 60)
   )
     return null
   if (distance(start, goal) <= range) return []

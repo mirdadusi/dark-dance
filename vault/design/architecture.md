@@ -50,6 +50,12 @@ flowchart LR
 
 The command queue, fixed-step loop and per-recipient projections have different lifetimes. Keep these boundaries when adding a spell. A new persistent field needs a save round-trip test. A new visible field needs a test for both the owner and a neighbour.
 
+## Eirn and the XP ledger
+
+The [shore plan](../../src/eirn-plan.js) uses a dedicated coordinate range after the saved dungeon floors. The crossing is a single relocation inside the existing simulation. The [server](../../src/rooms.js) blocks boarding during an accepted trade. World time drives the sea surface and wading penalty. The [encounter](../../src/eirn.js) owns three shared winches, a run number, one boss, a missing bell and a flood timer. Hero records hold personal story progress and the run in which the mage assisted. A save can resume an assist in the current nave. An imported character profile carries quest rewards and drops transient combat credit. The [projection](../../src/realm-stream.js) sends encounter clocks to island viewers. Spell damage, progression and reward decisions remain authoritative.
+
+[Level costs](level-100.md) are shared by all clients. The server validates talent budgets and individual mastery unlocks at each save boundary. An ascended encounter records the opener's level before spawning its first wave.
+
 ## Decisions
 
 [Simulation and delivery](ADR-001-realm.md) · [Character animation](ADR-002-rigs.md) · [Compact records](ADR-003-delivery.md) · [Continents and crossings](continents.md)

@@ -1,8 +1,26 @@
-# Dark Dance · Drowned Horizon
+# Dark Dance · The Brine Bride
 
 Dark Dance is a dark fantasy action RPG for the browser, Android and iOS. Explore the Vale as a mage, learn one of six schools of magic and defend the cities when the blood moon rises. Play solo, invite a private party or meet other players in one persistent world.
 
 **[Play online](https://relax.inspaired.tech/dark-dance/)** · [Download version 0.10.0](https://github.com/mirdadusi/dark-dance/releases/tag/v0.10.0) · [Controls](#controls) · [Hosting](#host-online) · [Licenses and credits](#licenses-and-credits)
+
+![The road to the Salt Cathedral across the Orchard of Masts](previews/eirn-ship.jpg)
+
+## The Brine Bride · 0.17.0
+
+At the Sanctuary, open **World Map → Eirn**. Take the waystone to the Fen of Bells and use **T** or tap **Board the ferry to Eirn**. Crossing is free. Any level can visit. Levels 16–20 suit the coast. The same island is available in solo, private parties and the public realm.
+
+1. **The Bell Rope** begins with [Linn](previews/eirn-journal.jpg) in [Widow’s Sound](previews/eirn-dock.jpg). Search his wreck west of the lighthouse and bring the rope to Maera in Gullwatch. Open the map for walking directions, the journal and time to the next high or low tide. The central path stays dry.
+2. **Orchard of Masts** has three capstans. Split up or turn them alone. They hold in place, even after rejoining. Watch for the [drowned crew](previews/eirn-crew.jpg). Once the flagship rises, each mage should read the log.
+3. **The Names Below** starts at the altar of the [Salt Cathedral](previews/eirn-court.jpg). Ring the missing bell. Its light turns gold and [Vessa](previews/eirn-bride.jpg) becomes vulnerable for 14 seconds. Watch the three aisles. Move off the stripes before the water rises. To earn the ring, read the log, ring the correct bell or land a hit and survive in the nave. Take the ring back to Linn for [the salt blessing](previews/eirn-blessing.jpg) and 12 extra maximum mana.
+
+![Two mages face Vessa as the west aisle floods](previews/eirn-vessa.jpg)
+
+Inspect the [updated faces](previews/eirn-mages.jpg) in **Character → Appearance**. Vessa’s veil, the sailors and staff ornaments use live 3D geometry. The illustrated journal has a photographic treatment. The playable models retain a sculpted appearance.
+
+**[Level 100](previews/level-100.jpg)** adds 14 mastery milestones in total and 99 talent points. Combat uses a fourfold multiplier on a new base XP table. Previous level costs through 25 and banked experience carry over. Clear the Crown of Winter and reach 25 to open its optional level-scaled encounter. See the [XP curve](vault/design/level-100.md) and [Eirn specifications](vault/requirements/DD-011-eirn.md).
+
+## Earlier releases
 
 ![A mage faces the undead at the ritual circle](previews/drowned-horizon.jpg)
 
@@ -10,7 +28,7 @@ Dark Dance is a dark fantasy action RPG for the browser, Android and iOS. Explor
 
 Open **Menu → Combat Codex**. Choose a mage or one of the three guards, switch from the [portrait](previews/vale-codex.jpg) to the live model, rotate it and play the action at half speed. Watch a knight shift weight behind the shield or interrupt a spell mid-cast. **C → Appearance** lets you inspect [your armor](previews/warden-armor.jpg). The still portraits aim for photographic detail. The [live characters](previews/ashen-guard.jpg) use sculpted, articulated models.
 
-Outdoors, open **World Map → Atlas** for the [sea chart](previews/sea-chart.jpg). Explore nine proposed stops across Eirn, Orsava and Norrveil and find each departure point in the Vale. Read the [expansion design](vault/design/continents.md) for the routes, bosses and quests. The overseas regions are planned. The Vale remains the playable world.
+Outdoors, open **World Map → Atlas** for the [sea chart](previews/sea-chart.jpg). Explore nine proposed stops across Eirn, Orsava and Norrveil and find each departure point in the Vale. Read the [expansion design](vault/design/continents.md) for the routes, bosses and quests. Eirn opened in 0.17. The other two crossings remain planned.
 
 The public limit stays at **200 simultaneous players**. The highest passing one-minute encrypted test was 450. Delivery fell below target at 500. See the [capacity measurements](vault/evidence/drowned-horizon.md) for the 1,000-player result and test conditions.
 
@@ -184,9 +202,9 @@ Guardians return after three minutes. During that truce, any mage who has awaken
 
 ## Path of the Mage
 
-Press **C** and select your rank to inspect all six mastery choices. At levels **4, 8, 12, 16, 20 and 25**, choose one of two permanent bonuses. Returning mages can choose any ranks they have already reached. Mastery is separate from the talent point earned at each level.
+Press **C** and select your rank to inspect all fourteen mastery choices. At levels **4, 8, 12, 16, 20, 25, 30 and every ten levels through 100**, choose one of two permanent bonuses. Returning mages can choose any ranks they have already reached. Mastery is separate from the talent point earned at each level.
 
-The first three levels cost the same XP as before. After that, each level costs progressively more. Reaching level 25 takes 17,853 XP in total, up from 7,920. Normal enemies three or more levels below your mage award less experience. Higher enemy ranks pay more, and bosses retain their full value.
+Every step costs more XP than the last. Reaching 25 takes 17,853 XP. Reaching 100 takes 1,341,207 XP, including 46,938 XP for the final level. Normal enemies three or more levels below your mage award less experience. Higher enemy ranks pay more, and bosses retain their full value.
 
 ## Your first city visit
 
@@ -269,7 +287,7 @@ Defeat every guardian at Thorn Abbey, the Drowned Choir and Cinder Hollow, in an
 
 The Warden appears at the Black Spire in the north. Move out of red circles before they erupt. Use Blink to dodge volleys and save Frost Nova for the reinforcements. Victory awards the Shroud of Stars. In solo and private parties, **Next Journey** restores the enemies four levels stronger and keeps your mage and gear.
 
-At each level you can spend a point on Arcana for damage, Vitality for health, or Focus for mana and regeneration. Each path has eight ranks. Level 25 is the cap. Allocations are permanent for that profile. The default solo name is Vael. Rename your solo mage in Settings.
+At each level you can spend a point on Arcana for damage, Vitality for health, or Focus for mana and regeneration. Each path has eight ranks through level 25. An extra rank opens at every even level from 26 through 100, for a maximum of 46 per path. Allocations are permanent for that profile. The default solo name is Vael. Rename your solo mage in Settings.
 
 ## World Hunts
 
@@ -453,7 +471,11 @@ See [ARTWORK.md](ARTWORK.md) for asset provenance, generation prompts, texture l
 
 ## Test scope
 
-### Drowned Horizon
+### The Brine Bride
+
+Open the [Vaultbench project](vault/projects/dark-dance.md). Run `npm run check:vault` and `npm run test:bdd` for the 12 requirements and 21 scenarios. Run `node --test tests/eirn.test.js tests/eirn-network.test.js tests/ascent.test.js` for solo, staged two-client and progression checks. After building, run `node tests/eirn-browser.mjs` and `node tests/ascent-browser.mjs`. See [verification scope](vault/evidence/brine-bride.md). Public admission stays at 200.
+
+### Drowned Horizon · 0.16
 
 Run `npm run check:vault` and `npm run test:bdd` for the ten requirements. Use `node tests/codex-browser.mjs` and `node tests/atlas-browser.mjs` for the two new interfaces. See the [test record](vault/evidence/drowned-horizon.md) and [survey procedure](vault/capacity.md) to reproduce the delivery measurements.
 

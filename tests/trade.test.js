@@ -241,7 +241,7 @@ test(
           assert.ok(!done)
           const packet = JSON.parse(value.toString())
           if (packet.type === type) {
-            latest = packet.trade
+            if (type === 'trade') latest = packet.trade
             return packet
           }
         }
@@ -258,6 +258,8 @@ test(
     await both()
     b.send('accept')
     await both()
+    a.ws.send(JSON.stringify({ type: 'input', action: 'sail:0' }))
+    assert.match((await a.receive('notice')).message, /Finish the trade before boarding/)
     a.send('offer', { offer: { ...emptyOffer(), gold: 8 } })
     await both()
     b.send('confirm')

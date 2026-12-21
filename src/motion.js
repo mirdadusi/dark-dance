@@ -385,6 +385,12 @@ export function combatMotion(b, kind, abyss) {
   const tilt = spring(0, 21, 21)
   const down = spring(0, 27, 25)
   const fin = spring(0, 10, 12)
+  // Follow the power envelope, including when a second cast replaces
+  // a gesture before it has settled. The uneven arc is visual only.
+  const wrist = (mage || ghost) && spring(0, 25, 28)
+  const fingers = mage && spring(0, 23, 24)
+  let lastCast = 0,
+    sweep = -1
   const { smoothstep } = MathUtils
   const impulse = (t, start, peak, finish) => smoothstep(t, start, peak) * (1 - smoothstep(t, peak, finish))
   return (time, dt, params, speed, fall, stagger, flinch, wind, swing) => {
@@ -396,6 +402,8 @@ export function combatMotion(b, kind, abyss) {
       nova = mage && spell === 2,
       blink = mage && spell === 3,
       tempest = mage && spell === 4
+    if (cast > lastCast + 0.18) sweep *= -1
+    lastCast = cast
     const force = mage ? (fire ? 1 : bolt ? 0.66 : blink ? 0.64 : 0.84) : ghost ? 0.67 : 1
     const pause = abyss == null ? 0 : phase === 0 ? smoothstep(intro, 1.94, 3.78) : 0
     const roar =
@@ -445,17 +453,45 @@ export function combatMotion(b, kind, abyss) {
       b['hand-1'].rotation.y += (nova || tempest ? 0.64 : -0.36) * follow
       b['digits-1'].rotation.x = -0.51 * snap + 0.21 * follow
       b['digits-1'].rotation.z -= 0.39 * push
+      // Turn the empty hand through a different arc on each stroke.
+      // Rotation starts at the shoulder and runs through the wrist to
+      // the fingers. The staff remains aligned with the actual shot.
+      const orbit = impulse(t, 0.012, 0.34, 0.87) * free
+      const angle = nova ? -0.91 : blink ? 0.58 : tempest ? -0.75 : sweep * (fire ? 0.87 : 0.69)
+      const sweepArm = orbit * angle
+      const turn = wrist(sweepArm, dt)
+      const loose = fingers(turn, dt)
+      b['arm-1'].rotation.z -= sweepArm * 0.26
+      b['arm-1'].rotation.y += sweepArm * 0.36
+      b['elbow-1'].rotation.y -= turn * 0.16
+      b['hand-1'].rotation.y += turn * 0.57
+      b['hand-1'].rotation.z -= 0.68 * (turn - loose)
+      b['digits-1'].rotation.x += 0.46 * loose
+      b['digits-1'].rotation.z += 0.24 * (turn - loose)
+      b.spine.rotation.z -= 0.083 * sweepArm
+      b.head.rotation.z += 0.064 * sweepArm
       // A sharp exhale at release, narrowed eyelids under load.
       b.jaw.rotation.x += 0.073 * plant + 0.102 * stagger
       b.lids.scale.y *= 1 - clamp(0.19 * plant + 0.34 * flinch, 0, 0.5)
       b.brow.position.y -= 0.0025 * plant
     } else if (ghost) {
+      // Each strike starts at a different shoulder. Fold the wing on
+      // the reaching side and extend the opposite one to check the roll.
+      const cross = wrist(sweep * (swing - 0.18 * wind) * free, dt)
+      b.spine.rotation.y += 0.58 * cross + 0.49 * swing
+      b.head.rotation.y -= 0.49 * cross + 0.47 * swing
+      b.spine.rotation.z += 0.16 * cross
+      b.hips.position.x -= 0.107 * cross
       const sway = fin(0.47 * push - 0.48 * stagger, dt)
       for (const s of [-1, 1]) {
         const wind = sin(time * 2.6 + s * 1.5)
+        b['arm' + s].rotation.x += 0.31 * cross * s
+        b['elbow' + s].rotation.x -= 0.39 * cross * s
+        b['hand' + s].rotation.z += 0.24 * cross
+        b['digits' + s].rotation.z -= 0.27 * cross
         b['fin' + s].rotation.set(
           sway - 0.18 * speed + 0.066 * wind,
-          s * (0.06 + 0.29 * speed - 0.27 * sway + 0.083 * wind),
+          s * (0.06 + 0.29 * speed - 0.27 * sway + 0.083 * wind) + 0.3 * cross,
           s * (0.135 * wind + 0.42 * sway - 0.39 * fall),
         )
       }
@@ -492,7 +528,7 @@ export function combatFootwork(b, knight) {
     const t = 1 - clamp(cast, 0, 1)
     const free = (1 - speed) * (1 - fall)
     const step = knight ? pose.step : smoothstep(t, 0, 0.29) * (1 - smoothstep(t, 0.63, 1))
-    const span = knight ? 0.189 : stepLength[spell] ?? 0.115
+    const span = knight ? 0.189 : (stepLength[spell] ?? 0.115)
     const lift = sin(step * PI) * free
     stance.advance = step * span * free
     stance.lift = lift * (knight ? 0.081 : 0.058)

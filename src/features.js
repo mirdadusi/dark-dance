@@ -120,7 +120,8 @@ export function sculpt(g, p, distant = false) {
       // Concentrate samples around the lips, eyes and nose.
       const beta = (u - 0.5) * tau
       const a = beta - 0.626 * sin(beta)
-      const y = 1.781 + 0.391 * v
+      const base = 1.781 + 0.391 * v
+      const y = p.mage ? base + 0.009 * saturate((1.87 - base) / 0.086) ** 2 : base
       const [rx, rz, z] = ring(y, shape)
       const x = rx * sin(a) * profileWidth(y)
       const face = cos(a) > 0
@@ -128,7 +129,7 @@ export function sculpt(g, p, distant = false) {
       const weight = saturate((1.894 - y) / 0.034) * saturate((cos(a) + 0.11) * 1.5)
       return [
         x,
-        y + (p.mage === 'woman' ? 0.011 * bell((y - 1.785) / 0.048) * saturate(cos(a)) : 0),
+        y + (p.mage ? (p.mage === 'woman' ? 0.017 : 0.008) * bell((y - 1.79) / 0.035) * saturate(cos(a)) : 0),
         z + rz * cos(a) + shift * saturate(2 * cos(a)) * saturate(cos(a)),
         shade,
         ['head', 'jaw', weight],
@@ -181,12 +182,12 @@ export function sculpt(g, p, distant = false) {
       s * 0.015,
       nostrilY,
       at(s * 0.015, nostrilY) + (p.mage ? 0.00245 : 0.003),
-      0.006 * nose,
-      0.0027,
+      0.00635 * nose,
+      0.00232,
       0.003,
       8,
       4,
-      -0.23 * s,
+      -0.34 * s,
     )
 
     paintEyes(g, s, p, skin, distant, at)
@@ -280,7 +281,7 @@ export function sculpt(g, p, distant = false) {
     0.00084 * t -
     0.00073 * bell(t / 0.18) +
     0.00092 * bell((abs(t) - 0.27) / 0.21) +
-    (p.mage ? 0.0037 : -0.0015) * t * t
+    (p.mage ? (p.brine ? -0.0045 : 0.00072) : -0.0015) * t * t
   g.grid(shadow, 22, 4, (u, v) => {
     const t = 2 * u - 1,
       w = 1 - t * t
@@ -293,21 +294,27 @@ export function sculpt(g, p, distant = false) {
     ]
   })
   for (const upper of [true, false]) {
-    const lip = upper ? [0x945143, 0.033, -7] : [0xb26b60, 0.033, -7]
+    const lip = p.brine
+      ? [upper ? 0x372736 : 0x6a4950, 0.032, -7]
+      : upper
+        ? [0x80483c, 0.033, -7]
+        : [0xaa685c, 0.033, -7]
     g.grid(lip, p.mage ? 40 : 32, p.mage ? 8 : 6, (u, v) => {
       const t = u * 2 - 1,
         w = 1 - t * t
       const x = (p.mage ? 0.0465 : 0.046) * t
       const seam = lipLine(t)
-      const fullness = upper ? 0.0085 + 0.0028 * bell((abs(t) - 0.27) / 0.17) : 0.01
+      const fullness = upper ? 0.0075 + 0.0034 * bell((abs(t) - 0.27) / 0.17) : 0.01
       const y = seam + (upper ? 1 : -1) * w * (0.00042 + fullness * v * (p.mage === 'woman' ? 1.16 : 1))
-      const z = (p.mage ? 0.172 - 0.024 * t * t : 0.1676 - 0.021 * t * t) + 0.00018 * cos(86 * t + 0.32 * v)
+      const z =
+        (p.mage ? 0.172 - 0.024 * t * t : 0.1676 - 0.021 * t * t) +
+        0.000067 * cos(66 * t + 0.64 * sin(42 * t) + 0.32 * v)
       const jaw = upper ? 0 : w * (1 - 0.41 * v)
       return [
         x,
         y,
         z + (at(x, y) - z) * v + w * 0.0038 * sin(PI * v) - 0.0003 * v ** 3,
-        0.52 + 0.44 * sin(v * PI) + 0.07 * cos(86 * t + 0.32 * v),
+        0.49 + 0.53 * sin(v * PI * 0.75) + 0.033 * cos(73 * t + 0.32 * v),
         ['head', 'jaw', jaw],
       ]
     })

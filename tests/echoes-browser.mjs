@@ -167,7 +167,7 @@ async function mastery() {
   await shot('mastery')
   await press('c')
   const mage = (await snapshot()).players.me
-  assert.deepEqual(mage.mastery, [1, 1, 0, 0, 0, 0])
+  assert.deepEqual(mage.mastery, [1, 1, ...Array(12).fill(0)])
   assert.equal(mage.maxHp, 239)
   console.log('Permanent mastery choices and derived stats passed.')
 }

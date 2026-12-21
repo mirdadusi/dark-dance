@@ -71,6 +71,7 @@ export function mountMirror(panel, portrait, p, apply) {
     weapon: p.weapon,
     armor: p.armor,
     forged: p.forged,
+    eirnQuest: p.eirnQuest,
     framing: 'face',
     zoom: 1,
     light: 'studio',
