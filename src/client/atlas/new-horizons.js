@@ -96,7 +96,7 @@ export const horizons = freeze([
   },
   {
     name: 'Mireth',
-    live: false,
+    live: true,
     climate: 'The drowned forest',
     color: '#85d8b8',
     origin: 'Tarnholt',
@@ -106,7 +106,7 @@ export const horizons = freeze([
     view: 'A barge glides through a flooded cypress forest. Lanterns in the canopy shine through green clouds of spores.',
     cycle: 150,
     travel:
-      'Spore fog fills the lower walks for 45 seconds. Follow the carved leaves up to the canopy or pole along the lit canal.',
+      'Spore fog fills the lower walks for 45 seconds. Follow the carved leaves up to the canopy or walk along the lit canal.',
     stops: [
       {
         name: 'Iverfen',
@@ -122,6 +122,8 @@ export const horizons = freeze([
         pin: [58, 39],
         level: 51,
         quest: 'One True Reflection',
+        phases: ['lamp', 'veil', 'lampAgain', 'strike'],
+        encounter: 'mireth',
         place:
           'In a pool beneath the city the trees grow downwards. One branch bears a silver pear in both worlds.',
         task: 'Raise the lantern as a partner veils the pool. Catch Liora in the second beam and bring the silver pear to Yewbridge.',
@@ -151,6 +153,8 @@ export const horizons = freeze([
         pin: [76, 78],
         level: 55,
         quest: 'Iron in the Sap',
+        phases: ['cut', 'bind', 'cutAgain', 'bindAgain', 'strike'],
+        encounter: 'mireth',
         place:
           'Two rows of young trees draw black sap from the roots of a submerged throne. Their fruit ticks like a clock.',
         task: 'Cut and bind each root in turn. Defeat Orren to free the iron seed and follow the buried rails to Othrys.',

@@ -1,5 +1,11 @@
 # Dark Dance artwork
 
+## The Orchard Below
+
+The [Mireth journey](previews/mireth-journey.mp4) and landscape stills use staged cameras and time of day in the game engine. The [drowned forest](src/expeditions/mireth/mireth-art.js), hanging orchards, water, houses and charts use original geometry and drawing code with the existing materials.
+
+The [six mages](previews/mireth-cast.jpg), [armor](previews/mireth-armor.jpg), [creatures](previews/mireth-combat.jpg) and [motion study](previews/mireth-motion.mp4) use the existing rigs in staged lighting. The [portrait tool](tools/mage-portraits.mjs) renders all six HUD images from those models. The dark elf artwork behind the selector is brightened by CSS. Its source file is unchanged. No new characters, third-party components, external assets or motion captures were introduced.
+
 ## A Bell in the Grass
 
 The [journey](previews/avara-journey.mp4) and landscape stills show the game renderer with a staged camera, position and world clock. The [cities, dungeons and steppe](src/expeditions/avara/avara-art.js) use original geometry, existing surface maps and procedural materials. The pennants, knot controls, route chart and [Halion wharf](src/expeditions/lethra/kite-wharf.js) were drawn or built in code.

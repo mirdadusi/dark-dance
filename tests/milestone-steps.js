@@ -94,7 +94,7 @@ export const milestoneSteps = {
     }
   },
   'the room catalog for all open crossings'(c) {
-    assert.deepEqual(regionKeys, ['eirn', 'orsava', 'norrveil', 'selka', 'dhoram', 'lethra', 'avara'])
+    assert.deepEqual(regionKeys, ['eirn', 'orsava', 'norrveil', 'selka', 'dhoram', 'lethra', 'avara', 'mireth'])
     c.catalog = expeditions
   },
   'the map and the simulation look up every entrance'(c) {
@@ -107,7 +107,7 @@ export const milestoneSteps = {
   },
   'each room has a distinct range, a matching chart and a stable save index'({ mapped }) {
     assert.deepEqual(
-      mapped.slice(0, 19).map(({ room, i }) => [room.cx, i]),
+      mapped.slice(0, 22).map(({ room, i }) => [room.cx, i]),
       [
         [2600, 18],
         [2860, 19],
@@ -128,6 +128,9 @@ export const milestoneSteps = {
         [7100, 34],
         [7400, 35],
         [7600, 36],
+        [8000, 37],
+        [8300, 38],
+        [8500, 39],
       ],
     )
     let end = 0

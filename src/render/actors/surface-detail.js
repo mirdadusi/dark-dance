@@ -199,7 +199,7 @@ const materials = `
   float hairLine=0.;
   if(hair>.5){
     hairLine=(.46*sin(along)+.37*cos(along*2.35)+.17*cos(along*3.2-vPattern.y*6.))*hairAA;
-    diffuseColor.rgb*=max(.05,1.+.84*hairLine+.55*grain.x+.24*grain.y+lock*fibers.x);
+    diffuseColor.rgb*=max(.05,1.+.84*hairLine+.44*grain.x+.22*grain.y+.84*lock*fibers.x);
     roughnessFactor=.723-.112*hairLine+.143*grain.x+.047*lock;
   }
 
@@ -225,7 +225,7 @@ const materials = `
     pores = .57*speckle.x+.31*speckle.y+.18*grain.x;
     float oil = 0.;
     if(abs(code+2.14)<.02){
-      float cheek = 1.-smoothstep(.015,.06,abs(vBind.y-1.947));
+      float cheek = 1.-smoothstep(.013,.068,abs(vBind.y-1.947));
       float nose = 1.-smoothstep(.015,.05,abs(vBind.x));
       float front = smoothstep(.055,.13,vBind.z);
       // Separate forehead, nose and lips from the drier cheek, keeping
@@ -250,14 +250,14 @@ const materials = `
       // under the rim when the eyes are open.
       vec2 socket = (vec2(abs(vBind.x),vBind.y) - vec2(.05,1.995))/vec2(.042,.018);
       float eyeShadow = front*(1.-smoothstep(.27,1.23,dot(socket,socket)));
-      diffuseColor.rgb *= 1.-vec3(.21,.22,.21)*eyeShadow;
+      diffuseColor.rgb *= 1.-vec3(.149,.164,.15)*eyeShadow;
       pores += skinDepth*.83;
       // A low-frequency layer of capillaries softens the transition
       // between the warm cheeks and the cooler skin under the eyes.
       float temple = smoothstep(.093,.14,abs(vBind.x));
       float veins = smoothstep(.05,.24,abs(fibers.x+grain.z*.25));
       float cavity = smoothstep(2.011,2.095,vBind.y)+temple*.48;
-      diffuseColor.rgb *= (1.-.34*cavity)*mix(vec3(1.),vec3(.91,.957,1.12),veins*temple);
+      diffuseColor.rgb *= (1.-.255*cavity)*mix(vec3(1.),vec3(.91,.957,1.12),veins*temple);
       // Overhanging brows, the wings of the nose and the lower lip
       // occlude diffuse skylight. Keep the shadow in bind coordinates.
       float jaw=smoothstep(.103,.163,abs(vBind.x))+.5*(1.-smoothstep(1.81,1.874,vBind.y));
@@ -272,17 +272,17 @@ const materials = `
       float muzzle=front*(1.-smoothstep(.009,.027,abs(vBind.y-1.905)));
       float groove=(1.-smoothstep(.001,.008,abs(line)))*muzzle;
       float pad=(1.-smoothstep(.003,.018,abs(line-.011)))*muzzle;
-      diffuseColor.rgb *= vec3(1.)-.15*groove+vec3(.122,.085,.072)*pad;
-      float shelter=.19*jaw+.20*nasal*bridge+.17*chin*bridge+.09*orbit*(1.-bridge);
+      diffuseColor.rgb *= vec3(1.)-.086*groove+vec3(.079,.058,.047)*pad;
+      float shelter=.16*jaw+.14*nasal*bridge+.114*chin*bridge+.065*orbit*(1.-bridge);
       diffuseColor.rgb*=max(vec3(.43),vec3(1.)-shelter*vec3(.76,.97,1.)*front);
       float blush = tissue*(.63+fibers.x+grain.z);
-      float capillary=front*cheek*smoothstep(.04,.31,.52*fibers.x+grain.x);
-      diffuseColor.rgb*=vec3(1.)+vec3(.039,-.067,-.084)*capillary;
-      diffuseColor.rgb *= 1. - vec3(.38,.51,.55)*spots - vec3(.014,.043,.051)*blush;
+      float capillary=front*cheek*smoothstep(.04,.31,.47*fibers.x+grain.x);
+      diffuseColor.rgb*=vec3(1.)+vec3(.052,-.072,-.092)*capillary;
+      diffuseColor.rgb *= 1. - vec3(.27,.34,.39)*spots - vec3(.014,.043,.051)*blush;
       diffuseColor.rgb *= 1. + vec3(.064,.22,.28)*(grain.x+fibers.z);
     }
-    diffuseColor.rgb *= 1.+.22*pores+.13*grain.y+.27*fibers.x;
-    roughnessFactor=.692-.158*oilFilm+.139*pores+.09*grain.x-.031*lips;
+    diffuseColor.rgb *= 1.+.147*pores+.093*grain.y+.17*fibers.x;
+    roughnessFactor=.692-.158*oilFilm+.109*pores+.074*grain.x-.031*lips;
     if(lips>.5){
       roughnessFactor = .623 + .084*grain.x;
       float fold=vBind.x*2180.+1.09*grain.x+vBind.y*130.+.64*sin(vBind.x*370.);
@@ -305,10 +305,10 @@ const materials = `
     + hide*(.73*fibers.x+.61*grain.y-.42*(1.-patina.a))
     + metal*(.022*tool+.38*fibers.x+.14*grain.y-.63*etch-.72*scrape+.29*striation-.18*wear-.48*pits+.37*hammer.z)
     + bone*(.7*fibers.x+.24*grain.x-1.3*boneCracks-.59*flake)
-    + .74*bright-.54*cut+1.13*tufts + .97*mail + thread*.58 + hairLine*.121 + (skin+lips)*(pores*.19+skinDepth) + warp*.44;
+    + .74*bright-.54*cut+1.13*tufts + .97*mail + thread*.58 + hairLine*.121 + (skin+lips)*(pores*.12+.73*skinDepth) + warp*.44;
   // Scattered light travels farther through flesh than through steel.
   // Leave the iris, inlays and luminous stone free to catch the key light.
-  float occlusion = vShelter * (1.-.77*max(jewels,wet)) * (1.-.49*(skin+lips));
+  float occlusion = vShelter * (1.-.77*max(jewels,wet)) * (1.-.66*(skin+lips));
   diffuseColor.rgb *= 1.-occlusion*vec3(.225,.247,.26);
   // Copper tarnish survives inside recesses where polishing cannot reach.
   float stain = smoothstep(.49,.92,occlusion+.43*hammer.y-.17*striation);
@@ -380,7 +380,7 @@ const relief = `
       float stripe=exp(-92.*grainDot*grainDot)*gloss;
       float wearMask=clamp(.65+.53*striation+.72*bright-.64*oxide-.73*occlusion,0.,1.);
       totalEmissiveRadiance+=directionalLights[0].color*mix(vec3(.095),diffuseColor.rgb,.7)*
-        (.23*stripe+.033*gloss)*wearMask*max(0.,dot(normal,keyDir));
+        (.18*stripe+.032*gloss)*wearMask*max(0.,dot(normal,keyDir));
     }
     if(hair+guard>.5){
       vec3 strandDir = guide*inversesqrt(max(1.e-16,dot(guide,guide)));
@@ -416,14 +416,14 @@ const relief = `
       float glint = pow(max(0.,dot(normal,halfEye)),875.);
       float arc = smoothstep(.184,.48,reflective.y) * (1.-smoothstep(.5,.71,reflective.y));
       float tear = pow(max(0.,dot(normal,halfEye)),43.);
-      totalEmissiveRadiance += directionalLights[0].color*(glint*.18 + tear*.006)
-        + vec3(.021,.031,.042)*arc;
+      totalEmissiveRadiance += directionalLights[0].color*(glint*.264 + tear*.005)
+        + vec3(.027,.039,.049)*arc;
     }
     // Warm light wraps tightly around skin shadow boundaries.
     if(skin+lips>.5){
       float incidence = dot(normal,directionalLights[0].direction);
       float band = max(0.,1.-abs(incidence)*1.8);
-      totalEmissiveRadiance += vec3(.164,.081,.055)*directionalLights[0].color*diffuseColor.rgb*band*band;
+      totalEmissiveRadiance += vec3(.12,.078,.062)*directionalLights[0].color*diffuseColor.rgb*band*band;
       // Thin tissue transmits the key near the silhouette. The nose and
       // lips catch a smaller, softer glint than the wet cornea.
       float thin=smoothstep(.123,.167,abs(vBind.x))*(1.-smoothstep(.049,.086,abs(vBind.z)));
@@ -434,7 +434,7 @@ const relief = `
       // to pigment so moon-grey skin does not acquire a red halo.
       float wrap=max(0.,(.52+incidence)/1.52);
       float returnLight=max(0.,wrap-max(0.,incidence));
-      totalEmissiveRadiance+=vec3(.31,.178,.114)*diffuseColor.rgb*
+      totalEmissiveRadiance+=vec3(.328,.217,.167)*diffuseColor.rgb*
         directionalLights[0].color*returnLight*(.42+.58*tissue);
       totalEmissiveRadiance+=directionalLights[0].color*(
         vec3(.57,.19,.085)*diffuseColor.rgb*thin*back*edge

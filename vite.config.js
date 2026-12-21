@@ -14,10 +14,15 @@ export default defineConfig({
             { name: 'three', test: /node_modules\/three\// },
             // Animation solvers are shared by existing rigs in all regions.
             { name: 'motion', test: /src\/render\/motion\/(?!film\.js$)[\w-]+\.js$/ },
+            // The six existing appearances share one set of face and hair builders.
+            {
+              name: 'faces',
+              test: /src\/render\/actors\/(mage-court|dark-elf|dwarven-groom|dermis|features|eyes|visages)\.js$/,
+            },
             // Cache the self-contained armor builders across changes to the world.
             {
               name: 'armory',
-              test: /src\/render\/actors\/(armorer|cuirass|field-harness|plating|shipwreck-gear|avara-regalia|foundry-regalia|rift-regalia)\.js$/,
+              test: /src\/render\/actors\/(armorer|cuirass|field-harness|plating|shipwreck-gear|avara-regalia|mireth-regalia|foundry-regalia|rift-regalia)\.js$/,
             },
           ],
         },

@@ -1,3 +1,4 @@
+import { reedBarge, visitMireth } from './mireth/mireth.js'
 import { kiteFerry, visitAvara } from './avara/avara.js'
 import { iceSkiff, visitLethra } from './lethra/lethra.js'
 import { freightCage, visitDhoram } from './dhoram/dhoram.js'
@@ -25,6 +26,7 @@ voyage('river', riverCutter)
 voyage('cage', freightCage)
 voyage('skiff', iceSkiff)
 voyage('kite', kiteFerry)
+voyage('rush', reedBarge)
 register('coast', 1, 11, coastAction)
 register('sun', 1, 13, sunAction, [4, 5, 9, 10])
 register('north', 1, 15, visitNorth, [4, 5, 10, 11])
@@ -50,10 +52,16 @@ register('line', 8, 8, visitAvara)
 register('line', 10, 12, visitAvara, [10, 11])
 register('line', 15, 30, visitAvara, [15, 16, 18, 19])
 
+register('root', 1, 5, visitMireth, [3, 4])
+register('root', 8, 8, visitMireth)
+register('root', 10, 12, visitMireth, [10, 11])
+register('root', 15, 23, visitMireth, [15, 16])
+register('root', 26, 28, visitMireth)
+
 // A timed control is bound to the exact cue the player saw.
 // Do not cache these short-lived tokens in the shared command table.
-const handlers = { reed: visitSelka, bell: visitDhoram, dial: visitLethra, line: visitAvara }
-const cue = /^(reed|bell|dial|line):(6|7|13|14):([1-9]\d{0,15})$/
+const handlers = { reed: visitSelka, bell: visitDhoram, dial: visitLethra, line: visitAvara, root: visitMireth }
+const cue = /^(reed|bell|dial|line|root):(6|7|13|14):([1-9]\d{0,15})$/
 export function expeditionCommand(action) {
   const command = commands.get(action)
   if (command || typeof action !== 'string') return command

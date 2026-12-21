@@ -25,12 +25,17 @@ const avara = [
   { abyss: 3, accent: '#ffa356', ward: 'gaol' },
   { abyss: 0, accent: '#74edd9', ward: 'basilica' },
 ]
+const mireth = [
+  { abyss: 1, accent: '#6cb6ff', ward: 'grove' },
+  { abyss: 2, accent: '#6affea', ward: 'nursery' },
+]
 const frost = { variant: 'frost', accent: '#bde7ff' }
 const hound = { variant: 'hound' }
 const sailor = { variant: 'sailor' }
 const ordinary = {}
 
 export function expeditionCast(actor) {
+  if (actor.mirethBoss) return mireth[actor.mirethBoss - 1] ?? ordinary
   if (actor.avaraBoss) return avara[actor.avaraBoss - 1] ?? ordinary
   if (actor.lethraBoss) return lethra[actor.lethraBoss - 1] ?? ordinary
   if (actor.dhoramBoss) return dhoram[actor.dhoramBoss - 1] ?? ordinary

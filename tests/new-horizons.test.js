@@ -11,7 +11,7 @@ import { expeditions } from '../src/expeditions/regions.js'
 
 const fights = horizons.flatMap((land) => land.stops.filter((s) => s.boss))
 
-test('The voyages continue from Halion and only Avara has three playable rooms', () => {
+test('The voyages continue from Halion and Avara and Mireth each have three playable rooms', () => {
   const prior = [...continents, ...shores]
   const names = new Set(
     prior.flatMap((land) => [land.name, ...(land.stops ?? land.areas).map((s) => s.name)]),
@@ -25,7 +25,7 @@ test('The voyages continue from Halion and only Avara has three playable rooms',
     const origin = i ? horizons[i - 1] : shores.at(-1)
     assert.equal(land.via, origin.name)
     assert.equal(land.origin, origin.stops[2].name)
-    assert.equal(land.live, i === 0)
+    assert.equal(land.live, i < 2)
     assert.equal(expeditions.filter((r) => r.key === land.name.toLowerCase()).length,land.live ? 3 : 0)
     assert.match(land.color, /^#[0-9a-f]{6}$/i)
     assert.ok(Number.isInteger(land.cycle) && land.cycle > 0)

@@ -1,3 +1,4 @@
+import { orchardFittings } from './mireth-regalia.js'
 import { fittings } from './avara-regalia.js'
 import { inaraFittings } from './foundry-regalia.js'
 // The drowned court wears the skeletons of sea creatures. In the lower forge,
@@ -507,6 +508,7 @@ export function abyssSuit(g, index) {
     rank = index % 3
   mask(g, rank, fire, palette)
   polearm(g, rank, fire, palette)
+  if (index === 1 || index === 2) orchardFittings(g, index === 1, palette)
   for (const s of [-1, 1]) {
     sail(g, s, rank, fire, palette)
     plateSleeve(g, s, palette)

@@ -1,3 +1,4 @@
+import { mirethZone } from '../expeditions/mireth/mireth-plan.js'
 import { avaraZone } from '../expeditions/avara/avara-plan.js'
 import { lethraZone } from '../expeditions/lethra/lethra-plan.js'
 import { dhoramZone } from '../expeditions/dhoram/dhoram-plan.js'
@@ -35,6 +36,9 @@ export function atmosphere(scene, key, sky, dust) {
     peat = new T.Color(0x356760)
   const beams = lightshafts(scene)
   const particles = precipitation(scene)
+  const bog = new T.Color(0x244643)
+  const jade = new T.Color(0x72a891)
+  const spore = new T.Color(0xd0ee85)
   const umbra = new T.Color(0xff5634)
   const bloodHaze = new T.Color(0xd26b62)
   const cloudLight = new T.Color(0xbbd8ff)
@@ -103,12 +107,13 @@ export function atmosphere(scene, key, sky, dust) {
     const gorge = dhoramZone(x)
     const plateau = lethraZone(x)
     const steppe = avaraZone(x)
-    const room = steppe === 0 || plateau === 0 || gorge === 0 || riverZone === 0 || north === 0 || onEirn(x) || desert === 0 ? -1 : interiorAt(x)
+    const grove = mirethZone(x)
+    const room = grove === 0 || steppe === 0 || plateau === 0 || gorge === 0 || riverZone === 0 || north === 0 || onEirn(x) || desert === 0 ? -1 : interiorAt(x)
     particles(x, z, t, ground, room < 0 ? air : { kind: 'clear', intensity: 0 }, quality)
     beams(x, z, t, room, quality)
     dust.visible = room >= 0 || !['rain', 'storm', 'snow', 'blood'].includes(air.kind)
     if (room >= 0) {
-      scene.environmentIntensity = steppe > 0 || plateau > 0 || gorge > 0 || riverZone > 0 || north > 0 || desert > 0 ? 0.29 : 0.165
+      scene.environmentIntensity = grove > 0 || steppe > 0 || plateau > 0 || gorge > 0 || riverZone > 0 || north > 0 || desert > 0 ? 0.29 : 0.165
       scene.environmentRotation.y = 0
       sky.groundColor.setHex(0x664a41)
       const building = room - INTERIORS.length
@@ -119,6 +124,7 @@ export function atmosphere(scene, key, sky, dust) {
       scene.background.setHex(building === 1 ? 0x091427 : 0x080a10)
       const deep = floorAt(x)
       const hue =
+        grove === 1 ? 0x9eeacf : grove === 2 ? 0xffcc88 :
         steppe === 1 ? 0xffc98d : steppe === 2 ? 0xffe6b8 :
         plateau === 1 ? 0xabedff : plateau === 2 ? 0xffc97f :
         gorge === 1 ? 0xadbeff : gorge === 2 ? 0xffc68b :
@@ -129,6 +135,7 @@ export function atmosphere(scene, key, sky, dust) {
             ? [0xffdea6, 0xb8deff, 0xffcb95, 0xffe6c1, 0xc0ebe4, 0xffbe86][building]
             : [0xbba3ed, 0xffddb5, 0x82e0d1, 0xff7755][room]
       scene.fog.color.setHex(
+        grove === 1 ? 0x102e30 : grove === 2 ? 0x0e2839 :
         steppe === 1 ? 0x152832 : steppe === 2 ? 0x342739 :
         plateau === 1 ? 0x062938 : plateau === 2 ? 0x28213b :
         gorge === 1 ? 0x201e3a : gorge === 2 ? 0x431821 :
@@ -226,6 +233,13 @@ export function atmosphere(scene, key, sky, dust) {
       key.color.copy(night).lerp(frost, 0.38 + day * 0.57).lerp(lowSun, sunWarmth * 0.27)
       scene.environmentIntensity += 0.055
     }
+    if (grove === 0) {
+      key.color.copy(night).lerp(sun,day).lerp(lowSun,0.42*sunWarmth)
+      scene.fog.color.copy(nightMist).lerp(bog,.35).lerp(jade,day*.48).lerp(spore,air.intensity*(.07+.13*day))
+      sky.color.copy(ambient).lerp(daylight,day*.66).lerp(jade,.13)
+      sky.groundColor.copy(duskSoil).lerp(bog,.25+.54*day)
+      scene.environmentIntensity+=.08
+    }
     if (steppe === 0) {
       // Dust over ochre soil warms the horizon. Cool, diffuse light
       // remains in the ravine as the sun moves behind the cloud deck.
@@ -275,6 +289,11 @@ export function atmosphere(scene, key, sky, dust) {
     // the eye. Extinguish the foreground glints altogether at totality.
     dust.material.opacity = (0.18 + cinder * 0.21) * (1 - eclipse)
     dust.material.size = 0.063 + pass * 0.019 + cinder * 0.035
+    if (grove === 0) {
+      dust.material.color.copy(jade).lerp(spore,air.spores)
+      dust.material.opacity=.19+air.spores*(air.warning?.7:.53)
+      dust.material.size=.064+.045*air.spores
+    }
     for (const [i, o] of layers.entries()) {
       const dx = wrap(i * 9.17 + t * (0.24 + 0.14 * Math.sin(i * 18.6)) - x, 37)
       const dz = wrap(i * 3.47 + Math.sin(t * 0.14 + i) - z, 29) - 5
@@ -287,6 +306,7 @@ export function atmosphere(scene, key, sky, dust) {
         .lerp(river, 0.49 * shore)
         .lerp(bloodHaze, dusk * 0.83)
         .lerp(cloudLight, 0.36 * cloud)
+      if(grove===0)o.material.color.lerp(jade,.6)
       o.material.opacity =
         (0.083 + pass * 0.14 + shore * 0.13 + (air.kind === 'fog' ? 0.33 * air.intensity : 0.05 * cloud)) *
         (1.13 - day * 0.32 + twilight * 0.43) *

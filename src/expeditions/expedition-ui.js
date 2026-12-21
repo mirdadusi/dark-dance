@@ -1,6 +1,25 @@
 // Client adapters stay outside the rules and replication dependency trees.
+import { barge, roots, mirethRegion } from './mireth/mireth-plan.js'
+import {
+  orchardPrompt,
+  orchardObjective,
+  orchardBook,
+  orchardRoutes,
+  orchardSpeaker,
+  orchardSignature,
+  orchardUpdate,
+} from './mireth/mireth-ui.js'
+import { drawMireth, orchardPlaces } from './mireth/mireth-map.js'
 import { ferry, lines, avaraRegion } from './avara/avara-plan.js'
-import { windPrompt, windObjective, windBook, windRoutes, windSpeaker, windSignature, windUpdate } from './avara/avara-ui.js'
+import {
+  windPrompt,
+  windObjective,
+  windBook,
+  windRoutes,
+  windSpeaker,
+  windSignature,
+  windUpdate,
+} from './avara/avara-ui.js'
 import { drawAvara, windPlaces } from './avara/avara-map.js'
 import { skiff, dials, lethraRegion } from './lethra/lethra-plan.js'
 import {
@@ -195,7 +214,7 @@ export const journeys = {
     objective: windObjective,
     routes: windRoutes,
     guide: 'line',
-    points: lines,
+    points: [...lines, barge],
     panel: 'spindle',
     title: 'The Wind Ledger',
     book: windBook,
@@ -204,6 +223,22 @@ export const journeys = {
     places: windPlaces,
     signature: windSignature,
     update: windUpdate,
+  },
+  mireth: {
+    region: mirethRegion,
+    prompt: orchardPrompt,
+    objective: orchardObjective,
+    routes: orchardRoutes,
+    guide: 'root',
+    points: roots,
+    panel: 'orchard',
+    title: 'The Orchard Below',
+    book: orchardBook,
+    speaker: orchardSpeaker,
+    draw: drawMireth,
+    places: orchardPlaces,
+    signature: orchardSignature,
+    update: orchardUpdate,
   },
 }
 // The Far Shores connect through another port. Only departures from a

@@ -256,7 +256,7 @@ Object.assign(people, {
     ...people.weaver,
     cloth: 0x312254,
     lining: 0xc98b57,
-    skin: 0x4d4d51,
+    skin: 0x7d8388,
     hair: 0xd2d5d9,
     mage: 'woman',
     darkElf: true,

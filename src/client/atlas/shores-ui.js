@@ -107,7 +107,8 @@ export function bossPose(fight, run, time) {
       break
     }
     default:
-      if (active && fight.phases) pose.avara = { phase: fight.phases[run.index], remaining: run.remaining }
+      if (active && fight.phases)
+        pose[fight.encounter ?? 'avara'] = { phase: fight.phases[run.index], remaining: run.remaining }
       pose.abyss = fight.rig.abyss
       pose.phase = open ? 2 : 1
   }
@@ -223,7 +224,9 @@ export function mountShores(panel, studio) {
       planned && !entry.live
         ? `${entry.quest} · ${entry.passage} from ${entry.origin} · ${entry.cycle}s cycle · Travel unavailable`
         : planned
-        ? 'Open · Norrveil → Lethra → Halion → Kite ferry to Avara'
+        ? i === 1
+          ? 'Open · Norrveil → Lethra → Avara → Reed barge at Tarnholt'
+          : 'Open · Norrveil → Lethra → Halion → Kite ferry to Avara'
         : `Open · ${entry.via} → ${entry.origin} → ${entry.name}`
     host.innerHTML = text
     if (planned) paintSurvey(host.querySelector('canvas'), i)

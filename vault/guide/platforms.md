@@ -167,7 +167,7 @@ Review [the cross-platform check](../../mobile/checks/cross-platform.mjs) before
 
 ## 7. Build, inspect and package
 
-Before producing artifacts, inspect free space and the proposed capture cleanup. [housekeeping.mjs](../../tools/housekeeping.mjs) scans matching single-link image and video files directly under `test-results/`. Captures over seven days old are eligible. After the newest captures fill 32 MiB, further captures older than six hours are eligible too. The script checks identity and modification time again before removal. A build checks a 512 MiB reserve. Native SDK tools can need considerably more working space than this lower bound.
+Before producing artifacts, inspect free space and the proposed capture cleanup. [housekeeping.mjs](../../tools/housekeeping.mjs) scans matching single-link image and video files directly under `test-results/`. Captures over seven days old are eligible. After the newest captures fill 32 MiB, further captures older than six hours are eligible too. The script checks identity and modification time again before removal. The same commands inspect Vite's timestamped config files in `node_modules/.vite-temp` and temporary `deps_temp_XXXXXXXX` folders in `node_modules/.vite`. Only recognised outputs older than 24 hours qualify. Unknown files, nested directories, links and changes after inspection prevent cleanup. Keep `deps` for the next run. A build checks a 512 MiB reserve. Native SDK tools can need considerably more working space than this lower bound.
 
 ```sh
 df -h .

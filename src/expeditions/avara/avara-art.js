@@ -1,3 +1,4 @@
+import { reedPier } from './reed-pier.js'
 import * as T from 'three'
 import { expeditionArt, expeditionWaymarks } from '../expedition-art.js'
 import { avaraCenters, avaraZone, lines, windAt } from './avara-plan.js'
@@ -28,6 +29,7 @@ function exterior(root, piece, surface, displayPosition) {
   const anchors = []
   const fields = steppe(root, surface)
   const town = cities(piece, anchors)
+  const pier=reedPier(piece)
   const signal = pennants(root, anchors)
   const fly = riders(root, piece, displayPosition)
   const groups = [...fields.groups, ...town.groups]
@@ -43,6 +45,7 @@ function exterior(root, piece, surface, displayPosition) {
     fields.update(t, hero, strength)
     signal(t, wind)
     fly(world, t)
+    pier(t)
     town.update(world, hero, t, strength)
   }
 }

@@ -13,10 +13,10 @@ const entry = (id, label, who) =>
 const serverURL = 'https://relax.inspaired.tech/dark-dance/?realm=1'
 
 export function gateway(last, login, saved, appearance, accepted, lineage) {
-  return `<aside class="gateArt" data-lineage-art="${lineage}" data-mage="${appearance==='woman'?'woman':'man'}"><strong>Dark Dance</strong><span>A Bell in the Grass</span></aside>
+  return `<aside class="gateArt" data-lineage-art="${lineage}" data-mage="${appearance==='woman'?'woman':'man'}"><strong>Dark Dance</strong><span>The Orchard Below</span></aside>
   <div class="gateway">
     <div class="census" role="status">Connecting to the Vale…</div>
-    <p class="gateLore">Board the kite ferry in Halion. Cross the storm steppes of Avara and silence the bell above Tarnholt.</p>
+    <p class="gateLore">Take the reed barge from Tarnholt to Mireth. Below the drowned streets, an orchard grows upside down.</p>
     <div class="socialTabs">
       <button data-do="register" aria-pressed="${!login}">Create account</button>
       <button data-do="login" aria-pressed="${login}">Sign in</button>

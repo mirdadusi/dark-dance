@@ -102,6 +102,13 @@ export function aimPolearm(b, weight, draw, thrust, wristTurn, follow, sweep) {
   )
 }
 
+// A target in facing space leaves the hand free to steady an implement
+// while the torso twists underneath it. Reuse the two-segment arm solver.
+export function aimHand(b, side, weight, x, y, z, pitch, yaw, roll) {
+  torso.copy(b.hips.quaternion).multiply(b.spine.quaternion).invert()
+  reach(b, side, weight, x, y, z, pitch, yaw, roll)
+}
+
 // The server owns the spell clock. Each pose can be sampled directly even
 // if network snapshots skip part of a cast. The hips start the throw, the
 // shoulders unwind second, and the staff head trails the hands.

@@ -1,3 +1,4 @@
+import { atTarnholt } from '../mireth/mireth.js'
 import { lines, avaraZone, avaraRegion, windAt } from './avara-plan.js'
 import { nearLine, avaraAction, avaraCommand, avaraFight, avaraRewards, inAvaraArena } from './avara.js'
 import { travelBook, routeList } from '../expedition-book.js'
@@ -110,11 +111,13 @@ export function windTask(w, p) {
 }
 
 export function windObjective(w, p) {
+  if (atTarnholt(p)) return ['Mireth · Lv. 50–55', 'Reed barge to Iverfen']
   const goal = windTask(w, p)
   if (!p.gust && [18, 19].includes(stop(p))) return ['The Ravine', windClock(w.time)]
   return [goal.name, goal.hint]
 }
 export function windPrompt(w, p) {
+  if (atTarnholt(p)) return ['rush:0', 'Board the reed barge to Mireth']
   if (p.gust) return
   const i = stop(p)
   if (i < 0) return
@@ -149,14 +152,14 @@ export function windBook(w, p) {
     title = q === 8 ? 'A Bell in the Grass' : 'The forest below'
     dialogue =
       q === 8
-        ? 'I’ve marked the channel. The reed barge must wait for the waters to rise.'
+        ? 'I’ve marked the channel. Find the reed barge by the green lamps in Tarnholt.'
         : 'The threads are roots. Follow them through the cloth and you can see the streets of Mireth.'
     hint =
       q === 6
         ? 'Take a tracing on the sail bridge outside the Basilica.'
         : q === 7
         ? 'Register the tracing at the loom in Tarnholt.'
-        : 'Mireth remains closed. Both wardens can be challenged again.'
+        : 'Sail to Iverfen from the reed pier. Both wardens can be challenged again.'
   }
   if (i === 18 || i === 19) {
     title = 'Above the ravine'
@@ -201,7 +204,13 @@ export function windRoutes(w, p) {
         (wind.gust ? 'open' : wind.warning ? 'warning' : 'still') +
         '">' +
         windClock(w.time) +
-        '</small>',
+        `</small><button class="rushCross" data-do="${
+          atTarnholt(p) ? 'rush:0' : 'guide:line' + lines.length
+        }" ${p.combat > 0 ? 'disabled' : ''}>
+        ${atTarnholt(p) ? 'Board for Mireth' : 'Mireth · Lv. 50–55'}
+        <small>${
+          atTarnholt(p) ? 'Free reed barge to Iverfen' : 'Walk to the reed barge in Tarnholt →'
+        }</small></button>`,
     status(i) {
       const done = ({ 1: 1, 2: 2, 3: 3, 8: 4, 9: 5, 10: 6, 17: 7 }[i] ?? Infinity) <= p.avaraQuest
       const locked = ({ 3: 2, 10: 5, 15: 4, 16: 4 }[i] ?? 0) > p.avaraQuest
@@ -217,6 +226,7 @@ export function windSignature(w, p) {
   return [
     z,
     p.avaraQuest,
+    atTarnholt(p),
     p.knots,
     p.drill,
     stop(p),

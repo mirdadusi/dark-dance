@@ -8,6 +8,7 @@ const slots = {
   selka: ['mill', 'vault'],
   dhoram: ['choir', 'crucible'],
   lethra: ['parallax', 'crown'],
+  mireth: ['grove', 'nursery'],
   avara: ['gaol', 'basilica'],
 }
 export function regionState(world, region) {

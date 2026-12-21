@@ -7,10 +7,10 @@ const { PI, cos, sin, abs, exp, max } = Math
 const tau = 2 * PI
 const woman = {
   mage: 'woman',
-  skin: 0xd3a28b,
+  skin: 0xc9967d,
   hair: 0x442018,
   iris: 0x5c8876,
-  jaw: 0.91,
+  jaw: 0.884,
   brow: 0.86,
   age: 0.42,
   nose: 0.88,
@@ -20,7 +20,7 @@ const man = {
   skin: 0xb38a75,
   hair: 0x261714,
   iris: 0x839fb2,
-  jaw: 1.079,
+  jaw: 1.046,
   brow: 1.12,
   age: 0.64,
   nose: 1.035,
@@ -469,12 +469,12 @@ export function mageHead(g, lady, close, elf = false, dwarf = false) {
     ? {
         mage: human.mage,
         darkElf: true,
-        skin: lady ? 0x505054 : 0x464649,
-        hair: 0x6a627f,
+        skin: lady ? 0x81868a : 0x777d81,
+        hair: 0x75797c,
         iris: lady ? 0xffca7c : 0xedb568,
-        jaw: lady ? 0.854 : 1.047,
+        jaw: lady ? 0.838 : 1.012,
         age: lady ? 0.19 : 0.33,
-        brow: lady ? 0.69 : 0.911,
+        brow: lady ? 0.69 : 0.866,
         nose: lady ? 0.751 : 0.879,
       }
     : human
@@ -501,8 +501,8 @@ export function mageHead(g, lady, close, elf = false, dwarf = false) {
         s = i % 2 ? 1 : -1
       const x = s * (0.068 + t * 0.041),
         y = 1.945 + 0.013 * cos(i * 57.68)
-      const width = 0.00043 + (0.00071 * (1 + sin(i * 4.68))) / 2
-      g.oval([lady ? 0x966049 : 0x8c5841, 0.03, -2], x, y, at(x, y), width, width * 0.93, 0.0011, 5, 3)
+      const width = 0.00031 + (0.00052 * (1 + sin(i * 4.68))) / 2
+      g.oval([lady ? 0xb77b5d : 0x996953, 0.03, -2], x, y, at(x, y), width, width * 0.93, 0.0011, 5, 3)
     }
     if (!lady) {
       for (const [d, c] of [

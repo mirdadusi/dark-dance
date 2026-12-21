@@ -1,4 +1,5 @@
 import { Vector4 } from 'three'
+import { MIRETH, mirethWidths } from '../../expeditions/mireth/mireth-plan.js'
 import { SELKA, selkaWidths } from '../../expeditions/selka/selka-plan.js'
 
 // World-space samples are evaluated after skinning. The portrait renderer
@@ -6,8 +7,16 @@ import { SELKA, selkaWidths } from '../../expeditions/selka/selka-plan.js'
 // One uniform per frame, no additional textures or mesh variants.
 const river = { value: new Vector4(SELKA, selkaWidths[0], -10, 0) }
 export function riverLight(level, weather) {
+  // Mireth's fog beads on armor and clothing. The walkways remain dry
+  // underfoot, so the waterline stays disabled throughout the forest.
+  if (weather?.spores != null) {
+    river.value.set(MIRETH, mirethWidths[0], -10, 0.48 * weather.intensity)
+    return
+  }
+  river.value.x = SELKA
+  river.value.y = selkaWidths[0]
   river.value.z = level ?? -10
-  river.value.w = level != null && ['rain', 'storm'].includes(weather.kind) ? weather.intensity : 0
+  river.value.w = level != null && ['rain', 'storm'].includes(weather?.kind) ? weather.intensity : 0
 }
 
 export function riverFinish(shader) {

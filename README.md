@@ -1,8 +1,22 @@
-# Dark Dance · A Bell in the Grass
+# Dark Dance · The Orchard Below
 
 Dark Dance is a dark fantasy action RPG for the browser, Android and iOS. Explore the Vale as a mage, learn one of six schools of magic and defend the cities when the blood moon rises. Play solo, invite a private party or meet other players in one persistent world.
 
 **[Play online](https://relax.inspaired.tech/dark-dance/)** · [Download version 0.10.0](https://github.com/mirdadusi/dark-dance/releases/tag/v0.10.0) · [Controls](#controls) · [Hosting](#host-online) · [Licenses and credits](#licenses-and-credits)
+
+## The Orchard Below · 0.26.0
+
+![Lanterns over the canals in Iverfen](previews/mireth-iverfen.jpg)
+
+**Mireth is open.** Take the reed barge in Tarnholt, Avara. For directions from the Vale see [the crossing](vault/design/mireth.md#getting-there). Levels 50–55 are recommended for combat. Look for Iona’s register in Iverfen and light the two lamps in either order. When the green spores fall, climb into the canopy for a clearer view.
+
+[Watch the journey](previews/mireth-journey.mp4) · [Drowned streets](previews/mireth-drowned.jpg) · [Canopy walk](previews/mireth-canopy.jpg) · [Yewbridge](previews/mireth-yewbridge.jpg)
+
+In [the Inverted Grove](previews/mireth-grove.jpg), follow the roots to find the true reflection. In [the Royal Nursery](previews/mireth-nursery.jpg), cut and bind two grafts under the throne. Bring a partner to answer each cue or use the solo lever when prompted. Practise at the dungeon entrances or from the Vale under **World Map → Atlas → New Horizons → Mireth**.
+
+The six returning mages have softer features. Both dark elves now have light silver-grey skin. Inspect the [faces](previews/mireth-cast.jpg), [wet armor](previews/mireth-armor.jpg) and [monsters](previews/mireth-combat.jpg), or [watch their combat poses in motion](previews/mireth-motion.mp4).
+
+[Quest and boss guide](vault/design/mireth.md) · [How the forest works](vault/guide/mireth.md) · [Checks and limits](vault/evidence/orchard-below.md)
 
 ## A Bell in the Grass · 0.25.0
 
@@ -24,7 +38,7 @@ Meet at the winches to fight Varro or at the sheets to face Vesper. A partner an
 
 The [sky changes with realm time](previews/heavens-sky.mp4). From the same stretch of shore, watch [dawn over the mountains](previews/heavens-dawn.jpg), [a cloud cross the sun](previews/heavens-clouds.jpg) and [the eclipse](previews/heavens-eclipse.jpg). Moving clouds soften the direct light on the ground and water. At [sunset in the Vale](previews/heavens-vale.jpg), face west to see the last light through the city towers.
 
-Open **World Map → Atlas → New Horizons** in the Vale. Select a numbered pin and choose **Rehearse** at either dungeon. In **Solo**, play every cue. In **Duo · simulated**, your partner takes the answering cues and you land the strike. You can practise at any level. [Mireth and Othrys](vault/design/moving-heavens.md) remain proposals.
+Open **World Map → Atlas → New Horizons** in the Vale. Select a numbered pin and choose **Rehearse** at either dungeon. In **Solo**, play every cue. In **Duo · simulated**, your partner takes the answering cues and you land the strike. You can practise at any level. [Othrys](vault/design/moving-heavens.md) is a preview.
 
 | Chart | Cities | Dungeon rehearsals |
 | --- | --- | --- |
@@ -279,7 +293,7 @@ Open [the local game](http://127.0.0.1:4177/) and keep the terminal running. Loc
 
 ### Build storage
 
-Run `npm run clean:preview` to see which generated captures qualify for removal. `npm run clean` applies the rule. Before each build the same check trims screenshots and recordings directly under `test-results/`. Files younger than six hours stay, even when over budget. Older files outside the newest 32 MiB expire, as do all captures older than seven days. The build stops below 512 MiB of free space. Rebuilding replaces `dist/`. Packaging replaces one local release archive and removes its staging directory on exit.
+Run `npm run clean:preview` to see which generated captures qualify for removal. `npm run clean` applies the rule. Before each build the same check trims screenshots and recordings directly under `test-results/`. Files younger than six hours stay, even when over budget. Older files outside the newest 32 MiB expire, as do all captures older than seven days. After 24 hours, abandoned Vite config files and matching temporary dependency builds also qualify. The current dependency cache stays in place. The build stops below 512 MiB of free space. Rebuilding replaces `dist/`. Packaging replaces one local release archive and removes its staging directory on exit.
 
 This cleanup excludes previews, Git history, releases, keys, world files, accounts, browser data and hand-written diagnostics.
 
@@ -602,7 +616,7 @@ See [ARTWORK.md](ARTWORK.md) for asset provenance, generation prompts, texture l
 
 ### The Brine Bride
 
-Open the [Vaultbench project](vault/projects/dark-dance.md). Run `npm run check:vault` and `npm run test:bdd` for the 36 requirements and 78 scenarios. Run `node --test tests/eirn.test.js tests/eirn-network.test.js tests/ascent.test.js` for solo, staged two-client and progression checks. After building, run `node tests/eirn-browser.mjs` and `node tests/ascent-browser.mjs`. See [verification scope](vault/evidence/brine-bride.md). Public admission stays at 200.
+Open the [Vaultbench project](vault/projects/dark-dance.md). Run `npm run check:vault` and `npm run test:bdd` for the 44 requirements and 94 scenarios. Run `node --test tests/eirn.test.js tests/eirn-network.test.js tests/ascent.test.js` for solo, staged two-client and progression checks. After building, run `node tests/eirn-browser.mjs` and `node tests/ascent-browser.mjs`. See [verification scope](vault/evidence/brine-bride.md). Public admission stays at 200.
 
 ### Drowned Horizon · 0.16
 

@@ -114,7 +114,7 @@ export function timedWard({ key, verb, centers, points, zoneAt, rooms, hazard, w
     if (victory) s.until = w.time + (zone === 1 ? 60 : 90)
     for (const b of w.bolts) if (b.owner === e.id) b.life = 0
   }
-  const danger = (p, zone) => contains(p, zone) && hazard(p.x - centers[zone], zone)
+  const danger = (p, zone) => contains(p, zone) && hazard(p.x - centers[zone], zone, p.z)
   function tick(w, zone, players, dt, events, damage) {
     const s = fight(w, zone)
     if (!players.some((p) => present(p, zone))) {

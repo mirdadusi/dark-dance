@@ -120,9 +120,19 @@ export function worldNews(enemies) {
   return { hunts, raiders }
 }
 
-export function publicEnemy({ home, patrol, post, cd, attacks, ...visible }) {
+export function publicEnemy({ home, patrol, post, cd, attacks, mirrorTrace, ...visible }) {
   // The HUD uses the coastal clock. Only resend the rig when its veil changes.
   if (visible.vessa) visible.unveiled = Number(visible.unveiled > 0)
+  // Render the visible trail in the Grove without exposing its target identity.
+  if (mirrorTrace) visible.mirrorTrace = { trail: mirrorTrace.trail }
+  return visible
+}
+
+// Reflection waypoints are only needed by the authoritative integrator.
+// The same public positions and velocities drive both compact and full clients.
+export function publicBolt(b) {
+  if (!b.reflections) return b
+  const { reflections, ...visible } = b
   return visible
 }
 
@@ -233,7 +243,7 @@ export function realmBroadcast(room, events) {
   const shots = new Map(),
     dangers = []
   for (const b of bolts) {
-    const row = encode(next, prior, b, true)
+    const row = encode(next, prior, publicBolt(b), true)
     if (b.hostile || !withOwner(b, players[b.owner])) dangers.push(row)
     else append(shots, b.owner, row)
   }

@@ -1,6 +1,6 @@
 # Dark Dance · Google Play review worksheet
 
-Internal draft for `tech.inspaired.darkdance`. This source review covers the Android client and the 0.25.0 game it loads. Recheck the live service, service providers and final bundle before submitting any declarations.
+Internal draft for `tech.inspaired.darkdance`. This source review covers the Android client and the 0.26.0 game it loads. Recheck the live service, service providers and final bundle before submitting any declarations.
 
 ## What crosses the device boundary
 

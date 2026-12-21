@@ -8,7 +8,7 @@ Sign out before switching devices, then sign in with the same public mage name a
 
 The clients support portrait and landscape, safe areas and a retry screen for failed loads. A broken game socket returns the player to the game's sign-in flow. The clients do not collect credentials or request storage, camera, contact or location permissions. The Android back action opens the pause menu or backs out of the active panel.
 
-In **0.25.0 · A Bell in the Grass**, tap the kite ferry on the Lethra map and board it in Halion. In Avara tap the radar to find the Wind Ledger. Select a destination to walk there. You can practise either boss in the Vale under **World Map → Atlas → New Horizons**. Mireth and Othrys are previews. The hosted web update uses the existing native clients.
+In **0.26.0 · The Orchard Below**, tap Mireth on the Avara map and board the reed barge in Tarnholt. Tap the radar in Iverfen to read the street register. Tap a destination to walk there. You can practise either boss in the Vale under **World Map → Atlas → New Horizons → Mireth**. Othrys remains a preview. The hosted web update uses the existing native clients.
 
 In **0.23.0 · An Hour Without Stars**, take the icebreaker to Norrveil, choose Lethra on the map and board the ice skiff in Skallvik. Tap the belfry numerals and meridian controls in the Lunar Charts.
 

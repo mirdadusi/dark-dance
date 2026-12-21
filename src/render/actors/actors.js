@@ -1,3 +1,4 @@
+import { mirethMotion } from '../motion/mireth-motion.js'
 import { avaraMotion, pendantMotion } from '../motion/avara-motion.js'
 import { abyssMotion } from '../motion/abyss-motion.js'
 import { lunarMotion } from '../motion/lunar-motion.js'
@@ -349,7 +350,8 @@ function surface(hit, remote, fade = 0, school = '') {
     m.depthWrite = false
     m.opacity = (1 - 0.18 * fade) ** 1.62
   }
-  if (remote) m.color.setRGB(0.92, 0.84, 1.13)
+  // Keep the distant ally tint neutral on skin, hair and insignia.
+  if (remote) m.color.setRGB(0.968, 0.984, 1.02)
   m.emissive.setRGB(level * 0.044, level * 0.013, level * 0.006)
   fabricTexture ||= weave()
   m.onBeforeCompile = (shader) => {
@@ -2529,6 +2531,7 @@ export function createActor(kind, hunt, accent, dungeon, wing, cave, rift, abyss
   const eclipse = solar && lunarMotion(b, azra)
   const rigging = hasPendants(abyss) && avaraMotion(b, abyss === 3)
   const pendants = hasPendants(abyss) && pendantMotion(b, abyss === 3)
+  const orchard = (abyss === 1 || abyss === 2) && mirethMotion(b, abyss === 1)
   const courtStrike = abyss != null && abyssMotion(b, abyss)
   const song = choir && cantorMotion(b)
   const foundry = (choir || abyss === 4) && foundryMotion(b, choir)
@@ -2914,7 +2917,8 @@ export function createActor(kind, hunt, accent, dungeon, wing, cave, rift, abyss
     let stance = footwork && footwork(cast, spell, pose, speed, fall)
     if (courtStrike) {
       const avara = rigging && rigging(dt, params.avara, speed, fall)
-      stance = avara || courtStrike(pose, dt, speed, fall)
+      const mireth = orchard && orchard(dt, params.mireth, speed, fall, pose)
+      stance = avara || mireth || courtStrike(pose, dt, speed, fall)
     }
     if (shoulders) shoulders(dt, attack, wind, swing, spell, step, stagger, fall)
     if (sunlight) {

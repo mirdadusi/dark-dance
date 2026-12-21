@@ -1,3 +1,4 @@
+import { barge } from '../mireth/mireth-plan.js'
 import { AVARA, avaraCenters, avaraZone, lines, alarmBounds, windAt } from './avara-plan.js'
 import { avaraWidth, avaraLots, wrecks, shelters } from './avara-obstacles.js'
 import { avaraFight, avaraLord } from './avara.js'
@@ -147,6 +148,15 @@ export function windPlaces(w, p, big) {
       label: macro ? [sign * 6, 0] : [5, 12].includes(i) ? [0, 2.4] : [sign * 3.2, 0],
     }
   })
+  if (!z && (!big || p.z < 0))
+    spots.push({
+      ...barge,
+      name: big ? 'Mireth' : 'Reed pier',
+      kind: 'exit',
+      label: big ? [-9, 0] : [-3, 0],
+      labelSize: big ? 0.032 : undefined,
+      accent: '#8deec2',
+    })
   const boss = z && avaraLord(w, z)
   if (boss)
     spots.push({

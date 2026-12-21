@@ -1,3 +1,6 @@
+import { MIRETH, mirethZone } from '../expeditions/mireth/mireth-plan.js'
+import { spans } from '../expeditions/mireth/mireth-terrain.js'
+import { crosslinks } from '../expeditions/mireth/mireth-obstacles.js'
 import { AVARA, avaraZone } from '../expeditions/avara/avara-plan.js'
 import { LETHRA, skiff, lethraZone } from '../expeditions/lethra/lethra-plan.js'
 import { NORTH, northZone } from '../expeditions/norrveil/norrveil-plan.js'
@@ -29,6 +32,7 @@ const roads = [
   [dhoramZone, DHORAM, -290],
   [lethraZone, LETHRA, -700],
   [avaraZone, AVARA, -700],
+  [mirethZone, MIRETH, -680],
 ]
 function via(start, goal, range, cx, waypoints) {
   const bends = waypoints.map(([u, z]) => ({ x: cx + u, z }))
@@ -41,6 +45,43 @@ function via(start, goal, range, cx, waypoints) {
     cursor = leg.at(-1) ?? cursor
   }
   return steps
+}
+
+// Walk the selected bank along the unbroken forest spans. Switch to
+// the centre only at a pier or crosswalk, never in the water between.
+function forestRoute(start, goal, range) {
+  const side =
+    goal.i === 24
+      ? 1
+      : goal.i === 25
+      ? -1
+      : Math.abs(start.x - MIRETH) > 9 && Math.abs(start.x - MIRETH) < 15
+      ? Math.sign(start.x - MIRETH)
+      : 0
+  if (!side) return
+  const x = side * 12
+  const north = goal.z < start.z
+  const runs = []
+  for (const [a, b] of spans) {
+    const last = runs.at(-1)
+    if (last?.[1] === a) last[1] = b
+    else runs.push([a, b])
+  }
+  if (!north) runs.reverse()
+  const stopovers = []
+  for (const [a, b] of runs) {
+    const high = Math.min(a, Math.max(start.z, goal.z))
+    const low = Math.max(b, Math.min(start.z, goal.z))
+    if (high <= low) continue
+    const [from, to] = north ? [high, low] : [low, high]
+    if (from !== start.z) stopovers.push([0, from])
+    // A single forest can be longer than the 192 m search window.
+    const bridges = crosslinks.filter((z) => z < high && z > low)
+    if (!north) bridges.reverse()
+    stopovers.push([x, from], ...bridges.map((z) => [x, z]), [x, to])
+    if (to !== goal.z) stopovers.push([0, to])
+  }
+  if (stopovers.length) return via(start, goal, range, MIRETH, stopovers)
 }
 
 export function pathTo(start, goal, range = 1.15) {
@@ -66,6 +107,10 @@ export function pathTo(start, goal, range = 1.15) {
   if (Math.abs(start.z - goal.z) > 55) {
     for (const [zone, x, limit] of roads) {
       if (zone(start.x) !== 0 || zone(goal.x) !== 0) continue
+      if (x === MIRETH) {
+        const way = forestRoute(start, goal, range)
+        if (way) return way
+      }
       const a = { x, z: Math.max(limit, start.z) },
         b = { x, z: Math.max(limit, goal.z) }
       const toRoad = localPath(start, a, 0.6)
@@ -96,6 +141,7 @@ function localPath(start, goal, range) {
       dhoramZone(start.x) >= 0 ||
       lethraZone(start.x) >= 0 ||
       avaraZone(start.x) >= 0 ||
+      mirethZone(start.x) >= 0 ||
       goal === cage ||
       goal === skiff) &&
     straight(start, goal)
@@ -150,7 +196,9 @@ function localPath(start, goal, range) {
 // tick. Stale movement is cancelled if combat starts or a door changes rooms.
 export function followGuide(p, g, now) {
   if (!g || p.hp <= 0 || p.combat > 0 || g.room !== interiorAt(p.x)) return null
-  while (g.steps.length && distance(p, g.steps[0]) < 0.24) {
+  // A grid endpoint can sit just inside interaction range. Cutting the last
+  // corner would leave the player outside it with no prompt.
+  while (g.steps.length > 1 && distance(p, g.steps[0]) < 0.24) {
     g.steps.shift()
     g.best = Infinity
   }

@@ -1,4 +1,16 @@
 import {
+  inMirethArena,
+  pausedMireth,
+  canHitMireth,
+  hitMireth,
+  helpedMireth,
+  mirethVolley,
+  markReflection,
+  sampleReflection,
+} from './mireth/mireth-encounters.js'
+import { mirethDefeat } from './mireth/mireth.js'
+export { followReflection } from './mireth/mireth-encounters.js'
+import {
   inAvaraArena,
   pausedAvara,
   canHitAvara,
@@ -134,6 +146,20 @@ const lines = encounters({
   defeat: avaraDefeat,
   volley: avaraVolley,
 })
+const roots = encounters({
+  contains: inMirethArena,
+  paused: pausedMireth,
+  canHit: canHitMireth,
+  hit: hitMireth,
+  active: helpedMireth,
+  defeat: mirethDefeat,
+  volley: mirethVolley,
+})
+// The two orchard attacks use their own volleys from the first opening.
+// Only Liora samples a bounded trace during the telegraphed wind-up.
+roots[1].mark = markReflection
+roots[1].sample = sampleReflection
+roots[1].volleyFirst = roots[2].volleyFirst = true
 export function expeditionBoss(e) {
   if (e.kind !== 'warden') return null
   if (e.vessa) return bride
@@ -142,5 +168,6 @@ export function expeditionBoss(e) {
   if (e.selkaBoss) return river[e.selkaBoss]
   if (e.dhoramBoss) return bells[e.dhoramBoss]
   if (e.lethraBoss) return dials[e.lethraBoss]
-  return lines[e.avaraBoss]
+  if (e.avaraBoss) return lines[e.avaraBoss]
+  return roots[e.mirethBoss]
 }

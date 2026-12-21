@@ -22,7 +22,7 @@ export function elvenFeatures(g, p, at, distant) {
       const x = 0.122 * (1 - t) + reach * t + 0.009 * sin(PI * t) - 0.008 * sin(a) * u
       const y = 1.958 + 0.068 * t + 0.064 * t * t + w * sin(a) + 0.008 * sin(PI * t)
       const z = 0.018 - 0.077 * t - 0.052 * t * t + u * (inner * 0.021 + 0.023 * helix - 0.012) + ridge
-      const tone = 0.48 + 0.51 * helix + 0.13 * sin(a) - 0.28 * sin(PI * t)
+      const tone = 0.54 + 0.44 * helix + 0.1 * sin(a) - 0.17 * sin(PI * t)
       return [s * x, y, z, [tone * 1.04, tone, tone]]
     }
     g.grid(skin, distant ? 8 : 12, distant ? 6 : 11, (u, t) => ear(t, tau * u), true)

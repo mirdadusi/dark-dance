@@ -1,3 +1,5 @@
+import { mirethZone } from '../expeditions/mireth/mireth-plan.js'
+import { mirethAir } from '../expeditions/mireth/mireth-air.js'
 import { avaraZone, windAt } from '../expeditions/avara/avara-plan.js'
 import { lethraZone, eclipseAt } from '../expeditions/lethra/lethra-plan.js'
 import { dhoramZone, flashTimes, STORM_SECONDS } from '../expeditions/dhoram/dhoram-plan.js'
@@ -42,6 +44,7 @@ export function climate(w, p) {
   if (p && selkaZone(p.x) === 0 && kind !== 'blood') {
     if (kind === 'snow' || waterPhase(w.time) !== 'low') kind = 'rain'
   }
+  if (p && mirethZone(p.x) === 0) return { ...mirethAir(w.time,p.x,p.z),until }
   if (p && avaraZone(p.x) === 0 && kind !== 'blood') {
     // The gust raises a fast cloud bank during the white pennant warning.
     // The 120 s period also divides the day, so stars remain on the sky clock.

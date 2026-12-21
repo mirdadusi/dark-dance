@@ -1,0 +1,105 @@
+#panel .rushCross {
+  display: block;
+  width: 100%;
+  margin: 7px 0 10px;
+  padding: 10px 11px;
+  text-align: left;
+  background: linear-gradient(105deg, #18413b, #142b2e);
+  border: 1px solid #87d6b98c;
+  color: #b1f1d6;
+  font: 600 16px var(--display);
+}
+#panel .rushCross small {
+  display: block;
+  color: #cde5d9;
+  font: 15px var(--body);
+}
+#panel .rushCross:hover {
+  background: #23594c;
+}
+.orchardStory {
+  background: linear-gradient(135deg, #446853, #142d30 47%, #091c20);
+}
+.orchardStory .sunPortrait {
+  background: radial-gradient(ellipse at 42% 34%, #72cfb565, #071c1be5 76%),
+    url('/assets/rock_wall_08_diff_1k.jpg') center/cover;
+}
+#panel :is(.orchardStory .eText small, .orchardLog .seaStep span, #orchardHint) {
+  color: #a7e8cd;
+}
+#panel #mirethClock {
+  padding: 7px 10px;
+  margin: 9px 0;
+  border-left: 2px solid currentColor;
+  color: #f4df9b;
+  background: linear-gradient(90deg, #2b726a78, transparent);
+}
+.orchardLog .eOpen {
+  border-bottom: 1px solid #97c5ad70;
+  margin-bottom: 8px;
+}
+.streetLights {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 12px;
+  font: 600 15px var(--body);
+  margin: 7px 0;
+  color: #d4ddd9;
+}
+.streetLights .lit {
+  color: #ffdc81;
+}
+#panel .scars {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 7px;
+  margin-top: 8px;
+}
+#panel .scars button.framed {
+  background: linear-gradient(115deg, #251b18, #5c4124, #231915);
+  margin: 0;
+  padding: 5px;
+  font: 600 14px var(--display);
+  min-height: 60px;
+  color: #ffdea3;
+}
+#panel .scars button:is(:hover, :focus-visible) {
+  border-color: #f9d879;
+  background: #55513b;
+}
+#panel .scars svg {
+  display: block;
+  height: clamp(34px, 8vh, 64px);
+  max-width: 100%;
+  margin: auto;
+}
+@media (max-width: 490px) {
+  #panel .orchardStory .eText {
+    padding: 12px;
+  }
+  #panel .orchardStory .eText p {
+    margin: 8px auto;
+  }
+}
+@media (max-height: 520px) and (orientation: landscape) {
+  #panel .orchardStory .eText {
+    padding: 8px 13px;
+  }
+  #panel .orchardStory .eText p {
+    font-size: 18px;
+    line-height: 1.04;
+    margin: 6px 0;
+  }
+  #panel .orchardStory .eText div {
+    margin-bottom: 3px;
+  }
+  #panel .orchardStory:has(.scars) .eText p {
+    display: none;
+  }
+  #panel .scars svg {
+    height: 30px;
+  }
+  #panel .orchardStory .eText h3 {
+    font-size: 19px;
+  }
+}

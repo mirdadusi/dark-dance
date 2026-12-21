@@ -4,7 +4,7 @@ import { deliveryDue, realmClock, STEP_MS } from './server/realm-clock.js'
 import { expeditionAt } from './expeditions/regions.js'
 import { publicScope } from './server/region-stream.js'
 import { streamFrame } from './net/stream.js'
-import { realmBroadcast, privateEvent, publicMage, publicEnemy, visibleEffect, worldNews } from './server/realm-stream.js'
+import { realmBroadcast, privateEvent, publicMage, publicEnemy, publicBolt, visibleEffect, worldNews } from './server/realm-stream.js'
 import { isIP } from 'node:net'
 import { randomBytes } from 'node:crypto'
 import { crossing } from './expeditions/expedition-actions.js'
@@ -69,7 +69,7 @@ function battlefield(world, id) {
     worldNews: worldNews(world.enemies),
     players,
     enemies: world.enemies.filter(local).map(publicEnemy),
-    bolts: world.bolts.filter(local),
+    bolts: world.bolts.filter(local).map(publicBolt),
     drops: [],
     lootSeed: undefined,
   }

@@ -1,3 +1,5 @@
+import { createMireth, validMireth, wakeMireth, mirethRest, tickMireth } from './mireth/mireth.js'
+import { restoreMirethRun } from './mireth/mireth-encounters.js'
 import { createAvara, validAvara, wakeAvara, avaraRest, tickAvara } from './avara/avara.js'
 import { restoreAvaraRun } from './avara/avara-encounters.js'
 import { validFlight } from './avara/avara-flight.js'
@@ -34,6 +36,7 @@ export function createExpeditions(previous) {
     dhoram: createDhoram(previous?.dhoram),
     lethra: createLethra(previous?.lethra),
     avara: createAvara(previous?.avara),
+    mireth: createMireth(previous?.mireth),
   }
 }
 export const validExpeditions = (w) =>
@@ -43,7 +46,8 @@ export const validExpeditions = (w) =>
   validSelka(w) &&
   validDhoram(w) &&
   validLethra(w) &&
-  validAvara(w)
+  validAvara(w) &&
+  validMireth(w)
 export function restoreExpeditions(w, party) {
   w.eirn ??= createCoast()
   w.orsava ??= createOrsava()
@@ -52,6 +56,7 @@ export function restoreExpeditions(w, party) {
   w.dhoram ??= createDhoram()
   w.lethra ??= createLethra()
   w.avara ??= createAvara()
+  w.mireth ??= createMireth()
   if (party) releaseLantern(w)
 }
 
@@ -59,6 +64,7 @@ export function restoreExpeditions(w, party) {
 // are derived, and combat credit is restored separately on the same world.
 const stage = (n, max = 6) => (Number.isInteger(n) && n >= 0 && n <= max ? n : 0)
 export function expeditionProgress(profile) {
+  const mirethQuest = stage(profile?.mirethQuest, 8)
   return {
     eirnQuest: stage(profile?.eirnQuest),
     sunQuest: stage(profile?.sunQuest),
@@ -70,6 +76,8 @@ export function expeditionProgress(profile) {
     bearing: profile?.lethraQuest === 4 ? stage(profile.bearing, 7) : 0,
     avaraQuest: stage(profile?.avaraQuest, 8),
     knots: profile?.avaraQuest === 4 ? stage(profile.knots, 2) : 0,
+    mirethQuest,
+    lamps: mirethQuest >= 2 ? 3 : mirethQuest === 1 ? stage(profile.lamps, 2) : 0,
   }
 }
 export function expeditionBonuses(p) {
@@ -87,6 +95,7 @@ export const emptyRuns = Object.freeze({
   dhoramRun: 0,
   lethraRun: 0,
   avaraRun: 0,
+  mirethRun: 0,
   gust: 0,
   drill: 0,
   tether: false,
@@ -104,6 +113,8 @@ export function resumeExpeditions(w, hero, player) {
   restoreLethraRun(w, hero, player)
   wakeAvara(w, hero)
   restoreAvaraRun(w, hero, player)
+  wakeMireth(w, hero)
+  restoreMirethRun(w, hero, player)
   if (player.gust && validFlight(player)) hero.gust = player.gust
 }
 
@@ -111,6 +122,7 @@ export const expeditionRest = (p) =>
   dhoramRest(p) ||
   lethraRest(p) ||
   avaraRest(p) ||
+  mirethRest(p) ||
   selkaRest(p) ||
   northRest(p) ||
   sunRest(p) ||
@@ -125,4 +137,5 @@ export function tickExpeditions(w, players, dt, events, damage, spawn) {
   tickDhoram(w, players, dt, events, damage, spawn)
   tickLethra(w, players, dt, events, damage, spawn)
   tickAvara(w, players, dt, events, damage, spawn)
+  tickMireth(w, players, dt, events, damage, spawn)
 }

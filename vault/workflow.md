@@ -11,6 +11,8 @@ Start with the [3D development course](guide/start.md) for your first change. Th
 
 Open the folder containing `package.json` in VS Code. Select **Vaultbench → Projects → Dark Dance**. The project record puts new requirements under `vault/requirements` with prefix `DD`. The source, tests and vault live in the same workspace. Use **Connections** on a source file to find requirements affected by a change.
 
+To work on [Mireth](design/mireth.md), start with [the street register](requirements/DD-042-orchard.md). Follow [its steps](../tests/mireth-steps.js), [the engineering walkthrough](guide/mireth.md) and [the verification notes](evidence/orchard-below.md). Use the two-client checks for changes to cue timing.
+
 For a complete expedition, start with [A Bell in the Grass](design/avara.md). Follow [a gust from the server to the screen](guide/avara.md), compare [the eight scenarios](../tests/avara-steps.js) with their requirements, then run the [two-client and browser checks](evidence/bell-in-the-grass.md).
 
 For a worked graphics example, follow [DD-035](requirements/DD-035-moving-sky.md) through [the light calculation](design/moving-sky.md), [its executable steps](../tests/heavens-steps.js) and [the GPU comparison](../tests/sky-light-browser.mjs). For an example of a proposed world with working practice controls, use [DD-034](requirements/DD-034-sky-trials.md) and [The Moving Heavens](design/moving-heavens.md).

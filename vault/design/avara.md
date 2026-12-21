@@ -7,7 +7,7 @@ status: active
 
 # A Bell in the Grass
 
-Avara is open from Halion in [Lethra](lethra.md). At Kestrel Rise the wind rings a bell no one can find. Follow its sound from the roofs down through the prison, over the ravine and north to the cloth nave. The last toll gives the outline of a drowned forest. Register that outline at the loom to complete the voyage. [Mireth](moving-heavens.md) remains a chart and two rehearsals.
+Avara is open from Halion in [Lethra](lethra.md). At Kestrel Rise the wind rings a bell no one can find. Follow its sound from the roofs down through the prison, over the ravine and north to the cloth nave. The last toll gives the outline of a drowned forest. Register that outline at the loom to complete the voyage. Take the reed barge in Tarnholt to [Mireth](mireth.md).
 
 ## First visit
 

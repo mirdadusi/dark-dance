@@ -7,7 +7,7 @@ import {
   expeditionBonuses, emptyRuns, resumeExpeditions, expeditionRest, expeditionSpeed, recordSpell,
   releaseLantern, advanceFlight,
 } from '../expeditions/expedition-state.js'
-import { expeditionBoss } from '../expeditions/expedition-combat.js'
+import { expeditionBoss, followReflection } from '../expeditions/expedition-combat.js'
 import { expeditionCommand } from '../expeditions/expedition-actions.js'
 import { floors, floorAt } from '../expeditions/abyss/abyss-plan.js'
 import { validAbyss, enterFloor, seal, depthStats, floorDefeat, floorVolley, phaseHit } from '../expeditions/abyss/abyss.js'
@@ -1119,7 +1119,7 @@ function nearest(list, source, limit, visibleOnly = false) {
 }
 
 function shoot(w, a, kind, dir, speed, range, power, hue = 0, style = 0) {
-  w.bolts.push({
+  const bolt = {
     id: 'bolt' + ++w.serial,
     x: a.x,
     z: a.z,
@@ -1133,7 +1133,9 @@ function shoot(w, a, kind, dir, speed, range, power, hue = 0, style = 0) {
     vx: dir.x * speed,
     vz: dir.z * speed,
     life: range / speed,
-  })
+  }
+  w.bolts.push(bolt)
+  return bolt
 }
 
 function targets(w, p, enemies = w.enemies) {
@@ -1664,6 +1666,7 @@ function tickEnemy(w, e, players, dt, events, nearby) {
   const boss = e.kind === 'warden'
   const spec = BESTIARY[e.kind]
   if (e.windup > 0) {
+    expedition?.sample?.(e, w)
     e.windup = Math.max(0, e.windup - dt)
     if (!e.windup) {
       release(w, e, players, events)
@@ -1700,7 +1703,8 @@ function tickEnemy(w, e, players, dt, events, nearby) {
   const visible = clearShot(e, target)
   if (e.cd === 0 && d <= spec.reach && visible) {
     e.attacks++
-    const fan = boss && e.attacks % 2 === 0
+    const fan = boss && e.attacks % 2 === (expedition?.volleyFirst ? 1 : 0)
+    expedition?.mark?.(e, fan ? target : null)
     e.windup = fan ? 0.65 : spec.delay
     e.radius = fan ? 0 : e.hunt === 0 ? 4.1 : spec.radius
     e.tx = target.x
@@ -1734,6 +1738,7 @@ function tickBolt(w, b, dt, events, pass) {
   const owner = w.players[b.owner]
   if (isFighter(w, owner) && w.war.paused) return true
   const delta = Math.min(b.life, dt)
+  if (b.reflections) followReflection(b, delta)
   const next = { x: b.x + b.vx * delta, z: b.z + b.vz * delta }
   const blocked = !clearShot(b, next)
   if (!blocked) {

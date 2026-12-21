@@ -631,3 +631,22 @@
   #panel.gate .mageChoice { margin: 7px auto }
 }
 .gateArt[data-lineage-art="dwarf"] { --skin: url(/assets/dwarf-faces.webp) }
+/* Lift only the existing graphite artwork. Keep gold lettering and trim
+   outside the filter and let the bottom vignette stay dark. */
+#panel .gateArt[data-lineage-art="elf"] {
+  isolation:isolate;
+}
+#panel .gateArt[data-lineage-art="elf"]::before {
+  content:"";
+  position:absolute;
+  inset:0;
+  background:inherit;
+  z-index:-1;
+  filter:brightness(1.63) contrast(.86) saturate(.86);
+  mask-image:linear-gradient(black 42%,transparent 86%);
+}
+@media (max-width:620px){
+  #panel .gateArt[data-lineage-art="elf"]::before {
+    mask-image:linear-gradient(black 60%,transparent);
+  }
+}

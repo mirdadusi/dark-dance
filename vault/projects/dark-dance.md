@@ -9,9 +9,9 @@ tags: [dark-dance, sdd, bdd, tdd]
 
 Open the repository root in VS Code. In **Vaultbench → Projects → Dark Dance**, expand a requirement to follow its design, implementation and verification. Use **Connections** on a source file to trace a change back to its requirements.
 
-**A Bell in the Grass · 0.25.0** has 86 executable examples across 40 requirements. See the [release checks](../evidence/bell-in-the-grass.md). To run one, open its Markdown file and choose **Terminal → Run Task → Dark Dance · Run open requirement**.
+**The Orchard Below · 0.26.0** has 94 executable examples across 44 requirements. See the [release checks](../evidence/orchard-below.md). To run one, open its Markdown file and choose **Terminal → Run Task → Dark Dance · Run open requirement**.
 
-Play [Avara](../design/avara.md) by boarding the kite ferry in Halion, Lethra. [Trace one gust](../guide/avara.md) from boarding to landing. Find Avara and the [Mireth and Othrys designs](../design/moving-heavens.md) under **World Map → Atlas → New Horizons** in the Vale. Every dungeon offers a solo and an assisted rehearsal.
+Sail to [Mireth](../design/mireth.md) on the reed barge from Tarnholt in [Avara](../design/avara.md). [Trace one reflected bolt](../guide/mireth.md) from aim to impact. Find both routes and the [Othrys preview](../design/moving-heavens.md) under **World Map → Atlas → New Horizons** in the Vale. Every dungeon offers a solo and an assisted rehearsal.
 
 **New to 3D development?** Open [Your first 3D game](../guide/start.md), [turn the meridian needle](../guide/lethra.md), [architecture and code review](../guide/architecture.md) or the [source map](../guide/source-map.md). The [interactive lab](../../tools/learning-lab.html) runs under the development server.
 
@@ -61,5 +61,9 @@ The ferry to Eirn, barge to Orsava and icebreaker to Norrveil are open. Find all
 | What does the loom remember? | [DD-038 · City puzzles](../requirements/DD-038-loom.md) |
 | How can two mages answer the same bell? | [DD-039 · Windward](../requirements/DD-039-windward.md) |
 | How do terrain and animation respond to the wind? | [DD-040 · The steppe and cast](../requirements/DD-040-steppe.md) |
+| Where can I cross the flooded streets? | [DD-041 · Mireth](../requirements/DD-041-mireth.md) |
+| When can I open the silver pear? | [DD-042 · Orchard](../requirements/DD-042-orchard.md) |
+| Who answers each cue? | [DD-043 · Reflections](../requirements/DD-043-reflections.md) |
+| How do I recognise the returning cast? | [DD-044 · Silver](../requirements/DD-044-silver.md) |
 
 Use the [development guide](../workflow.md) for a change, the [architecture](../design/architecture.md) for boundaries and the [test record](../evidence/hour-without-stars.md) for release decisions.
