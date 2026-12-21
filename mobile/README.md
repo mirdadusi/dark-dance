@@ -12,9 +12,21 @@ The clients support portrait and landscape, safe areas and a retry screen for fa
 
 Use Android 8 or later with an up-to-date System WebView and OpenGL ES 3. From the game directory, a developer with a connected test phone can install the test APK with `adb install mobile-builds/Dark-Dance-Android-debug.apk`. This APK has a local development signature. It has no production signing identity.
 
-Rebuild using JDK 17, Android SDK platform 35, build-tools 35, Python 3 and zip. Set `ANDROID_HOME` to the SDK root and run `mobile/android/build.sh`. Set `BUILD_TOOLS` if your build-tools folder has a different version. The script also supports the Xamarin.Android tools on macOS and the [public API 35 Android stubs](https://android.googlesource.com/platform/prebuilts/sdk/+/refs/heads/main/35/public/android.jar) using `ANDROID_JAR`. Provide the decoded jar file. The tested stubs have SHA-256 `ee568219aa3754977207a8fd849fdbf3a299658dd26dd0907d39ca830587f8aa`.
+### Google Play candidate
 
-By default the build creates and discards a temporary test key. A rebuild with a different signature cannot update an installed APK in place. To keep the same development signature across your own rebuilds, set `DD_DEBUG_KEYSTORE` to a test keystore path outside the repository before your first build. Use a separate production signing workflow for distribution.
+The Android wrapper is **0.10.1 (1001)**, with package ID `tech.inspaired.darkdance`. It targets Android 16 (API 36), supports API 26 and later, and loads the live web game. The older 0.10.0 APK on GitHub remains a development build. See the [Play checklist](play/README.md) for signing, testing and store materials.
+
+Build from the game directory with JDK 17, Android SDK platform 36, build-tools 36, Node.js, Python 3, ZIP and unzip. Set `ANDROID_HOME` to your SDK directory and optionally `BUILD_TOOLS` to the build-tools folder. The script also supports the Xamarin.Android tools on macOS and the [Android 16 public API stubs](https://android.googlesource.com/platform/prebuilts/sdk/+/refs/tags/android-16.0.0_r1/36/public/android.jar) using `ANDROID_JAR`. Provide the decoded jar file. The tested stubs have SHA-256 `738e68485655e955b2703adfdd838f27b62a2f5fc4f95b2ad1be82ca3d7a9f46`.
+
+For a bundle, set `BUNDLETOOL_JAR` to the standalone [Google bundletool 1.18.3](https://github.com/google/bundletool/releases/tag/1.18.3) JAR. The tested binary has SHA-256 `a099cfa1543f55593bc2ed16a70a7c67fe54b1747bb7301f37fdfd6d91028e29`. Build tools and platform stubs stay outside the project.
+
+```sh
+mobile/android/build.sh --bundle
+```
+
+This creates `mobile-builds/Dark-Dance-unsigned.aab`. The build verifies the base module, Android version, permissions, endpoint, notices and integrity. It leaves the signed test APK untouched. Use `mobile/android/build.sh --apk` for a development APK. Set `DD_BUILD_DIR` to an absolute path to isolate test artifacts.
+
+By default, APK builds create and discard a temporary test key. A rebuild with a different signature cannot update an installed APK in place. To keep the same development signature across your own rebuilds, set `DD_DEBUG_KEYSTORE` to a test keystore path outside the repository before your first build. Keep production uploads separate.
 
 ## iOS and iPadOS
 
@@ -37,4 +49,4 @@ The APK signature, resource alignment and launch activity were checked. Both App
 
 ## Artwork
 
-`mobile/crest.swift` draws a new star and crescent with the game’s gold and ice-blue colors. Run `swift crest.swift` inside `mobile/` to regenerate the PNG icons on macOS.
+`mobile/crest.swift` draws a new star and crescent with the game’s gold and ice-blue colors. Run `swift crest.swift` inside `mobile/` to regenerate the PNG icons on macOS. Run `swift crest.swift --play` there to export just the 512 × 512 RGBA Play icon to `mobile-builds/store-drafts/` without changing the app icons.

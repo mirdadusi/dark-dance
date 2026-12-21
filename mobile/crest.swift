@@ -125,12 +125,18 @@ fill([0x66eeff,0xffffff,0x9fe4f9],97)
 glow(0xb4ffff,58,0.95)
 glow(0xffde81,68,0.66,CGPoint(x:0,y:371))
 let master=c.makeImage()!
-try FileManager.default.createDirectory(atPath:"icons",withIntermediateDirectories:true)
-for n in [1024,512,192,180] {
-    let out=CGContext(data:nil,width:n,height:n,bitsPerComponent:8,bytesPerRow:0,space:rgb,bitmapInfo:CGImageAlphaInfo.noneSkipLast.rawValue)!
+// The store requires a 32-bit RGBA export. The Apple launcher icons
+// retain their original opaque RGB representation.
+let play = CommandLine.arguments.contains("--play")
+let folder = play ? "../mobile-builds/store-drafts" : "icons"
+try FileManager.default.createDirectory(atPath:folder,withIntermediateDirectories:true)
+let sizes = play ? [512] : [1024,512,192,180]
+for n in sizes {
+    let alpha: CGImageAlphaInfo = play ? .premultipliedLast : .noneSkipLast
+    let out=CGContext(data:nil,width:n,height:n,bitsPerComponent:8,bytesPerRow:0,space:rgb,bitmapInfo:alpha.rawValue)!
     out.interpolationQuality = .high
     out.draw(master,in:CGRect(x:0,y:0,width:n,height:n))
-    let url = URL(fileURLWithPath:"icons/crest-\(n).png")
+    let url = URL(fileURLWithPath:folder).appendingPathComponent("crest-\(n).png")
     let png=CGImageDestinationCreateWithURL(url as CFURL,"public.png" as CFString,1,nil)!
     CGImageDestinationAddImage(png,out.makeImage()!,nil)
     precondition(CGImageDestinationFinalize(png))

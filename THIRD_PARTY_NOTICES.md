@@ -86,7 +86,7 @@ The table lists the rest of package-lock.json, including build tools, Playwright
 | [tinyglobby](https://www.npmjs.com/package/tinyglobby/v/0.2.17) | 0.2.17 | MIT |
 
 - Node.js and npm run the server and build scripts. Browser testing uses Chromium, Chrome or WebKit.
-- Android uses the platform WebView and Android APIs. Its build uses JDK 17, Android SDK 35, AAPT2, D8, zipalign, apksigner, Python and ZIP. Xamarin.Android tools are an optional alternative.
+- Android uses the platform WebView and Android APIs. Its build uses JDK 17, Android SDK 36, AAPT2, D8, zipalign, apksigner, Python and ZIP. Android App Bundle builds also use [bundletool](https://github.com/google/bundletool) (Apache-2.0) and the JDK jarsigner tool. Xamarin.Android tools are an optional alternative.
 - The Apple client uses UIKit and WebKit. Xcode, the iOS SDK, Swift, Apple command-line tools and AppKit for icon generation run separately on the build Mac.
 - Optional hosting uses Docker Compose, the Node Alpine image, Caddy or Cloudflare Tunnel (cloudflared). The macOS launchers use zsh and can offer installation through Homebrew. These tools, system libraries and SDKs are supplied separately by their providers.
 

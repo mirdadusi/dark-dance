@@ -18,6 +18,9 @@ previews/*
 *.pem
 *.key
 *.apk
+*.aab
+*.apks
+*.pfx
 *.ipa
 *.log
 xcuserdata/

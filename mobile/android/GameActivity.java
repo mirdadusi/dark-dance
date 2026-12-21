@@ -64,7 +64,7 @@ public final class GameActivity extends Activity {
         settings.setMixedContentMode(WebSettings.MIXED_CONTENT_NEVER_ALLOW);
         settings.setSupportZoom(false);
         settings.setUseWideViewPort(true);
-        settings.setUserAgentString(settings.getUserAgentString() + " DarkDanceAndroid/0.10");
+        settings.setUserAgentString(settings.getUserAgentString() + " DarkDanceAndroid/0.10.1");
         CookieManager.getInstance().setAcceptThirdPartyCookies(game, false);
         game.setWebViewClient(new WebViewClient() {
             @Override public boolean shouldOverrideUrlLoading(WebView w, WebResourceRequest q) {

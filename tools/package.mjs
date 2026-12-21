@@ -41,7 +41,7 @@ try {
   ]) {
     cpSync(entry, join(game, entry), {
       recursive: true,
-      filter: path => !/(^|\/)(\.DS_Store|xcuserdata|DerivedData|build|\.env(\..*)?|local\.properties|.*\.(jks|keystore|mobileprovision|p12|key|pem|mage\.json|dd-world\.json.*))$/.test(path),
+      filter: path => !/(^|\/)(\.DS_Store|xcuserdata|DerivedData|build|\.env(\..*)?|local\.properties|.*\.(aab|apks|apk|pfx|jks|keystore|mobileprovision|p12|key|pem|mage\.json|dd-world\.json.*))$/.test(path),
     })
   }
   for (const file of ['Dark-Dance-Android-debug.apk', 'Dark-Dance-iOS-Simulator.zip']) {

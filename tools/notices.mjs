@@ -76,7 +76,7 @@ sections.push(
   'The table lists the rest of package-lock.json, including build tools, Playwright tests and optional binaries for other platforms. These packages are installed separately for development. They are excluded from the runtime archive. The links point to the exact versions, including their upstream license and notice files.',
   ['| Package | Version | License |', '| --- | --- | --- |', ...devRows].join('\n'),
   '- Node.js and npm run the server and build scripts. Browser testing uses Chromium, Chrome or WebKit.\n' +
-  '- Android uses the platform WebView and Android APIs. Its build uses JDK 17, Android SDK 35, AAPT2, D8, zipalign, apksigner, Python and ZIP. Xamarin.Android tools are an optional alternative.\n' +
+  '- Android uses the platform WebView and Android APIs. Its build uses JDK 17, Android SDK 36, AAPT2, D8, zipalign, apksigner, Python and ZIP. Android App Bundle builds also use [bundletool](https://github.com/google/bundletool) (Apache-2.0) and the JDK jarsigner tool. Xamarin.Android tools are an optional alternative.\n' +
   '- The Apple client uses UIKit and WebKit. Xcode, the iOS SDK, Swift, Apple command-line tools and AppKit for icon generation run separately on the build Mac.\n' +
   '- Optional hosting uses Docker Compose, the Node Alpine image, Caddy or Cloudflare Tunnel (cloudflared). The macOS launchers use zsh and can offer installation through Homebrew. These tools, system libraries and SDKs are supplied separately by their providers.',
   '## License texts for distributed packages',
