@@ -1,3 +1,4 @@
+import { inaraFittings } from './foundry-regalia.js'
 // The drowned court wears the skeletons of sea creatures. In the lower forge,
 // the same joints support overlapping blackened iron vanes and a spiked sun.
 const { cos, sin, PI, abs } = Math
@@ -340,4 +341,5 @@ export function abyssSuit(g, index) {
       7,
     )
   }
+  if (index === 4) inaraFittings(g, palette)
 }

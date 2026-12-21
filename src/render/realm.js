@@ -6,11 +6,11 @@ import { patina } from './patina.js'
 import { flameAt, fireTime } from './world/fire.js'
 import { createWilds } from './world/wilds.js'
 import { createArchitecture } from './world/architecture.js'
-import { caveTrail } from './world/fallbanks.js'
+import { caveTrail } from '../world/fallbanks.js'
 import { cataracts, surfaceCurrent } from './world/cascade.js'
 import { interiorAt } from '../world/places.js'
 import { terrainCache } from './terrain-cache.js'
-import { waystones } from '../world/waystones.js'
+import { waystones } from './world/waystones.js'
 
 const { sin, cos, PI, abs } = Math,
   TAU = 2 * PI

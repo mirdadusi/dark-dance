@@ -2,6 +2,21 @@
   "version": "2.0.0",
   "tasks": [
     {
+      "label": "Dark Dance · Rebuild source map",
+      "type": "process",
+      "command": "npm",
+      "args": ["run", "guide:write"],
+      "problemMatcher": []
+    },
+    {
+      "label": "Dark Dance · Test learning lab",
+      "type": "process",
+      "command": "npm",
+      "args": ["run", "guide:lab"],
+      "group": "test",
+      "problemMatcher": []
+    },
+    {
       "label": "Dark Dance · Check requirements",
       "type": "process",
       "command": "npm",

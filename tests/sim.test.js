@@ -1,7 +1,7 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { SITES, walkable, clearShot, river } from '../src/world/land.js'
-import { grove } from '../src/render/world/grove.js'
+import { grove } from '../src/world/grove.js'
 import {
   createWorld,
   join,

@@ -1,7 +1,7 @@
 import * as T from 'three'
 import { CAVES, caveMask, caveAt } from '../../world/caverns.js'
-import { caveWidth, caveRocks } from './cave-floor.js'
-import { stream } from './grove.js'
+import { caveWidth, caveRocks } from '../../world/cave-floor.js'
+import { stream } from '../../world/grove.js'
 import { halo, glyph, glowMap } from '../realm.js'
 import { patina } from '../patina.js'
 

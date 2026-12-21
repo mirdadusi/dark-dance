@@ -1,8 +1,27 @@
-# Dark Dance · Against the River
+# Dark Dance · The Unstruck Bell
 
 Dark Dance is a dark fantasy action RPG for the browser, Android and iOS. Explore the Vale as a mage, learn one of six schools of magic and defend the cities when the blood moon rises. Play solo, invite a private party or meet other players in one persistent world.
 
 **[Play online](https://relax.inspaired.tech/dark-dance/)** · [Download version 0.10.0](https://github.com/mirdadusi/dark-dance/releases/tag/v0.10.0) · [Controls](#controls) · [Hosting](#host-online) · [Licenses and credits](#licenses-and-credits)
+
+## The Unstruck Bell · 0.22.0
+
+![The south span in Dhoram](previews/dhoram-bridge.jpg)
+
+**To reach Dhoram**, select **World Map → Orsava** in the Vale and take the barge at the Red Scar. In Orsava, choose **Dhoram** on the map. Press **T** or tap the freight cage in Veyra. The journey is free. Bring a level 32–37 mage for combat.
+
+1. In [Karstwatch](previews/dhoram-karstwatch.jpg) light Sada’s prism and follow the cable. Shelter under the covered edges when a bridge flashes.
+2. Enter [the Hanging Choir](previews/dhoram-choir.jpg). Ring west low, east high, west low, then attack the Hollow Cantor for four seconds. Move west during a swing.
+3. At [Garn Hold](previews/dhoram-garn.jpg), recover the tuning fork, power the lifts and tap **Low → High → Low** at the frame.
+4. In [Black Crucible](previews/dhoram-crucible.jpg) vent east, quench west and vent east again. Attack Inara for five seconds and wait on a control pad during eruptions. Return the clapper to Veyra.
+
+**Co-op** works best with one mage on each control before the fight. A teammate answers the first note. In solo, use the extra lever at the first control. Rehearse either score under **Atlas → The Far Shores → Dhoram**.
+
+[Existing mage portraits](previews/dhoram-cast.jpg) · [Armor materials](previews/dhoram-armor.jpg) · [Returning enemies and combat](previews/dhoram-combat.jpg) · [Quest and reward guide](vault/design/dhoram.md) · [Verification](vault/evidence/unstruck-bell.md)
+
+### First time building a 3D game?
+
+Open the [beginner guide](vault/guide/start.md) in the [Vaultbench project](vault/projects/dark-dance.md). Start the local development server with `npm run dev` and open [the interactive bridge lab](http://127.0.0.1:4177/tools/learning-lab.html). Step the clock, rotate the camera and watch collision and damage in a disposable world. Follow the [architecture walkthrough](vault/guide/architecture.md) or look up a file in the [source map](vault/guide/source-map.md).
 
 ![The eclipse over Reedcross](previews/selka-sky.jpg)
 
@@ -25,7 +44,7 @@ Dark Dance is a dark fantasy action RPG for the browser, Android and iOS. Explor
 
 ## The Far Shores · 0.20.0
 
-Open **World Map → Atlas → The Far Shores** in the Vale. Choose a city or dungeon, then select **Rehearse encounter** on a dungeon page. Selka opened in 0.21. Dhoram and Lethra remain illustrated expedition plans with playable rehearsals.
+Open **World Map → Atlas → The Far Shores** in the Vale. Choose a city or dungeon, then select **Rehearse encounter** on a dungeon page. Selka opened in 0.21. Dhoram opened in 0.22. Lethra remains a planned expedition with playable rehearsals.
 
 | Plan | Cities | Dungeons and returning bosses |
 | --- | --- | --- |

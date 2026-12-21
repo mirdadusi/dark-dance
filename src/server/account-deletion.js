@@ -1,9 +1,9 @@
 import { indexCitizens, sendFriends, sendPeer } from './citizens.js'
-import { refreshMarket } from '../client/market.js'
+import { refreshMarket } from './market.js'
 import { CASTLES } from '../world/places.js'
 import { validWarSave } from '../core/siege.js'
 import { leave } from '../core/sim.js'
-import { checkTrades } from '../core/trade.js'
+import { checkTrades } from './trade.js'
 
 function withdraw(world, hero) {
   const { id, name } = hero

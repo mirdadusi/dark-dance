@@ -1,4 +1,13 @@
 import {
+  inDhoramArena,
+  pausedDhoram,
+  canHitDhoram,
+  hitDhoram,
+  helpedDhoram,
+  dhoramVolley,
+} from './dhoram/dhoram-encounters.js'
+import { dhoramDefeat } from './dhoram/dhoram.js'
+import {
   inSelkaArena,
   pausedSelka,
   canHitSelka,
@@ -80,10 +89,20 @@ const river = encounters({
   defeat: selkaDefeat,
   volley: selkaVolley,
 })
+const bells = encounters({
+  contains: inDhoramArena,
+  paused: pausedDhoram,
+  canHit: canHitDhoram,
+  hit: hitDhoram,
+  active: helpedDhoram,
+  defeat: dhoramDefeat,
+  volley: dhoramVolley,
+})
 export function expeditionBoss(e) {
   if (e.kind !== 'warden') return null
   if (e.vessa) return bride
   if (e.sunBoss) return sun[e.sunBoss]
   if (e.northBoss) return north[e.northBoss]
-  return river[e.selkaBoss]
+  if (e.selkaBoss) return river[e.selkaBoss]
+  return bells[e.dhoramBoss]
 }

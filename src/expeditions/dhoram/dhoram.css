@@ -1,0 +1,80 @@
+#panel .cageCross {
+  width: 100%;
+  padding: 8px 11px;
+  margin: 6px 0;
+  background: linear-gradient(110deg, #5b291d, #281c20);
+  color: #ffdb9a;
+  border: 1px solid #d09157aa;
+  text-align: left;
+  font: 600 16px var(--display);
+}
+#panel .cageCross:hover {
+  background: #713c24;
+}
+#panel .cageCross small {
+  display: block;
+  font: 15px var(--body);
+  color: #e2c29c;
+}
+.ironStory {
+  background: linear-gradient(120deg, #5d3324, #231a1b 46%, #101821);
+}
+.ironStory .sunPortrait {
+  background: radial-gradient(ellipse at 38% 30%, #e4934480, #150c0bdb 75%),
+    url('/assets/rock_wall_08_diff_1k.jpg') center/cover;
+}
+.ironLog .eOpen {
+  border-bottom: 1px solid #e2a95595;
+  margin-bottom: 8px;
+}
+#panel .ironLog #ironHint {
+  color: #ffd49b;
+  margin-bottom: 6px;
+}
+.ironLog .seaStep span,
+#panel .ironStory .eText small {
+  color: #fbd09a;
+}
+#panel .ironStory .fork {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 7px;
+  margin-top: 8px;
+}
+#panel .fork div {
+  grid-column: span 2;
+  display: flex;
+  gap: 6px;
+  margin: 0;
+}
+#panel .fork span {
+  flex: 1;
+  text-align: center;
+  letter-spacing: 0.06em;
+  border-bottom: 2px solid #949ba0;
+  padding: 3px;
+}
+#panel .fork .struck {
+  color: #83dfca;
+  border-color: currentColor;
+}
+#panel .fork .struck::before {
+  content: '✓ ';
+}
+#panel .fork .next {
+  color: var(--gold);
+  background: #d0863121;
+  border-color: currentColor;
+}
+#panel .ironStory .fork button {
+  margin: 0;
+  min-height: 40px;
+}
+@media (max-height: 520px) and (orientation: landscape) {
+  #panel .ironStory .eText {
+    padding: 8px 16px;
+  }
+  #panel .ironStory .eText p {
+    line-height: 1.05;
+  }
+}

@@ -7,7 +7,7 @@ import { courtStandards, gatePiers, gateFires, blueprint, depthFloors, depthEdge
 import { masonryKit } from './masonry.js'
 import { buildVillage, barrel } from './village.js'
 import { cityZones, streetLife } from './city.js'
-import { stream } from './grove.js'
+import { stream } from '../../world/grove.js'
 import { height } from '../../world/land.js'
 import { upperKeep } from './skyline.js'
 import { palaceHeight } from '../../world/palace-plan.js'

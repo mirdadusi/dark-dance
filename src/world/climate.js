@@ -1,3 +1,4 @@
+import { dhoramZone, flashTimes, STORM_SECONDS } from '../expeditions/dhoram/dhoram-plan.js'
 import { selkaZone, waterPhase } from '../expeditions/selka/selka-plan.js'
 import { northZone } from '../expeditions/norrveil/norrveil-plan.js'
 import { inOrsava } from '../expeditions/orsava/orsava-plan.js'
@@ -38,6 +39,18 @@ export function climate(w, p) {
   if (p && inOrsava(p.x) && kind !== 'blood') kind = 'clear'
   if (p && selkaZone(p.x) === 0 && kind !== 'blood') {
     if (kind === 'snow' || waterPhase(w.time) !== 'low') kind = 'rain'
+  }
+  if (p && dhoramZone(p.x) === 0) {
+    // Bridge lamps and lightning strikes use the same timeline as damage.
+    // Avoid a false flash from the generic 13-second weather cycle.
+    const t = w.time % STORM_SECONDS
+    const first = flashTimes[0], last = flashTimes.at(-1)
+    if (t >= first - 8 && t < last + 6) {
+      const strike = t - (flashTimes.findLast((s) => t >= s) ?? last - STORM_SECONDS)
+      const intensity = Math.min(1, (t - first + 8) / 5, (last + 6 - t) / 4)
+      return { kind: 'storm', intensity, until, strike, flash: Math.exp(-strike * 5.2) }
+    }
+    if (kind === 'storm' || kind === 'snow') kind = 'fog'
   }
   const age = (h - from) * 30
   const intensity = kind === 'clear' ? 0 : Math.min(1, age / 5, (until - h) * 6)

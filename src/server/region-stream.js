@@ -1,12 +1,18 @@
 import { regionKeys } from '../expeditions/regions.js'
-import { emptyFight } from '../expeditions/selka/selka-encounters.js'
+import { emptyFight } from '../expeditions/timed-ward.js'
 
-// Selka has simultaneous handoffs. Never expose a participant ID, station
+// Simultaneous handoffs in Selka and Dhoram. Never expose a participant ID, station
 // token or deadline in another room. Preserve the two-slot UI schema.
 const sleeping = Object.freeze(emptyFight())
 export function regionState(world, region) {
   const state = world[region.key]
-  if (region.key !== 'selka' || !state) return state
+  if (!state) return state
+  if (region.key === 'dhoram')
+    return {
+      choir: region.zone === 1 ? state.choir : sleeping,
+      crucible: region.zone === 2 ? state.crucible : sleeping,
+    }
+  if (region.key !== 'selka') return state
   return {
     mill: region.zone === 1 ? state.mill : sleeping,
     vault: region.zone === 2 ? state.vault : sleeping,

@@ -1,9 +1,9 @@
 import { test } from 'node:test'
 import { strict as assert } from 'node:assert'
 import { LIMIT, WAYPOINTS, WILDS, interiorAt, regionAt } from '../src/world/places.js'
-import { tracks, plinths } from '../src/render/world/ranges.js'
+import { tracks, plinths } from '../src/world/ranges.js'
 import { height, walkable, trail, clearShot } from '../src/world/land.js'
-import { grove } from '../src/render/world/grove.js'
+import { grove } from '../src/world/grove.js'
 import { createWorld, join, step, loadWorld, saveWorld, validAction } from '../src/core/sim.js'
 
 test('the mountain and forest paths are continuous on foot, including city gates and the river crossing', () => {

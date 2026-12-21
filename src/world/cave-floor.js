@@ -1,4 +1,4 @@
-import { CAVES } from '../../world/caverns.js'
+import { CAVES } from './caverns.js'
 
 // A longitudinal section of the two caves. The server, map and mesh all
 // sample the same outline. Coordinates other than registration are local.

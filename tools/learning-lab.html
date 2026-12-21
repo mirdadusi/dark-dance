@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Bridge physics · Dark Dance field lab</title>
+    <link rel="stylesheet" href="./learning-lab.css" />
+  </head>
+  <body>
+    <header><span>✦ &nbsp; Dark Dance</span><span>Developer field lab &nbsp; / &nbsp; Dhoram</span></header>
+    <main>
+      <section>
+        <p class="caps">01 &nbsp; / &nbsp; Time and space</p>
+        <h1>The south span</h1>
+        <p>
+          Lightning hits in two seconds. Run the clock once while standing still. Reset, choose
+          <b>Find shelter</b> and compare your health. Rotate the camera to see how forward movement changes.
+        </p>
+        <div id="stage">
+          <div id="status" role="status"></div>
+          <div id="legend"><span>◆ Mage</span><span>▧ Exposed</span><span>■ Shelter</span></div>
+        </div>
+        <div class="row">
+          <button id="play" class="primary">Run clock</button><button id="tick">Step 50 ms</button
+          ><button id="safe">Find shelter</button><button id="reset">Reset</button>
+        </div>
+      </section>
+      <aside>
+        <h2>Inside one tick</h2>
+        <p class="caps">Camera</p>
+        <label for="yaw">Orbit <output id="angle"></output></label>
+        <input id="yaw" type="range" min="-180" max="180" value="0" step="15" />
+        <label for="tilt">Elevation <output id="pitch"></output></label>
+        <input id="tilt" type="range" min="14" max="89" value="48" />
+        <p class="note">
+          The gold arrow points forward. Use the arrow keys to walk while the clock runs. The red area stays
+          fixed in world space.
+        </p>
+        <p class="caps">Simulation</p>
+        <dl>
+          <dt>Clock</dt>
+          <dd id="time"></dd>
+          <dt>Health</dt>
+          <dd id="hp"></dd>
+          <dt>World X / Z</dt>
+          <dd id="world"></dd>
+          <dt>Local X / Z</dt>
+          <dd id="local"></dd>
+          <dt>Ground Y</dt>
+          <dd id="ground"></dd>
+          <dt>Input X / Z</dt>
+          <dd id="input"></dd>
+          <dt>Distance moved</dt>
+          <dd id="distance"></dd>
+          <dt>Route points left</dt>
+          <dd id="steps"></dd>
+        </dl>
+        <p class="note" id="trace"></p>
+      </aside>
+    </main>
+    <footer>
+      Uses <code>walkGuide → step → exposed</code> from the game. A simplified Three.js view draws the
+      collision space. This world lives in memory and closes with the tab.
+    </footer>
+    <script type="module" src="./learning-lab.js"></script>
+  </body>
+</html>

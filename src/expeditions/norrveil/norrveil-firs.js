@@ -1,5 +1,5 @@
 import * as T from 'three'
-import { stream } from '../../render/world/grove.js'
+import { stream } from '../../world/grove.js'
 import { firs, fjordWidth } from './norrveil-obstacles.js'
 import { NORTH } from './norrveil-plan.js'
 

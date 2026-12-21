@@ -14,7 +14,21 @@ export function travelCard(p, free, here, { dock, command, style, destination, c
 
 export function travelBook(
   p,
-  { style, speaker, continent, chapter, chapters = 3, title, dialogue, hint, reward, claimed, action, goal },
+  {
+    style,
+    speaker,
+    continent,
+    chapter,
+    chapters = 3,
+    title,
+    dialogue,
+    hint,
+    reward,
+    claimed,
+    action,
+    goal,
+    controls,
+  },
 ) {
   const roman = ['I', 'II', 'III', 'IV']
   const [gold, xp, power] = reward
@@ -27,16 +41,31 @@ export function travelBook(
     <h3>${title}</h3><p>“${dialogue}”</p>
     <div>${hint}</div><small>${claimed || prize}</small>
     ${
-      action
+      controls ??
+      (action
         ? `<button class="primary" data-do="${action[0]}">${action[1]}</button>`
-        : `<button class="framed" data-do="map">${goal.hint} ↗</button>`
+        : `<button class="framed" data-do="map">${goal.hint} ↗</button>`)
     }</div></section>`
 }
 
 export function routeList(
   w,
   p,
-  { zone, points, goal, near, prompt, guide, gates, action, label, style, status, attribute },
+  {
+    zone,
+    points,
+    goal,
+    near,
+    prompt,
+    guide,
+    gates,
+    action,
+    label,
+    style,
+    status,
+    attribute,
+    connecting = '',
+  },
 ) {
   const keys = [goal.i, ...points.flatMap((v, i) => (v.zone === zone && i !== goal.i ? [i] : []))]
   const rows = keys
@@ -53,5 +82,5 @@ export function routeList(
     .join('')
   return `<section class="coastLog ${style}Log">
    <button class="eOpen" data-do="${action}"><small>${label} ↗</small><strong>${goal.name}</strong></button>
-   <small id="${style}Hint">${goal.hint}</small>${rows}</section>`
+   <small id="${style}Hint">${goal.hint}</small>${connecting}${rows}</section>`
 }

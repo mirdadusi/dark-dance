@@ -1,5 +1,5 @@
 import * as T from 'three'
-import { stream } from '../../render/world/grove.js'
+import { stream } from '../../world/grove.js'
 import { plants } from '../../render/world/wilds.js'
 import { patina } from '../../render/patina.js'
 import { SELKA, waterLevel } from './selka-plan.js'

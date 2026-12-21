@@ -1,4 +1,4 @@
-import { stream } from '../../render/world/grove.js'
+import { stream } from '../../world/grove.js'
 import { cottages, beacon } from './eirn-obstacles.js'
 import { EIRN, shoreHeight } from './eirn-plan.js'
 import { rope } from './eirn-vessels.js'

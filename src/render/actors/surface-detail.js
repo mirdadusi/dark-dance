@@ -10,10 +10,12 @@ export function finishShader(shader) {
   attachVisages(shader.uniforms)
   shader.uniforms.dermis = { value: dermis() }
   shader.vertexShader =
+    'attribute float shelter; varying float vShelter;\n' +
     'attribute vec4 finish; varying vec4 vSurface; varying vec2 vPattern; varying vec3 vBind;\n' +
     shader.vertexShader.replace(
       '#include <begin_vertex>',
       `#include <begin_vertex>
+      vShelter = shelter;
       vBind = position;
       vPattern = finish.zw;
       vSurface = vec4(finish.xy,position.xy+position.z*vec2(.49,-.74));`,
@@ -22,6 +24,7 @@ export function finishShader(shader) {
     `uniform sampler2D weave, crest, dermis, pigment, moonPigment, copperPigment;
     uniform vec3 orderDye, orderLight;
     uniform float enlisted;
+    varying float vShelter;
     varying vec2 vPattern;
     varying vec4 vSurface;
     varying vec3 vBind;
@@ -29,6 +32,7 @@ export function finishShader(shader) {
     shader.fragmentShader
       .replace('#include <metalnessmap_fragment>', materials)
       .replace('#include <emissivemap_fragment>', relief)
+      .replace('#include <aomap_fragment>', bounce)
 }
 
 const materials = `
@@ -171,8 +175,8 @@ const materials = `
     float weather = smoothstep(.44,.67,relic.r+fibers.x*.36);
     flake = smoothstep(.47,.52,relic.b+.37*grain.x)*weather;
     boneCracks = clamp(1.2*(1.-relic.a)+.69*(1.-patina.a),0.,1.);
-    diffuseColor.rgb *= mix(vec3(1.09,1.05,1.),vec3(.62,.44,.28),weather);
-    diffuseColor.rgb *= 1.-.39*flake-.62*boneCracks;
+    diffuseColor.rgb *= mix(vec3(1.09,1.05,1.),vec3(.69,.53,.39),weather);
+    diffuseColor.rgb *= 1.-.34*flake-.52*boneCracks;
     roughnessFactor += .18*weather;
   }
 
@@ -249,7 +253,7 @@ const materials = `
     diffuseColor.rgb *= 1.+.22*pores+.13*grain.y+.27*fibers.x;
     roughnessFactor=.67-.077*oil+.163*pores+.112*grain.x-.031*lips;
     if(lips>.5){
-      roughnessFactor = .85 + .071*grain.x;
+      roughnessFactor = .57 + .09*grain.x;
       float furrow = .5+.5*sin(vBind.x*2410.+.48*grain.x+vBind.y*130.);
       diffuseColor.rgb*=.87+.22*furrow;
       skinDepth+=.125*furrow;
@@ -265,6 +269,15 @@ const materials = `
     + metal*(.38*fibers.x+.14*grain.y-.63*etch-.72*scrape+.29*striation-.18*wear-.48*pits+.37*hammer.z)
     + bone*(.7*fibers.x+.24*grain.x-1.3*boneCracks-.59*flake)
     + .74*bright-.54*cut+1.13*tufts + .97*mail + thread*.58 + hairLine*.121 + (skin+lips)*(pores*.19+skinDepth) + warp*.44;
+  // Scattered light travels farther through flesh than through steel.
+  // Leave the iris, inlays and luminous stone free to catch the key light.
+  float occlusion = vShelter * (1.-.77*max(jewels,wet)) * (1.-.49*(skin+lips));
+  diffuseColor.rgb *= 1.-occlusion*vec3(.225,.247,.26);
+  // Copper tarnish survives inside recesses where polishing cannot reach.
+  float stain = smoothstep(.49,.92,occlusion+.43*hammer.y-.17*striation);
+  diffuseColor.rgb = mix(diffuseColor.rgb,tarnish,.57*metal*stain);
+  metalnessFactor *= 1.-.39*stain;
+  roughnessFactor = clamp(roughnessFactor + .19*metal*occlusion - .045*metal, .055, 1.);
   ${wetClothes}
 `
 
@@ -279,11 +292,6 @@ const relief = `
   float det = dot(dpdx,sx);
   vec3 grad = (dFdx(heightMM)*sx+dFdy(heightMM)*sy)*(.001*sign(det)/max(abs(det),1e-9));
   normal = normalize(normal-grad*(1.-smoothstep(4.,14.,vViewPosition.z))/(1.+2.*length(grad)));
-  // Cut crystal facets stay legible in the bright school tints.
-  if(jewels>.5){
-    float facet=.72+.28*abs(normal.x+.78*normal.y);
-    diffuseColor.rgb*=facet;
-  }
   vec3 eye = normalize(vViewPosition);
   vec3 reflective = inverseTransformDirection(reflect(-eye,normal), viewMatrix);
   float edge = pow(1.-clamp(dot(normal,eye),0.,1.),3.);
@@ -294,6 +302,23 @@ const relief = `
   vec3 embers = vec3(.68,.35,.15)*pow(max(0.,1.-abs(reflective.y+.27)),15.);
   vec3 rim = vec3(.63,.76,.98)*edge;
   float polish = max(0.,.84 - roughnessFactor);
+  // A cut gemstone alternates bright and dark facets. Approximate
+  // internal reflection with a second view ray through the stone.
+  // Fade fine detail before the facets shrink to a pixel in the crowd.
+  float gemDetail = 1.-smoothstep(.0012,.012,length(fwidth(vBind)));
+  if(jewels>.5){
+    vec3 inside = refract(-eye,normal,.61);
+    vec3 ray = inverseTransformDirection(inside,viewMatrix);
+    vec3 cutRay = vBind*vec3(77.,49.,72.)+.29*ray;
+    vec3 facet = fract(cutRay+cutRay.yzx*.48)-.5;
+    float plane = step(facet.x,facet.y-facet.z*.64);
+    float caustic = pow(1.-abs(facet.y+facet.x*.64),4.);
+    float facetLight = .31+.43*plane+.53*caustic;
+    diffuseColor.rgb *= mix(.88,.25+.47*facetLight+.19*edge,gemDetail);
+    roughnessFactor = mix(roughnessFactor, .16+.095*plane,gemDetail);
+    totalEmissiveRadiance += (vec3(.39,.69,1.)*edge
+      +vec3(1.,.92,.8)*.16*caustic*plane)*gemDetail*.43;
+  }
   if(nacre>.5){
     // Multilayer shell flashes blue, violet and green with viewing angle.
     // Keep these crystals independent of the school dye on the main gem.
@@ -353,5 +378,13 @@ const relief = `
     + (skin+lips)*diffuseColor.rgb*vec3(.084,.046,.039)
     + scatter*diffuseColor.rgb*vec3(.48,.22,.11)*edge
     + iris*upper*.068 + orderLight*herald.g*.81+rim*(.014+.092*metal+.033*hair+.046*wet)
-    + (upper+embers)*metal*polish*(.036+diffuseColor.rgb*.76);
+    + (upper+embers)*metal*polish*(.036+diffuseColor.rgb*.76)*(1.-.88*occlusion);
+`
+
+// The visibility field follows the mesh in bind space. Local lights can
+// still shine into crevices. Sky and probe light are more strongly damped.
+const bounce = `
+  #include <aomap_fragment>
+  reflectedLight.indirectDiffuse *= 1.-.54*occlusion;
+  reflectedLight.indirectSpecular *= 1.-.79*occlusion;
 `

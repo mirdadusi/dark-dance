@@ -1,3 +1,4 @@
+import { dhoramObstacles } from '../expeditions/dhoram/dhoram-obstacles.js'
 import { selkaObstacles } from '../expeditions/selka/selka-obstacles.js'
 import { northObstacles } from '../expeditions/norrveil/norrveil-obstacles.js'
 import { sunObstacles } from '../expeditions/orsava/orsava-obstacles.js'
@@ -44,6 +45,7 @@ export function lensClearance(
     (add) => sunObstacles.forEach(add),
     (add) => northObstacles.forEach(add),
     (add) => selkaObstacles.forEach(add),
+    (add) => dhoramObstacles.forEach(add),
   ],
 ) {
   const objects = []

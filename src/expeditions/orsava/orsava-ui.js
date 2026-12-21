@@ -1,3 +1,4 @@
+import { atVeyra } from '../dhoram/dhoram.js'
 import { stops, orsavaZone, inOrsava, sunRegion } from './orsava-plan.js'
 import { atScar, nearStop, scar, guideSafe, stopAction, inArena, sunSpeed } from './orsava.js'
 import { travelCard, travelBook, routeList } from '../expedition-book.js'
@@ -17,6 +18,7 @@ export function bargeButton(p, free) {
 export function sunPrompt(w, p) {
   if (atScar(p)) return ['barge:0', 'Board the barge to Orsava']
   if (!inOrsava(p.x)) return
+  if(atVeyra(p))return ['cage:0','Board the freight cage to Dhoram']
   const i = station(p)
   if (i === -1) return
   if (speakers[i]) return ['compass', 'Talk to ' + stops[i].name]
@@ -83,6 +85,7 @@ export function sunTask(w, p) {
   return go(0, 'Sail home or challenge the lords', 'Sun-etched mantle')
 }
 export function sunObjective(w, p) {
+  if(atVeyra(p))return ['Dhoram · Lv. 32–37','Freight cage to Karstwatch']
   const task = sunTask(w, p)
   const road = orsavaZone(p.x) === 0 && Math.abs(p.z) < 24
   return [road ? (sunSpeed(p, w.time) < 5 ? 'Hot sand · Find shade' : 'In the shade') : task.name, task.hint]
@@ -153,6 +156,8 @@ export function compassBook(w, p) {
   })
 }
 export function compassRoutes(w, p) {
+  const connecting = orsavaZone(p.x)===0 ? `<button class="cageCross" data-do="${atVeyra(p)?'cage:0':'guide:sun'+stops.length}" ${p.combat>0?'disabled':''}>
+    ${atVeyra(p)?'Board for Dhoram':'Dhoram · Lv. 32–37'}<small>${atVeyra(p)?'Free crossing to Karstwatch':'Walk to the freight cage in Veyra →'}</small></button>` : ''
   return routeList(w, p, {
     zone: orsavaZone(p.x),
     points: stops,
@@ -164,6 +169,7 @@ export function compassRoutes(w, p) {
     action: 'compass',
     label: 'Glass compass · ' + sunRegion(p),
     style: 'sun',
+    connecting,
     attribute: 'stop',
     status(i) {
       if (i === 6 || i === 7) {
@@ -178,6 +184,7 @@ export function sunPanelKey(w, p) {
   const s = w.orsava
   return [
     p.sunQuest,
+    atVeyra(p),
     orsavaZone(p.x),
     station(p),
     p.combat > 0,

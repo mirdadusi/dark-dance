@@ -7,7 +7,7 @@ status: active
 
 # The Far Shores · Three expeditions after Norrveil
 
-**Selka opened in 0.21.** See the [implemented route, distances, quest rewards and cooperative rules](selka.md). The launch version uses one continuous valley, one winch and two dungeon halls. The table and planning notes below preserve the original proposals for comparison. Dhoram and Lethra remain design studies.
+**Selka opened in 0.21.** See the [implemented route, distances, quest rewards and cooperative rules](selka.md). The launch version uses one continuous valley, one winch and two dungeon halls. The table and planning notes below preserve the original proposals for comparison. [Dhoram opened in 0.22](dhoram.md) via the freight cage in Veyra. Only Lethra remains a design study.
 
 **Atlas in 0.20.** Open **World Map → Atlas → The Far Shores** in the Vale to read the twelve stops, turn the six existing bosses and try the timing patterns. These [plans](../../src/client/atlas/far-shores.js) have no travel commands, character records, loot or map positions. [DD-018](../requirements/DD-018-far-shores.md) covers the guide. [DD-019](../requirements/DD-019-rehearsal.md) covers local practice.
 

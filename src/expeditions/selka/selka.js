@@ -1,3 +1,4 @@
+import { sentries } from '../sentries.js'
 import { xpFor, xpUntil } from '../../core/ascent.js'
 import { cutter, reeds, selkaCenters, selkaZone, waterPhase } from './selka-plan.js'
 import {
@@ -61,23 +62,15 @@ const packs = [
   [[0, 27]],
   [[0, 31]],
 ]
-// Online players can rejoin a zone after its last visitor left and its
-// timer went dormant. Let the next clearance check handle the respawn.
-export function wakeSelka(w, p) {
-  if (p.id === 'me') return
-  const zone = selkaZone(p.x)
-  if (zone >= 0 && !w.selka.renew[zone]) w.selka.renew[zone] = w.time + 0.1
-}
-function populate(w, zone, spawn) {
-  if (w.selka.renew[zone] > w.time) return
-  for (const [z, level] of packs[zone])
-    for (const side of [-1, 1]) {
-      if (w.enemies.some((e) => e.selkaPack === zone && e.bank === z && e.side === side)) continue
-      const e = spawn(w, side === 1 ? 'wraith' : 'knight', selkaCenters[zone] + side * 4, z, level)
-      Object.assign(e, { selkaPack: zone, bank: z, side })
-    }
-  w.selka.renew[zone] = w.time + 180
-}
+const guards = sentries({
+  key: 'selka',
+  centers: selkaCenters,
+  zoneAt: selkaZone,
+  packs,
+  kinds: ['knight', 'wraith'],
+})
+const { populate } = guards
+export const wakeSelka = guards.wake
 export function riverCutter(w, p, returning, events, { notice, spawn, relocate }) {
   if (p.combat > 0) return notice('Wait five seconds after combat to board.')
   if (returning) {
@@ -182,46 +175,18 @@ export function selkaDefeat(w, boss, events, award, gainXP) {
   }
 }
 export function tickSelka(w, players, dt, events, damage, spawn) {
-  const { renew, mill, vault } = w.selka
-  for (let zone = 0; zone < 3; zone++) {
-    if (!renew[zone] || renew[zone] > w.time) continue
-    const here = players.filter((p) => selkaZone(p.x) === zone)
-    if (!here.length) renew[zone] = 0
-    else if (here.some((p) => packs[zone].some(([z]) => Math.abs(p.z - z) < 12))) renew[zone] = w.time + 30
-    else populate(w, zone, spawn)
-  }
+  guards.tick(w, players, spawn)
+  const { mill, vault } = w.selka
   if (!w.won && mill.fighting) tickSelkaFight(w, 1, players, dt, events, damage)
   if (!w.won && vault.fighting) tickSelkaFight(w, 2, players, dt, events, damage)
 }
 export function validSelka(w) {
   const bosses = w.enemies.filter((e) => e.selkaBoss != null)
-  const guards = w.enemies.filter((e) => e.selkaPack != null)
-  if (w.selka == null) return !bosses.length && !guards.length
-  const { renew } = w.selka
-  if (
-    !Array.isArray(renew) ||
-    renew.length !== 3 ||
-    !renew.every((t) => Number.isFinite(t) && t >= 0) ||
-    bosses.some((e) => ![1, 2].includes(e.selkaBoss)) ||
-    !validSelkaFight(w, 1, bosses) ||
-    !validSelkaFight(w, 2, bosses)
+  if (!guards.valid(w)) return false
+  if (w.selka == null) return !bosses.length
+  return (
+    bosses.every((e) => [1, 2].includes(e.selkaBoss)) &&
+    validSelkaFight(w, 1, bosses) &&
+    validSelkaFight(w, 2, bosses)
   )
-    return false
-  const seen = new Set()
-  for (const e of guards) {
-    const zone = e.selkaPack
-    if (
-      ![0, 1, 2].includes(zone) ||
-      selkaZone(e.x) !== zone ||
-      selkaZone(e.home.x) !== zone ||
-      ![-1, 1].includes(e.side) ||
-      e.kind !== (e.side === 1 ? 'wraith' : 'knight') ||
-      !packs[zone].some(([z]) => z === e.bank)
-    )
-      return false
-    const key = [zone, e.side, e.bank].join()
-    if (seen.has(key)) return false
-    seen.add(key)
-  }
-  return true
 }

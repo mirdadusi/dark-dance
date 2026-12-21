@@ -6,7 +6,7 @@ import { inRift, rifts } from '../expeditions/rifts/rifts.js'
 import { expeditionAt } from '../expeditions/regions.js'
 import { publicScope, regionFrames, regionState } from './region-stream.js'
 import { floorAt } from '../expeditions/abyss/abyss-plan.js'
-import { tradePartner } from '../core/trade.js'
+import { tradePartner } from './trade.js'
 
 export const privateEvent = new Set([
   'notice',

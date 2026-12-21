@@ -1,6 +1,6 @@
 import { randomUUID } from 'node:crypto'
-import { capacity, emptyOffer, isEmpty, readOffer, tradeBlock } from './barter.js'
-import { acceptsInvite } from '../server/citizens.js'
+import { capacity, emptyOffer, isEmpty, readOffer, tradeBlock } from '../core/barter.js'
+import { acceptsInvite } from './citizens.js'
 
 // One session per pair. Invitations, proposals and confirmations never enter a
 // world snapshot or the stream seen by spectators.

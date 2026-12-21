@@ -8,7 +8,7 @@ import { once } from 'node:events'
 import { WebSocket, createWebSocketStream } from 'ws'
 import { attachRooms } from '../src/rooms.js'
 import { enterParty, partyStore } from '../src/server/party-store.js'
-import { checkTrades, trade } from '../src/core/trade.js'
+import { checkTrades, trade } from '../src/server/trade.js'
 import { emptyOffer } from '../src/core/barter.js'
 import { createWorld, join, saveWorld } from '../src/core/sim.js'
 

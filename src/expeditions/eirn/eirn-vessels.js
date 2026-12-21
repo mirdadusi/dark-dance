@@ -1,4 +1,4 @@
-import { stream } from '../../render/world/grove.js'
+import { stream } from '../../world/grove.js'
 import { hulks } from './eirn-obstacles.js'
 import { tideLevel } from './eirn-plan.js'
 

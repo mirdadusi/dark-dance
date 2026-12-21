@@ -1,6 +1,6 @@
 import { NORTH } from './norrveil-plan.js'
 import { fjordHeight, northLots, lamps } from './norrveil-obstacles.js'
-import { stream } from '../../render/world/grove.js'
+import { stream } from '../../world/grove.js'
 import {
   compass,
   lightbox,

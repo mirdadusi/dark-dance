@@ -1,5 +1,5 @@
 import { marketHouses, stalls, villageLamps } from '../../world/plan.js'
-import { stream } from './grove.js'
+import { stream } from '../../world/grove.js'
 
 const { sin, cos, PI } = Math,
   turn = PI * 2

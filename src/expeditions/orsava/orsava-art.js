@@ -4,6 +4,8 @@ import { sunCenters, stops, orsavaZone } from './orsava-plan.js'
 import { desertHeight } from './orsava-obstacles.js'
 import { stopAction, guideSafe } from './orsava.js'
 import { glassRoad } from './orsava-glass.js'
+import { cage } from '../dhoram/dhoram-plan.js'
+import { freightCage } from '../dhoram/dhoram-works.js'
 import { cities } from './orsava-cities.js'
 import { temples } from './orsava-temples.js'
 import { halo, glyph } from '../../render/realm.js'
@@ -45,6 +47,7 @@ function waymarks(zone, root) {
     marks.push({ p, i, ring, beacon, light })
   })
   return (hero, world, camera, t, dt, label) => {
+    if (!zone && hypot(cage.x - hero.x, cage.z - hero.z) < 19) label(cage, 3.2, '#ffc780')
     for (const { p, i, ring, beacon, light } of marks) {
       const d = hypot(p.x - hero.x, p.z - hero.z)
       const active = !!stopAction(world, hero, i) || (i === 2 && !guideSafe(world) && hero.sunQuest === 1)
@@ -68,6 +71,7 @@ function waymarks(zone, root) {
 function exterior(root, piece, surface) {
   const ground = glassRoad(root, piece, surface)
   cities(piece)
+  piece((b) => freightCage(b, cage.x - sunCenters[0], desertHeight(cage.x, cage.z), cage.z, true))
   return (world, hero, t, dt, camera) => ground(world.time, camera)
 }
 export function orsavaArt(scene, sky, shade) {

@@ -10,16 +10,18 @@ import { shipwreckGear, saltBlessing } from './shipwreck-gear.js'
 import { brideSuit, brideVeil, bridalMotion } from './bride.js'
 import { castingMotion, braceBow } from '../motion/choreography.js'
 import { guard } from './guard.js'
+import { foundryMotion } from '../motion/foundry-motion.js'
 import { poseTransition } from '../motion/pose-transition.js'
 import { archerPose, bow } from './hunter.js'
 import { drownedFace, warband } from './warbands.js'
 import { riftMantles, riftRegalia } from './rift-regalia.js'
 import { abyssSuit, underCourt } from './under-court.js'
-import { neckWrap, marchingMage, warMantle, tailored, sabaton, villageStaff, forgeInlay } from './plating.js'
+import { crownBand, neckWrap, marchingMage, warMantle, tailored, sabaton, villageStaff, forgeInlay } from './plating.js'
 import { fittings } from './armorer.js'
 import { vestures, heraldry } from './heraldry.js'
 import { deepCourt, courts } from './deep-court.js'
 import { celestialPlate, cuirass, hauberk } from './cuirass.js'
+import { bakeShelter } from './contact-shadow.js'
 import { finishShader } from './surface-detail.js'
 import { sculpt } from './features.js'
 import { mageHead } from './mage-court.js'
@@ -259,6 +261,7 @@ class Suit {
     g.setAttribute('skinIndex', new T.Uint16BufferAttribute(this.joints, 4))
     g.setIndex(this.indices)
     g.computeVertexNormals()
+    bakeShelter(g)
     return g
   }
 }
@@ -1292,12 +1295,12 @@ function regalia(g, tier, plate, trim, gem) {
     g.bone = 'head'
     for (const s of [-1, 1]) {
       g.cord(trim, [
-        [s * 0.028, 2.105, 0.249, 0.016],
-        [s * 0.151, 2.176, 0.157, 0.024],
-        [s * 0.216, 2.255, 0.038, 0.025],
-        [s * 0.22, 2.331, -0.05, 0.001],
+        [s * 0.019, 2.112, 0.183, 0.012],
+        [s * 0.124, 2.15, 0.117, 0.018],
+        [s * 0.167, 2.241, 0.029, 0.017],
+        [s * 0.172, 2.307, -0.05, 0.001],
       ])
-      g.oval(gem, s * 0.157, 2.179, 0.173, 0.014, 0.026, 0.018, 6, 3)
+      g.oval(gem, s * 0.124, 2.15, 0.132, 0.009, 0.02, 0.009, 6, 3)
     }
   }
   g.bone = 'head'
@@ -1305,11 +1308,12 @@ function regalia(g, tier, plate, trim, gem) {
     trim,
     Array.from({ length: 25 }, (_, i) => {
       const a = (PI * i) / 12
-      return [0.214 * sin(a), 2.079 - 0.03 * cos(a * 3), 0.24 * cos(a) + 0.008, 0.016]
+      return [...crownBand(a, 0.05).slice(0, 3), 0.009]
     }),
   )
-  g.oval(trim, 0, 2.115, 0.245, 0.042, 0.112, 0.028, 5, 2)
-  g.oval(gem, 0, 2.107, 0.268, 0.024, 0.064, 0.019, 5, 2)
+  g.oval(trim, 0, 2.112, 0.184, 0.036, 0.072, 0.019, 8, 3)
+  g.oval(gunmetal, 0, 2.111, 0.193, 0.025, 0.055, 0.014, 8, 3)
+  g.oval(gem, 0, 2.111, 0.203, 0.018, 0.046, 0.012, 6, 3)
   for (const s of [-1, 1]) {
     g.bone = 'head'
     if (tier === 5) {
@@ -1338,18 +1342,18 @@ function regalia(g, tier, plate, trim, gem) {
       ])
     } else if (tier === 4) {
       for (let k = 0; k < 3; k++) {
-        const x = s * (0.088 + k * 0.056)
+        const x = s * (0.072 + k * 0.044)
         g.cord(
           plate,
           [
-            [x, 2.061, 0.204 - 0.068 * k, 0.028],
-            [x * 1.11, 2.157, 0.195 - 0.07 * k, 0.037],
-            [x * 1.21, 2.28 + 0.058 * k, 0.172 - 0.096 * k, 0.001],
+            [x, 2.091, 0.16 - 0.054 * k, 0.028],
+            [x * 1.11, 2.157, 0.146 - 0.051 * k, 0.037],
+            [x * 1.21, 2.28 + 0.058 * k, 0.14 - 0.078 * k, 0.001],
           ],
           0.038,
           5,
         )
-        g.oval(gem, x * 1.11, 2.172, 0.22 - 0.07 * k, 0.013, 0.043, 0.012, 4, 2)
+        g.oval(gem, x * 1.11, 2.172, 0.174 - 0.051 * k, 0.013, 0.043, 0.012, 4, 2)
       }
     }
     g.bone = 'arm' + s
@@ -2483,6 +2487,7 @@ export function createActor(kind, hunt, accent, dungeon, wing, cave, rift, abyss
   const tide = bride && bridalMotion(b, veil, magic, gaze, haloMaterial(0x54fbd9), haloMaterial(0xffbf55))
   const sunlight = solar && solarMotion(b, azra)
   const song = choir && cantorMotion(b)
+  const foundry = (choir || abyss === 4) && foundryMotion(b, choir)
   const gestureTrack = mage && castPhrase(b)
   const casting = mage && castingMotion(b)
   const settle = weightShift()
@@ -2849,7 +2854,8 @@ export function createActor(kind, hunt, accent, dungeon, wing, cave, rift, abyss
     const stance = footwork && footwork(cast, spell, pose, speed, fall)
     if (shoulders) shoulders(dt, attack, wind, swing, spell, step, stagger, fall)
     if (sunlight) sunlight(time, dt, params, pose, fall, impact)
-    if (song) song(time, dt, params, fall)
+    const chant = foundry && foundry(dt, params.foundry, fall)
+    if (song) song(time, dt, params, fall, chant)
     if (mage) {
       casting.apply(params, speed, fall, stagger, flinch)
       gestureTrack(params, speed, fall)

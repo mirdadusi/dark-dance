@@ -1,5 +1,5 @@
 import * as T from 'three'
-import { lightning, shockwave, stream } from '../../core/sorcery.js'
+import { lightning, shockwave, stream } from './sorcery.js'
 import { halo } from '../realm.js'
 
 const { sin, cos, PI, random } = Math

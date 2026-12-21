@@ -1,0 +1,118 @@
+---
+type: note
+project: '[[vault/projects/dark-dance]]'
+area: Engineering
+status: active
+---
+
+# Follow one action through the engine
+
+[Start here](start.md) · [Code index](source-map.md) · [Previous architecture decisions](../design/architecture.md)
+
+Imagine pressing **T** at a bell. Your fingers mean “try to ring it”. Only the process running the rules knows whether it is still your turn. The animation shows that decision. This distinction matters as soon as a second player is involved.
+
+## Where the game starts
+
+| Process | First files to open | Lifetime and purpose |
+| --- | --- | --- |
+| Browser or mobile web view | [index.html](../../index.html), [main.js](../../src/main.js) | One page, menus, controls, game loop and the current view |
+| Solo | [sim.js](../../src/core/sim.js), [world geometry](../../src/world/land.js) | An in-memory world attached to that page and occasionally serialized |
+| Multiplayer host | [server.js](../../server.js), [rooms.js](../../src/rooms.js) | HTTP host and WebSocket room manager. Each room owns its mutable world |
+| Renderer | [view.js](../../src/render/view.js), [realm.js](../../src/render/realm.js) | A reusable scene, camera, environment, actors and effects loaded after entry |
+| Development | [Vite config](../../vite.config.js), [lab](../../tools/learning-lab.html), [test scripts](../../package.json) | Serve modules, inspect examples and create production assets |
+
+```mermaid
+flowchart TD
+  Keys[Keyboard, gamepad or tap] --> Control[Browser controls]
+  Control --> Mode{Session}
+  Mode -->|Solo| S[step on this page]
+  Mode -->|Online| W[Input packet]
+  W --> R[Room validates and schedules]
+  R --> H[step on host]
+  Laws[Terrain, spell and expedition rules] --> H
+  Laws --> S
+  H --> Save[Host checkpoint]
+  S --> Local[Device checkpoint]
+  H --> Encode[Nearby state and events]
+  Encode --> Merge[Client reconstruction]
+  Merge --> Draw[View, sound and HUD]
+  S --> Draw
+```
+
+If diagrams are unavailable, follow the two paths from the controls row down. In solo, the browser advances the world. Online, a room advances it and sends each participant a view. Both use the same exported `step`.
+
+## Read a frame with a debugger
+
+Find `frame(now)` near the end of [main.js](../../src/main.js). The browser calls it whenever it is ready to redraw. Keep the sources tab open and put a conditional breakpoint on a particular event. Stopping every frame quickly obscures timing problems.
+
+1. Schedule the next callback. Convert elapsed milliseconds to seconds and clamp the local interval to 0.001–0.1. Hidden documents skip the remaining work. A long tab switch cannot become a single enormous movement.
+2. Poll the controller, check whether a world exists, sample mobile rendering cost and periodically call `persist` after 2.5 seconds. There are also lifecycle and action paths. A timer alone is insufficient protection for a closing tab.
+3. Refresh a portrait or rehearsal when appropriate. A panel pauses solo frame advancement. Online peers still have a running server clock while reading a journal.
+4. Update guided movement and controls. In solo, append the events from `step`. Online, queued messages supply state and feedback. A solo menu command can also run a tiny step outside the frame. Search for `1 / 120` in the same file.
+5. Drain the queue once, relay device feedback, pass the world and events to the view, then draw the HUD. If a number is correct in the world and wrong on the bar, start here.
+
+**A useful mental exercise.** Suppose a 60 Hz display receives ten updates in one second. It still draws around sixty images. A wind animation can progress between packets. A player cannot acquire six extra hits just because the GPU drew six pictures between updates.
+
+## Trace the second note
+
+Use the [two-socket test](../../tests/dhoram-network.test.js) when stepping through a network handoff. A long debugger pause on just one live client can itself expire a cue.
+
+| Checkpoint | Inspect | What must be true |
+| --- | --- | --- |
+| Physical coordinates | [bells](../../src/expeditions/dhoram/dhoram-plan.js) | The high rope is station 7, six metres east of the Choir centre |
+| Prompt | [Dhoram rules](../../src/expeditions/dhoram/dhoram.js) and [journal](../../src/expeditions/dhoram/dhoram-ui.js) | The acting player sees a legal prompt. The first operator sees a partner hint |
+| Action | [Dispatcher](../../src/expeditions/expedition-actions.js) | A control carries a station and its current cue identifier. Compare the command with a travel or tuning action |
+| Ownership | [Room input](../../src/server/realm-input.js) and [simulation](../../src/core/sim.js) | The host supplies the player identity and looks up the current state |
+| Validation | [Timed ward](../../src/expeditions/timed-ward.js) | Check membership, stage, distance, current phase, cue identifier and who pulled first |
+| Transition | [Dhoram encounters](../../src/expeditions/dhoram/dhoram-encounters.js) | The score moves from high to echo. A previous command cannot satisfy this new beat |
+| Replication | [Region stream](../../src/server/region-stream.js) and [decoder](../../src/net/stream.js) | Peers can reconstruct the phase and its remaining time, including after rejoining |
+| Presentation | [Boss rig](../../src/render/actors/expedition-cast.js), [pose](../../src/render/motion/foundry-motion.js) and [view](../../src/render/view.js) | Read the fight state for the pose. An effect cannot unlock damage |
+
+## How to place new code
+
+**Pure data and rules.** A plan describes coordinates or content. A simulation mutates a world in a documented order. A pure helper such as `stormAt(seconds)` can also drive an interface. Keep time and inputs explicit. Reading browser time in a shared rule breaks headless testing and makes different clients disagree.
+
+**Feature folders.** [Expeditions](../../src/expeditions) collect each region's plan, encounters, art, interface and tests' subjects near one another. Suffixes matter inside a feature. A `-plan.js` file can be imported from both sides. A `-ui.js` or `-art.js` file stays on the client path. Avoid one file which re-exports every layer. Loading a single constant through such a file can pull Three.js into a server test.
+
+**One-way dependencies.** [Terrain](../../src/world/terrain.js) evaluates continuous elevation and clearings. [Grove](../../src/world/grove.js) samples that data with a per-sector random stream. [Land](../../src/world/land.js) registers collision geometry and re-exports the familiar height functions. The old terrain ↔ forest cycle would have required carefully timed initialization. The new order is independent of which module a caller loads first.
+
+**Adapters.** [Client](../../src/client) translates screen actions. [Net](../../src/net) handles input and wire representations. [Server](../../src/server) owns admission, moderation, persistence, the market and direct trades. Shared item restrictions belong in [market rules](../../src/core/market-rules.js). A menu can preview a price, while the host must recompute whether a transfer is legal.
+
+**Factories and strategies.** [Timed ward](../../src/expeditions/timed-ward.js) is a factory. It closes over a score, stations and behavior supplied by the caller. Selka and Dhoram supply different scores and hazard functions. This is a strategy in plain JavaScript. Runtime progress belongs to a world. Two rooms can use the same factory configuration without sharing a current note. [Sentries](../../src/expeditions/sentries.js) and [waymarks](../../src/expeditions/expedition-art.js) reuse this principle for guard populations and visible markers.
+
+**Registries.** [Regions](../../src/expeditions/regions.js) maps world positions to rooms. [Journeys](../../src/expeditions/expedition-ui.js) resolves interface behavior. Preserve historical room numbers, item slots, player fields and station IDs. They appear in saves and messages far beyond the file where they were first declared.
+
+## Repository review at 0.22
+
+[The generated map](source-map.md) inventories all application modules and styles, plus tests, tools, launchers and mobile sources. The generator parses JavaScript, checks literal local imports, lists exports and links directly importing tests. The following counts are reachability through imports in this revision. A dynamically loaded module counts once, regardless of how often the game uses it.
+
+| Starting point | Files reached under src |
+| --- | ---: |
+| Browser entry | 257 |
+| HTTP host | 80 |
+| Shared by both paths | 65 |
+| Simulation alone | 61 |
+| Independent moderation CLI | 1 additional |
+
+The two entry paths and [moderation CLI](../../src/server/moderate.js) account for all 273 runtime files. There is no remaining JavaScript import cycle in this scan. This is a structural audit. It cannot prove a code path executes or determine what a computed URL will resolve to. Templates, native calls, CSS selectors, shader strings and every line of gameplay still need focused reviews and runtime checks.
+
+| Risk found | What changed or remains to do |
+| --- | --- |
+| Host-only market and trade modules were among client and core files | Both are in server. The permutation of client and server imports is checked in [DD-027](../requirements/DD-027-repository.md) |
+| Drawing code lived alongside terrain and spells | Wagons, waystones and sorcery live in render. Numeric terrain helpers have no graphics dependency |
+| Two regions needed similar timed mechanisms | Shared score runner and sentry lifecycle with isolated room state. Regression tests run both surrounding regions |
+| Large model constructor | [actors.js](../../src/render/actors/actors.js) exceeds 2,800 lines. Extract one existing equipment family per change, preserving joint indices, silhouette and draw-call tests |
+| Large rule and interface entry points | [sim.js](../../src/core/sim.js) and [main.js](../../src/main.js) are around 2,000 lines each. Extract a complete decision with input and result tests before moving another. Keep tick order and modal ownership explicit |
+| Multiple lifetimes for visible objects | [view.js](../../src/render/view.js) coordinates actor reuse, region visibility and resources. Test return trips and long idle play when changing this boundary |
+
+### Reproduce a dependency check
+
+```sh
+npm run guide:check
+node tools/code-atlas.mjs --audit
+node tools/code-atlas.mjs src/world/grove.js
+node tools/code-atlas.mjs src/expeditions/timed-ward.js
+DD_REQUIREMENT=vault/requirements/DD-027-repository.md npm run test:bdd
+```
+
+When a new mechanic spans layers, start with [gameplay recipes](gameplay.md). For player visibility, saves and room costs, continue to [networking](network.md).

@@ -2,7 +2,7 @@ import * as T from 'three'
 import { masonryKit } from '../render/world/masonry.js'
 import { residentFade } from '../render/camera.js'
 import { createActor } from '../render/actors/actors.js'
-import { surface, halo } from '../render/realm.js'
+import { surface, halo, glyph } from '../render/realm.js'
 
 const { sin, cos, atan2, hypot, min } = Math
 
@@ -61,6 +61,43 @@ function residents(root, shade, { roster, stops, height, centers }) {
   }
 }
 
+// Selka and Dhoram share the two-room instrument layout. A live cue
+// gets a gold ring, while route stations use the local accent colour.
+export function expeditionWaymarks(zone, root, { stops, centers, height, action, waterLevel, tint }) {
+  const targets = []
+  const marker = new T.OctahedronGeometry(0.2)
+  const gold = new T.MeshBasicMaterial({ color: 0xffe6a1, toneMapped: false })
+  for (const p of stops) {
+    if (p.zone !== zone) continue
+    const x = p.x - centers[zone],
+      y = height(p.x, p.z)
+    const ring = glyph(tint, 3.81, 0.83),
+      gem = new T.Mesh(marker, gold),
+      glow = halo(0xff982f, 2.25, 0.84)
+    ring.position.set(x, zone ? 0.34 : y + 0.135, p.z)
+    gem.position.set(x, y + 3.1, p.z)
+    glow.position.copy(gem.position)
+    root.add(ring, gem, glow)
+    targets.push({ ring, gem, glow, p, y, lever: [6, 7, 13, 14].includes(p.i) })
+  }
+  return (hero, w, camera, time, dt, label) => {
+    const level = !zone && waterLevel ? waterLevel(w.time) : -Infinity
+    for (const { ring, gem, glow, p, y, lever } of targets) {
+      const d = Math.hypot(p.x - hero.x, p.z - hero.z)
+      const active = !!action(w, hero, p.i)
+      if (!zone) ring.position.y = Math.max(y, level) + 0.135
+      ring.visible = d < 31
+      ring.rotation.y = 0.27 * time
+      ring.material.color.setHex(active ? (lever ? 0xffc05e : tint) : 0x90aeab)
+      ring.material.opacity = active ? 0.76 + 0.18 * Math.sin(time * 4) : 0.33
+      gem.visible = glow.visible = active && d < 38 && d > 2.65
+      gem.rotation.y = time * 2.39
+      gem.scale.y = 1.84 + 0.37 * Math.sin(time * 3.1)
+      if (d < (active ? 21 : 10)) label(p, 2.44, active ? '#ffe9a1' : '#a3c6b8')
+    }
+  }
+}
+
 // One material set per expedition with a single camera and culling state.
 // Build geometry once per room and wake only the active scene on transfers.
 export function expeditionArt(scene, shade, plan) {
@@ -88,7 +125,7 @@ export function expeditionArt(scene, shade, plan) {
 
     const draw = zone ? interior(zone, root, piece) : exterior(root, piece, surface)
     const locals = !zone && residents(root, shade, plan)
-    const marks = waymarks(zone, root)
+    const marks = waymarks(zone, root, plan)
     return (hero, world, camera, t, dt, label) => {
       const { x, z } = hero
       kit.focus.value.set(x, (zone ? 0.1 : height(x, z)) + 1.08, z)

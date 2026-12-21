@@ -35,7 +35,9 @@ export function shorePage(i, j) {
       site.boss
         ? `<button class="framed" data-rehearse>Rehearse encounter</button>`
         : land.live && j === 0
-        ? '<button class="framed" data-via-eirn>Find the ferry to Eirn →</button>'
+        ? land.origin === 'Veyra'
+        ? '<button class="framed" data-via-orsava>Find the barge to Orsava →</button>'
+        : '<button class="framed" data-via-eirn>Find the ferry to Eirn →</button>'
         : `<button class="framed" data-way="${j + 1}">Next · ${land.stops[j + 1].name} →</button>`
     }
   </div>
@@ -64,6 +66,9 @@ function lessonMarkup(fight) {
   </div>`
 }
 
+const choir = ['low', 'high', 'echo', 'strike']
+const crucible = ['vent', 'quench', 'steam', 'strike']
+
 // Feed the existing encounter rigs with local animation data only. No
 // roster lookup, input packet, simulation clock or combat action is involved.
 export function bossPose(fight, run, time) {
@@ -72,14 +77,17 @@ export function bossPose(fight, run, time) {
   const charge = active && !open
   const beat = (time % 2.8) - 0.55
   const pose = { portrait: true, alert: true, cast: charge && beat > 0 ? Math.max(0, 1 - beat / 0.82) : 0 }
+  // A repeated bell or vent is a different pose on the third beat.
+  // Read the score index rather than the action button number.
+  const registers = fight.rig.variant === 'cantor' ? choir : fight.rig.abyss === 4 ? crucible : null
+  if (registers) {
+    if (active) pose.foundry = { phase: registers[run.index], remaining: run.remaining }
+    pose.cast = 0
+    return pose
+  }
   switch (fight.rig.variant) {
     case 'vessa':
       pose.unveiled = Number(open)
-      break
-    case 'cantor':
-      pose.north = {
-        abbey: { phase: charge ? 'chord' : 'sing', remaining: run.remaining, lane: run.cue.slot },
-      }
       break
     case 'hadrun':
       pose.north = {
@@ -202,7 +210,7 @@ export function mountShores(panel, studio) {
     page.style.setProperty('--tint', shores[i].color)
     links.forEach((b, k) => b.setAttribute('aria-pressed', String(k === i)))
     page.querySelector('.farCaption').textContent = shores[i].live
-      ? 'Open · Eirn → Gullwatch → Selka by cutter'
+      ? shores[i].origin === 'Veyra' ? 'Open · Orsava → Veyra → Dhoram by cage' : 'Open · Eirn → Gullwatch → Selka by cutter'
       : 'Expedition plans · Travel unavailable'
     host.innerHTML = text
     if (focus) host.querySelector(focus)?.focus({ preventScroll: true })
@@ -219,14 +227,15 @@ export function mountShores(panel, studio) {
     const button = e.target.closest('button')
     if (!button) return
     const data = button.dataset
-    if (data.live != null || data.viaEirn != null) {
+    const via = data.viaEirn != null ? 0 : data.viaOrsava != null ? 1 : -1
+    if (data.live != null || via >= 0) {
       host.replaceChildren()
       page.hidden = true
       plate.hidden = false
       title.textContent = 'Drowned Horizon'
       home.focus({ preventScroll: true })
-      if (data.viaEirn != null) {
-        plate.querySelector('[data-land="0"]').click()
+      if (via >= 0) {
+        plate.querySelector('[data-land="' + via + '"]').click()
         plate.querySelector('.seaOrigin')?.focus()
       }
       panel.scrollTop = 0

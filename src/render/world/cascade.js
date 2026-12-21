@@ -1,7 +1,7 @@
 import * as T from 'three'
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
-import { basins } from './fallbanks.js'
-import { stream } from './grove.js'
+import { basins } from '../../world/fallbanks.js'
+import { stream } from '../../world/grove.js'
 import { river, height } from '../../world/land.js'
 
 const { sin, cos, PI, abs } = Math

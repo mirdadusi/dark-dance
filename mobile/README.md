@@ -8,6 +8,8 @@ Sign out before switching devices, then sign in with the same public mage name a
 
 The clients support portrait and landscape, safe areas and a retry screen for failed loads. A broken game socket returns the player to the game's sign-in flow. The clients do not collect credentials or request storage, camera, contact or location permissions. The Android back action opens the pause menu or backs out of the active panel.
 
+In **0.22.0 · The Unstruck Bell**, travel to Orsava via the Red Scar, then choose Dhoram on the map in Veyra. Both dungeons use the same timed interactions on tap and keyboard.
+
 The 0.11.0 clients also load the 0.21.0 Against the River update. Choose **World Map → Eirn**, board the ferry, then choose **Selka** on the Eirn map and take the cutter in Gullwatch. Drag upwards to see the sky. Use the compass to reset. To see the spells on your equipped mage, select your portrait in **Combat Codex**. Choose a human, dark elf or dwarf in **Character → Appearance**. At a waystone tap **World Map → Norrveil**, then board the icebreaker to Hushwater. To return to the Vale’s dungeons, use the southern pier, travel to Ashen Crypt or Embervault, reopen the map and select a lower floor. Tap **Rifts** below the minimap or choose **Rifts & Spell Marks** in the game menu. Use the same public sign-in to keep your earned marks across devices.
 
 ## Settings and safety

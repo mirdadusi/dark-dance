@@ -1,10 +1,18 @@
+import { createDhoram, validDhoram, wakeDhoram, dhoramRest, tickDhoram } from './dhoram/dhoram.js'
+import { restoreDhoramRun } from './dhoram/dhoram-encounters.js'
 import { createSelka, wakeSelka, validSelka, tickSelka, selkaRest } from './selka/selka.js'
 import { restoreSelkaRun } from './selka/selka-encounters.js'
 import { flooded } from './selka/selka-plan.js'
 import { inNave, inShallows, onEirn } from './eirn/eirn-plan.js'
 import { createCoast, tickCoast, validCoast, nearPort } from './eirn/eirn.js'
 import { createOrsava, validOrsava, restoreSun, tickOrsava, sunRest, sunSpeed } from './orsava/orsava.js'
-import { createNorrveil, validNorrveil, releaseLantern, tickNorrveil, northRest } from './norrveil/norrveil.js'
+import {
+  createNorrveil,
+  validNorrveil,
+  releaseLantern,
+  tickNorrveil,
+  northRest,
+} from './norrveil/norrveil.js'
 import { restoreNorthRun } from './norrveil/norrveil-encounters.js'
 export { recordSpell } from './orsava/orsava.js'
 export { releaseLantern }
@@ -17,26 +25,31 @@ export function createExpeditions(previous) {
     orsava: createOrsava(previous?.orsava),
     norrveil: createNorrveil(previous?.norrveil),
     selka: createSelka(previous?.selka),
+    dhoram: createDhoram(previous?.dhoram),
   }
 }
-export const validExpeditions = (w) => validCoast(w) && validOrsava(w) && validNorrveil(w) && validSelka(w)
+export const validExpeditions = (w) =>
+  validCoast(w) && validOrsava(w) && validNorrveil(w) && validSelka(w) && validDhoram(w)
 export function restoreExpeditions(w, party) {
   w.eirn ??= createCoast()
   w.orsava ??= createOrsava()
   w.norrveil ??= createNorrveil()
   w.selka ??= createSelka()
+  w.dhoram ??= createDhoram()
   if (party) releaseLantern(w)
 }
 
 // Only personal quest stages travel with a profile. Cosmetics and bonuses
 // are derived, and combat credit is restored separately on the same world.
-const stage = (n) => (Number.isInteger(n) && n >= 0 && n <= 6 ? n : 0)
+const stage = (n, max = 6) => (Number.isInteger(n) && n >= 0 && n <= max ? n : 0)
 export function expeditionProgress(profile) {
   return {
     eirnQuest: stage(profile?.eirnQuest),
     sunQuest: stage(profile?.sunQuest),
     northQuest: stage(profile?.northQuest),
     selkaQuest: stage(profile?.selkaQuest),
+    dhoramQuest: stage(profile?.dhoramQuest, 7),
+    tuning: profile?.dhoramQuest === 4 ? stage(profile.tuning, 2) : 0,
   }
 }
 export function expeditionBonuses(p) {
@@ -51,6 +64,7 @@ export const emptyRuns = Object.freeze({
   sunRun: 0,
   northRun: 0,
   selkaRun: 0,
+  dhoramRun: 0,
   tether: false,
   tetherBeat: 0,
 })
@@ -60,10 +74,16 @@ export function resumeExpeditions(w, hero, player) {
   restoreNorthRun(w, hero, player)
   wakeSelka(w, hero)
   restoreSelkaRun(w, hero, player)
+  wakeDhoram(w, hero)
+  restoreDhoramRun(w, hero, player)
 }
 
 export const expeditionRest = (p) =>
-  selkaRest(p) || northRest(p) || sunRest(p) || (onEirn(p.x) && (nearPort(p, 1) || nearPort(p, 3)))
+  dhoramRest(p) ||
+  selkaRest(p) ||
+  northRest(p) ||
+  sunRest(p) ||
+  (onEirn(p.x) && (nearPort(p, 1) || nearPort(p, 3)))
 export const expeditionSpeed = (p, time) =>
   flooded(p, time) ? 3.4 : inShallows(p, time) ? 3.65 : sunSpeed(p, time)
 export function tickExpeditions(w, players, dt, events, damage, spawn) {
@@ -71,4 +91,5 @@ export function tickExpeditions(w, players, dt, events, damage, spawn) {
   tickOrsava(w, players, dt, events, damage, spawn)
   tickNorrveil(w, players, dt, events, damage, spawn)
   tickSelka(w, players, dt, events, damage, spawn)
+  tickDhoram(w, players, dt, events, damage, spawn)
 }

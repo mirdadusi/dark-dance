@@ -218,23 +218,24 @@ export function neckWrap(g, cloth, trim, gem, mage) {
 
 // A fitted leather liner connects the raised metal circlet to the hair.
 // Both follow the crown's existing three-lobed profile in head space.
+export function crownBand(a, v, relief = 0) {
+  const radius = 0.168 + relief
+  return [
+    radius * sin(a),
+    2.094 - 0.022 * cos(3 * a) + 0.039 * v,
+    (radius + 0.025) * cos(a) - 0.012,
+    0.48 + 0.42 * v,
+  ]
+}
+
 function circlet(g, tier, plate, trim) {
   g.bone = 'head'
-  const band = (u, v, d = 0, inset = 0) => {
-    const a = tau * u
-    const radius = 0.214 + d - inset
-    return [
-      radius * sin(a),
-      2.076 - 0.03 * cos(3 * a) + 0.048 * v,
-      (radius + 0.026) * cos(a) + 0.008,
-      0.48 + 0.42 * v,
-    ]
-  }
-  g.grid(leather, 48, 1, (u, v) => band(u, 0.16, 0, 0.081 * v), true)
+  const band = (u, v, d = 0) => crownBand(tau * u, v, d)
+  g.grid(leather, 48, 1, (u, v) => band(u, 0.16, -0.052 * v), true)
   g.grid(tier === 5 ? plate : black, 48, 4, (u, v) => band(u, v, 0.004 * sin(v * PI)), true)
   g.grid(trim, 48, 1, (u, v) => band(u, 0.82 + v * 0.18, 0.004), true)
   for (const side of [-1, 1]) {
-    g.grid(trim, 112, 1, (u, v) => band(u, 0.526 + 0.067 * v + side * 0.135 * cos(17 * tau * u), 0.005), true)
+    g.grid(trim, 96, 1, (u, v) => band(u, 0.526 + 0.067 * v + side * 0.135 * cos(17 * tau * u), 0.005), true)
   }
   for (let i = 0; i < 17; i++) {
     const [x, y, z] = band(i / 17, 0.535, 0.006)

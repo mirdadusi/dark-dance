@@ -1,8 +1,26 @@
 // Client adapters stay outside the rules and replication dependency trees.
+import { cage, bells, dhoramRegion } from './dhoram/dhoram-plan.js'
+import {
+  ironRoutes,
+  ironPrompt,
+  ironObjective,
+  ironBook,
+  ironSpeaker,
+  ironSignature,
+  ironUpdate,
+} from './dhoram/dhoram-ui.js'
+import { drawDhoram, ironPlaces } from './dhoram/dhoram-map.js'
 import { expeditionAt } from './regions.js'
 import { atFen } from './eirn/eirn.js'
 import { ports, coastName } from './eirn/eirn-plan.js'
-import { eirnObjective, coastalPrompt, crossingButton, coastRoutes, logbook, updateTide } from './eirn/eirn-ui.js'
+import {
+  eirnObjective,
+  coastalPrompt,
+  crossingButton,
+  coastRoutes,
+  logbook,
+  updateTide,
+} from './eirn/eirn-ui.js'
 import { drawCoast, coastalPlaces } from './eirn/eirn-map.js'
 import { atScar } from './orsava/orsava.js'
 import { stops, sunRegion } from './orsava/orsava-plan.js'
@@ -76,7 +94,7 @@ export const journeys = {
     objective: sunObjective,
     routes: compassRoutes,
     guide: 'sun',
-    points: stops,
+    points: [...stops, cage],
     panel: 'compass',
     title: 'The Glass Compass',
     book: compassBook,
@@ -125,8 +143,24 @@ export const journeys = {
     signature: riverSignature,
     update: riverUpdate,
   },
+  dhoram: {
+    region: dhoramRegion,
+    prompt: ironPrompt,
+    objective: ironObjective,
+    routes: ironRoutes,
+    guide: 'bell',
+    points: bells,
+    panel: 'resonance',
+    title: 'The Bell Ledger',
+    book: ironBook,
+    speaker: ironSpeaker,
+    draw: drawDhoram,
+    places: ironPlaces,
+    signature: ironSignature,
+    update: ironUpdate,
+  },
 }
-// Selka has a connecting vessel at Gullwatch. Only departures from a
+// Selka and Dhoram connect through another port. Only departures from a
 // waystone may add cards to the Vale. Route IDs keep their original order.
 const all = Object.values(journeys)
 export const books = all.map((j) => j.panel)

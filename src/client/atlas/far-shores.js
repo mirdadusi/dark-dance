@@ -65,6 +65,7 @@ export const shores = [
   },
   {
     name: 'Dhoram',
+    live: true,
     climate: 'The iron escarpment',
     color: '#f5ab76',
     origin: 'Veyra',
@@ -75,7 +76,7 @@ export const shores = [
         'Karstwatch',
         32,
         'Fresh lightning turns the basalt red from within. At dusk the chain bridges hum in different keys.',
-        'Use Sada’s prism in the cable house. Trace the brightest thread to the bell shaft and unlock its freight cage.',
+        'Sail to Orsava and choose Dhoram on the map. Ride the cage in Veyra. Use Sada’s prism and follow the bright cable.',
       ),
       dungeon(
         'The Hanging Choir',

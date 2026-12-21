@@ -1,6 +1,6 @@
 import * as T from 'three'
 import { patina } from '../../render/patina.js'
-import { stream } from '../../render/world/grove.js'
+import { stream } from '../../world/grove.js'
 
 const { sin, cos, sqrt, min } = Math
 

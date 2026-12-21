@@ -1,4 +1,4 @@
-import { FALLS } from '../../world/caverns.js'
+import { FALLS } from './caverns.js'
 
 export const basins = FALLS.map(({ x, z, color }) => ({ x: x - 6, z: z - 13, color }))
 

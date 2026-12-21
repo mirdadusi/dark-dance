@@ -1,5 +1,5 @@
 import * as T from 'three'
-import { stream } from '../../render/world/grove.js'
+import { stream } from '../../world/grove.js'
 import { selkaLots, surveyPoles } from './selka-obstacles.js'
 import { SELKA } from './selka-plan.js'
 import { bankHeight } from './selka-terrain.js'

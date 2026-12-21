@@ -1,3 +1,4 @@
+import { cantorFittings } from './foundry-regalia.js'
 import { MathUtils } from 'three'
 import { tuft, hornCurve } from './beast-anatomy.js'
 const { sin, cos, PI } = Math
@@ -352,6 +353,21 @@ function deathMask(g) {
       0.012,
       7,
     )
+    // Continue the folded velvet from the fillet back into the hood.
+    // The hem follows the neck, so the hood stays closed during a cry.
+    const hem = hornCurve([
+      [s * 0.201, 1.786, 0.128],
+      [s * 0.221, 2.029, 0.191],
+      [s * 0.16, 2.192, 0.171],
+      [0, 2.321, 0.077],
+    ])
+    g.grid(wine, 9, hem.length - 1, (u, v, j, i) => {
+      const [x, y, z] = hem[i]
+      const fold = sin(4.5 * PI * v + 3 * u)
+      return [x * (1 + 0.28 * sin(PI * u) - 0.28 * u),
+        y - u * (0.226 - 0.132 * v), z - 0.231 * u + 0.021 * fold,
+        0.65 + 0.32 * fold, ['head', 'spine', u * (1 - 0.64 * v)]]
+    })
     for (const inset of [0, 0.019])
       g.cord(
         inset ? bronze : gold,
@@ -457,6 +473,7 @@ function cantor(g) {
       g.oval(i % 3 ? iron : ember, ...edge(i / 17, 0), 0.029, 0.017, 0.009, 4, 4, s * 0.37)
     organ(g, s)
   }
+  cantorFittings(g)
   deathMask(g)
   ring(g, bronze, 0, 2.041, -0.137, 0.389, 0.036, 42)
   ring(g, ember, 0, 2.041, -0.122, 0.435, 0.008, 42)
@@ -747,8 +764,8 @@ export function northernSuit(g, choir, cloak, torso, limbs) {
 export function cantorMotion(b) {
   let voice = 0,
     echo = 0
-  return (time, dt, p, fall) => {
-    voice = damp(voice, p.north?.abbey?.phase === 'chord' ? 1 : 0, 6, dt)
+  return (time, dt, p, fall, chant = 0) => {
+    voice = p.foundry ? chant : damp(voice, p.north?.abbey?.phase === 'chord' ? 1 : 0, 6, dt)
     echo = damp(echo, voice, 8, dt)
     const v = voice * (1 - fall)
     const lane = (p.north?.abbey?.lane ?? 1) - 1

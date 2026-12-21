@@ -5,7 +5,7 @@ import { forest } from './norrveil-firs.js'
 import { shard, glaze } from './norrveil-ice.js'
 import { nightSky } from './norrveil-sky.js'
 import { patina } from '../../render/patina.js'
-import { stream } from '../../render/world/grove.js'
+import { stream } from '../../world/grove.js'
 
 const { PI, sin, cos, abs, max, min, hypot } = Math
 const floor = (u, z) => fjordHeight(u + NORTH, z)

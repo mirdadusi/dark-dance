@@ -167,6 +167,33 @@ export function paintEyes(g, s, p, skin, distant, at) {
       4,
     )
   }
+  if (p.mage && !distant) {
+    // The thin film pooled above the lower rim picks up a moving key
+    // reflection. Use a wet surface and a tapered strand at each end.
+    g.cord(
+      [p.darkElf ? 0x8c7471 : 0xb48c82, 0.02, -5],
+      Array.from({ length: 22 }, (_, i) => {
+        const u = 0.063 + 0.886 * (i / 21)
+        const [x, y, z] = eye(u, 0)
+        const width = sin(u * PI)
+        return [x, y + 0.00058, z + lidMargin(width) + 0.00023, 0.0005 * width ** 0.42]
+      }),
+      0.0005,
+      5,
+    )
+    for (let i = 0; i < 11; i++) {
+      const u = 0.22 + 0.063 * (i + 0.31 * sin(i * 7.24 + s))
+      const [x, y, z] = eye(u, 0)
+      const reach = 0.0031 + 0.0012 * cos(4.3 * i + s) + 0.001 * u
+      const curl = s * reach * (u - 0.28 + 0.12 * sin(1.7 * i))
+      const root = z + lidMargin(sin(u * PI))
+      g.cord(soot, [
+        [x, y - 0.00045, root, 0.00038],
+        [x + 0.35 * curl, y - 0.00135, root + 0.002, 0.00026],
+        [x + curl, y - 0.73 * reach, root + reach, 0.00004],
+      ], 0.0003, 3)
+    }
+  }
   const lashes = p.mage && !distant ? 25 : 10
   for (let i = 0; i < lashes; i++) {
     const u = 0.18 + (0.775 * (i + 0.33 * sin(63.13 * i))) / lashes

@@ -1,7 +1,7 @@
 // Lacquered itinerant shop. Hoops, harness, wheels and horse share one
 // skeleton and one draw call. Local +Z points from the wagon to the bit.
 import * as T from 'three'
-import { riggedMesh } from '../render/actors/actors.js'
+import { riggedMesh } from '../actors/actors.js'
 const { sin, cos, PI } = Math
 const TAU = 2 * PI
 const oak = [0x72442b, 0.035, -1],

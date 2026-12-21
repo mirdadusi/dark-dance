@@ -2,7 +2,7 @@ import * as T from 'three'
 import { ORSAVA } from './orsava-plan.js'
 import { desertHeight, desertWidth, shadowRoute, shards, sunObstacles } from './orsava-obstacles.js'
 import { patina } from '../../render/patina.js'
-import { stream } from '../../render/world/grove.js'
+import { stream } from '../../world/grove.js'
 import { circle, signs, gold, ash, ink, jade, bronze } from './orsava-masonry.js'
 
 const { sin, cos, abs, max, min } = Math

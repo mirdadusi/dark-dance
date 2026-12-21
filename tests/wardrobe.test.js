@@ -4,7 +4,7 @@ import { Scene, Vector3 } from 'three'
 import { createActor } from '../src/render/actors/actors.js'
 import { vestures } from '../src/render/actors/heraldry.js'
 import { schoolPose } from '../src/render/motion/motion.js'
-import { createWagon } from '../src/world/wagon.js'
+import { createWagon } from '../src/render/world/wagon.js'
 
 function valid(mesh, width, length) {
   const { geometry: g, skeleton } = mesh

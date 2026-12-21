@@ -1,3 +1,4 @@
+import { cage } from '../dhoram/dhoram-plan.js'
 import { stops, sunCenters, orsavaZone } from './orsava-plan.js'
 import { desertWidth, hallWidth, market, terraces, shadowRoute } from './orsava-obstacles.js'
 import { sunTask } from './orsava-ui.js'
@@ -128,6 +129,8 @@ export function sunPlaces(w, p, big) {
       accent: next === i ? '#ffda79' : '#abded7',
     })
   })
+  if(!zone && (big || Math.hypot(p.x-cage.x,p.z-cage.z)<14))
+    spots.push({...cage, name:'Dhoram',kind:'exit',label:[3.65,0],accent:'#ffc47b'})
   const boss = zone && sunLord(w, zone)
   if (boss)
     spots.push({

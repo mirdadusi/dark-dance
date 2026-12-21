@@ -1,7 +1,7 @@
-import { reaches, farRoads } from '../../world/frontier.js'
+import { reaches, farRoads } from './frontier.js'
 // Spurs descend from a snowy northern crown, with a gentler gorge where
 // the river reaches the lowlands. Roads follow saddles between the crags.
-import { WILDS } from '../../world/places.js'
+import { WILDS } from './places.js'
 
 const [pass, wood, peak] = WILDS.map(({ x, z }) => [x, z])
 export const tracks = [

@@ -1,6 +1,6 @@
 import { randomUUID } from 'node:crypto'
-import { hiddenFrom, sendPeer } from '../server/citizens.js'
-import { checkTrades } from '../core/trade.js'
+import { hiddenFrom, sendPeer } from './citizens.js'
+import { checkTrades } from './trade.js'
 import {
   itemInfo,
   LISTING_DAYS,

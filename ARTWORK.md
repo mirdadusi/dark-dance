@@ -1,5 +1,11 @@
 # Dark Dance artwork
 
+## The Unstruck Bell
+
+The [freight terminal](previews/dhoram-karstwatch.jpg), [south span](previews/dhoram-bridge.jpg), [Garn Hold](previews/dhoram-garn.jpg), [Hanging Choir](previews/dhoram-choir.jpg) and [Black Crucible](previews/dhoram-crucible.jpg) were captured with the game renderer at selected positions and times with the interface hidden. Scenery uses procedural geometry and the existing credited materials. The Atlas still uses the earlier Far Shores landscape artwork.
+
+[Portraits](previews/dhoram-cast.jpg), [equipment](previews/dhoram-armor.jpg) and [combat](previews/dhoram-combat.jpg) show the game's existing procedural rigs under studio lighting. These are staged WebGL studies. Detail comes from eyelids, corneal response, surface shading, inlays, articulated fittings and timed poses. They use no new scanned likenesses, downloaded model packs or motion libraries. See [the modeling chapter](vault/guide/characters.md) and [third-party credits](THIRD_PARTY_NOTICES.md).
+
 ## Against the River
 
 The Selka [sky](previews/selka-sky.jpg), [cities](previews/selka-reedcross.jpg), [aqueduct](previews/selka-highweir.jpg), [river](previews/selka-water.jpg), [mill](previews/selka-mill.jpg) and [vault](previews/selka-vault.jpg) are WebGL captures with staged lighting, encounter state and camera placement. Terrain, buildings, water, mechanisms and animation use original game code and the existing licensed materials. This release adds no external meshes, artwork, motion clips or character designs.
@@ -157,7 +163,7 @@ The terrain and masonry use 1K color and OpenGL normal maps from Poly Haven unde
 - The markets, castle halls, thrones and crypts use the building plans and procedural geometry in `src/world/plan.js`, `src/render/world/village.js`, `src/render/world/masonry.js` and `src/render/world/architecture.js`.
 
 - The mage's skeleton, armor, staff, enemy silhouettes and equipment variants are procedural meshes in `src/render/actors/actors.js`.
-- Branching trees, plant cards, rocks, leaf litter and bark patterns come from `src/render/world/wilds.js` and `src/render/world/grove.js`. The cartography is drawn from world coordinates in `src/client/chart.js`.
+- Branching trees, plant cards, rocks, leaf litter and bark patterns come from `src/render/world/wilds.js` and `src/world/grove.js`. The cartography is drawn from world coordinates in `src/client/chart.js`.
 - The original ambient score, wind, and spell sounds are synthesized in `src/audio/sound.js`.
 - Fonts come from Fontsource. The OFL licenses for Cinzel, Cormorant Garamond and Alegreya Sans are under `public/licenses/`. See `dist/licenses.md` for Lucide and Three.js and `node_modules/ws/LICENSE` for the WebSocket server.
 

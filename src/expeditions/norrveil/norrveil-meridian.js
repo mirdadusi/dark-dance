@@ -1,5 +1,5 @@
 import * as T from 'three'
-import { stream } from '../../render/world/grove.js'
+import { stream } from '../../world/grove.js'
 import { patina } from '../../render/patina.js'
 import { glyph, halo, surface } from '../../render/realm.js'
 import { abbeyWidth } from './norrveil-obstacles.js'

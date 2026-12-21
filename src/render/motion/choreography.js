@@ -135,6 +135,21 @@ export function castingMotion(b) {
     b['digits-1'].rotation.x = 0.28 * sweep * free
     if (weight === 0 || !free) return
 
+    // After the release the breastbone checks the throw before the weight
+    // returns over the back foot. A smaller opposite roll stabilises the
+    // face. Solve both hands from this corrected torso to preserve aim.
+    const recoil = smoothstep(t, 0.39, 0.54) * (1 - smoothstep(t, 0.54, 0.74))
+    const rebound = smoothstep(t, 0.54, 0.74) * (1 - smoothstep(t, 0.74, 0.97))
+    const check = (recoil - 0.42 * rebound) * free * throwWeight
+    const bank = spread ? 0 : direction * (0.058 * load - 0.076 * turn + 0.043 * recoil) * free
+    b.hips.position.z -= (params.dwarf ? 0.025 : 0.042) * check * shift
+    b.hips.position.y -= 0.021 * recoil * shift
+    b.spine.rotation.x -= (high ? 0.034 : 0.086) * check
+    b.spine.rotation.z += bank
+    b.head.rotation.z -= 0.79 * bank
+    b.head.rotation.x += 0.043 * check
+    b.brow.position.y += 0.0016 * check
+
     torso.copy(b.hips.quaternion).multiply(b.spine.quaternion).invert()
     const targets = marks[spell] ?? marks[0]
     for (let i = 0; i < 2; i++) {

@@ -1,5 +1,5 @@
 import * as T from 'three'
-import { turbulence } from '../render/world/fire.js'
+import { turbulence } from '../world/fire.js'
 
 const { sin, cos, PI, random } = Math
 const tau = PI * 2

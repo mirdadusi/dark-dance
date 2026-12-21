@@ -1,3 +1,4 @@
+import { dhoramSteps } from './dhoram-steps.js'
 import { selkaSteps } from './selka-steps.js'
 import { shoreSteps } from './shores-steps.js'
 import { milestoneSteps } from './milestone-steps.js'
@@ -33,6 +34,7 @@ function receive(peer, encode) {
 const steps = {
   ...shoreSteps,
   ...selkaSteps,
+  ...dhoramSteps,
   ...milestoneSteps,
   ...northSteps,
   ...sunSteps,

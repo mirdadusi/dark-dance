@@ -2,7 +2,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import * as T from 'three'
 import { CAVES, elders, FALLS } from '../src/world/caverns.js'
-import { basins } from '../src/render/world/fallbanks.js'
+import { basins } from '../src/world/fallbanks.js'
 import { height, walkable } from '../src/world/land.js'
 import { surfaceCurrent } from '../src/render/world/cascade.js'
 

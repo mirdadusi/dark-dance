@@ -1,5 +1,5 @@
 import * as T from 'three'
-import { stream } from './grove.js'
+import { stream } from '../../world/grove.js'
 
 // Every drop has a fixed world-space seed. Wrap the volume around the player,
 // so running across a storm or turning the camera never drags the rain along.

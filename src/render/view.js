@@ -1,4 +1,6 @@
+import { expeditionCast } from './actors/expedition-cast.js'
 import { orsavaArt } from '../expeditions/orsava/orsava-art.js'
+import { dhoramArt } from '../expeditions/dhoram/dhoram-art.js'
 import { selkaArt } from '../expeditions/selka/selka-art.js'
 import { norrveilArt } from '../expeditions/norrveil/norrveil-art.js'
 import { expeditionAt } from '../expeditions/regions.js'
@@ -11,7 +13,7 @@ import { renderScale } from '../client/mobile-runtime.js'
 import { vaultSigns } from '../expeditions/vaults/vault-signs.js'
 import { floors, floorAt } from '../expeditions/abyss/abyss-plan.js'
 import { directBoss, titleCard } from '../expeditions/abyss/abyss-film.js'
-import { createWagon } from '../world/wagon.js'
+import { createWagon } from './world/wagon.js'
 import { troves, caravan, hiddenDoors } from '../world/vigil.js'
 import { ritualFX } from './spells/ritual-fx.js'
 import { springs, shrines } from '../core/pilgrimage.js'
@@ -555,7 +557,7 @@ export function createView(canvas, labels, settings) {
     depthWrite: false,
   })
   const shadeGeo = new T.PlaneGeometry(3.1, 2.21).rotateX(-PI / 2)
-  const landscapes = [eirnCoast, orsavaArt, norrveilArt, selkaArt].map(build =>
+  const landscapes = [eirnCoast, orsavaArt, norrveilArt, selkaArt, dhoramArt].map(build =>
     build(scene, skyView.uniforms, () => new T.Mesh(shadeGeo, shadowMat)))
   const targetRing = flat(circle, 0xff562e, 0.73)
   scene.add(targetRing)
@@ -781,20 +783,22 @@ export function createView(canvas, labels, settings) {
   function updateActor(p, me, dt, hover, clan, rival, world) {
     const hunt = hunts[p.hunt]
     const rank = ranks[p.rank || 0]
-    const regent = p.kind === 'warden' && (p.abyss != null || p.dungeon != null || p.cave != null || p.riftBoss || p.vessa || p.sunBoss || p.northBoss || p.selkaBoss)
-    const accent = p.selkaBoss ? (p.selkaBoss === 1 ? '#79ebcf' : '#ffc077') : p.northBoss ? (p.northBoss === 1 ? '#83dfff' : '#b197ff') : p.frostGuard ? '#bde7ff' : p.sunBoss ? (p.sunBoss === 1 ? '#70efff' : '#ffae45') : p.vessa ? '#70ebda' : regent
-      ? floors[p.abyss]?.color ?? rifts[p.rift]?.color ?? CAVES[p.cave]?.color ?? dungeonColor(p.dungeon, p.wing)
-      : rival
-      ? '#ff8a7d'
-      : hunt?.color || (p.rank > 0 ? rank.color : undefined)
+    const look = expeditionCast(p)
+    const abyss = look.abyss ?? p.abyss
+    const ward = look.ward && (p.dhoramBoss ? world.dhoram : world.selka)?.[look.ward]
+    const regionalBoss = p.sunBoss || p.northBoss || p.selkaBoss || p.dhoramBoss
+    const regent = p.kind === 'warden' &&
+      (p.abyss != null || p.dungeon != null || p.cave != null || p.riftBoss || p.vessa || regionalBoss)
+    let accent = look.accent
+    if (!accent && regent) {
+      accent = floors[p.abyss]?.color ?? rifts[p.rift]?.color ?? CAVES[p.cave]?.color ?? dungeonColor(p.dungeon, p.wing)
+    }
+    accent ??= rival ? '#ff8a7d' : hunt?.color || (p.rank > 0 ? rank.color : undefined)
     let a = actors.get(p.id)
     if (!a) {
       a = createActor(
         p.kind || 'mage', p.hunt, accent, p.dungeon, p.wing, p.cave,
-        p.riftBoss ? p.rift : undefined, p.abyss, p.rank,
-        p.selkaBoss ? (p.selkaBoss === 1 ? 'vessa' : 'hadrun') :
-        p.northBoss ? (p.northBoss === 1 ? 'cantor' : 'hadrun') : p.frostGuard ? 'frost' :
-        p.sunBoss ? (p.sunBoss === 1 ? 'kiln' : 'azra') : p.mirrorHound ? 'hound' : p.vessa ? 'vessa' : p.sailor != null ? 'sailor' : undefined,
+        p.riftBoss ? p.rift : undefined, abyss, p.rank, look.variant,
       )
       const shadow = new T.Mesh(shadeGeo, shadowMat)
       const warning = glyph(0xff351f, 1, 0.8)
@@ -882,7 +886,8 @@ export function createView(canvas, labels, settings) {
       starMantle: p.starMantle,
       north: p.selkaBoss === 2 ? riverPose(world.selka?.vault) : world.norrveil,
       sun: p.sunBoss === 1 ? world.orsava?.kiln : p.sunBoss === 2 ? world.orsava?.court : undefined,
-      abyss: p.abyss,
+      abyss,
+      foundry: p.dhoramBoss ? ward : null,
       phase: p.act,
       unveiled: p.selkaBoss === 1 ? Number(world.selka?.mill.phase === 'strike') : p.unveiled,
       intro: p.intro,
@@ -891,13 +896,13 @@ export function createView(canvas, labels, settings) {
       remote,
     })
     if (accent && p.kind) {
-      if (p.vessa || p.selkaBoss) {
-        const open = p.selkaBoss ? (p.selkaBoss === 1 ? world.selka?.mill : world.selka?.vault)?.phase === 'strike' : p.unveiled > 0
+      if (p.vessa || look.ward) {
+        const open = look.ward ? ward?.phase === 'strike' : p.unveiled > 0
         const hue = open ? 0xffc66b : 0x70ebda
         a.crest.material.color.set(hue)
         a.aura.material.color.set(hue)
       }
-      a.aura.material.opacity = (hunt ? 0.63 : p.sunBoss || p.northBoss || p.selkaBoss ? 0.21 : p.vessa ? 0.29 : p.rank * 0.092) * (0.88 + 0.12 * sin(t * 4.2))
+      a.aura.material.opacity = (hunt ? 0.63 : regionalBoss ? 0.21 : p.vessa ? 0.29 : p.rank * 0.092) * (0.88 + 0.12 * sin(t * 4.2))
       if (a.crest) a.crest.rotation.y = t * 0.66 - a.root.rotation.y
       if ((hunt || regent) && t > (a.scatter || 0)) {
         const angle = t * 5.4
@@ -1053,8 +1058,8 @@ export function createView(canvas, labels, settings) {
     const lord =
       floor && world.enemies.find((e) => e.abyss === floor.i && e.kind === 'warden' && hypot(e.x - cx, e.z - cz) < 18)
     const hunt = lord || world.enemies.find((e) => e.hunt != null && hypot(e.x - hero.x, e.z - hero.z) < 18)
-    const focus = hunt || ((hero.northQuest >= 3 || hero.selkaQuest >= 2) && world.enemies.find(
-      e => (e.northBoss || e.selkaBoss) && e.hp > 0 && hypot(e.x - hero.x, e.z - hero.z) < 18,
+    const focus = hunt || ((hero.northQuest >= 3 || hero.selkaQuest >= 2 || hero.dhoramQuest >= 2) && world.enemies.find(
+      e => (e.northBoss || e.selkaBoss || e.dhoramBoss) && e.hp > 0 && hypot(e.x - hero.x, e.z - hero.z) < 18,
     ))
     const dx = focus ? focus.x - hero.x : 0,
       dz = focus ? focus.z - hero.z : 0
@@ -1068,13 +1073,14 @@ export function createView(canvas, labels, settings) {
     const shore = region?.key === 'eirn'
     const zone = region?.key === 'orsava' ? region.zone : -1
     const north = region?.key === 'norrveil' ? region.zone : -1
+    const gorge = region?.key === 'dhoram' ? region.zone : -1
     const valley = region?.key === 'selka' ? region.zone : -1
     const room = region?.zone === 0 ? -1 : interiorAt(cx)
     tilt = T.MathUtils.clamp(tilt + (cinematic ? 1.28 : -2.94) * dt, 0, 1)
     const mode = T.MathUtils.smoothstep(tilt, 0, 1)
     const low = rig.landscapeMix(mode)
     const blend = (from, to) => T.MathUtils.lerp(from, to, low)
-    const horizon = valley === 0 ? 194 : north === 0 ? 160 : 92
+    const horizon = gorge === 0 ? 205 : valley === 0 ? 194 : north === 0 ? 160 : 92
     if (camera.fov !== blend(39, 55) || camera.far !== horizon) {
       camera.far = horizon
       camera.fov = blend(39, 55)
@@ -1106,6 +1112,10 @@ export function createView(canvas, labels, settings) {
     if (zone >= 0) {
       scene.fog.near = zone ? 15 : 18
       scene.fog.far = zone ? 74 : 102
+    }
+    if (gorge >= 0) {
+      scene.fog.near = gorge ? 12 : 20
+      scene.fog.far = gorge ? 80 : 160
     }
     if (valley >= 0) {
       scene.fog.near = valley ? 13 : 20

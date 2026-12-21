@@ -1,5 +1,5 @@
 import * as T from 'three'
-import { stream } from './grove.js'
+import { stream } from '../../world/grove.js'
 import { height } from '../../world/land.js'
 import { patina } from '../patina.js'
 

@@ -9,9 +9,11 @@ tags: [dark-dance, sdd, bdd, tdd]
 
 Open the repository root in VS Code. In **Vaultbench → Projects → Dark Dance**, expand a requirement to follow its design, implementation and verification. Use **Connections** on a source file to trace a change back to its requirements.
 
-**Against the River · 0.21.0** has 54 executable examples across 24 requirements. See the [release checks](../evidence/against-the-river.md). To run one, open its Markdown file and choose **Terminal → Run Task → Dark Dance · Run open requirement**.
+**The Unstruck Bell · 0.22.0** has 62 executable examples across 28 requirements. See the [release checks](../evidence/unstruck-bell.md). To run one, open its Markdown file and choose **Terminal → Run Task → Dark Dance · Run open requirement**.
 
-The ferry to Eirn, barge to Orsava and icebreaker to Norrveil are open. Find all three routes in **World Map → Atlas** outdoors in the Vale. For [Selka](../design/selka.md), take the ferry to Eirn and use the cutter in Gullwatch.
+**New to 3D development?** Open [Your first 3D game](../guide/start.md), [architecture and code review](../guide/architecture.md) or the [source map](../guide/source-map.md). The [interactive lab](../../tools/learning-lab.html) runs under the development server.
+
+The ferry to Eirn, barge to Orsava and icebreaker to Norrveil are open. Find all three routes in **World Map → Atlas** outdoors in the Vale. For [Selka](../design/selka.md), take the ferry to Eirn and use the cutter in Gullwatch. For [Dhoram](../design/dhoram.md), take the barge to Orsava and ride the freight cage in Veyra.
 
 **Capacity.** Public admission stays at 200. Read the [0.16 host test](../evidence/drowned-horizon.md) for the measured ceiling and the first missed stage.
 
@@ -41,5 +43,9 @@ The ferry to Eirn, barge to Orsava and icebreaker to Norrveil are open. Find all
 | Who can operate the next lever? | [DD-022 · River wards](../requirements/DD-022-sluices.md) |
 | How can I see the sky above the city? | [DD-023 · Camera](../requirements/DD-023-sky.md) |
 | What changes below the waterline? | [DD-024 · Motion and materials](../requirements/DD-024-river-motion.md) |
+| How do I cross the gorge safely? | [DD-025 · Dhoram](../requirements/DD-025-dhoram.md) |
+| Who answers the second note? | [DD-026 · Resonance](../requirements/DD-026-resonance.md) |
+| What can a game rule import? | [DD-027 · Repository and guide](../requirements/DD-027-repository.md) |
+| Which actors and armor appear in the forge? | [DD-028 · Existing cast](../requirements/DD-028-foundry.md) |
 
-Use the [development guide](../workflow.md) for a change, the [architecture](../design/architecture.md) for boundaries and the [test record](../evidence/against-the-river.md) for release decisions.
+Use the [development guide](../workflow.md) for a change, the [architecture](../design/architecture.md) for boundaries and the [test record](../evidence/unstruck-bell.md) for release decisions.

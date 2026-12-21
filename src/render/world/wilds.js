@@ -4,7 +4,7 @@ import { biome } from '../../world/frontier.js'
 import * as THREE from 'three'
 import { toCreasedNormals } from 'three/addons/utils/BufferGeometryUtils.js'
 import { terrainHeight as height, trail, clear } from '../../world/land.js'
-import { grove, stream, sectorSize } from './grove.js'
+import { grove, stream, sectorSize } from '../../world/grove.js'
 
 const V = THREE.Vector3
 const PI2 = Math.PI * 2

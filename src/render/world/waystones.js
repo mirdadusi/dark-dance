@@ -1,9 +1,9 @@
-import { reaches } from './frontier.js'
+import { reaches } from '../../world/frontier.js'
 import * as T from 'three'
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
-import { height } from './land.js'
-import { WILDS } from './places.js'
-import { plinths } from '../render/world/ranges.js'
+import { height } from '../../world/land.js'
+import { WILDS } from '../../world/places.js'
+import { plinths } from '../../world/ranges.js'
 
 // A little astrolabe set in a pronged basalt crown. Each colour matches the
 // chart and the etched arrival circle. Share both geometry and materials.

@@ -1,10 +1,8 @@
-import { riftSites } from '../../expeditions/rifts/rift-sites.js'
-import { biome } from '../../world/frontier.js'
-// Shared by the renderer and simulation. The terrain imports below are only
-// called lazily, after the shared land module has finished initialising.
-import { naturalHeight as height, trail, clear } from '../../world/land.js'
+import { riftSites } from '../expeditions/rifts/rift-sites.js'
+import { biome } from './frontier.js'
+import { naturalHeight as height, trail, clear } from './terrain.js'
 import { unobstructed, caveTrail } from './fallbanks.js'
-import { LIMIT } from '../../world/places.js'
+import { LIMIT } from './places.js'
 
 export const sectorSize = 12
 const PI2 = Math.PI * 2

@@ -17,7 +17,7 @@ import {
 import { homedir } from 'node:os'
 import { join as pathJoin, resolve, sep } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { validMarket } from '../client/market.js'
+import { validMarket } from './market.js'
 import { PUBLIC_CODE, validProfile, MAX_ACCOUNTS } from './citizens.js'
 import { acceptableContent, validReports } from './moderation.js'
 import { clanLocked } from '../core/siege.js'

@@ -18,12 +18,12 @@ export const shoreSteps = {
   'the traveller inspects all twelve stops on the Far Shores'(c) {
     c.places = shores.flatMap((s, i) => s.stops.map((site, j) => ({ site, page: shorePage(i, j) })))
   },
-  'Selka is open via Eirn and the other eight stops remain plans'({ base, places }) {
+  'Selka and Dhoram are open and the four Lethra stops remain plans'({ base, places }) {
     assert.equal(places.length, 12)
     assert.equal(new Set(places.map((p) => p.site.name)).size, 12)
     assert.equal(places.filter((p) => p.site.boss).length, 6)
     for (const { page, site } of places) {
-      assert.match(page, shores[0].stops.includes(site) ? /Playable/ : /Planned/)
+      assert.match(page, shores[2].stops.includes(site) ? /Planned/ : /Playable/)
       assert.ok(page.includes(site.name))
       assert.doesNotMatch(page, /data-do=|travel:|data-route=|scroll:/)
       assert.ok(!('x' in site || 'z' in site))
