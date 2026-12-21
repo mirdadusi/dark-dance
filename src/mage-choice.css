@@ -236,3 +236,23 @@
 .portrait [data-appearance='elf-man'] {
   --likeness: url('./portraits/elf-man.webp');
 }
+.lineageOptions {
+  display: grid;
+  grid-template-columns: repeat(3,minmax(0,1fr));
+  gap: 5px;
+  grid-column: -3 / -1;
+}
+#panel .lineageOptions [data-lineage] {
+  font-size: clamp(12px,1.8vw,14px);
+  padding: 3px;
+  white-space: nowrap;
+  letter-spacing: 0;
+}
+.likeness.dwarf-woman,
+.portrait [data-appearance='dwarf-woman'] {
+  --likeness: url('./portraits/dwarf-woman.webp');
+}
+.likeness.dwarf-man,
+.portrait [data-appearance='dwarf-man'] {
+  --likeness: url('./portraits/dwarf-man.webp');
+}

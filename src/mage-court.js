@@ -1,3 +1,4 @@
+import { dwarfHead, dwarfGroom } from './dwarven-groom.js'
 import { elvenHair } from './dark-elf.js'
 // The same head geometry fits every staff, robe and order. The face, braid
 // and engraved pins share the body rig, so they turn with the neck and cast.
@@ -51,10 +52,10 @@ function lock(g, color, path, n = 13, sides = 6) {
   )
 }
 
-function coiffure(g, lady, close) {
-  const dark = lady ? 0x321613 : 0x251a17
-  const middle = lady ? 0x542519 : 0x392b24
-  const highlight = lady ? 0x72371f : 0x675449
+function coiffure(g, lady, close, dwarf) {
+  const dark = dwarf ? 0x552316 : lady ? 0x321613 : 0x251a17
+  const middle = dwarf ? 0x8e4625 : lady ? 0x542519 : 0x392b24
+  const highlight = dwarf ? 0xd3814a : lady ? 0x72371f : 0x675449
   // Follow the skull from a receding hairline over the temples to the
   // crown. A swept crest exposes the ears and converges at the nape.
   const scalp = (a, v, lift = 0) => {
@@ -420,9 +421,11 @@ function adorn(g, lady) {
   }
 }
 
-export function mageHead(g, lady, close, elf = false) {
+export function mageHead(g, lady, close, elf = false, dwarf = false) {
   const human = lady ? woman : man
-  const p = elf
+  const p = dwarf
+    ? dwarfHead(lady)
+    : elf
     ? {
         mage: human.mage,
         darkElf: true,
@@ -442,6 +445,11 @@ export function mageHead(g, lady, close, elf = false) {
     [1.95, 0.09],
   ])
   const at = sculpt(g, p, !close)
+  if (dwarf) {
+    coiffure(g, lady, close, true)
+    if (lady) plait(g)
+    return dwarfGroom(g, lady, close, at)
+  }
   if (elf) return elvenHair(g, lady, close)
   if (!lady) beard(g, at, close)
   if (close) {

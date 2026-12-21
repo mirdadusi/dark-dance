@@ -3,8 +3,8 @@
 import { personal } from './hero-snapshot.js'
 import { sceneDelta } from './scene-delta.js'
 import { inRift, rifts } from './rifts.js'
-import { orsavaZone } from './orsava-plan.js'
-import { onEirn } from './eirn-plan.js'
+import { expeditionAt } from './regions.js'
+import { publicScope, regionFrames } from './region-stream.js'
 import { floorAt } from './abyss-plan.js'
 import { tradePartner } from './trade.js'
 
@@ -20,6 +20,9 @@ export const privateEvent = new Set([
   'riftReward',
   'dungeon',
 ])
+// These sounds and impacts belong to the room even if their initiator
+// is outside the visible player limit.
+const spatialEvents = new Set(['shatter', 'organ', 'toll'])
 const globalEvents = new Set([
   'seal',
   'spire',
@@ -32,6 +35,12 @@ const globalEvents = new Set([
   'claim',
   'vigil',
 ])
+export const visibleEffect = (e, near) => globalEvents.has(e.type) || !Number.isFinite(e.x) || near(e)
+
+// A caster may change rooms while a bolt is flying or two ticks are being
+// combined for delivery. Detached effects still belong to their original room.
+const withOwner = (e, owner) =>
+  owner && (!Number.isFinite(e.x) || expeditionAt(e.x) === expeditionAt(owner.x))
 const nearbyLimit = 12
 const tile = 6
 const group = (p) => Math.floor(p.x / tile) * 4096 + Math.floor(p.z / tile)
@@ -89,10 +98,25 @@ export function publicMage(p) {
     school,
     appearance,
     echo,
+    ...(p.dwarf ? { dwarf: true } : {}),
+    ...(p.starMantle ? { starMantle: true } : {}),
     ...(p.sunMantle ? { sunMantle: true } : {}),
     ...(p.darkElf ? { darkElf: true } : {}),
     forged: { weapon: { [weapon]: forged.weapon[weapon] }, armor: { [armor]: forged.armor[armor] } },
   }
+}
+
+// The journal remains global while visible actors are local. Compute this
+// once per broadcast, then let the existing delta cache send only changes.
+export function worldNews(enemies) {
+  const hunts = []
+  let raiders = 0
+  for (const e of enemies) {
+    if (e.hp <= 0) continue
+    if (e.hunt != null) hunts.push(e.hunt)
+    if (e.raid) raiders++
+  }
+  return { hunts, raiders }
 }
 
 export function publicEnemy({ home, patrol, post, cd, attacks, ...visible }) {
@@ -149,6 +173,8 @@ function staticFields(row, shot) {
       forged.armor[armor],
       row.sunMantle,
       row.darkElf,
+      row.dwarf,
+      row.starMantle,
     ])
   }
   if (shot) {
@@ -175,17 +201,17 @@ function globalState(room, globals) {
 // nearby actors. Friends, the current trade partner and siege opponents
 // take priority even in a crowd at a waystone.
 export function realmBroadcast(room, events) {
-  const { players, enemies, bolts, drops, lootSeed, eirn, orsava, ...world } = room.world
+  const { players, enemies, bolts, drops, lootSeed, ...base } = room.world
+  const world = publicScope(base)
   const heroes = Object.values(players)
   const crowded = heroes.length > 64
   world.online = heroes.length
+  world.worldNews = worldNews(enemies)
   world.clanRoster = Object.create(null)
   for (const { id, name, level, clan } of heroes) if (clan) world.clanRoster[id] = { id, name, level, clan }
   world.riftCounts = rifts.map((_, i) => heroes.reduce((n, p) => n + Number(inRift(p, i, world.rifts[i])), 0))
   const globals = globalState(room, world)
-  // Only Eirn viewers need the changing veil and flood clocks. Send a
-  // complete coastal record on every visit, even after a skipped send.
-  let resetWorld, coastState, resetCoast, sunState, resetSun
+  const scopedFrame = regionFrames(room.world, world, globals)
   const next = new Map(),
     prior = room.spatialRows
   const mages = new Map()
@@ -203,7 +229,7 @@ export function realmBroadcast(room, events) {
     dangers = []
   for (const b of bolts) {
     const row = encode(next, prior, b, true)
-    if (b.hostile) dangers.push(row)
+    if (b.hostile || !withOwner(b, players[b.owner])) dangers.push(row)
     else append(shots, b.owner, row)
   }
   room.spatialRows = next
@@ -214,19 +240,20 @@ export function realmBroadcast(room, events) {
   for (const d of drops) append(ownDrops, d.owner, d)
   for (const e of events) {
     if (privateEvent.has(e.type)) append(personalEvents, e.id, e)
-    else if (e.type !== 'shatter' && !globalEvents.has(e.type) && players[e.id]) append(actions, e.id, e)
+    else if (!spatialEvents.has(e.type) && !globalEvents.has(e.type) && withOwner(e, players[e.id]))
+      append(actions, e.id, e)
     else effects.push(e)
   }
   function nearby(hero) {
     // A small realm still has separate rooms. Do not mix the kiln's
     // hostile spells or mirror hounds into a party's view of the court.
-    const zone = orsavaZone(hero.x)
-    const k = crowded ? group(hero) : zone
+    const region = expeditionAt(hero.x)
+    const k = crowded ? group(hero) : region
     if (views.has(k)) return views.get(k)
     const a = Math.floor(hero.x / tile),
       b = Math.floor(hero.z / tile)
     const center = { x: (a + 0.5) * tile, z: (b + 0.5) * tile }
-    const near = (p) => crowded ? distance(p, center) <= localRange : orsavaZone(p.x) === zone
+    const near = (p) => crowded ? distance(p, center) <= localRange : expeditionAt(p.x) === region
     const list = []
     if (crowded) {
       // Visit inner rings first. Thick spawn crowds stay bounded without
@@ -250,17 +277,15 @@ export function realmBroadcast(room, events) {
     const floor = floorAt(hero.x)
     const scene = {
       list,
+      region,
       foes: foes.filter(
         ({ row: e }) =>
           near(e) ||
-          (e.kind === 'warden' && !e.vessa && !e.sunBoss) ||
-          (zone >= 0 && orsavaZone(e.x) === zone) ||
-          (onEirn(hero.x) && onEirn(e.x)) ||
-          e.site >= 0 ||
+          (region ? expeditionAt(e.x) === region : (e.kind === 'warden' || e.site >= 0) && !expeditionAt(e.x)) ||
           (floor && floor.i === e.abyss),
       ),
       dangers: dangers.filter((s) => near(s.row)),
-      effects: effects.filter((e) => globalEvents.has(e.type) || !Number.isFinite(e.x) || near(e)),
+      effects: effects.filter((e) => visibleEffect(e, near)),
     }
     scene.delta = sceneDelta(scene, shots, actions)
     views.set(k, scene)
@@ -277,6 +302,11 @@ export function realmBroadcast(room, events) {
     if (crowded) {
       include(peer.id)
       include(tradePartner(room, peer.id))
+      // The relay light is attached to its carrier, even in a dense party.
+      if (scene.region?.key === 'norrveil' && scene.region.zone === 2) {
+        const carrier = room.world.norrveil.lantern.carrier
+        if (carrier && expeditionAt(players[carrier]?.x) === scene.region) include(carrier)
+      }
       for (const id of room.byId.get(peer.id).profile.friends)
         if (players[id] && distance(hero, players[id]) <= localRange) include(id)
       if (world.war?.roster?.includes(peer.id)) for (const id of world.war.roster) include(id)
@@ -301,8 +331,7 @@ export function realmBroadcast(room, events) {
         events: localEvents,
         world: {
           ...world,
-          eirn,
-          orsava: orsavaZone(hero.x) >= 0 ? orsava : undefined,
+          ...(scene.region ? { [scene.region.key]: room.world[scene.region.key] } : {}),
           players: nearbyPlayers,
           enemies: scene.foes.map((e) => e.row),
           bolts: nearbyBolts,
@@ -311,28 +340,7 @@ export function realmBroadcast(room, events) {
       })
     }
     if (!peer.rows) peer.cold = null
-    let globalsJSON = peer.rows ? globals : (resetWorld ??= JSON.stringify(world))
-    const sun = orsavaZone(hero.x) >= 0
-    if (sun) {
-      // The first packet across the border (and any resync) includes
-      // both encounter phases regardless of the previous cell's cache.
-      if (!peer.rows) globalsJSON = resetSun ??= JSON.stringify({ ...world, orsava })
-      else {
-        const separator = globals.length > 2 ? ',' : ''
-        globalsJSON = sunState ??= globals.slice(0, -1) + separator + '"orsava":' + JSON.stringify(orsava) + '}'
-      }
-    } else if (onEirn(hero.x)) {
-      if (!peer.rows) globalsJSON = resetCoast ??= JSON.stringify({ ...world, eirn })
-      else {
-        const separator = globals.length > 2 ? ',' : ''
-        globalsJSON = coastState ??= globals.slice(0, -1) + separator + '"eirn":' + JSON.stringify(eirn) + '}'
-      }
-    }
-    if (!sun && peer.sun && peer.rows) {
-      const separator = globalsJSON.length > 2 ? ',' : ''
-      globalsJSON = globalsJSON.slice(0, -1) + separator + '"orsava":null}'
-    }
-    peer.sun = sun
+    const globalsJSON = scopedFrame(peer, scene.region)
     const drops = ownDrops.get(peer.id)
     const loot = drops ? JSON.stringify(drops) : '[]'
     const reuse = peer.packed && peer.rows && peer.lastLoot === loot

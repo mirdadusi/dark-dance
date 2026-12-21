@@ -49,6 +49,7 @@ export const continents = [
       {
         name: 'Kiln of Mirrors',
         level: 21,
+        boss: 'The Many-Faced One',
         story: 'An upside-down city hangs beneath a bridge of glass. Its streets catch fire at noon.',
         task: 'Visit Sada in Veyra. Align both mirrors and dodge the spells reflected by the Many-Faced One.',
       },
@@ -72,11 +73,12 @@ export const continents = [
         name: 'Hushwater',
         level: 21,
         story: 'Soren marked a fallen star here. Under the ice, its light still moves against the current.',
-        task: 'Track the light across shifting floes. Hold a lantern still to reveal the safe ice ahead of the party.',
+        task: 'Meet Yrsa in Hushwater, reclaim the fallen star and take it to Organist Torven in Skallvik.',
       },
       {
         name: 'The Tilted Abbey',
         level: 23,
+        boss: 'The Hollow Cantor',
         story: 'A glacier has carried the abbey a mile inland. The monks are still singing in their sleep.',
         task: 'Trace Soren’s star chart on the glacial organ. Silence the hunting choir before it fractures the vault.',
       },
@@ -101,7 +103,7 @@ export function expedition(i, j) {
   const land = at(continents, i)
   const area = land && at(land.areas, j)
   if (!area) return ''
-  return `<div class="seaKicker">${i===0?'Playable coast':i===1?'Playable desert':'Planned continent'} · Lv. ${land.areas[0].level}–${
+  return `<div class="seaKicker">${i===0?'Playable coast':i===1?'Playable desert':'Playable fjords'} · Lv. ${land.areas[0].level}–${
     land.areas.at(-1).level
   }</div>
     <h3>${land.name}</h3>
@@ -144,7 +146,7 @@ export function horizonPanel() {
           .join('')}
         <div class="seaPins"></div>
       </div>
-      <div class="seaKey"><span>Vale · Eirn · Orsava</span><span>1 planned</span></div>
+      <div class="seaKey"><span>Vale · Eirn · Orsava · Norrveil</span><span>All crossings open</span></div>
     </div>
     <div class="seaBook"></div>
     <div class="seaFoot"></div>

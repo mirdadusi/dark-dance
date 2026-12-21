@@ -1,4 +1,7 @@
 import { sunSuit, sunMantle, solarMotion } from './solar-regalia.js'
+import { castingHand, castingJoints, castPhrase, rigHand } from './casting-hand.js'
+import { northernSuit, starMantle, cantorMotion } from './northern-regalia.js'
+import { hadrun } from './hadrun.js'
 import { mirrorHound } from './mirror-hound.js'
 import * as T from 'three'
 import { fieldArms, fieldCollar, weatherSuit } from './field-harness.js'
@@ -51,6 +54,7 @@ for (const side of [-1, 1]) {
     boneNames.push(name + side)
 }
 
+const mageBones = boneNames.concat(castingJoints)
 function skeleton(mage, archer) {
   const b = {}
   function joint(name, parent, x, y, z) {
@@ -90,6 +94,7 @@ function skeleton(mage, archer) {
     joint('hand' + s, 'elbow' + s, s * 0.346, 1.009, 0.078)
     joint('digits' + s, 'hand' + s, s * 0.346, 0.938, 0.089)
   }
+  if (mage) rigHand(joint)
   // The hunter reuses the two wing joints for the bending limbs of the bow.
   if (archer) for (const s of [-1, 1]) joint('fin' + s, 'hand-1', -0.346, 0.975 + 0.13 * s, 0.108)
   return b
@@ -728,7 +733,7 @@ function helmet(g, trim, gem, boss, hunt) {
 
 function torso(g, cloth, trim, plate, gem, mage, ghost, armored, boss, tier, civilian = false) {
   g.bone = 'hips'
-  g.oval(leather, 0, 1.058, 0, 0.244, 0.191, 0.154)
+  g.oval(leather, 0, 1.058, 0, 0.244, 0.191, 0.154, 8, 5)
   // Vents at the front of the robe let the shins part while running.
   const length = ghost ? 1.058 : mage ? 0.95 : 0.624
   const drape = (u, v, d = 0) => {
@@ -1127,7 +1132,7 @@ function limbs(g, s, cloth, trim, plate, gem, mage, ghost, armored, boss, tier, 
     }
   }
   g.bone = 'elbow' + s
-  g.oval(armored ? iron : cloth, arm, 1.314, 0, 0.078, 0.108, 0.086)
+  g.oval(armored ? iron : cloth, arm, 1.314, 0, 0.078, 0.108, 0.086, 8, 4)
   g.shell(
     plate,
     s * 0.335,
@@ -1158,6 +1163,7 @@ function limbs(g, s, cloth, trim, plate, gem, mage, ghost, armored, boss, tier, 
   const hand = s * 0.346
   g.oval(ghost ? iron : leather, hand, 0.978, 0.089, 0.062, 0.091, 0.069, 8, 5)
   g.oval(plate, hand + s * 0.049, 0.966, 0.083, 0.026, 0.057, 0.058, 8, 4)
+  if (s < 0 && g.boneNames === mageBones) return castingHand(g, leather, plate, trim)
   if (ghost) g.oval(gem, hand + s * 0.07, 0.952, 0.082, 0.009, 0.031, 0.011, 5, 3)
   for (let i = 0; i < 4; i++) {
     const z = 0.137 - 0.028 * i
@@ -2136,22 +2142,22 @@ function regent(g, dungeon, wing, trim, plate, gem) {
   }
 }
 
-function distantOutfit(lady, weapon, armor, elf) {
-  const key = 'march-' + Number(lady) + armor + weapon + (elf ? '-elf' : '')
+function distantOutfit(lady, weapon, armor, elf, dwarf) {
+  const key = 'march-' + Number(lady) + armor + weapon + (dwarf ? '-dwarf' : elf ? '-elf' : '')
   if (patterns.has(key)) return patterns.get(key)
   const g = new Suit()
   cloak(g, fabrics[armor], brass, true, false, false, false, jewels[armor], armor, false, true)
-  marchingMage(g, lady, armor, weapon, fabrics[armor], jewels[armor], jewels[weapon], elf)
+  marchingMage(g, lady, armor, weapon, fabrics[armor], jewels[armor], jewels[weapon], elf, dwarf)
   const geometry = g.geometry()
   patterns.set(key, geometry)
   return geometry
 }
 
-function headGeometry(lady, close, elf = false) {
-  const key = 'mageHead-' + Number(lady) + '-' + Number(close) + (elf ? '-elf' : '')
+function headGeometry(lady, close, elf = false, dwarf = false) {
+  const key = 'mageHead-' + Number(lady) + '-' + Number(close) + (dwarf ? '-dwarf' : elf ? '-elf' : '')
   if (patterns.has(key)) return patterns.get(key)
   const g = new Suit()
-  mageHead(g, lady, close, elf)
+  mageHead(g, lady, close, elf, dwarf)
   const geometry = g.geometry()
   patterns.set(key, geometry)
   return geometry
@@ -2192,9 +2198,11 @@ function outfit(
     '-' +
     rank + (sailor ? '-coast' : '')
   if (patterns.has(key)) return patterns.get(key)
-  const g = new Suit()
-  if (kind === 'kiln' || kind === 'azra' || kind === 'vessa' || Object.hasOwn(residents, kind)) {
-    if (kind === 'kiln' || kind === 'azra') sunSuit(g, kind === 'azra', cloak, torso, limbs)
+  const g = new Suit(kind === 'mage' ? mageBones : boneNames)
+  const north = kind === 'cantor' || kind === 'frost'
+  if (north || kind === 'kiln' || kind === 'azra' || kind === 'vessa' || Object.hasOwn(residents, kind)) {
+    if (north) northernSuit(g, kind === 'cantor', cloak, torso, limbs)
+    else if (kind === 'kiln' || kind === 'azra') sunSuit(g, kind === 'azra', cloak, torso, limbs)
     else if (kind === 'vessa') brideSuit(g)
     else merchant(g, kind)
     const geometry = g.geometry()
@@ -2352,10 +2360,13 @@ export function dungeonColor(dungeon, wing) {
 /** Facing along +Z with feet on the origin. Animation values use seconds.
  * Actors share geometry and surface materials. The Bride also owns a veil material. */
 export function createActor(kind, hunt, accent, dungeon, wing, cave, rift, abyss, rank = 0, variant) {
+  if (kind === 'warden' && variant === 'hadrun') return hadrun(Suit, surface)
   if (kind === 'wraith' && variant === 'hound') return mirrorHound(Suit, surface)
   const solar = kind === 'warden' && (variant === 'kiln' || variant === 'azra')
   const azra = solar && variant === 'azra'
   const bride = kind === 'warden' && variant === 'vessa'
+  const choir = kind === 'warden' && variant === 'cantor'
+  const frost = kind === 'knight' && variant === 'frost'
   const sailor = variant === 'sailor'
   if (cave != null || hunt != null || (kind !== 'knight' && kind !== 'archer' && kind !== 'wraith')) rank = 0
   rank = T.MathUtils.clamp(rank | 0, 0, 2)
@@ -2375,7 +2386,7 @@ export function createActor(kind, hunt, accent, dungeon, wing, cave, rift, abyss
     b = skeleton(mage, archer)
   const model = new T.SkinnedMesh(
     outfit(
-      solar ? variant : bride ? 'vessa' : kind,
+      solar || choir || frost || bride ? variant : kind,
       0,
       0,
       hunt,
@@ -2390,7 +2401,7 @@ export function createActor(kind, hunt, accent, dungeon, wing, cave, rift, abyss
     ),
     surface(0, false),
   )
-  const bones = new T.Skeleton(boneNames.map((name) => b[name]))
+  const bones = new T.Skeleton((mage ? mageBones : boneNames).map((name) => b[name]))
   model.add(b.hips)
   model.bind(bones)
   model.castShadow = model.receiveShadow = true
@@ -2410,7 +2421,12 @@ export function createActor(kind, hunt, accent, dungeon, wing, cave, rift, abyss
   // Scale the head about the neck socket, after saving the inverse bind
   // matrices. Helm, crown, eyes and cowl then articulate as a single piece.
   if (!boss) b.head.scale.setScalar(people[kind] ? 0.96 : trader ? 0.88 : 0.84)
-  if (solar) {
+  if (people[kind]?.dwarf) b.head.scale.set(0.925, 1.14, 0.94)
+  if (choir) {
+    model.scale.set(1.583, 1.49, 1.61)
+    b.head.scale.setScalar(0.91)
+  } else if (frost) model.scale.set(1.177, 1.115, 1.16)
+  else if (solar) {
     b.head.scale.setScalar(azra ? 1 : 0.945)
     model.scale.set(...(azra ? [1.71, 2.13, 1.87] : [2.26, 1.94, 1.98]))
   } else if (bride) {
@@ -2463,6 +2479,8 @@ export function createActor(kind, hunt, accent, dungeon, wing, cave, rift, abyss
   const veil = bride && brideVeil(model, new Suit())
   const tide = bride && bridalMotion(b, veil, magic, gaze, haloMaterial(0x54fbd9), haloMaterial(0xffbf55))
   const sunlight = solar && solarMotion(b, azra)
+  const song = choir && cantorMotion(b)
+  const gestureTrack = mage && castPhrase(b)
   const settle = weightShift()
   const plant = footPlant()
   const feet = !ghost && !bride && footfall(b, root, model.scale)
@@ -2485,17 +2503,19 @@ export function createActor(kind, hunt, accent, dungeon, wing, cave, rift, abyss
   function animate(time, dt, params = {}) {
     const { moving, velocity, cast = 0, hit = 0, dead, weapon, armor, remote, spell } = params
     const lady = mage && params.appearance === 'woman'
+    const dwarf = mage && params.dwarf === true
+    const elf = mage && !dwarf && params.darkElf === true
     const distant = mage && remote && params.distant && !params.portrait
     if (mage) {
       const next =
         tier(weapon) +
         jewels.length * tier(armor) +
-        (distant ? (lady ? 128 : 64) + (params.darkElf ? 192 : 0) : 0)
+        (distant ? (lady ? 128 : 64) + (dwarf ? 384 : elf ? 192 : 0) : 0)
       const order = Object.hasOwn(vestures, params.school) ? params.school : ''
       if (next !== equipped || order !== tailored) {
         tailored = order
         model.geometry = distant
-          ? distantOutfit(lady, tier(weapon), tier(armor), params.darkElf)
+          ? distantOutfit(lady, tier(weapon), tier(armor), elf, dwarf)
           : outfit(kind, tier(weapon), tier(armor))
         magic.material = haloMaterial(order ? vestures[order][1] : jewels[tier(weapon)][0])
         gaze.material = haloMaterial(order ? vestures[order][1] : jewels[tier(armor)][0])
@@ -2505,19 +2525,28 @@ export function createActor(kind, hunt, accent, dungeon, wing, cave, rift, abyss
     model.material = surface(hit, remote, params.fade, tailored)
     if (mage) {
       visage.visible = !distant
-      if (!distant) visage.geometry = headGeometry(lady, params.portrait === true, params.darkElf)
+      if (!distant) visage.geometry = headGeometry(lady, params.portrait === true, elf, dwarf)
       visage.material = model.material
       const temper = Math.min(5, tier(params.forged?.armor?.[armor]))
       const hone = Math.min(5, tier(params.forged?.weapon?.[weapon]))
       const salt = !remote && params.eirnQuest === 6
       const sun = !!params.sunMantle
-      if (!distant && (temper || hone || salt || sun)) {
-        const key = 'smith-' + temper + '-' + hone + (salt ? '-salt' : '') + (sun ? '-sun' : '')
+      const stars = !!params.starMantle
+      if (!distant && (temper || hone || salt || sun || stars)) {
+        const key =
+          'smith-' +
+          temper +
+          '-' +
+          hone +
+          (salt ? '-salt' : '') +
+          (sun ? '-sun' : '') +
+          (stars ? '-stars' : '')
         if (!patterns.has(key)) {
           const g = new Suit()
           forgeInlay(g, temper, hone)
           if (salt) saltBlessing(g)
           if (sun) sunMantle(g)
+          if (stars) starMantle(g)
           patterns.set(key, g.geometry())
         }
         if (!inlay) {
@@ -2533,8 +2562,13 @@ export function createActor(kind, hunt, accent, dungeon, wing, cave, rift, abyss
       } else if (inlay) inlay.visible = false
       // Fit the robes around the same rig and weapon sockets. Keeping the
       // collider and movement identical makes appearance purely cosmetic.
-      model.scale.set(lady ? 0.814 : 0.912, lady ? 0.977 : 1, lady ? 0.915 : 0.986)
-      b.head.scale.set(lady ? 0.986 : 0.916, lady ? 0.818 : 0.836, lady ? 0.891 : 0.846)
+      if (dwarf) {
+        model.scale.set(lady ? 0.97 : 1.055, lady ? 0.755 : 0.78, lady ? 0.99 : 1.08)
+        b.head.scale.set(lady ? 0.937 : 0.918, 1.16, lady ? 0.95 : 0.924)
+      } else {
+        model.scale.set(lady ? 0.814 : 0.912, lady ? 0.977 : 1, lady ? 0.915 : 0.986)
+        b.head.scale.set(lady ? 0.986 : 0.916, lady ? 0.818 : 0.836, lady ? 0.891 : 0.846)
+      }
     }
     const fall = transition.advance(params, dt)
     if (fall === null) {
@@ -2544,7 +2578,13 @@ export function createActor(kind, hunt, accent, dungeon, wing, cave, rift, abyss
     }
     const heading = params.yaw ?? root.rotation.y
     const bearing = (params.movingAngle ?? heading) - heading
-    const { stride, speed, distance, across, ahead } = advance(moving && !dead, velocity, dt, bearing)
+    const { stride, speed, distance, across, ahead } = advance(
+      moving && !dead,
+      velocity,
+      dt,
+      bearing,
+      model.scale.y,
+    )
     const impact = recoil(dead ? 0 : hit, dt, params.hitAngle)
     const { stagger, flinch } = impact
     const lean = across * speed
@@ -2814,6 +2854,8 @@ export function createActor(kind, hunt, accent, dungeon, wing, cave, rift, abyss
     const stance = footwork && footwork(cast, spell, pose, speed, fall)
     if (shoulders) shoulders(dt, attack, wind, swing, spell, step, stagger, fall)
     if (sunlight) sunlight(time, dt, params, pose, fall, impact)
+    if (song) song(time, dt, params, fall)
+    if (gestureTrack) gestureTrack(dt, params, speed, fall)
     if (feet) feet(stride, speed, fall, distance, brace, across, ahead, lungeStep, params.ground, dt, stance)
     if (kind === 'knight' && pose.cross) {
       // The wrist rolls over after contact as the body turns through the
@@ -2824,7 +2866,7 @@ export function createActor(kind, hunt, accent, dungeon, wing, cave, rift, abyss
       b.spine.rotation.y -= 0.16 * pose.cross
       b.head.rotation.y += 0.13 * pose.cross
     }
-    if (lady || (mage && params.darkElf)) {
+    if (lady || elf) {
       const sway = b.fin1.rotation,
         end = b['fin-1'].rotation
       // The trailing half settles after the root when the mage changes

@@ -74,7 +74,7 @@ async function tour(touch) {
       assert.ok(box.y + box.height <= page.viewportSize().height)
     }
   }
-  assert.ok((await page.textContent('.seaBook')).includes('Planned'))
+  assert.ok((await page.textContent('.seaBook')).includes('Playable fjords'))
   await click('.seaOrigin')
   const target = page.locator('.seaTarget')
   assert.equal(await target.getAttribute('data-do'), 'travel:' + crossing(2))

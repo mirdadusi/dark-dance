@@ -12,16 +12,16 @@ const entry = (id, label, who) =>
   `<button type="button" class="framed" data-social="${id}" data-person="${who}">${label}</button>`
 const serverURL = 'https://relax.inspaired.tech/dark-dance/?realm=1'
 
-export function gateway(last, login, saved, appearance, accepted, darkElf) {
-  return `<aside class="gateArt" data-elf="${!!darkElf}" data-mage="${appearance==='woman'?'woman':'man'}"><strong>Dark Dance</strong><span>The Second Sun</span></aside>
+export function gateway(last, login, saved, appearance, accepted, lineage) {
+  return `<aside class="gateArt" data-lineage-art="${lineage}" data-mage="${appearance==='woman'?'woman':'man'}"><strong>Dark Dance</strong><span>Where the Stars Fell</span></aside>
   <div class="gateway">
     <div class="census" role="status">Connecting to the Vale…</div>
-    <p class="gateLore">Cross the Glass Road to Veyra. Break the copper cage and end Azra’s second dawn.</p>
+    <p class="gateLore">Sail north to Norrveil. Wake the frozen choir and take back the last star.</p>
     <div class="socialTabs">
       <button data-do="register" aria-pressed="${!login}">Create account</button>
       <button data-do="login" aria-pressed="${login}">Sign in</button>
     </div>
-    ${login ? (!saved ? mageChoice(appearance, 'Solo mage', darkElf) : '') : mageChoice(appearance, 'New mage', darkElf)}
+    ${login ? (!saved ? mageChoice(appearance, 'Solo mage', lineage) : '') : mageChoice(appearance, 'New mage', lineage)}
     <form id="accountForm" method="post" hidden>
       <label>Mage name<input id="accountName" name="username" autocomplete="username" autocapitalize="off" spellcheck="false" maxlength="16" minlength="3" required placeholder="3–16 characters" value="${esc(
         last || '',

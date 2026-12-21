@@ -343,6 +343,6 @@ export function sculpt(g, p, distant = false) {
   }
   g.bone = 'head'
   if (p.darkElf) elvenFeatures(g, p, at, distant)
-  if (p.mage && !p.brine) skinCoordinates(g, start, p.mage === 'woman', p.darkElf)
+  if (p.mage && !p.brine) skinCoordinates(g, start, p.mage === 'woman', p.darkElf, p.dwarf)
   return at
 }

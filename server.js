@@ -53,7 +53,7 @@ function staticFile(req, res) {
   }
   if (req.url === '/health') {
     res.writeHead(200, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' })
-    return res.end(JSON.stringify({ game: 'dark-dance', version: '0.18.0', online: true }))
+    return res.end(JSON.stringify({ game: 'dark-dance', version: '0.19.0', online: true }))
   }
   try {
     const path = decodeURIComponent(new URL(req.url, 'http://localhost').pathname)

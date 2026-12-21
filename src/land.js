@@ -1,3 +1,5 @@
+import { northZone } from './norrveil-plan.js'
+import { fjordHeight, insideNorth, northObstacles } from './norrveil-obstacles.js'
 import { orsavaZone } from './orsava-plan.js'
 import { desertHeight, insideSun, sunObstacles } from './orsava-obstacles.js'
 import { onEirn, EIRN, shoreWidth, shoreHeight } from './eirn-plan.js'
@@ -254,6 +256,7 @@ export function river(z) {
 export function height(x, z, road) {
   if (x > INTERIORS[0].cx - 39) {
     if (onEirn(x)) return shoreHeight(x, z)
+    if (northZone(x) === 0) return fjordHeight(x, z)
     if (orsavaZone(x) === 0) return desertHeight(x, z)
     if (floorAt(x)) return abyssHeight(z)
     const i = interiorAt(x)
@@ -408,6 +411,7 @@ function buildGrid() {
   registerAbyss(add)
   coastObstacles.forEach(add)
   sunObstacles.forEach(add)
+  northObstacles.forEach(add)
   return add
 }
 
@@ -447,6 +451,8 @@ export function walkable(x, z) {
   if (Math.abs(x) <= LIMIT && Math.abs(z) <= LIMIT) return !obstacle(x, z)
   const i = interiorAt(x)
   if (i < 0) return false
+  const north = northZone(x)
+  if (north >= 0) return insideNorth(north, x, z) && !obstacle(x, z)
   const zone = orsavaZone(x)
   if (zone >= 0) return insideSun(zone, x, z) && !obstacle(x, z)
   if (onEirn(x)) return z >= -81 && z <= 63 && Math.abs(x - EIRN) <= shoreWidth(z) && !obstacle(x, z)

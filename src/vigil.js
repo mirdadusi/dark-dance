@@ -30,7 +30,12 @@ export const trouble = (w) => {
   return h >= 21 ? 'moon' : h >= 12 && h < 15 ? 'road' : ''
 }
 export const threatened = (w) => roadsides[(worldDay(w) - 1) % 2]
-export const roadTarget = (w) => (w.enemies.some((e) => e.raid === 'road' && e.hp > 0) ? ambush : landing)
+export function roadTarget(w) {
+  const active = w.worldNews
+    ? w.vigil?.type === 'road' && w.worldNews.raiders > 0
+    : w.enemies.some((e) => e.raid === 'road' && e.hp > 0)
+  return active ? ambush : landing
+}
 export function caravan(w) {
   const h = solarHour(w)
   const raided = trouble(w) === 'road' && w.vigil?.outcome !== 'won'

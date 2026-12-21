@@ -81,7 +81,7 @@ export function conversation() {
     key.shadow.camera.updateProjectionMatrix()
     key.shadow.radius = focus ? 5 : 3
     key.shadow.normalBias = focus ? 0.00096 : 0.0026
-    key.target.position.y = focus ? 1.933 : 1.26
+    key.target.position.y = gear?.dwarf ? (focus ? 1.5 : 1.12) : focus ? 1.933 : 1.26
     key.position.set(...light.at).add(key.target.position)
     key.color.setHex(light.key)
     key.intensity = light.power
@@ -98,6 +98,11 @@ export function conversation() {
       const wide = id === 'wraith' || id === 'mage'
       camera.position.set(0, 1.46, wide || id === 'knight' ? 6.95 : 6.02)
       camera.lookAt(0, wide ? 1.28 : 1.12, 0)
+    } else if (id === 'mage' && gear?.dwarf) {
+      const armor = gear.framing === 'armor'
+      const center = focus ? (gear.appearance === 'woman' ? 1.425 : 1.47) : armor ? 1.12 : 0.93
+      camera.position.set(0,center + (focus ? 0.08 : 0.22), focus ? 1.67 : armor ? 2.98 : 5.85)
+      camera.lookAt(0,center,0)
     } else if (id === 'mage') {
       if (gear?.framing === 'face') {
         const crown = gear.armor >= 4
@@ -148,6 +153,8 @@ export function conversation() {
             sunMantle: !inspect && display.sunMantle,
             appearance: display.appearance,
             darkElf: display.darkElf,
+            dwarf: display.dwarf,
+            starMantle: !inspect && display.starMantle,
             portrait: true,
           }
         : { talking: true, gaze: -0.105 },

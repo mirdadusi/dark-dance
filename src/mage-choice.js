@@ -1,3 +1,4 @@
+import { lineages, lineageOf, traits, likeness } from './lineage.js'
 import './mage-choice.css'
 
 const choices = ['woman', 'man']
@@ -5,17 +6,25 @@ const title = (id) => (id === 'woman' ? 'Woman' : 'Man')
 
 // Use stills of our sculpt on the entry screens to keep WebGL and the
 // Three.js chunk off the critical sign-in path. The mirror uses the live rig.
-export function mageChoice(appearance, label = 'New mage', darkElf = false) {
+export function mageChoice(appearance, label = 'New mage', lineage = 'human') {
   return `<div class="mageChoice" role="group" aria-label="${label}">
     <span>${label}</span>
-    <button type="button" data-lineage="human" aria-pressed="${!darkElf}">Human</button>
-    <button type="button" data-lineage="elf" aria-pressed="${darkElf}">Dark elf</button>
+    <div class="lineageOptions">${lineages
+      .map(
+        (row) =>
+          `<button type="button" data-lineage="${row.id}" aria-pressed="${row.id === lineage}">${
+            row.title
+          }</button>`,
+      )
+      .join('')}</div>
     ${choices
       .map(
         (id) =>
           `<button type="button" data-appearance="${id}" aria-pressed="${
             id === appearance
-          }"><i class="likeness ${darkElf ? 'elf-' : ''}${id}"></i>${title(id)}</button>`,
+          }"><i class="likeness ${likeness({ appearance: id, ...traits(lineage) })}"></i>${title(
+            id,
+          )}</button>`,
       )
       .join('')}
   </div>`
@@ -28,12 +37,13 @@ export function mountChoice(container, onPick) {
     for (const button of buttons)
       button.onclick = () => {
         for (const option of buttons) option.ariaPressed = String(option === button)
-        const elf = selector.querySelector('[data-lineage="elf"]').ariaPressed === 'true'
+        const lineage = selector.querySelector('[data-lineage][aria-pressed=true]').dataset.lineage
         const gate = container.querySelector('.gateArt')
-        if (gate) gate.dataset.elf = String(elf)
+        if (gate) gate.dataset.lineageArt = lineage
         for (const look of selector.querySelectorAll('[data-appearance]'))
-          look.querySelector('i').className = 'likeness ' + (elf ? 'elf-' : '') + look.dataset.appearance
-        onPick(selector.querySelector('[data-appearance][aria-pressed=true]').dataset.appearance, elf)
+          look.querySelector('i').className =
+            'likeness ' + likeness({ appearance: look.dataset.appearance, ...traits(lineage) })
+        onPick(selector.querySelector('[data-appearance][aria-pressed=true]').dataset.appearance, lineage)
       }
   }
 }
@@ -41,9 +51,9 @@ export function mountChoice(container, onPick) {
 export function mirrorLink(p) {
   const appearance = p.appearance === 'woman' ? 'woman' : 'man'
   return `<button class="studyMagic mirrorLink" data-do="appearance">
-    <i class="likeness ${p.darkElf ? 'elf-' : ''}${appearance}"></i><span>Appearance</span><small>${
-    p.darkElf ? 'Dark elf · ' : ''
-  }${title(appearance)} ›</small></button>`
+    <i class="likeness ${likeness(p)}"></i><span>Appearance</span><small>${lineageOf(p).title + ' · '}${title(
+    appearance,
+  )} ›</small></button>`
 }
 export function mirrorPanel(p) {
   return `<div class="mirror">
@@ -66,7 +76,7 @@ export function mirrorPanel(p) {
         <button data-light="dawn" aria-pressed="false">Dawn</button>
         <button data-light="forge" aria-pressed="false">Forge</button>
       </div>
-      ${mageChoice(p.appearance, 'Your mage', p.darkElf)}
+      ${mageChoice(p.appearance, 'Your mage', lineageOf(p).id)}
       <p>Your equipment, spells and progress stay with you.</p>
       <button class="primary" id="keepAppearance">Apply</button>
     </div>
@@ -76,6 +86,8 @@ export function mountMirror(panel, portrait, p, apply) {
   const display = {
     appearance: p.appearance,
     darkElf: p.darkElf,
+    dwarf: p.dwarf,
+    starMantle: p.starMantle,
     school: p.school,
     weapon: p.weapon,
     armor: p.armor,
@@ -90,8 +102,8 @@ export function mountMirror(panel, portrait, p, apply) {
   const canvas = () => panel.querySelector('#speaker')
   const preview = () => portrait.show(canvas(), 'mage', display)
   preview()
-  mountChoice(panel, (appearance, darkElf) => {
-    display.darkElf = darkElf
+  mountChoice(panel, (appearance, lineage) => {
+    Object.assign(display, traits(lineage))
     display.appearance = appearance
     preview()
   })
@@ -131,5 +143,5 @@ export function mountMirror(panel, portrait, p, apply) {
     display.yaw += ((event.clientX - fromX) * Math.PI * 2) / viewport.clientWidth
     fromX = event.clientX
   }
-  panel.querySelector('#keepAppearance').onclick = () => apply(display.appearance, display.darkElf)
+  panel.querySelector('#keepAppearance').onclick = () => apply(display.appearance, lineageOf(display).id)
 }

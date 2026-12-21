@@ -106,7 +106,7 @@ export function untilHunt(w, i) {
 }
 
 export function schedule(w, i) {
-  if (activeHunt(w, i)) return { active: true, seconds: 0 }
+  if (w.worldNews?.hunts.includes(i) ?? activeHunt(w, i)) return { active: true, seconds: 0 }
   return { active: false, seconds: Math.ceil(untilHunt(w, i) - 1e-7) }
 }
 

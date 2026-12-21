@@ -1,9 +1,4 @@
-import { inOrsava } from './orsava-plan.js'
-import { atScar } from './orsava.js'
-import { sunObjective, sunPrompt, bargeButton, compassRoutes } from './orsava-ui.js'
-import { onEirn } from './eirn-plan.js'
-import { atFen } from './eirn.js'
-import { eirnObjective, coastalPrompt, crossingButton, coastRoutes } from './eirn-ui.js'
+import { journeyAt, departureAt, voyageCards } from './expedition-ui.js'
 import { rifts, riftAt } from './rifts.js'
 import { vaultRoutes } from './vault-ui.js'
 import { floorPrompt, floorTask, gateAt } from './abyss.js'
@@ -48,8 +43,9 @@ const by = (p, point) => Math.hypot(p.x - point.x, p.z - point.z)
 export const trader = (p) => VILLAGES.findIndex((v) => by(p, v) <= 5)
 export function interaction(p, w) {
   if (isFighter(w, p)) return null
-  if (inOrsava(p.x) || atScar(p)) return sunPrompt(w, p) ?? null
-  const prompt = coastalPrompt(w,p) || floorPrompt(w, p)
+  const trip = journeyAt(p) ?? departureAt(p)
+  if (trip) return trip.prompt(w,p) ?? null
+  const prompt = floorPrompt(w,p)
   if (prompt) return prompt
   const site=riftAt(p)
   if(site>=0 && (!w.rifts?.[site] || w.rifts[site].phase==='cooldown')) return ['rifts',rifts[site].name+' · Inspect']
@@ -89,10 +85,10 @@ export function interaction(p, w) {
   return null
 }
 export function objective(w, p) {
-  if (inOrsava(p.x)) return sunObjective(w,p)
-  if (atScar(p)) return ['Orsava · Lv. 19–23', 'Board the barge to Cinder Steps']
-  if(onEirn(p.x)) return eirnObjective(w,p)
-  if(atFen(p)) return ['Eirn · Lv. 16–20', 'Board the ferry to Widow’s Sound']
+  const trip = journeyAt(p)
+  if (trip) return trip.objective(w,p)
+  const port = departureAt(p)
+  if (port) return port.intro
   const i = interiorAt(p.x)
   const f = floorAt(p.x)
   if (f) return [f.group + ' · ' + (f.depth + 1) + '/3', floorTask(w, p)?.text]
@@ -270,7 +266,7 @@ export function atlas(p, w) {
   const i = interiorAt(p.x)
   const routes =
     i === -1
-      ? `${stairChoices(w, p)}<div class="voyages">${crossingButton(p, atWaystone(p))}${bargeButton(p, atWaystone(p))}</div><h3>${atWaystone(p) ? 'Waystones' : 'Scroll of Passage'}</h3>${WAYPOINTS.map((v, n) => {
+      ? `${stairChoices(w, p)}<div class="voyages">${voyageCards(p, atWaystone(p))}</div><h3>${atWaystone(p) ? 'Waystones' : 'Scroll of Passage'}</h3>${WAYPOINTS.map((v, n) => {
           const tag =
             [
               'Safe haven',
@@ -288,8 +284,7 @@ export function atlas(p, w) {
             ][n] ?? v.detail
           return `<button class="route" data-do="${atWaystone(p) ? 'travel' : 'scroll:1'}:${n}"><i data-icon="${['Sparkles', 'Store', 'Store', 'Castle', 'Castle', 'Skull', 'Skull', 'Mountain', 'Trees', 'Mountain', 'Waves', 'Waves'][n] ?? v.icon}"></i><span>${v.name}<small>${esc(tag)}</small></span></button>`
         }).join('')}<small id="travelNote"></small>`
-      : inOrsava(p.x) ? compassRoutes(w,p)
-      : onEirn(p.x) ? coastRoutes(w,p) : floorAt(p.x)
+      : journeyAt(p) ? journeyAt(p).routes(w,p) : floorAt(p.x)
         ? floorRoutes(w, p)
       : isFighter(w, p)
         ? `<h3>${INTERIORS[i].name}</h3><p>${objective(w, p).join(' · ')}</p><small>The gold circle is the active objective. Red arrows mark rival mages. Travel resumes after the siege.</small>`

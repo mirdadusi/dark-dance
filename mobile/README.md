@@ -8,7 +8,7 @@ Sign out before switching devices, then sign in with the same public mage name a
 
 The clients support portrait and landscape, safe areas and a retry screen for failed loads. A broken game socket returns the player to the game's sign-in flow. The clients do not collect credentials or request storage, camera, contact or location permissions. The Android back action opens the pause menu or backs out of the active panel.
 
-The 0.11.0 clients also load the 0.18.0 The Second Sun gameplay update. Choose a human or dark elf in **Character → Appearance**. At a waystone tap **World Map → Orsava**, then board the barge to Cinder Steps. To return to the Vale’s dungeons, use the southern barge, travel to Ashen Crypt or Embervault, reopen the map and select a lower floor. Tap **Rifts** below the minimap or choose **Rifts & Spell Marks** in the game menu. Use the same public sign-in to keep your earned marks across devices.
+The 0.11.0 clients also load the 0.19.0 Where the Stars Fell gameplay update. Choose a human, dark elf or dwarf in **Character → Appearance**. At a waystone tap **World Map → Norrveil**, then board the icebreaker to Hushwater. To return to the Vale’s dungeons, use the southern pier, travel to Ashen Crypt or Embervault, reopen the map and select a lower floor. Tap **Rifts** below the minimap or choose **Rifts & Spell Marks** in the game menu. Use the same public sign-in to keep your earned marks across devices.
 
 ## Settings and safety
 

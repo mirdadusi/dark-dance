@@ -232,12 +232,14 @@ export function locomotion(phase, scale, boss) {
     pace = 0,
     across = 0,
     ahead = 1
-  return (moving, velocity, dt, bearing = 0) => {
+  return (moving, velocity, dt, bearing = 0, height = scale) => {
     across = damp(across, moving ? sin(bearing) : 0, 17, dt)
     ahead = damp(ahead, moving ? cos(bearing) : 1, 17, dt)
     // Smooth displacement so a network snapshot never stops a step half way.
     pace = damp(pace, moving ? clamp(velocity ?? 5.8, 0, 6.6) : 0, 14, dt)
-    const relative = pace / scale
+    // A remote mage can change lineage between snapshots. Reuse the
+    // phase, but shorten the support interval for their new leg length.
+    const relative = pace / height
     const speed = clamp(relative / (boss ? 1.45 : 3.5), 0, 1)
     const frequency = clamp(0.72 + relative * 0.24, 0.65, 2.2) * clamp(relative / 0.85, 0, 1)
     // During stance the foot must travel back by exactly the distance

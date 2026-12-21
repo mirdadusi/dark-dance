@@ -1,7 +1,6 @@
-import { orsavaZone } from './orsava-plan.js'
+import { expeditionAt } from './regions.js'
 import { walkable } from './land.js'
 import { interiorAt } from './places.js'
-import { onEirn } from './eirn-plan.js'
 import { floorAt } from './abyss-plan.js'
 
 const distance = (a, b) => Math.hypot(a.x - b.x, a.z - b.z)
@@ -24,7 +23,7 @@ export function pathTo(start, goal, range = 1.15) {
   // The deep halls are much longer than wide. Bound the two axes
   // separately so their route buffers stay as small as a city search.
   const across = abyss ? 148 : 228
-  const longRoad = abyss || onEirn(start.x) || orsavaZone(start.x) === 0
+  const longRoad = abyss || expeditionAt(start.x)?.zone === 0
   const along = longRoad ? 378 : 228
   const width = 2 * across + 1
   const center = along * width + across

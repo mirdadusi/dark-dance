@@ -1,0 +1,28 @@
+#panel .northCross {
+  color: #d3ecff;
+  border: 1px solid #97c5eb8a;
+  background: linear-gradient(110deg, #224057, #142330 70%, #163b46);
+}
+#panel .northCross:hover {
+  background: #25516a;
+}
+#panel .northCross small {
+  display: block;
+  font: normal 15px var(--body);
+  color: #b6d2df;
+}
+.northStory {
+  background: linear-gradient(145deg, #1d374d, #0c1725 48%, #112429);
+}
+.northStory .sunPortrait {
+  background: radial-gradient(ellipse at 38% 38%, #6099b27d, #09111ee6 75%),
+    url('/assets/rock_wall_08_diff_1k.jpg') center / cover;
+}
+#panel .northStory .eText small,
+.northLog .seaStep span {
+  color: #b4dffe;
+}
+.northLog .eOpen {
+  border-bottom: 1px solid #8ad2dc4f;
+  margin-bottom: 8px;
+}

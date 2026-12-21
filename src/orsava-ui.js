@@ -1,20 +1,18 @@
 import { stops, orsavaZone, inOrsava, sunRegion } from './orsava-plan.js'
 import { atScar, nearStop, scar, guideSafe, stopAction, inArena, sunSpeed } from './orsava.js'
-import { WAYPOINTS } from './places.js'
-import { xpUntil } from './ascent.js'
+import { travelCard, travelBook, routeList } from './expedition-book.js'
 
 const station = (p) => stops.findIndex((_, i) => nearStop(p, i))
 const speakers = [null, 'iven', 'nima', 'sada']
 export function bargeButton(p, free) {
-  const here = atScar(p)
-  const action = here ? 'barge:0' : (free ? 'travel:' : 'scroll:1:') + WAYPOINTS.indexOf(scar)
-  return `<button data-do="${action}" class="sunCross" ${
-    p.combat > 0 || (!here && !free && !p.scrolls[1]) ? 'disabled' : ''
-  }>
-    <b>${here ? 'Board for Orsava' : 'Orsava · Lv. 19–23'}</b>
-    <small>${
-      here ? 'Cross to Cinder Steps' : free ? 'Travel to the Red Scar barge' : 'Red Scar · 1 Passage scroll'
-    }</small></button>`
+  return travelCard(p, free, atScar(p), {
+    dock: scar,
+    command: 'barge:0',
+    style: 'sun',
+    destination: 'Orsava',
+    crossing: 'Cross to Cinder Steps',
+    levels: '19–23',
+  })
 }
 export function sunPrompt(w, p) {
   if (atScar(p)) return ['barge:0', 'Board the barge to Orsava']
@@ -100,10 +98,10 @@ export function compassBook(w, p) {
   const chapter = q < 3 ? 0 : q === 3 ? 1 : 2
   const goal = sunTask(w, p)
   const action = speakers[i] && stopAction(w, p, i)
-  const [gold, xp] = [
+  const reward = [
     [160, 330],
     [210, 420],
-    [400, 610],
+    [400, 610, 6],
   ][chapter]
   const dialogue = {
     iven:
@@ -140,47 +138,41 @@ export function compassBook(w, p) {
       : q === 5
       ? 'Return the ember to Iven at Cinder Steps for the Sun-etched Mantle and 6 permanent spell power.'
       : guide
-  const earned = Math.min(xp, xpUntil(p))
-  return `<section class="seaStory sunStory">
-    <div class="ePortrait sunPortrait"><canvas id="speaker" width="456" height="512" aria-label="Animated portrait"></canvas><strong>${
-      stops[speakers.indexOf(voice)].name
-    }</strong></div>
-    <div class="eText"><small>Orsava &nbsp; / &nbsp; ${['I', 'II', 'III'][chapter]} of III</small>
-    <h3>${quest[chapter]}</h3><p>“${dialogue[voice]}”</p>
-    <div>${hint}</div><small>${
-    q === 6
-      ? 'Claimed · Sun-etched mantle'
-      : gold + ' gold' + (earned ? ' · ' + earned + ' XP' : '') + (chapter === 2 ? ' · +6 power' : '')
-  }</small>
-    ${
-      action
-        ? `<button class="primary" data-do="sun:${i}">${action}</button>`
-        : `<button class="framed" data-do="map">${goal.hint} ↗</button>`
-    }</div></section>`
+  return travelBook(p, {
+    style: 'glass',
+    speaker: stops[speakers.indexOf(voice)].name,
+    continent: 'Orsava',
+    chapter,
+    title: quest[chapter],
+    dialogue: dialogue[voice],
+    hint,
+    reward,
+    claimed: q === 6 && 'Claimed · Sun-etched mantle',
+    action: action && ['sun:' + i, action],
+    goal,
+  })
 }
 export function compassRoutes(w, p) {
-  const zone = orsavaZone(p.x)
-  const goal = sunTask(w, p)
-  const keys = [goal.i, ...stops.flatMap((v, i) => (v.zone === zone && i !== goal.i ? [i] : []))]
-  const rows = keys
-    .map((i, j) => {
-      const here = nearStop(p, i)
-      const prompt = here && sunPrompt(w, p)
-      const [action, name] = prompt || ['guide:sun' + i, stops[i].name]
-      const mirror = i === 6 || i === 7
-      const n = mirror ? w.orsava.mirrors[i - 6] : 0
-      const done = n === 2 || (i === 4 && p.sunQuest >= 4) || (i === 9 && p.sunQuest >= 5)
-      const disabled = (here && !prompt) || (p.combat > 0 && (!here || [0, 4, 5, 9, 10].includes(i)))
-      return `<button class="seaStep" data-stop-id="${i}" data-do="${action}" ${
-        disabled ? 'disabled' : ''
-      }><span>${done ? '✓' : j ? '◇' : '✦'}</span>${name}${mirror ? ' · ' + n + '/2' : ''}</button>`
-    })
-    .join('')
-  return `<section class="coastLog sunLog">
-   <button class="eOpen" data-do="compass"><small>Glass compass · ${sunRegion(p)} ↗</small><strong>${
-    goal.name
-  }</strong></button>
-   <small id="sunHint">${goal.hint}</small>${rows}</section>`
+  return routeList(w, p, {
+    zone: orsavaZone(p.x),
+    points: stops,
+    goal: sunTask(w, p),
+    near: nearStop,
+    prompt: sunPrompt,
+    guide: 'sun',
+    gates: [0, 4, 5, 9, 10],
+    action: 'compass',
+    label: 'Glass compass · ' + sunRegion(p),
+    style: 'sun',
+    attribute: 'stop',
+    status(i) {
+      if (i === 6 || i === 7) {
+        const n = w.orsava.mirrors[i - 6]
+        return [n === 2, ' · ' + n + '/2']
+      }
+      return [(i === 4 && p.sunQuest >= 4) || (i === 9 && p.sunQuest >= 5)]
+    },
+  })
 }
 export function sunPanelKey(w, p) {
   const s = w.orsava

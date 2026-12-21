@@ -64,9 +64,13 @@ The [encounter rules](../../src/orsava.js) keep two independent fights, each wit
 
 The permanent hero field `sunQuest` advances from 0 to 6. The final stage determines the mantle and power bonus whenever stats are rebuilt. Live credit uses `sunRun` with positive values for the Kiln, negative for the Court and zero for no contribution. A profile export keeps quest progress and drops transient credit. The [realm projection](../../src/realm-stream.js) sends Orsava clocks to regional viewers. Current clients receive hounds, projectiles and casts from their own Orsava room. Returning to the Vale clears the expedition state in the client.
 
+## Norrveil and shared expedition boundaries
+
+The [architecture review](ADR-004-expeditions.md) records the room catalog, command registry, encounter policies, save boundaries and client adapters. The [northern state machine](../../src/norrveil-encounters.js) stores a phase, lane and remaining simulation time. The actor can reconstruct the corresponding pose when a player enters partway through a fight. A shared lantern has one carrier. A solo reload keeps it in hand, while a server restart releases it at the nearest remembered stand.
+
 ## Lineage and visible equipment
 
-A mage chooses `appearance` and `darkElf` independently. Legacy mages default to human. The [actor](../../src/actors.js) can change the head mesh while keeping the same skeleton, armor and staff. The [sun mantle](../../src/solar-regalia.js) shares the shoulder and spine rig. A public row reveals the visible lineage and ornament while the recipient keeps their own quest record. The [encoder](../../src/scene-delta.js) preserves the existing 22-field equipment tuple for common cases and sends the public object for extra cosmetics. Switching either flag replaces the public row before the next motion update.
+A mage chooses woman or man and a lineage. The [lineage adapter](../../src/lineage.js) canonicalizes six combinations at entry, export and appearance changes. A true dwarf flag takes precedence over a stale elf flag. A save with neither flag defaults to human. The [actor](../../src/actors.js) can change the head mesh while keeping the same skeleton, armor and staff. The [sun mantle](../../src/solar-regalia.js) shares the shoulder and spine rig. A public row reveals the visible lineage and ornament while the recipient keeps their own quest record. The [encoder](../../src/scene-delta.js) preserves the existing 22-field equipment tuple for common cases and sends the public object for extra cosmetics. Switching lineage or mantle replaces the public row before the next motion update.
 
 ## Decisions
 

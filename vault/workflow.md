@@ -43,8 +43,8 @@ For capacity work also follow the [load procedure](capacity.md). For animation c
 
 ## Decisions
 
-[Simulation and delivery](design/ADR-001-realm.md) · [Character animation](design/ADR-002-rigs.md)
+[Simulation and delivery](design/ADR-001-realm.md) · [Character animation](design/ADR-002-rigs.md) · [Expedition architecture review](design/ADR-004-expeditions.md)
 
 ## Verification
 
-[Release evidence](evidence/second-sun.md) · [Workspace tasks](../.vscode/tasks.json)
+[Release evidence](evidence/where-the-stars-fell.md) · [Workspace tasks](../.vscode/tasks.json)

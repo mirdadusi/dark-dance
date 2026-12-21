@@ -42,6 +42,7 @@ import { passerby, streetPeople } from './streets.js'
 import './base.css'
 import './gamepad.css'
 import { adaptiveGraphics, mobileDevice, nativeBridge } from './mobile-runtime.js'
+import { lineageOf, likeness, mageLook, traits } from './lineage.js'
 import { mageChoice, mountChoice, mirrorLink, mirrorPanel, mountMirror } from './mage-choice.js'
 import './hud.css'
 import './panels.css'
@@ -105,11 +106,10 @@ import {
   xpFor,
 } from './sim.js'
 import { drawMap } from './chart.js'
-import { compassBook, compassSpeaker, sunPanelKey, sunTask } from './orsava-ui.js'
-import { stops, inOrsava, sunRegion } from './orsava-plan.js'
+import { books, chartChanged, journeyAt, voyageTarget } from './expedition-ui.js'
+import { expeditionCommand } from './expedition-actions.js'
 import './orsava.css'
-import { onEirn, ports, coastName } from './eirn-plan.js'
-import { logbook, updateTide } from './eirn-ui.js'
+import './norrveil.css'
 import './eirn.css'
 import { horizonPanel, mountHorizon } from './horizon.js'
 import './horizon.css'
@@ -349,7 +349,7 @@ function settingsBody() {
     '" ' +
     (online() ? 'disabled' : '') +
     '></label>' +
-    (!self() && !saved ? mageChoice(newMage(), 'Solo mage', prefs.darkElf) : '') +
+    (!self() && !saved ? mageChoice(newMage(), 'Solo mage', lineageOf(prefs).id) : '') +
     '<label>Volume <input type="range" min="0" max="1" step=".01" id="volume" value="' +
     prefs.volume +
     '"></label>' +
@@ -452,7 +452,7 @@ function open(key, returnTo = '') {
   if (gate(key)) {
     heading = 'The Ashen Vale'
     mode = 'gate'
-    body = gateway(entered || read('accountName'), key === 'login', !!saved, newMage(), read('conduct') === 1, prefs.darkElf)
+    body = gateway(entered || read('accountName'), key === 'login', !!saved, newMage(), read('conduct') === 1, lineageOf(prefs).id)
   }
   if (key === 'privacy') {
     heading = 'Privacy & safety'
@@ -513,7 +513,7 @@ function open(key, returnTo = '') {
       '<label>Mage name <input id="name" value="' +
       esc(prefs.onlineName || prefs.name) +
       '" maxlength="16" spellcheck="false"></label>' +
-      mageChoice(newMage(), 'New mage', prefs.darkElf) +
+      mageChoice(newMage(), 'New mage', lineageOf(prefs).id) +
       (inviteKey && invited && !realms()[invited]
         ? '<small>Joining creates a new mage. If you have played here before, restore your mage file below.</small><br>'
         : '<small>Each new world starts you at level 1. This browser keeps your private return key.</small><br>') +
@@ -804,15 +804,11 @@ function open(key, returnTo = '') {
       '<small>Keep this file private. It restores your mage on another device or when the host’s address changes.</small></div>' +
       cmd('home', 'Leave Party')
   }
-  if (key === 'compass' && inOrsava(p.x)) {
-    heading = 'The Glass Compass'
+  const trip = journeyAt(p)
+  if (trip && key === trip.panel) {
+    heading = trip.title
     mode = 'logbook'
-    body = compassBook(w,p)
-  }
-  if (key === 'logbook' && onEirn(p.x)) {
-    heading = 'The Ship’s Journal'
-    mode = 'logbook'
-    body = logbook(w,p)
+    body = trip.book(w,p)
   }
   if (key === 'horizon') {
     heading = 'Drowned Horizon'
@@ -897,15 +893,15 @@ function open(key, returnTo = '') {
     }
   }
   if (gate(key) || key === 'coop' || key === 'settings') {
-    mountChoice(panel, (appearance, darkElf) => {
-      prefs.darkElf = darkElf
+    mountChoice(panel, (appearance, lineage) => {
+      Object.assign(prefs, traits(lineage))
       prefs.appearance = appearance
       save('settings', prefs)
     })
   }
   if (key === 'appearance') {
-    mountMirror(panel, state.view.portrait, p, (appearance, darkElf) => {
-      act('appearance:' + (darkElf ? 'elf-' : '') + appearance)
+    mountMirror(panel, state.view.portrait, p, (appearance, lineage) => {
+      act('appearance:' + likeness({ ...traits(lineage), appearance }))
       back()
     })
   }
@@ -913,7 +909,7 @@ function open(key, returnTo = '') {
     mountSafety(panel, send, shared(), reportedPlayer, deleted)
   }
   if (gate(key)) mountGateway(key === 'login', connect)
-  if (key === 'compass') state.view.portrait.show($('#speaker'), compassSpeaker(p))
+  if (trip?.speaker && key === trip.panel) state.view.portrait.show($('#speaker'), trip.speaker(p))
   if (key === 'schools') state.view.portrait.show($('#speaker'), 'mage', { ...p, school: rites[preview].key })
   if (key === 'dialogue' || key === 'street' || key === 'elder') {
     const npc =
@@ -971,14 +967,10 @@ function refreshPanel() {
   if (state.panel === 'hunts') updateJournal(w, self())
   if (state.panel === 'map') {
     drawMap($('#chart'), w, state.me, true, state.view.yaw, townMap)
-    if (inOrsava(self().x)) {
-      put('#sunHint',sunTask(w, self()).hint)
+    const trip = journeyAt(self())
+    if (trip) {
+      trip.update(w,self(),put)
       put('#mapGoal', self().combat > 0 ? 'Finish combat to resume guided walking.' : 'Gold marks your next stop. Choose a route to walk there.')
-      return
-    }
-    if (onEirn(self().x)) {
-      updateTide(w.time)
-      put('#mapGoal', 'Gold marks your next stop. Choose a route to walk there.')
       return
     }
     if (townMap >= 0 || buildingAt(self().x) >= 0 || caveAt(self().x) >= 0 || floorAt(self().x)) {
@@ -1132,7 +1124,7 @@ async function solo() {
   open('')
   await initialize()
   const w = saved ?? createWorld()
-  if (!saved) join(w, 'me', prefs.name, { appearance: newMage(), darkElf: prefs.darkElf === true })
+  if (!saved) join(w, 'me', prefs.name, mageLook(prefs))
   w.players.me.name = prefs.name
   play(w, 'me', '')
 }
@@ -1205,12 +1197,12 @@ async function connect(create, importedToken, account) {
     ws.send(
       JSON.stringify(
         account
-          ? { ...account, appearance: newMage(), darkElf: prefs.darkElf === true, stream: 2, packed: 1 }
+          ? { ...account, ...mageLook(prefs), stream: 2, packed: 1 }
           : {
               type: 'join',
               conduct: true,
               name: prefs.onlineName || prefs.name,
-              appearance: newMage(), darkElf: prefs.darkElf === true,
+              ...mageLook(prefs),
               code,
               token: code ? importedToken || realms()[code]?.token : undefined,
               hostKey: create ? hostKey : undefined,
@@ -1293,16 +1285,7 @@ async function connect(create, importedToken, account) {
         (prev.xp !== now.xp || prev.level !== now.level || prev.mastery.join() !== now.mastery.join())
       )
         repaint()
-      if (['compass', 'map'].includes(state.panel) && inOrsava(now.x) && inOrsava(prev.x) &&
-        sunPanelKey(before,prev) !== sunPanelKey(m.world,now)) repaint()
-      if (['logbook', 'map'].includes(state.panel) && onEirn(now.x) && onEirn(prev.x)) {
-        const a = before.eirn, b = m.world.eirn
-        // Another mage may turn the final capstan or start the fight
-        // while this chart is open. Keep the route and action in sync.
-        if (a.mask !== b.mask || a.fighting !== b.fighting || a.bell !== b.bell ||
-          Boolean(a.exposed) !== Boolean(b.exposed) || Boolean(prev.combat) !== Boolean(now.combat) ||
-          (a.until > before.time) !== (b.until > m.world.time)) repaint()
-      }
+      if (chartChanged(state.panel,before,prev,m.world,now)) repaint()
       if (state.panel === 'dialogue' && speakerAt(now) !== speakerAt(prev)) open('')
       if (['stories', 'dialogue', 'map'].includes(state.panel) && prev.stories.join() !== now.stories.join())
         repaint()
@@ -1360,7 +1343,7 @@ async function connect(create, importedToken, account) {
           before.rifts[selectedRift]?.ascended !== m.world.rifts[selectedRift]?.ascended)
       )
         repaint()
-      if (state.panel === 'hero' && (now.points !== oldPoints || prev.darkElf !== now.darkElf || prev.appearance !== now.appearance))
+      if (state.panel === 'hero' && (now.points !== oldPoints || likeness(prev) !== likeness(now)))
         open('hero')
       if (state.panel === 'gear' && (prev.weapon !== now.weapon || prev.armor !== now.armor)) open('gear')
     }
@@ -1414,15 +1397,11 @@ function guide(id) {
         ? roadTarget(state.world)
         : id.startsWith('river')
         ? riverGoal(p, id.slice(5))
-        : id.startsWith('sun') && inOrsava(p.x)
-        ? { ...stops[Number(id.slice(3))], range: 1.65 }
-        : id.startsWith('port') && onEirn(p.x)
-        ? { ...ports[Number(id.slice(4))], range: 1.65 }
         : id.startsWith('abyss')
         ? floorDestination(p, id.slice(5))
         : id.startsWith('vault')
         ? vaultDestination(state.world, p, id.slice(5))
-        : destination(p, id)
+        : voyageTarget(p,id) ?? destination(p, id)
   open('')
   if (!goal) return toast('Return outside', 'Leave through the south entrance, then open the city map.')
   if (p.combat > 0) return toast('Finish fighting before using a guide.')
@@ -1478,7 +1457,7 @@ function act(action) {
   }
   if (
     ['revive', 'restart', 'continue', 'exit'].includes(action) ||
-    /^(sun|barge|coast|sail|abyss|bind|rift|travel|enter|scroll|door|grotto|hidden):/.test(action)
+    expeditionCommand(action) || /^(abyss|bind|rift|travel|enter|scroll|door|grotto|hidden):/.test(action)
   )
     open('')
 }
@@ -1559,7 +1538,7 @@ document.addEventListener('click', async (e) => {
     }
     const target = interaction(self(), state.world)?.[0]
     if (!target) return
-    return ['map', 'compass', 'logbook', 'rifts', 'wagon', 'shop', 'clans', 'quests', 'dialogue', 'street', 'elder', 'pilgrims'].includes(
+    return ['map', ...books, 'rifts', 'wagon', 'shop', 'clans', 'quests', 'dialogue', 'street', 'elder', 'pilgrims'].includes(
       target,
     )
       ? open(target)
@@ -1638,7 +1617,10 @@ function feedback(e, events) {
     if (state.panel === 'clans') put('.notice', e.message)
     else toast(e.message)
   }
-  if (mine && e.type === 'quest') toast(e.name, e.message)
+  // The boss bar and live phase prompt already announce this fight. Keep
+  // the centre of the arena clear for the opening wind-up on short screens.
+  if (mine && e.type === 'quest' && !state.world.enemies.some(b => b.northBoss && b.name === e.name))
+    toast(e.name, e.message)
   if (e.type === 'war') {
     if (state.panel === 'clans') put('.notice', e.message)
     if (!['siege', 'challenge'].includes(e.stage))
@@ -1653,7 +1635,7 @@ function feedback(e, events) {
   if (e.type === 'hunted') toast(e.name + ' defeated', 'Returns at the next scheduled hunt.', 3500)
   if (mine && e.type === 'travel') {
     state.guide = null
-    if (buildingAt(self().x) >= 0 || caveAt(self().x) >= 0 || fallAt(self()) >= 0 || onEirn(self().x) || inOrsava(self().x) || floorAt(self().x)) state.view.center()
+    if (buildingAt(self().x) >= 0 || caveAt(self().x) >= 0 || fallAt(self()) >= 0 || journeyAt(self()) || floorAt(self().x)) state.view.center()
     else if (buildingAt(e.fromX) >= 0 && state.vista) {
       state.view.center()
       state.view.orbit(Math.PI - self().yaw, 0)
@@ -1749,7 +1731,7 @@ function hud() {
   put('#coins', p.gold + ' gold')
   put('#heroName', p.name)
   const portrait = $('#hero .portrait .tile')
-  const icon = (p.darkElf ? 'elf-' : '') + p.appearance
+  const icon = likeness(p)
   if (portrait.dataset.appearance !== icon) portrait.dataset.appearance = icon
   put('#xpText', p.level === MAX_LEVEL ? 'Max level' : p.xp + ' / ' + threshold + ' XP')
   $('#xp').style.width = (p.level === MAX_LEVEL ? 100 : (p.xp / threshold) * 100) + '%'
@@ -1784,7 +1766,7 @@ function hud() {
   const room = interiorAt(p.x)
   ultimateButton($('#ultimate'), p, isFighter(w, p))
   const nearby = ROOMS[room] || [...VILLAGES, ...INTERIORS].find((s) => dist(s) < 11)
-  const boss = w.enemies.find((e) => e.kind === 'warden' && dist(e) < (e.sunBoss ? 32 : e.vessa ? 25 : 18))
+  const boss = w.enemies.find((e) => e.kind === 'warden' && dist(e) < (e.sunBoss || e.northBoss ? 32 : e.vessa ? 25 : 18))
   $('#play').classList.toggle('lordRevealed', boss?.intro > 0.63 && boss.act === 0 && p.hp > 0 && p.z < -117)
   const ring = nearRift(p)
   const encounter = w.rifts[ring]
@@ -1814,8 +1796,7 @@ function hud() {
     ? 'quests'
     : 'map'
   const zone =
-    sunRegion(p) ??
-    (onEirn(p.x) ? coastName(p) : null) ??
+    journeyAt(p)?.region(p) ??
     rifts[ring]?.name ??
     hunts.find((h) => dist(h) < 13)?.place ??
     FALLS[fallAt(p)]?.name ??
@@ -1931,7 +1912,7 @@ function frame(now) {
     persist()
     checkpoint = now
   }
-  if (['schools', 'appearance', 'compass', 'dialogue', 'street', 'elder'].includes(state.panel) || (state.panel === 'codex' && !$('#panel .studyActor')?.hidden))
+  if (['schools', 'appearance', ...books, 'dialogue', 'street', 'elder'].includes(state.panel) || (state.panel === 'codex' && !$('#panel .studyActor')?.hidden))
     state.view.portrait.update(now)
   if (!online() && state.panel) return
   // A cross-city route follows the road back to the local waystone.

@@ -109,14 +109,32 @@ function fur(g, s, tier) {
       dye,
       [
         [x * 0.81, y - 0.065, z * 0.86, 0.019],
-        [x, y, z, broad, 0.84],
-        [x + s * sin(a) * sweep * 0.48, y - 0.021, z + 0.026 * cos(a), 0.027, 1.1],
-        [x + s * sin(a) * sweep * 0.77, y - h * 0.51, z + 0.043 * cos(a), 0.015, 0.72],
+        [x, y, z, broad, 0.72],
+        [x + s * sin(a) * sweep * 0.48, y - 0.021, z + 0.026 * cos(a), 0.019, 1.1],
+        [x + s * sin(a) * sweep * 0.77, y - h * 0.51, z + 0.043 * cos(a), 0.011, 0.72],
         [x + s * sin(a) * sweep + 0.029 * cos(i * 79), y - h, z + 0.061 * cos(a) - 0.014, 0.001, 0.54],
       ],
       0.026,
       5,
     )
+    // Long and short hairs share the same root. Their curve separates
+    // above the undercoat and tapers irregularly over the pauldron.
+    for (let k = 0; k < 2; k++) {
+      const bend = sin(i * 18.4 + k * 3.1)
+      const length = 0.88 + 0.35 * sin(i * 27.3 + k * 4) + 0.21 * k
+      g.cord(
+        [k && i % 3 ? shade : coat, 0.039, -8],
+        path(5, (t) => [
+          x + s * sin(a) * sweep * length * t + 0.014 * bend * sin(PI * t),
+          y + 0.029 * sin(PI * t) - h * length * t * t + 0.011 * bend,
+          z + 0.052 * cos(a) * t + 0.019 * bend + 0.006 * sin(7 * t + i),
+          0.00039 + (0.006 + 0.003 * sin(i * 68)) * sin(PI * t) ** 0.52,
+          0.57 + 0.4 * sin(PI * t),
+        ]),
+        0.002,
+        4,
+      )
+    }
   }
 }
 
@@ -483,9 +501,9 @@ export function warMantle(g, kind, plate, trim, gem) {
 // When a party member is only a few dozen pixels tall, keep a single mesh
 // with readable armor, hair, cloth, and staff. It uses the same skeleton,
 // so changing distance doesn't restart their gait or move a spell's origin.
-export function marchingMage(g, lady, armor, weapon, cloth, gem, light, elf = false) {
+export function marchingMage(g, lady, armor, weapon, cloth, gem, light, elf = false, dwarf = false) {
   const skin = [elf ? 0x4e4e53 : lady ? 0xd0967a : 0xb78064, 0.03, -2]
-  const hair = [elf ? 0xc1cfde : lady ? 0x62271b : 0x31201b, 0.03, -3]
+  const hair = [dwarf ? 0x8e4021 : elf ? 0xc1cfde : lady ? 0x62271b : 0x31201b, 0.03, -3]
   const plate = [leather, black, steel, steel, steel, black, steel, gold][armor]
   const trim = armor % 2 ? steel : bronze
   g.bone = 'head'
@@ -503,6 +521,17 @@ export function marchingMage(g, lady, armor, weapon, cloth, gem, light, elf = fa
       5,
     )
   } else {
+    if (dwarf)
+      g.cord(
+        hair,
+        [
+          [0, 1.87, 0.123, 0.123],
+          [0, 1.76, 0.184, 0.101],
+          [0, 1.642, 0.244, 0.034],
+        ],
+        0.01,
+        8,
+      )
     g.oval(hair, 0, 1.852, 0.104, 0.114, 0.062, 0.062, 7, 4)
     for (const s of [-1, 1])
       g.cord(

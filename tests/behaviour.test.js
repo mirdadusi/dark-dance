@@ -1,3 +1,5 @@
+import { milestoneSteps } from './milestone-steps.js'
+import { northSteps } from './north-steps.js'
 import { sunSteps } from './sun-steps.js'
 import { brineSteps } from './brine-steps.js'
 // Execute the examples written in Vaultbench directly. Unknown or unfinished
@@ -27,6 +29,8 @@ function receive(peer, encode) {
 }
 
 const steps = {
+  ...milestoneSteps,
+  ...northSteps,
   ...sunSteps,
   ...brineSteps,
   ...atlasSteps,

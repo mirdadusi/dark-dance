@@ -9,9 +9,9 @@ tags: [dark-dance, sdd, bdd, tdd]
 
 Open the repository root in VS Code. In **Vaultbench → Projects → Dark Dance**, expand a requirement to follow its design, implementation and verification. Use **Connections** on a source file to trace a change back to its requirements.
 
-**The Second Sun · 0.18.0** has 28 executable examples across 14 requirements. See the [release checks](../evidence/second-sun.md). To run one, open its Markdown file and choose **Terminal → Run Task → Dark Dance · Run open requirement**.
+**Where the Stars Fell · 0.19.0** has 38 executable examples across 17 requirements. See the [release checks](../evidence/where-the-stars-fell.md). To run one, open its Markdown file and choose **Terminal → Run Task → Dark Dance · Run open requirement**.
 
-Take the ferry to Eirn or the barge to Orsava. Open **World Map → Atlas** outdoors in the Vale for both routes and the [planned crossing to Norrveil](../design/continents.md).
+The ferry to Eirn, barge to Orsava and icebreaker to Norrveil are open. Find all three routes in **World Map → Atlas** outdoors in the Vale.
 
 **Capacity.** Public admission stays at 200. Read the [0.16 host test](../evidence/drowned-horizon.md) for the measured ceiling and the first missed stage.
 
@@ -31,5 +31,8 @@ Take the ferry to Eirn or the barge to Orsava. Open **World Map → Atlas** outd
 | What does it cost to reach level 100? | [DD-012 · Progression](../requirements/DD-012-ascent.md) · [XP table](../design/level-100.md) |
 | Can a crew solve the Kiln and survive an inversion? | [DD-013 · Cross Orsava](../requirements/DD-013-orsava.md) · [Dungeons and rewards](../design/continents.md) |
 | Does lineage stay visible after reconnecting? | [DD-014 · Human and dark elf mages](../requirements/DD-014-lineage.md) |
+| What happens if a lantern bearer disconnects during the relay? | [DD-015 · Norrveil](../requirements/DD-015-norrveil.md) |
+| Can a dwarf keep a mantle and change lineage? | [DD-016 · Dwarves](../requirements/DD-016-dwarves.md) |
+| What must a new expedition preserve? | [DD-017 · Expedition boundaries](../requirements/DD-017-expeditions.md) · [Architecture review](../design/ADR-004-expeditions.md) |
 
-Use the [development guide](../workflow.md) for a change, the [architecture](../design/architecture.md) for boundaries and the [test record](../evidence/second-sun.md) for release decisions.
+Use the [development guide](../workflow.md) for a change, the [architecture](../design/architecture.md) for boundaries and the [test record](../evidence/where-the-stars-fell.md) for release decisions.

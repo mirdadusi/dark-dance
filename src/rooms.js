@@ -1,11 +1,13 @@
 // One process hosts persistent worlds. The simulation only sees online mages.
 // The invitation code identifies a world. A private key identifies one mage.
 import { deliveryDue, realmClock, STEP_MS } from './realm-clock.js'
-import { orsavaZone } from './orsava-plan.js'
+import { expeditionAt } from './regions.js'
+import { publicScope } from './region-stream.js'
 import { streamFrame } from './stream.js'
-import { realmBroadcast, privateEvent, publicMage, publicEnemy } from './realm-stream.js'
+import { realmBroadcast, privateEvent, publicMage, publicEnemy, visibleEffect, worldNews } from './realm-stream.js'
 import { isIP } from 'node:net'
 import { randomBytes } from 'node:crypto'
+import { crossing } from './expedition-actions.js'
 import { trade, trading, checkTrades } from './trade.js'
 import { WebSocket, WebSocketServer } from 'ws'
 import { market, refreshMarket } from './market.js'
@@ -47,11 +49,12 @@ function notice(ws, message) {
 
 // Encode the large battlefield once per tick. Clients merge their own
 // inventory and drops into the map. Only equipped gear is public.
+const outsideExpeditions = (a) => !expeditionAt(a.x)
 function battlefield(world, id) {
   const players = Object.create(null)
   const me = world.players[id]
-  const zone = me ? orsavaZone(me.x) : -1
-  const local = (a) => !me || orsavaZone(a.x) === zone
+  const region = me ? expeditionAt(me.x) : null
+  const local = region ? (a) => expeditionAt(a.x) === region : outsideExpeditions
   const all = Object.values(world.players)
   let count = 0
   for (const p of all) {
@@ -61,12 +64,12 @@ function battlefield(world, id) {
     players[p.id] = publicMage(p)
   }
   return {
-    ...world,
+    ...publicScope(world, region),
     online: all.length,
+    worldNews: worldNews(world.enemies),
     players,
     enemies: world.enemies.filter(local).map(publicEnemy),
     bolts: world.bolts.filter(local),
-    orsava: !me || zone >= 0 ? world.orsava : undefined,
     drops: [],
     lootSeed: undefined,
   }
@@ -78,7 +81,7 @@ function tick(room, now, steps, deadline) {
   for (let i = 0; i < steps; i++) {
     for (const peer of room.members) {
       const input = inputForStep(peer, now)
-      if (input.action && /^(sail:|barge:|sun:(4|5|9|10)$)/.test(input.action) && trading(room, peer.id)) {
+      if (input.action && crossing(input.action) && trading(room, peer.id)) {
         input.action = undefined
         notice(peer.ws, 'Finish the trade before boarding or passing a gate.')
       }
@@ -103,6 +106,7 @@ function tick(room, now, steps, deadline) {
   const modern = shared && realmBroadcast(room, visible)
   let packet = shared ? null : JSON.stringify({ type: 'state', world: room.world, events })
   let view, frame
+  let separated
   for (const peer of room.members) {
     const { ws } = peer
     if (ws.readyState !== WebSocket.OPEN || ws.bufferedAmount >= MAX_BUFFER) {
@@ -112,7 +116,7 @@ function tick(room, now, steps, deadline) {
     }
     if (!shared) ws.send(packet)
     else if (peer.stream === 2) ws.send(modern(peer), { compress: false })
-    else if (room.members.size > 64) {
+    else if (room.members.size > 64 || (separated ??= Object.values(room.world.players).some(p => expeditionAt(p.x)))) {
       peer.synced = false
       ws.send(modern(peer, true))
     } else {
@@ -126,7 +130,9 @@ function tick(room, now, steps, deadline) {
         type: 'state',
         hero: room.world.players[peer.id],
         drops: room.world.drops.filter((d) => d.owner === peer.id),
-        events: visible.filter((e) => !privateEvent.has(e.type) || e.id === peer.id),
+        events: visible.filter((e) =>
+          privateEvent.has(e.type) ? e.id === peer.id : visibleEffect(e, outsideExpeditions),
+        ),
       }
       const suffix =
         peer.stream && peer.synced

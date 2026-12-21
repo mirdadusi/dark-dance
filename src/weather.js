@@ -1,3 +1,4 @@
+import { northZone } from './norrveil-plan.js'
 import { orsavaZone } from './orsava-plan.js'
 import { onEirn } from './eirn-plan.js'
 import { biome } from './frontier.js'
@@ -82,11 +83,12 @@ export function atmosphere(scene, moon, sky, dust) {
   const wrap = (v, s) => v - s * Math.floor(v / s + 0.5)
   return (x, z, t, world = { time: 0 }, vista = 0, quality = 1, ground = 0, air) => {
     const desert = orsavaZone(x)
-    const room = onEirn(x) || desert === 0 ? -1 : interiorAt(x)
+    const north = northZone(x)
+    const room = north === 0 || onEirn(x) || desert === 0 ? -1 : interiorAt(x)
     particles(x, z, t, ground, room < 0 ? air : { kind: 'clear', intensity: 0 }, quality)
     dust.visible = room >= 0 || !['rain', 'storm', 'snow', 'blood'].includes(air.kind)
     if (room >= 0) {
-      scene.environmentIntensity = desert > 0 ? 0.29 : 0.165
+      scene.environmentIntensity = north > 0 || desert > 0 ? 0.29 : 0.165
       scene.environmentRotation.y = 0
       sky.groundColor.setHex(0x664a41)
       const building = room - INTERIORS.length
@@ -97,13 +99,13 @@ export function atmosphere(scene, moon, sky, dust) {
       scene.background.setHex(building === 1 ? 0x091427 : 0x080a10)
       const deep = floorAt(x)
       const hue =
-        desert === 1 ? 0xa2edff : desert === 2 ? 0xffc073 : deep ? parseInt(deep.color.slice(1), 16) : cave >= 0
+        north === 1 ? 0xc3ebff : north === 2 ? 0x9cadff : desert === 1 ? 0xa2edff : desert === 2 ? 0xffc073 : deep ? parseInt(deep.color.slice(1), 16) : cave >= 0
           ? [0xa1e4ff, 0xd295ff][cave]
           : civic
             ? [0xffdea6, 0xb8deff, 0xffcb95, 0xffe6c1, 0xc0ebe4, 0xffbe86][building]
             : [0xbba3ed, 0xffddb5, 0x82e0d1, 0xff7755][room]
       scene.fog.color.setHex(
-        desert === 1 ? 0x112e42 : desert === 2 ? 0x381722 : deep ? (deep.fire ? 0x321414 : 0x0d2535) : cave >= 0
+        north === 1 ? 0x12283d : north === 2 ? 0x101833 : desert === 1 ? 0x112e42 : desert === 2 ? 0x381722 : deep ? (deep.fire ? 0x321414 : 0x0d2535) : cave >= 0
           ? [0x071c2c, 0x22142c][cave]
           : civic
             ? [0x31273d, 0x112f53, 0x39211b, 0x302724, 0x172b32, 0x3f261b][building]
@@ -206,6 +208,13 @@ export function atmosphere(scene, moon, sky, dust) {
     // rebaking an HDR map as the clock advances.
     scene.environmentRotation.y = Math.atan2(-23 * Math.cos(arc), 15) - 0.99
     scene.environmentIntensity = 0.21 + day * 0.13 + snowfield * 0.066 - cloud * 0.045 + air.flash * 0.15
+    if (north === 0) {
+      scene.fog.color.copy(nightMist).lerp(ice, 0.17 + day * 0.53).lerp(horizon, 0.08 * twilight)
+      sky.groundColor.copy(snowBounce).lerp(nightMist, 0.68 - day * 0.36)
+      sky.color.copy(ambient).lerp(frost, day * 0.77)
+      moon.color.copy(night).lerp(frost, 0.38 + day * 0.57).lerp(lowSun, twilight * 0.27)
+      scene.environmentIntensity += 0.055
+    }
     if (desert === 0) {
       // Saffron dust and the sun reflected back from the pale limestone.
       scene.fog.color.copy(skyMist).lerp(amberMist, 0.56 + 0.2 * day).lerp(lowSun, 0.12 * day + 0.15 * twilight)

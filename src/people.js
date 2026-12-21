@@ -1,6 +1,44 @@
 // These actors use an individual cut of clothing and a functional tool per trade.
 // Scales apply to the body only; the facial rig is specified in bind space.
+import { dwarfGroom } from './dwarven-groom.js'
 export const people = {
+  yrsa: {
+    mage: 'woman',
+    cloth: 0x254556,
+    lining: 0x72321e,
+    skin: 0xb37451,
+    hair: 0x241513,
+    iris: 0x668d84,
+    stone: 0x8efdff,
+    height: 0.987,
+    width: 0.962,
+    age: 0.51,
+    jaw: 0.91,
+    brow: 0.99,
+    nose: 0.91,
+    cut: 'chronicler',
+    dress: 'chronicler',
+    hat: 'weaver',
+  },
+  torven: {
+    mage: 'man',
+    cloth: 0x462429,
+    lining: 0x243849,
+    skin: 0xaf7351,
+    hair: 0xc3b4a1,
+    iris: 0x91acbc,
+    stone: 0xffc478,
+    height: 0.794,
+    width: 1.074,
+    age: 1.21,
+    jaw: 1.16,
+    brow: 1.18,
+    nose: 1.12,
+    cut: 'weaver',
+    dress: 'astronomer',
+    dwarf: true,
+    elder: true,
+  },
   elderTide: {
     cloth: 0x124252,
     lining: 0x1d6b79,
@@ -465,7 +503,7 @@ for (const [id, base, cut, hat, tool, cloth, lining, skin, hair, age, height, wi
 }
 
 export function npcEyes(kind) {
-  return (people[kind]?.height || 1) * (1.815 - 0.027 + 0.96 * (1.986 - 1.815))
+  return (people[kind]?.height || 1) * (1.815 - 0.027 + (people[kind]?.dwarf ? 1.14 : 0.96) * (1.986 - 1.815))
 }
 
 import { sculpt } from './features.js'
@@ -867,11 +905,12 @@ export function craftsman(g, id) {
     ],
     24,
   )
-  sculpt(g, p, p.darkElf === true)
+  const at = sculpt(g, p, !!p.mage)
   coiffure(g, p, p.cut ?? id)
+  if (p.dwarf) dwarfGroom(g, false, false, at, true)
   headwear(g, p, p.hat ?? id)
   attire(g, p.dress ?? id, p)
-  if (p.elder) regalia(g, p, id === 'elderTide')
+  if (p.elder && !p.dwarf) regalia(g, p, id === 'elderTide')
   else tool(g, p.tool ?? id, p)
 }
 
@@ -1073,7 +1112,60 @@ function tool(g, id, p) {
       ],
       12,
     )
-  if (id === 'apples' || id === 'herbs') {
+  if (id === 'yrsa') {
+    // Divided brass quadrant, sighting tube and a little plumb bob.
+    shaft(leather, 0.85, 1.205, 0.023)
+    for (const y of [0.861, 0.915, 1.081, 1.164]) ring(gold, y, 0.026, 0.008)
+    const arc = (a, r) => [x + r * sin(a), 1.319 - r * cos(a), z]
+    for (const r of [0.119, 0.159])
+      g.cord(
+        gold,
+        path(24, (t) => arc((t - 0.5) * 1.78, r)),
+        0.007,
+      )
+    for (let i = 0; i < 19; i++) {
+      const a = (i / 18 - 0.5) * 1.78
+      g.cord(i % 9 ? silver : brass, [arc(a, i % 9 ? 0.133 : 0), arc(a, 0.159)], i % 9 ? 0.002 : 0.011, 5)
+    }
+    g.cord(
+      brass,
+      [
+        [x - 0.123, 1.323, z],
+        [x + 0.118, 1.323, z],
+      ],
+      0.015,
+      10,
+    )
+    g.oval([p.stone, 0.1, 0.76], x, 1.322, z + 0.011, 0.019, 0.019, 0.012)
+    g.cord(
+      gold,
+      [
+        [x, 1.31, z + 0.029],
+        [x + 0.044, 1.177, z + 0.029],
+      ],
+      0.002,
+    )
+    g.oval(iron, x + 0.044, 1.177, z + 0.029, 0.01, 0.018, 0.009)
+  } else if (id === 'torven') {
+    // A ceremonial tuning fork, graduated with the seven bell notes.
+    shaft(leather, 0.688, 1.384, 0.024)
+    for (const y of [0.704, 0.84, 1.129, 1.311, 1.358]) ring(gold, y, 0.024, 0.009)
+    for (const s of [-1, 1]) {
+      g.cord(
+        silver,
+        [
+          [x, 1.35, z],
+          [x + 0.063 * s, 1.401, z],
+          [x + 0.064 * s, 1.68, z],
+          [x + 0.064 * s, 1.701, z, 0.003],
+        ],
+        0.021,
+        8,
+      )
+      for (let j = 0; j < 7; j++) g.oval(gold, x + 0.064 * s, 1.44 + j * 0.033, z, 0.023, 0.004, 0.023, 8, 4)
+    }
+    g.oval([p.stone, 0.14, 1.41], x, 1.365, z + 0.02, 0.029, 0.045, 0.02, 6, 6)
+  } else if (id === 'apples' || id === 'herbs') {
     // Hazel basket, curved carrying handle and two bands of willow weave.
     const hazel = [0x995827]
     rim(g, hazel, x, 0.794, z, 0.166, 0.012, 16)

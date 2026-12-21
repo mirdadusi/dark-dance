@@ -1,10 +1,11 @@
 import { TextureLoader, SRGBColorSpace } from 'three'
 
-// Two shared atlases, loaded once per realm. Compiled character
+// Shared portrait atlases, loaded once per realm. Compiled character
 // materials share the uniform objects. Until the ink is available the skin
 // still has its vertex pigmentation, stubble and pore maps.
 const ink = { value: null }
 const moon = { value: null }
+const copper = { value: null }
 let pending
 export function prepareVisages() {
   if (typeof document === 'undefined') return Promise.resolve(false)
@@ -19,13 +20,16 @@ export function prepareVisages() {
       },
       () => false,
     )
-  return (pending ??= Promise.all([load('visages', ink), load('elf-graphite', moon)]).then((results) =>
-    results.every(Boolean),
-  ))
+  return (pending ??= Promise.all([
+    load('visages', ink),
+    load('elf-graphite', moon),
+    load('dwarf-faces', copper),
+  ]).then((results) => results.every(Boolean)))
 }
 export function attachVisages(uniforms) {
   uniforms.pigment = ink
   uniforms.moonPigment = moon
+  uniforms.copperPigment = copper
   prepareVisages()
 }
 
@@ -53,9 +57,19 @@ const elven = [
   [2.099, 78, 59],
   [2.172, 0, 0],
 ]
-export function skinCoordinates(g, start, lady, elf) {
-  const rows = elf ? elven : human
-  const center = elf ? (lady ? 455 : 1342) : lady ? 449 : 1341
+const dwarven = [
+  [1.781, 811, 798],
+  [1.815, 760, 744],
+  [1.885, 587, 574],
+  [1.924, 474, 461],
+  [1.9836, 322, 305],
+  [2.011, 263, 249],
+  [2.099, 62, 49],
+  [2.172, 0, 0],
+]
+export function skinCoordinates(g, start, lady, elf, dwarf) {
+  const rows = dwarf ? dwarven : elf ? elven : human
+  const center = dwarf ? (lady ? 466 : 1344) : elf ? (lady ? 455 : 1342) : lady ? 449 : 1341
   const side = lady ? 1 : 2
   for (let i = start; i < g.xyz.length / 3; i++) {
     const j = i * 4,
@@ -70,17 +84,18 @@ export function skinCoordinates(g, start, lady, elf) {
     const v = a[side] + ((b[side] - a[side]) * (y - a[0])) / (b[0] - a[0])
     // Widen the side planes relative to the nose and philtrum.
     const delta = Math.max(0, Math.abs(x) - 0.052)
-    const span = (lady ? 2390 : 2440) * x - Math.sign(x) * delta * delta * 9000
-    g.finish[j + 2] = (center + span) / 1774 + (elf ? 1 : 0)
+    const span = (dwarf ? 2580 : lady ? 2390 : 2440) * x - Math.sign(x) * delta * delta * 9000
+    g.finish[j + 2] = (center + span) / 1774 + (dwarf ? 2 : elf ? 1 : 0)
     g.finish[j + 3] = Math.min(0.999, Math.max(0, v / 887))
   }
 }
 
 export const pigments = `
   if(vPattern.x>0. && (skin+lips)>.5){
-    float elf=step(1.,vPattern.x);
-    vec2 st = vec2(vPattern.x-elf,vPattern.y);
-    vec3 dye = elf>.5?texture2D(moonPigment,st).rgb:texture2D(pigment,st).rgb;
+    float dwarf=step(2.,vPattern.x);
+    float elf=step(1.,vPattern.x)-dwarf;
+    vec2 st = vec2(fract(vPattern.x),vPattern.y);
+    vec3 dye = dwarf>.5?texture2D(copperPigment,st).rgb:elf>.5?texture2D(moonPigment,st).rgb:texture2D(pigment,st).rgb;
     float man = step(.5,st.x);
     float cheekX = abs(vBind.x);
     float front = smoothstep(.07,.127,vBind.z);
@@ -100,8 +115,8 @@ export const pigments = `
     complexion=mix(complexion,mix(moonBase,vec3(.039,.039,.042),lips),elf);
     vec3 albedo=clamp(dye/complexion,.19,2.);
     vec3 neutral=vec3(dot(albedo,vec3(.39,.46,.15)));
-    albedo=mix(neutral,albedo,.43+.273*elf);
-    albedo=pow(albedo,vec3(.67+elf*.018));
+    albedo=mix(neutral,albedo,.46+.243*elf+.19*dwarf);
+    albedo=pow(albedo,vec3(.73-elf*.042+.14*dwarf));
     diffuseColor.rgb*=mix(vec3(1.),albedo,inkWeight);
     // Graphite skin has little natural redness. Desaturate only albedo,
     // preserving illumination from the environment, torches and spells.

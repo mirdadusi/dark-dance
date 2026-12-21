@@ -1,3 +1,4 @@
+import { mageLook } from './lineage.js'
 // Public characters have a separate admission path. A party code, invite or
 // private mage file can never authenticate a citizen of the shared world.
 import { randomBytes, scrypt, timingSafeEqual } from 'node:crypto'
@@ -115,7 +116,7 @@ export function admitCitizens(capacity = REALM_SIZE) {
       return { error: 'Registration is full. Try again later.' }
     const id = 'p' + random(8),
       hash = random(32)
-    const hero = join(world, id, name, { appearance: data.appearance, darkElf: data.darkElf === true })
+    const hero = join(world, id, name, mageLook(data))
     const profile = {
       version: 1,
       salt,

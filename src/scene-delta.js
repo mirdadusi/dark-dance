@@ -6,7 +6,7 @@ const idleStatuses = ',0,0,0,0,0,0]'
 function rowJSON(entry, packed) {
   // Preserve the established 22-field tuple when possible. New optional
   // cosmetics use the normal public object, understood by older readers.
-  if (packed && (entry.shot || (!entry.row.kind && !entry.row.sunMantle && !entry.row.darkElf))) {
+  if (packed && (entry.shot || (!entry.row.kind && !entry.row.sunMantle && !entry.row.starMantle && !entry.row.darkElf && !entry.row.dwarf))) {
     return (entry.birth ??= JSON.stringify(entry.shot ? projectile(entry.row) : equipped(entry.row)))
   }
   return (entry.full ??= JSON.stringify(entry.row))

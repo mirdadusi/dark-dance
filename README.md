@@ -1,8 +1,22 @@
-# Dark Dance · The Second Sun
+# Dark Dance · Where the Stars Fell
 
 Dark Dance is a dark fantasy action RPG for the browser, Android and iOS. Explore the Vale as a mage, learn one of six schools of magic and defend the cities when the blood moon rises. Play solo, invite a private party or meet other players in one persistent world.
 
 **[Play online](https://relax.inspaired.tech/dark-dance/)** · [Download version 0.10.0](https://github.com/mirdadusi/dark-dance/releases/tag/v0.10.0) · [Controls](#controls) · [Hosting](#host-online) · [Licenses and credits](#licenses-and-credits)
+
+![Hushwater in Norrveil](previews/norrveil-hushwater.jpg)
+
+## Where the Stars Fell · 0.19.0
+
+Open **World Map → Norrveil** from a waystone. At **Stormglass Ridge** press **T** or tap **Board the icebreaker to Norrveil**. The crossing is free. Levels 21–25 are recommended. The southern pier in Hushwater leads home. You can play solo or share the puzzles and battles with friends.
+
+1. Meet **Navigator Yrsa**. Follow Soren’s chart over the [Starwake](previews/norrveil-fjord.jpg). Clear the Rimebound Guards and bring the star to Organist Torven in [Skallvik](previews/norrveil-skallvik.jpg).
+2. Enter **The Tilted Abbey** to the west. Play [the organ](previews/norrveil-organ.jpg) in Moon, Sun, Star order. Summon the [Hollow Cantor](previews/norrveil-abbey.jpg) at the lectern. Dodge the glowing aisle before his chord strikes.
+3. Enter **The Black Meridian** to the east. Take the lantern from Shore to Drift and then North. You can pass it to another mage at Drift. Summon [Hadrun](previews/norrveil-meridian.jpg), dodge his wake and cast at his reflection while he dives. Everyone seeking credit must hurt the boss and stay alive in the arena. Return to Torven to claim the Star Mantle for seven permanent spell power.
+
+Choose a [human, dark elf or dwarf](previews/norrveil-mages.jpg) at creation or in **Character → Appearance**. Change the lighting and turn the model to inspect [armor](previews/norrveil-armor.jpg). The live characters and [monsters](previews/norrveil-bosses.jpg) use articulated 3D models. The showcase images use staged scenes from the game engine.
+
+[Vaultbench project](vault/projects/dark-dance.md) · [Architecture review](vault/design/ADR-004-expeditions.md) · [Release checks](vault/evidence/where-the-stars-fell.md)
 
 ![The copper market at Cinder Steps](previews/orsava-market.jpg)
 
@@ -44,7 +58,7 @@ Inspect the [updated faces](previews/eirn-mages.jpg) in **Character → Appearan
 
 Open **Menu → Combat Codex**. Choose a mage or one of the three guards, switch from the [portrait](previews/vale-codex.jpg) to the live model, rotate it and play the action at half speed. Watch a knight shift weight behind the shield or interrupt a spell mid-cast. **C → Appearance** lets you inspect [your armor](previews/warden-armor.jpg). The still portraits aim for photographic detail. The [live characters](previews/ashen-guard.jpg) use sculpted, articulated models.
 
-Outdoors, open **World Map → Atlas** for the [sea chart](previews/sea-chart.jpg). Explore nine charted stops across Eirn, Orsava and Norrveil and find each departure point in the Vale. Read the [expansion design](vault/design/continents.md) for the routes, bosses and quests. Eirn opened in 0.17 and Orsava in 0.18. Norrveil remains planned.
+Outdoors, open **World Map → Atlas** for the [sea chart](previews/sea-chart.jpg). Explore nine charted stops across Eirn, Orsava and Norrveil and find each departure point in the Vale. Read the [expansion design](vault/design/continents.md) for the routes, bosses and quests. Eirn opened in 0.17 and Orsava in 0.18. Norrveil opened in 0.19.
 
 The public limit stays at **200 simultaneous players**. The highest passing one-minute encrypted test was 450. Delivery fell below target at 500. See the [capacity measurements](vault/evidence/drowned-horizon.md) for the 1,000-player result and test conditions.
 

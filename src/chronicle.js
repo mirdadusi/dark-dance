@@ -17,7 +17,7 @@ const control = (key, label, locked = false, css = 'framed') =>
 
 export function dial(w) {
   const c = clock(w)
-  const count = w.enemies.filter((e) => e.hunt != null && e.hp > 0).length
+  const count = w.worldNews?.hunts.length ?? w.enemies.filter((e) => e.hunt != null && e.hp > 0).length
   return { clock: c, count, label: c.label + ' · ' + c.phase }
 }
 
@@ -61,7 +61,7 @@ export function updateJournal(w, p) {
   const current = w.vigil,
     road = caravan(w)
   const town = VILLAGES[threatened(w).town].name
-  const n = w.enemies.filter((e) => e.raid && e.hp > 0).length
+  const n = w.worldNews?.raiders ?? w.enemies.filter((e) => e.raid && e.hp > 0).length
   const news = {
     conditions:
       skyNames[climate(w, p).kind] +

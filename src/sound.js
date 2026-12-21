@@ -236,6 +236,16 @@ function event(e) {
     })
   }
   switch (type) {
+    case 'organ': {
+      const hz = [146.83, 220, 174.61][e.glyph]
+      if (!hz) break
+      air(340, 1250, 0.33, 0.036)
+      for (const [multiple, volume] of [[0.5, 0.094], [1, 0.16], [2, 0.052], [3, 0.023], [4, 0.016]]) {
+        const f = hz * multiple
+        tone(f * 0.997, f, 2.45, volume, 'sine', 0.074)
+      }
+      break
+    }
     case 'shatter':
       if (e.kind === 'mana' || e.kind === 'urn') {
         air(3900, 760, 0.21, 0.14, 0.002)

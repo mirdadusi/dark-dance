@@ -17,7 +17,7 @@ export function finishShader(shader) {
       vSurface = vec4(finish.xy,position.xy+position.z*vec2(.49,-.74));`,
     )
   shader.fragmentShader =
-    `uniform sampler2D weave, crest, dermis, pigment, moonPigment;
+    `uniform sampler2D weave, crest, dermis, pigment, moonPigment, copperPigment;
     uniform vec3 orderDye, orderLight;
     uniform float enlisted;
     varying vec2 vPattern;
@@ -84,6 +84,18 @@ const materials = `
   diffuseColor.rgb = mix(diffuseColor.rgb,vec3(.125,.075,.039),bloom*.39);
   float warp = cloth*(.54*detail.b+.46*detail.g-.5);
 
+  // Wet pelage. Short tufts follow the flanks, with longer, lighter
+  // guard hairs above the spine. Coordinates stay attached through dives.
+  float pelt=1.-step(.4,abs(code+10.));
+  float tufts=0.;
+  if(pelt>.5) {
+    vec2 furUV=vec2(vBind.y+.054*cos(2.4*vBind.z)+.129*abs(vBind.x),vBind.z+.58*vBind.x);
+    vec3 coat=texture2D(weave,furUV*vec2(4.7,.25)+hammer.xy*.03).rgb-.5;
+    tufts=coat.x+.47*coat.z+.54*hammer.x+.3*grain.x;
+    float dorsal=smoothstep(.86,1.39,vBind.y+.25*hammer.x);
+    diffuseColor.rgb*=max(.11,1.+2.34*tufts+.65*dorsal+.38*fibers.r);
+    diffuseColor.rgb+=vec3(.113,.14,.17)*dorsal*smoothstep(.06,.27,tufts);
+  }
   float nick = (1.-patina.a)*metal;
   float pits = max(0.,-.12-fibers.x)*metal;
   float wear = (1.-detail.a)*metal;
@@ -101,6 +113,7 @@ const materials = `
   metalnessFactor = clamp(.05*hide + metal*(.78+.14*lustre-.34*bruise-.17*nick-.62*pits),0.,.94);
   roughnessFactor = .88-.29*hide-.22*bone-.49*jewels;
   roughnessFactor = mix(roughnessFactor, .44-.18*lustre+.19*bruise+.37*pits+.19*nick+.1*wear,metal);
+  roughnessFactor-=pelt*(.38+.51*tufts);
   roughnessFactor += .22*fibers.x+.14*grain.x+.19*oxide+.086*etch+.2*scrape+.12*striation+.12*bloom;
 
   // Two overlapping rows of flattened rings with alternating cant.
@@ -224,7 +237,7 @@ const materials = `
     + hide*(.73*fibers.x+.61*grain.y-.42*(1.-patina.a))
     + metal*(.38*fibers.x+.14*grain.y-.63*etch-.72*scrape+.29*striation-.18*wear-.48*pits+.37*hammer.z)
     + bone*(.7*fibers.x+.24*grain.x-1.3*boneCracks-.59*flake)
-    + .97*mail + thread*.58 + hairLine*.121 + (skin+lips)*(pores*.19+skinDepth) + warp*.44;
+    + 1.74*tufts + .97*mail + thread*.58 + hairLine*.121 + (skin+lips)*(pores*.19+skinDepth) + warp*.44;
 `
 
 const relief = `
@@ -271,10 +284,17 @@ const relief = `
       vec3 lightDir = directionalLights[0].direction;
       vec3 halfDir = normalize(lightDir+eye);
       float alignment = clamp(dot(strandDir,halfDir),-1.,1.);
-      float lobe = pow(max(0.,1.-alignment*alignment),34.);
+      // Two displaced lobes approximate reflection from the cortex
+      // and the warmer internal return along a hair cuticle.
+      float cuticle = alignment + .071 + .09*hairLine;
+      float cortex = alignment - .17 + .05*fibers.r;
+      float lobe = pow(max(0.,1.-cuticle*cuticle),48.);
+      float through = pow(max(0.,1.-cortex*cortex),19.);
       float scatter = .23+.77*max(0.,dot(normal,lightDir));
       totalEmissiveRadiance += directionalLights[0].color*vec3(.91,.71,.58)
-        *(.63+.46*hairLine)*scatter*lobe*.007*hair;
+        *(.63+.46*hairLine)*scatter*lobe*.009*hair;
+      totalEmissiveRadiance+=directionalLights[0].color*diffuseColor.rgb*
+        vec3(.24,.18,.12)*through*scatter*(.47+.4*hairLine);
     }
     // A soft key reflection travels over the cornea with the viewer.
     if(iris>.5){
@@ -287,6 +307,15 @@ const relief = `
       float incidence = dot(normal,directionalLights[0].direction);
       float band = max(0.,1.-abs(incidence)*1.8);
       totalEmissiveRadiance += vec3(.135,.059,.029)*directionalLights[0].color*diffuseColor.rgb*band*band;
+      // Thin tissue transmits the key near the silhouette. The nose and
+      // lips catch a smaller, softer glint than the wet cornea.
+      float thin=smoothstep(.123,.167,abs(vBind.x))*(1.-smoothstep(.049,.086,abs(vBind.z)));
+      float back=max(0.,-incidence);
+      vec3 halfSkin=normalize(directionalLights[0].direction+eye);
+      float oilGlint=pow(max(0.,dot(normal,halfSkin)),116.);
+      totalEmissiveRadiance+=directionalLights[0].color*(
+        vec3(.57,.19,.085)*diffuseColor.rgb*thin*back*edge
+        +vec3(.012,.009,.007)*oilGlint*(.38+.66*lips+.48*max(0.,1.-abs(vBind.x)*41.)));
     }
   #endif
   // A soft warm rim through ears and lips, with a subtler scatter over

@@ -1,0 +1,46 @@
+// Append-only geographic catalog. The simulation owns mutable state. A region
+// holds only static routing, encounter scope and map framing information.
+import { reaches } from './frontier.js'
+import { EIRN, EIRN_RADIUS, ports } from './eirn-plan.js'
+import { sunCenters, sunWidths, stops } from './orsava-plan.js'
+import { northCenters, northWidths, beacons } from './norrveil-plan.js'
+
+function rooms(key, name, departure, centers, widths, stations, entries, zoom) {
+  return entries.map((entry, zone) => {
+    const gate = zone ? stations[entry - 1] : reaches.find((r) => r.name === departure)
+    return Object.freeze({
+      ...gate,
+      name: zone ? gate.name : name,
+      cx: centers[zone],
+      halfWidth: widths[zone],
+      entryZ: stations[entry].z,
+      key,
+      zone,
+      zoom: zoom[zone],
+      chartZ: zone ? -20 : key === 'eirn' ? -9 : 0,
+    })
+  })
+}
+
+export const expeditions = Object.freeze([
+  ...rooms('eirn', 'Eirn', 'Fen of Bells', [EIRN], [EIRN_RADIUS], ports, [0], [88]),
+  ...rooms('orsava', 'Orsava', 'The Red Scar', sunCenters, sunWidths, stops, [0, 5, 10], [90, 53, 53]),
+  ...rooms(
+    'norrveil',
+    'Norrveil',
+    'Stormglass Ridge',
+    northCenters,
+    northWidths,
+    beacons,
+    [0, 5, 11],
+    [98, 60, 60],
+  ),
+])
+export const regionKeys = [...new Set(expeditions.map((r) => r.key))]
+const first = expeditions[0].cx - expeditions[0].halfWidth
+export function expeditionAt(x) {
+  if (x > first) {
+    for (const r of expeditions) if (Math.abs(x - r.cx) < r.halfWidth) return r
+  }
+  return null
+}

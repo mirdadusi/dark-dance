@@ -4,16 +4,17 @@ import { existsSync, writeFileSync } from 'node:fs'
 import { chromium } from 'playwright'
 import { createServer } from 'vite'
 
-const server = await createServer({ server: { host: '127.0.0.1', port: 0, hmr: false } })
+const port = Number(process.env.MAGE_PREVIEW_PORT)
+const server = port ? null : await createServer({ server: { host: '127.0.0.1', port: 0, hmr: false } })
 let browser
 try {
-  await server.listen()
+  await server?.listen()
   browser = await chromium.launch(existsSync(chromium.executablePath()) ? {} : { channel: 'chrome' })
   const page = await browser.newPage()
   await page.route('**/portrait.html', (route) =>
     route.fulfill({ contentType: 'text/html', body: '<canvas></canvas>' }),
   )
-  await page.goto(server.resolvedUrls.local[0] + 'portrait.html')
+  await page.goto((port ? 'http://127.0.0.1:' + port + '/' : server.resolvedUrls.local[0]) + 'portrait.html')
   const stills = await page.evaluate(async () => {
     const { conversation } = await import('/src/conversation.js')
     const { prepareVisages } = await import('/src/visages.js')
@@ -25,11 +26,12 @@ try {
     const paint = image.getContext('2d')
     paint.imageSmoothingQuality = 'high'
     const result = {}
-    for (const darkElf of [false, true])
+    for (const lineage of ['', 'elf-', 'dwarf-'])
       for (const appearance of ['woman', 'man']) {
         portrait.show(canvas, 'mage', {
           appearance,
-          darkElf,
+          darkElf: lineage === 'elf-',
+          dwarf: lineage === 'dwarf-',
           armor: 0,
           weapon: 0,
           light: 'studio',
@@ -40,7 +42,7 @@ try {
         portrait.update(450)
         paint.clearRect(0, 0, 180, 180)
         paint.drawImage(canvas, 0, 22, 456, 456, 0, 0, 180, 180)
-        result[(darkElf ? 'elf-' : '') + appearance] = image.toDataURL('image/webp', 0.95).split(',')[1]
+        result[lineage + appearance] = image.toDataURL('image/webp', 0.95).split(',')[1]
       }
     return result
   })
@@ -52,5 +54,5 @@ try {
   }
 } finally {
   await browser?.close()
-  await server.close()
+  await server?.close()
 }

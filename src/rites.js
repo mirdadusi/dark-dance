@@ -1,12 +1,17 @@
+import { expeditionBoss } from './expedition-combat.js'
 import { riteOf, signatureCost, signatureTime } from './disciplines.js'
 import { clearShot } from './land.js'
 import { inRift } from './rifts.js'
 
 const distance = (a, b) => Math.hypot(a.x - b.x, a.z - b.z)
 const circle = (w, p, origin, radius) =>
-  w.enemies.filter((e) =>
-    e.hp > 0 && distance(e, origin) <= radius && (e.rift == null || inRift(p, e.rift, w.rifts[e.rift])) && clearShot(p, e),
-  )
+  w.enemies.filter((e) => {
+    if (e.hp <= 0 || distance(e, origin) > radius) return false
+    if (e.rift != null && !inRift(p, e.rift, w.rifts[e.rift])) return false
+    // A signature may freeze or interrupt its target before dealing damage.
+    const expedition = expeditionBoss(e)
+    return (!expedition || expedition.canHit(w, p)) && clearShot(p, e)
+  })
 const point = (e) => ({ x: e.x, z: e.z })
 function emit(events, p, type, extra = {}) {
   events.push({ type, id: p.id, school: p.school, ...point(p), ...extra })

@@ -110,6 +110,10 @@ function roll(w) {
   return w.lootSeed / 4294967296
 }
 
+export const spireWarden = (e) =>
+  e.kind === 'warden' && !e.vessa && !e.sunBoss && !e.northBoss &&
+  e.hunt == null && e.dungeon == null && e.cave == null && e.vault == null && e.abyss == null && e.rift == null
+
 export function rollLoot(w, p, e, unclaimed = w.drops) {
   const rank = e.rank ?? (e.kind === 'warden' ? 3 : 0)
   const chance = rates[rank]
@@ -117,7 +121,7 @@ export function rollLoot(w, p, e, unclaimed = w.drops) {
   let gold = Math.round(base * (0.75 + 0.5 * roll(w)))
   const drops = []
   // The main Warden also awards Shroud of Stars directly on this kill.
-  const shroud = !e.vessa && !e.sunBoss && e.kind === 'warden' && e.hunt == null && e.dungeon == null && e.cave == null && e.vault == null
+  const shroud = spireWarden(e)
   const missing = (slot, tier) =>
     !(shroud && slot === 'armor' && tier === 3) &&
     !p[slot + 's'].includes(tier) &&

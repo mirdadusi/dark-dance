@@ -7,7 +7,7 @@ status: active
 
 # Drowned Horizon · Beyond the Vale
 
-The [atlas](../requirements/DD-007-atlas.md) charts three expeditions. Eirn opened in 0.17 and Orsava in 0.18. Norrveil remains a proposal. Levels are recommendations, independent of the [level 100 cap](level-100.md).
+The [atlas](../requirements/DD-007-atlas.md) charts three expeditions. Eirn opened in 0.17 and Orsava in 0.18. Norrveil opened in 0.19. Levels are recommendations, independent of the [level 100 cap](level-100.md).
 
 ## Geography and progression
 
@@ -55,11 +55,15 @@ See [DD-013](../requirements/DD-013-orsava.md) and the [verification record](../
 
 ## Norrveil · Where the Stars Fell
 
-**Fjords.** Soren in Alderwick identifies a star whose light swims against the current. Follow the lantern path over Hushwater. At the Tilted Abbey, play the same constellation on the cracked organ. Each note has a distinct glyph and a sound. Stone lantern stands support the solo route. Allies can pass the light between floes.
+**Fjords.** Board at Stormglass Ridge. Navigator Yrsa has Soren’s chart in Hushwater. Defeat the Rimebound Guards on the Starwake. Bring the fallen star to Torven in Skallvik for 180 gold and up to 360 XP.
+
+**Abbey.** Take Skallvik’s west gate. Play Moon, Sun, Star on the organ. Each note has a distinct glyph and pitch. The group shares one sequence. An incorrect note clears it. Use the lectern to summon the Hollow Cantor. Move out of the lit aisle during his 2.5-second warning. His defeat awards 240 gold and up to 480 XP.
+
+**Lantern.** Take the east gate. Carry one light from Shore to Drift, set it down and lift it again to reach North. A second player can take over at Drift. The carrier’s departure returns the light to the closest stand.
 
 **Meridian.** Hadrun, Eater of Stars, circles beneath the Black Meridian. His wake predicts which floe will vanish. Strike his reflection while he dives. The watchers at the abbey relight a constellation after victory. A star map embroidered on the cloak commemorates the restored sky.
 
-**First playable check.** Finish the organ without sound. Leave the party while carrying the lantern and verify exactly one light returns to the nearest stand. Rejoin during a dive and confirm the same safe floes and time remaining as the other players.
+**Rewards.** Both fights require a living contributor inside the arena for credit. Bring the last star back to Torven for a one-time 450 gold, up to 700 XP and the visible Star Mantle with seven permanent spell power. All XP rewards respect the level cap at 100. Return to Hushwater’s south pier for free passage.
 
 ## Design constraints for future crossings
 
@@ -72,4 +76,4 @@ See [DD-013](../requirements/DD-013-orsava.md) and the [verification record](../
 
 ## Verification
 
-Run the [atlas examples](../../tests/atlas-steps.js), [browser tour](../../tests/atlas-browser.mjs), [Eirn socket test](../../tests/eirn-network.test.js) and [Orsava socket test](../../tests/orsava-network.test.js). For Norrveil, turn each playable check into an executable requirement before changing simulation or saves.
+Run the [atlas examples](../../tests/atlas-steps.js), [browser tour](../../tests/atlas-browser.mjs), [Eirn socket test](../../tests/eirn-network.test.js) and [Orsava socket test](../../tests/orsava-network.test.js). The [Norrveil requirement](../requirements/DD-015-norrveil.md) covers the organ, relay and dive. Run the [socket journey](../../tests/norrveil-network.test.js) for the complete two-player fights.

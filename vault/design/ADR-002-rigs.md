@@ -21,6 +21,10 @@ The rig keeps a stable neck, weapon socket and armor skeleton when the player ch
 
 Use a separate [quadruped rig](../../src/mirror-hound.js) for the mirror hound. Its charge pose answers the same attack and freeze signals as other enemies. The two dungeon lords retain the warden combat contract and use different proportions, equipment and motion. The renderer follows the server’s attack timing.
 
+## Norrveil
+
+Dwarves use their own face coordinates, braids and proportions on the equipped skeleton. A shorter stride changes foot timing. The same movement input covers the same server distance. [Casting hands](../../src/casting-hand.js) add finger motion only to mages. [Shared quadruped construction](../../src/quadruped.js) reuses geometry across instances while [Hadrun](../../src/hadrun.js) reads phase and remaining time from his own encounter. See [the motion tests](../../tests/norrveil-actors.test.js) and [the mirror examples](../requirements/DD-016-dwarves.md).
+
 ## Consequences
 
 Pose blending improves visual continuity but never moves the server collision volume. Avoid per-frame geometry rebuilds or texture swaps. Full photorealism remains limited by the procedural face and hair models. Check clipping and light response on physical phones as well as browser emulation.

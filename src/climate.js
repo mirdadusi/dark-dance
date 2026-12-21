@@ -1,3 +1,4 @@
+import { northZone } from './norrveil-plan.js'
 import { inOrsava } from './orsava-plan.js'
 import { solarHour, worldDay } from './almanac.js'
 
@@ -32,7 +33,7 @@ export function climate(w, p) {
   let kind = base
   if (h >= 7 && h < 19 && worldDay(w) % 2 === 0)
     kind = { clear: 'rain', storm: 'clear', rain: 'storm' }[kind] ?? kind
-  if (p && p.z < -98 && p.x < 6 && kind !== 'blood') kind = 'snow'
+  if (p && ((p.z < -98 && p.x < 6) || northZone(p.x) === 0) && kind !== 'blood') kind = 'snow'
   if (p && inOrsava(p.x) && kind !== 'blood') kind = 'clear'
   const age = (h - from) * 30
   const intensity = kind === 'clear' ? 0 : Math.min(1, age / 5, (until - h) * 6)
