@@ -5,7 +5,9 @@ import { reflectionProbe } from './probe.js'
 // Use one depth image, one half-size packed light image and no second
 // geometry pass. Handsets and large displays keep direct MSAA rendering.
 export function film(renderer, settings) {
-  const high = renderer.extensions.has('EXT_color_buffer_float') && !matchMedia('(pointer:coarse)').matches
+  const floating = renderer.extensions.has('EXT_color_buffer_float')
+  const touch = matchMedia('(pointer:coarse)').matches
+  const high = floating && !touch
   let frame
   const size = new T.Vector2()
 
@@ -137,16 +139,16 @@ export function film(renderer, settings) {
           : null
     },
     render(scene, camera) {
-      if (frame) {
-        if (!scene.environment) reflectionProbe(scene)
-        frame.draw(scene, camera)
-      } else {
-        if (scene.environment) {
-          scene.environment.dispose()
-          scene.environment = null
-        }
-        renderer.render(scene, camera)
+      // Direct MSAA also benefits from reflections. Changing resolution
+      // between standard and high can now keep the same prefiltered sky.
+      if (floating && settings.quality >= 1) {
+        if (!scene.environment) reflectionProbe(scene, touch)
+      } else if (scene.environment) {
+        scene.environment.dispose()
+        scene.environment = null
       }
+      if (frame) frame.draw(scene, camera)
+      else renderer.render(scene, camera)
     },
   }
 }

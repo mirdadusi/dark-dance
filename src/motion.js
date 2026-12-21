@@ -1,6 +1,6 @@
-import { MathUtils } from 'three'
+import { MathUtils, Vector3, Quaternion, Euler } from 'three'
 
-const { sin, cos, atan2, acos, hypot, PI } = Math
+const { sin, cos, atan2, abs, PI } = Math
 const tau = PI * 2
 const { damp, lerp, clamp } = MathUtils
 
@@ -68,40 +68,110 @@ export function drapery(b, phase) {
   }
 }
 
-// A planted foot moves backwards at approximately ground speed. During
-// recovery the heel lifts behind the body, swings through and uncurls just
-// before contact. Solve the thigh and shin angles from the desired ankle
-// instead of letting the ankle swing through the ground with each step.
-export function footfall(b, side, stride, speed, fall, distance, crouch, across = 0, ahead = 1, lunge = 0) {
-  const phase = (((stride / tau + (side < 0 ? 0.5 : 0)) % 1) + 1) % 1
-  const support = lerp(0.485, 0.285, speed)
-  const lift = Math.max(0, (phase - support) / (1 - support))
-  const swing = sin(PI * lift)
-  const forward =
-    phase < support ? (0.5 - phase / support) * 0.79 : -0.395 * cos(PI * lift) - 0.107 * sin(tau * lift)
-  const rise = swing ** 1.3 * (0.29 + 0.131 * cos(PI * lift))
-  // Side steps travel across the body and backwards steps reverse the
-  // planted phase. Keep some daylight between the feet at full stride.
-  const strafe = forward * distance * speed * across
-  const x = side * Math.max(-0.086, side * strafe * 0.79) + side * 0.047 * Math.abs(across)
-  const z =
-    lerp(side * -0.084, forward * distance * ahead, speed) -
-    lunge * side -
-    b.hips.position.z * (1 - speed) * (1 - fall)
-  const y = Math.max(0.31, b.hips.position.y - 0.134 - rise * speed)
-  const lateral = atan2(x, y)
-  const bend = acos(Math.min(0.999, hypot(x, y, z) / 0.906))
-  const thigh = -atan2(z, y) - bend + 0.051
-  const shin = 2 * bend - 0.102
-  const foot = 1.31 * swing * (1 - lift) * speed - thigh - shin - 0.024
-  b['leg' + side].rotation.set(
-    lerp(thigh, -0.08, fall),
-    side * (0.11 + 0.074 * crouch) * (1 - speed),
-    side * (0.09 + 0.089 * crouch - 0.053 * speed) + lateral * (1 - fall),
-    'ZXY',
-  )
-  b['knee' + side].rotation.x = lerp(shin, 0.13, fall)
-  b['foot' + side].rotation.set(lerp(foot, 0.25, fall), 0, -lateral * (1 - fall))
+// Plan both ankle targets in actor space, independent of hip twist and
+// recoil. Solve the knee against the actual lengths of the two bones. No
+// matrix world updates or scene raycasts are needed in the animation loop.
+const socket = new Vector3(),
+  axis = new Vector3(),
+  bend = new Vector3(),
+  thigh = new Vector3(),
+  shin = new Vector3(),
+  rest = new Vector3()
+const upper = new Quaternion(),
+  lower = new Quaternion(),
+  desired = new Quaternion(),
+  angles = new Euler()
+
+export function footfall(b, root, scale) {
+  const feet = [-1, 1].map((side) => {
+    const leg = b['leg' + side],
+      knee = b['knee' + side],
+      foot = b['foot' + side]
+    return {
+      side,
+      leg,
+      knee,
+      foot,
+      a: knee.position.length(),
+      c: foot.position.length(),
+      goal: new Vector3(),
+      level: 0,
+      pitch: 0,
+    }
+  })
+  const hips = b.hips
+  return (stride, speed, fall, distance, crouch, across, ahead, lunge, ground, dt) => {
+    const support = lerp(0.485, 0.285, speed)
+    const facing = root.rotation.y
+    const cs = cos(facing),
+      sn = sin(facing)
+    const upright = 1 - fall
+    const original = hips.position.y
+    let ceiling = original
+    for (const f of feet) {
+      const { side, goal, leg, a, c } = f
+      const phase = (((stride / tau + (side < 0 ? 0.5 : 0)) % 1) + 1) % 1
+      const lift = Math.max(0, (phase - support) / (1 - support))
+      const swing = sin(PI * lift)
+      const forward =
+        phase < support ? (0.5 - phase / support) * 0.79 : -0.395 * cos(PI * lift) - 0.107 * sin(tau * lift)
+      const rise = swing ** 1.3 * (0.29 + 0.131 * cos(PI * lift))
+      const strafe = forward * distance * speed * across
+      const span = 0.224 + 0.047 * Math.abs(across) - 0.058 * speed
+      const x = side * Math.max(0.11, span + side * strafe * 0.79)
+      // Let the forward foot step into the lunge and keep the rear heel
+      // under the body. A braced foot stays still under an incoming hit.
+      const z = lerp(side * -0.084, forward * distance * ahead, speed) + (side < 0 ? 1.59 : -0.22) * lunge
+      let level = 0
+      if (ground && upright > 0.9) {
+        const y = ground(
+          root.position.x + cs * x * scale.x + sn * z * scale.z,
+          root.position.z - sn * x * scale.x + cs * z * scale.z,
+        )
+        level = clamp((Math.max(-0.73, y) - root.position.y) / scale.y, -0.184, 0.19)
+      }
+      f.level = damp(f.level, level, 31, dt)
+      f.pitch = 1.31 * swing * (1 - lift) * speed
+      goal.set(x, 0.134 + f.level + rise * speed, z)
+      socket.copy(leg.position).applyQuaternion(hips.quaternion)
+      const dx = x - socket.x - hips.position.x,
+        dz = z - socket.z - hips.position.z
+      const reach = a + c - 0.002
+      const vertical = Math.sqrt(Math.max(0, reach * reach - dx * dx - dz * dz))
+      ceiling = Math.min(ceiling, goal.y - socket.y + vertical)
+    }
+    // During the airborne part of a run the trailing heel can leave the
+    // floor. At rest sink just enough to avoid stretching either knee.
+    hips.position.y -= Math.min(0.18, original - ceiling) * upright * (1 - speed * 0.69)
+    for (const f of feet) {
+      const { leg, knee, foot, goal, a, c, side } = f
+      socket.copy(leg.position).applyQuaternion(hips.quaternion).add(hips.position)
+      axis.copy(goal).sub(socket)
+      // Blend to an extended leg as a dead actor rotates onto the ground.
+      axis.y = Math.min(-0.31, axis.y)
+      const d = clamp(axis.length(), abs(a - c) + 0.001, a + c - 0.0004)
+      axis.normalize()
+      const along = (a * a + d * d - c * c) / (2 * d)
+      bend.set(side * (0.19 + 0.28 * crouch), 0, 1)
+      bend.addScaledVector(axis, -bend.dot(axis)).normalize()
+      thigh
+        .copy(axis)
+        .multiplyScalar(along)
+        .addScaledVector(bend, Math.sqrt(Math.max(0, a * a - along * along)))
+      shin.copy(axis).multiplyScalar(d).sub(thigh)
+      upper.setFromUnitVectors(rest.copy(knee.position).normalize(), thigh.normalize())
+      lower.setFromUnitVectors(rest.copy(foot.position).normalize(), shin.normalize())
+      leg.quaternion.copy(hips.quaternion).invert().multiply(upper)
+      knee.quaternion.copy(upper).invert().multiply(lower)
+      desired.setFromEuler(angles.set(f.pitch, side * (0.131 + 0.067 * crouch) * (1 - speed), 0))
+      foot.quaternion.copy(lower).invert().multiply(desired)
+      if (fall > 0.0001) {
+        leg.quaternion.slerp(desired.setFromEuler(angles.set(-0.08, side * 0.11, side * 0.09)), fall)
+        knee.quaternion.slerp(desired.setFromEuler(angles.set(0.13, 0, 0)), fall)
+        foot.quaternion.slerp(desired.setFromEuler(angles.set(0.25, 0, 0)), fall)
+      }
+    }
+  }
 }
 
 // Second-order recoil lets the chest take a blow first, then the head
@@ -109,9 +179,44 @@ export function footfall(b, side, stride, speed, fall, distance, crouch, across 
 export function reaction() {
   const shoulders = spring(0, 32, 31)
   const neck = spring(0, 24, 21)
-  return (hit, dt) => {
+  const side = spring(0, 29, 29)
+  const back = spring(0, 32, 31)
+  const head = spring(0, 23, 21)
+  return (hit, dt, bearing = 0) => {
     const stagger = shoulders(hit, dt)
-    return { stagger, flinch: neck(stagger, dt) }
+    const lateral = side(hit * sin(bearing), dt)
+    const recoil = back(hit * cos(bearing), dt)
+    return { stagger, flinch: neck(stagger, dt), lateral, recoil, whip: head(lateral, dt) }
+  }
+}
+
+// A monster telegraphs until the simulation releases the strike. Continue
+// through the contact frame rather than reversing as the countdown expires.
+// The elapsed seconds after release are independent of the wind-up duration.
+export function attackTrack(kind, chopping) {
+  const { smoothstep } = MathUtils
+  const heavy = kind === 'warden'
+  const bow = kind === 'archer'
+  let elapsed = 1
+  const pose = { wind: 0, swing: 0, reach: 0, draw: 0, loose: 0, shaft: 1 }
+  return (remaining, dt, cancelled) => {
+    const armed = remaining > 0 && !cancelled
+    const t = 1 - clamp(remaining, 0, 1)
+    elapsed = cancelled ? 1 : armed ? -1 : elapsed < 0 ? 0 : Math.min(1, elapsed + dt)
+    const raise = armed ? smoothstep(t, 0, bow ? 0.53 : 0.39) : 1
+    const strike = armed ? smoothstep(t, bow ? 0.17 : 0.64, bow ? 0.84 : 1) : 1
+    const recover = 1 - smoothstep(elapsed, 0.045, heavy ? 0.46 : 0.32)
+    pose.reach = raise * recover
+    pose.wind = chopping ? raise * (1 - strike) : 0
+    pose.swing = chopping ? strike * recover : 0
+    if (bow) {
+      // Fingers slip off the nock before the drawing hand returns. The
+      // bow stays raised as the string returns and the spent shaft leaves.
+      pose.draw = strike * (1 - smoothstep(elapsed, 0, 0.046))
+      pose.loose = smoothstep(elapsed, 0, 0.046) * (1 - smoothstep(elapsed, 0.102, 0.31))
+      pose.shaft = 1 - smoothstep(elapsed, 0, 0.046) + smoothstep(elapsed, 0.245, 0.39)
+    }
+    return pose
   }
 }
 
@@ -283,8 +388,8 @@ export function combatMotion(b, kind, abyss) {
     const pause = abyss == null ? 0 : phase === 0 ? smoothstep(intro, 1.94, 3.78) : 0
     const roar =
       abyss == null ? 0 : phase === 0 ? impulse(intro, 0.21, 1.3, 2.88) : impulse(intro, 0, 0.62, 1.2)
-    const thrust = mage || ghost ? impulse(t, 0, 0.195, 0.51) : swing
-    const settle = mage || ghost ? impulse(t, 0.17, 0.54, 1) : wind
+    const thrust = mage ? impulse(t, 0, 0.115, fire ? 0.38 : 0.31) : swing
+    const settle = mage ? impulse(t, 0.23, fire ? 0.55 : 0.48, 1) : wind
     const intent = grip((thrust - 0.66 * settle) * force, dt) * free
     const follow = palm((thrust - 0.25 * settle) * force, dt) * free
     const push = trunk((0.88 * thrust - 0.52 * settle) * force, dt) * free
@@ -318,6 +423,16 @@ export function combatMotion(b, kind, abyss) {
     b['hand-1'].rotation.z -= 0.412 * follow + 0.36 * roar
     b['digits-1'].rotation.z += (mage ? 0.36 : 0.18) * (intent - follow) - 0.43 * roar
     if (mage) {
+      // Let the fingertips lead the cast. The wrist rolls over a beat
+      // later and the elbow yields during recovery. Wider casts open
+      // the palm outwards, while the bolt drives straight through.
+      const snap = (intent - follow) * free
+      b['arm-1'].rotation.y += (nova ? -0.53 : 0.29) * push
+      b['elbow-1'].rotation.z -= 0.27 * snap
+      b['hand-1'].rotation.x += 0.61 * snap - 0.29 * follow
+      b['hand-1'].rotation.y += (nova || tempest ? 0.64 : -0.36) * follow
+      b['digits-1'].rotation.x = -0.51 * snap + 0.21 * follow
+      b['digits-1'].rotation.z -= 0.39 * push
       // A sharp exhale at release, narrowed eyelids under load.
       b.jaw.rotation.x += 0.073 * plant + 0.102 * stagger
       b.lids.scale.y *= 1 - clamp(0.19 * plant + 0.34 * flinch, 0, 0.5)

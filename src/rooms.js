@@ -146,19 +146,24 @@ function tick(room, now) {
   return events
 }
 
-export function attachRooms(httpServer, { dataDir, hostKey, getOrigin, published, trustProxy = false } = {}) {
+export function attachRooms(
+  httpServer,
+  { dataDir, hostKey, getOrigin, published, trustProxy = false, capacity = REALM_SIZE } = {},
+) {
+  if (!Number.isInteger(capacity) || capacity < 1 || capacity > REALM_SIZE)
+    throw new RangeError('DARK_DANCE_REALM_SIZE must be an integer between 1 and ' + REALM_SIZE)
   const store = partyStore(dataDir)
   const inbox = reviewInbox(store.directory)
   const rooms = new Map(),
     attempts = new Map()
   const createTimes = new Map()
-  const authenticate = admitCitizens()
+  const authenticate = admitCitizens(capacity)
   const realmEnabled = !hostKey && (!!published || !trustProxy)
   let realm
   httpServer.realmStatus = () => ({
     available: realmEnabled,
     online: realm?.members.size || 0,
-    capacity: REALM_SIZE,
+    capacity,
   })
   // Public clients opt into pre-encoded local frames. Disable websocket
   // compression negotiation here to avoid thousands of zlib contexts.
@@ -236,7 +241,7 @@ export function attachRooms(httpServer, { dataDir, hostKey, getOrigin, published
     const world = battlefield(realm.world, id)
     world.players[id] = realm.world.players[id]
     world.drops = realm.world.drops.filter((d) => d.owner === id)
-    ws.send(JSON.stringify({ type: 'welcome', code: PUBLIC_CODE, id, world, capacity: REALM_SIZE }), {
+    ws.send(JSON.stringify({ type: 'welcome', code: PUBLIC_CODE, id, world, capacity }), {
       compress: false,
     })
     presence(realm, id)
@@ -309,7 +314,7 @@ export function attachRooms(httpServer, { dataDir, hostKey, getOrigin, published
 
   server.on('connection', (ws, request) => {
     ws.on('error', () => ws.terminate())
-    if (server.clients.size > ROOM_LIMIT * PARTY_SIZE + REALM_SIZE + 12) return reject(ws, 'Server is busy.')
+    if (server.clients.size > ROOM_LIMIT * PARTY_SIZE + capacity + 12) return reject(ws, 'Server is busy.')
     const { origin, host } = request.headers
     if (
       (published && origin !== published.origin) ||

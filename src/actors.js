@@ -1,10 +1,12 @@
 import * as T from 'three'
+import { warband } from './warbands.js'
 import { riftMantles, riftRegalia } from './rift-regalia.js'
 import { abyssSuit, underCourt } from './under-court.js'
-import { marchingMage, warMantle, tailored, sabaton, villageStaff, forgeInlay } from './plating.js'
+import { neckWrap, marchingMage, warMantle, tailored, sabaton, villageStaff, forgeInlay } from './plating.js'
 import { fittings } from './armorer.js'
 import { vestures, heraldry } from './heraldry.js'
 import { deepCourt, courts } from './deep-court.js'
+import { finishShader } from './surface-detail.js'
 import { sculpt } from './features.js'
 import { mageHead } from './mage-court.js'
 import { face, skull, specter, helmDetail } from './portrait.js'
@@ -12,6 +14,7 @@ import { people, craftsman } from './people.js'
 export { npcEyes } from './people.js'
 import {
   drapery,
+  attackTrack,
   combatMotion,
   footfall,
   locomotion,
@@ -137,7 +140,7 @@ class Suit {
         else this.paint.push(color.r * f, color.g * f, color.b * f)
         // For a mage's robe, the last channels hold unwarped pattern coordinates.
         // On locks of hair they run around and along the strand.
-        const textile = mat[3] === 'heraldry' || mat[2] === -3
+        const textile = mat[3] === 'heraldry' || mat[2] === -3 || mat[2] === -8
         this.finish.push(mat[1] || 0, mat[2] || 0, textile ? j / cols : -1, textile ? i / rows : -1)
         const [a, b, t, c, u = 0] = typeof skin === 'string' ? [skin, skin, 0] : skin
         this.joints.push(
@@ -315,110 +318,7 @@ function surface(hit, remote, fade = 0, school = '') {
     shader.uniforms.orderDye = { value: new T.Color(robe) }
     shader.uniforms.orderLight = { value: new T.Color(gem) }
     shader.uniforms.enlisted = { value: school ? 1 : 0 }
-    shader.vertexShader =
-      'attribute vec4 finish; varying vec4 vSurface; varying vec2 vPattern;\n' +
-      shader.vertexShader.replace(
-        '#include <begin_vertex>',
-        `#include <begin_vertex>
-        vPattern = finish.zw;
-        vSurface = vec4(finish.xy, position.xy + position.z * vec2(.49, -.74));`,
-      )
-    shader.fragmentShader =
-      'uniform sampler2D weave, crest; uniform vec3 orderDye, orderLight; uniform float enlisted; varying vec2 vPattern; varying vec4 vSurface;\n' +
-      shader.fragmentShader
-        .replace(
-          '#include <metalnessmap_fragment>',
-          `#include <metalnessmap_fragment>
-        vec4 patina = texture2D(weave, vSurface.zw*.93);
-        vec3 fibers = patina.rgb - .5;
-        float fabric = 1.-smoothstep(.0,.03,vSurface.x);
-        float metal = smoothstep(.16,.44,vSurface.x);
-        vec2 brocade=transpose(mat2(.86,-.51,.51,.86))*vSurface.zw*83.;
-        float stitch = abs(sin(brocade.x)*cos(brocade.y));
-        float embroidery = smoothstep(.61,.72,stitch) * (1.-smoothstep(.76,.87,stitch));
-        embroidery *= 1.-smoothstep(.4,.96,fwidth(stitch));
-        float scratch = (1.-patina.a)*metal;
-        // Negative finish codes identify non-emissive surfaces. Skin uses
-        // warmer scattered light at grazing angles, leather follows the grain.
-        float hide = 1.-step(.4,abs(vSurface.y+1.));
-        float skin = 1.-step(.4,abs(vSurface.y+2.));
-        float hair = 1.-step(.4,abs(vSurface.y+3.));
-        float bone = 1.-step(.4,abs(vSurface.y+4.));
-        float reliefScale = 1.;
-        float thread = 0.;
-        vec3 herald = vec3(0.);
-        float hairLine=0.;
-        if(vSurface.y > .9){
-          diffuseColor.rgb=mix(diffuseColor.rgb, orderLight * (.38 + max(max(diffuseColor.r,diffuseColor.g),diffuseColor.b)*.67),enlisted);
-        }
-        if(vSurface.x < .03 && abs(vSurface.y) < .02){
-          float tint = max(max(diffuseColor.r,diffuseColor.g),diffuseColor.b);
-          diffuseColor.rgb=mix(diffuseColor.rgb, orderDye * clamp(tint*8.6,.15,1.52),enlisted*.96);
-          if(vPattern.x>=0.){
-            // Texture follows bind-space folds, not camera projection.
-            herald=texture2D(crest,vec2(1.-vPattern.x,vPattern.y)).rgb;
-            thread=herald.r;
-            metal=max(metal,thread*.79);
-            diffuseColor.rgb *= 1.+herald.b*.59;
-            diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.81,.51,.19)*(.43+.62*tint),thread);
-            diffuseColor.rgb = mix(diffuseColor.rgb, orderLight *.91,herald.g);
-          }
-        }
-        if(vSurface.y < 0.){
-          vec3 grain = texture2D(weave,vSurface.zw*4.8).rgb-.5;
-          float pores = grain.x*.37 + grain.y*.28;
-          if(hair>.5){
-            float along = vPattern.x * 93. + .17*sin(vPattern.y*17.);
-            hairLine = (.46*sin(along) + .37*cos(along*2.35) + .17*cos(along*3.2-vPattern.y*6.))
-                       *(1.-smoothstep(.2,2.4,fwidth(along)));
-            diffuseColor.rgb*=1.+hairLine*.84;
-          }
-          if (abs(vSurface.y + 2.14) < .02) {
-            // Small-scale complexion detail in portrait view, mipmapped
-            // away before it shimmers at gameplay camera distances.
-            vec2 poresMap = texture2D(weave,vSurface.zw*2.35).rg-.5;
-            float spots = smoothstep(.18,.33,poresMap.x+.19*poresMap.y);
-            diffuseColor.rgb *= 1. - vec3(.145,.26,.29)*spots;
-            diffuseColor.rgb *= 1. + poresMap.y*.16;
-            // Uneven warmth across capillaries and sun-darkened skin.
-            diffuseColor.rgb *= 1. + vec3(.034,.12,.17) * (poresMap.x + fibers.z);
-          }
-          float veins = smoothstep(.19,.35,fibers.x);
-          diffuseColor.rgb *= 1. + hide*(pores*.72-.24*veins) + skin*(.16*pores-.075*fibers.x)
-            + bone*(.28*pores-.58*veins) + hair*(grain.x*.88+grain.y*.56);
-          diffuseColor.rgb += hide*vec3(.09,.046,.026)*max(0.,.54-patina.a);
-          reliefScale = 1. + hide*.48 + bone*1.1 - skin*.76;
-        }
-        metalnessFactor = vSurface.x - scratch*.18 + .44*thread;
-        roughnessFactor = clamp(.86 - vSurface.x + fibers.x*.55 + fibers.z*.23, .21, 1.);
-        diffuseColor.rgb *= 1. + fabric*(.32*embroidery + .65*fibers.z);
-        diffuseColor.rgb += scratch*vec3(.13,.11,.08);
-        roughnessFactor = clamp(roughnessFactor-hide*.29-skin*.13-hair*.19-thread*.44,.2,.96);
-        diffuseColor.rgb *= 1. + (fibers.x*.95 + fibers.y*(.24 - .3*vSurface.x))*(1.-.81*skin);
-      `,
-        )
-        .replace(
-          '#include <emissivemap_fragment>',
-          `#include <emissivemap_fragment>
-        // Filter micro-relief out as an actor recedes into the crowd.
-        float relief = fibers.x*.35 + fibers.y*.21 + fabric*embroidery*.15 - scratch*.34
-                     + thread*.27 + hairLine*.14;
-        vec2 slope = vec2(dFdx(relief),dFdy(relief));
-        normal = normalize(normal + vec3(slope,0.)*reliefScale*(1.-smoothstep(4.,15.,vViewPosition.z)));
-        vec3 eye = normalize(vViewPosition);
-        vec3 reflective = inverseTransformDirection(reflect(-eye,normal), viewMatrix);
-        float edge = pow(1.-clamp(dot(normal,eye),0.,1.),3.);
-        // A broad cool reflection from above and a narrow fire-coloured
-        // reflection below give convex metal pieces shape in deep shadows.
-        vec3 upper = vec3(.45,.58,.74)*smoothstep(.08,.86,reflective.y);
-        vec3 embers = vec3(.68,.35,.15)*pow(max(0.,1.-abs(reflective.y+.27)),15.);
-        vec3 rim = vec3(.63,.76,.98)*edge;
-        float polish = .84 - roughnessFactor;
-        totalEmissiveRadiance += diffuseColor.rgb * (max(0.,vSurface.y) + .057 + edge*.18)
-          + skin*diffuseColor.rgb*vec3(.23,.135,.11)*(.32+.81*edge)
-          + orderLight*herald.g*.81 + rim * (.024+.14*metal+.056*hair)
-          + (upper+embers)*metal*polish*(.068+diffuseColor.rgb);`,
-        )
+    finishShader(shader)
   }
   materials.set(key, m)
   return m
@@ -901,10 +801,10 @@ function torso(g, cloth, trim, plate, gem, mage, ghost, armored, boss, tier, civ
     0,
     0,
     [
-      [1.61, 0.269, 0.237],
-      [1.67, 0.323, 0.199],
-      [1.74, 0.277, 0.216],
-      [1.815, 0.204, 0.189],
+      [1.61, 0.269, mage ? 0.196 : 0.237],
+      [1.67, mage ? 0.265 : 0.323, mage ? 0.17 : 0.199],
+      [1.74, mage ? 0.22 : 0.277, mage ? 0.144 : 0.216],
+      [1.815, mage ? 0.148 : 0.204, mage ? 0.114 : 0.189],
     ],
     18,
     (p, a, v) => {
@@ -912,32 +812,7 @@ function torso(g, cloth, trim, plate, gem, mage, ghost, armored, boss, tier, civ
       return p
     },
   )
-  // A pleated scarf wraps the neck, overlaps the shoulders and flares
-  // over the back of the mantle. Several ridges catch the rim light.
-  for (let i = 0; i < 3; i++) {
-    const fold = (u, v, d = 0) => {
-      const a = u * tau
-      const r = 0.259 - i * 0.027 + 0.012 * sin(a * 7 + i * 0.89) + 0.018 * sin(v * PI) + d
-      const back = 0.086 * max(-cos(a), 0) ** 3
-      return [
-        sin(a) * r * 1.14,
-        1.65 +
-          0.045 * i +
-          v * 0.085 +
-          0.026 * sin(a + i * 0.79) +
-          0.051 * sin(a) ** 2 -
-          back -
-          0.019 * cos(a * 3 + 0.12 * i) -
-          (mage ? 0.037 * max(cos(a), 0) : 0),
-        cos(a) * (r * 0.87 + back),
-        0.43 + 0.58 * sin(0.55 * v * PI),
-      ]
-    }
-    g.grid(cloth, 32, 4, (u, v) => fold(u, v), true)
-    if (i === 0) g.grid(trim, 32, 1, (u, v) => fold(u, 0.07 + 0.105 * v, 0.005), true)
-  }
-  g.oval(trim, 0, 1.63, 0.213, 0.069, 0.086, 0.041, 8, 3)
-  g.oval(gem, 0, 1.63, 0.247, 0.037, 0.058, 0.02, 6, 3)
+  neckWrap(g, cloth, trim, gem, mage)
 }
 
 // Two split, embroidered lappets sit over the robe. Each is bound to the
@@ -1786,15 +1661,20 @@ function bow(g, edge) {
       0.012,
       4,
     )
-    g.cord(
-      blood,
-      [
-        [start + 0.094, y - 0.097, z, 0.013],
-        [start + 0.154, y, z, 0.048],
-      ],
-      0.03,
-      4,
-    )
+    // Three split feather vanes wrap each shaft above the quiver rim.
+    for (let vane = 0; vane < 3; vane++) {
+      const a = vane * tau / 3 + 0.86 * i
+      g.grid([vane ? 0x7d2226 : 0xd5c4a3, 0.036, -3], 2, 8, (u, v, j, k) => {
+        const reach = u * (0.027 + 0.011 * v) * (k === 3 + i % 4 ? 0.58 : 1)
+        const t = 0.48 + 0.46 * v + 0.046 * u
+        return [
+          start + 0.156 * t + reach * cos(a),
+          1.813 + (y - 1.813) * t - reach * cos(a) * 0.58,
+          z + reach * sin(a),
+          0.53 + 0.47 * v + 0.18 * cos(15 * v + i),
+        ]
+      })
+    }
   }
 }
 
@@ -1811,23 +1691,32 @@ const archerPose = (() => {
   const aim = new T.Quaternion(),
     turn = new T.Quaternion(),
     angles = new T.Euler()
-  return function aimBow(b, draw, step) {
-    const yaw = 0.22 + 0.46 * draw
+  return function aimBow(b, raised, step, { draw, loose, shaft }) {
+    const yaw = 0.22 + 0.46 * raised
     b.spine.rotation.y = yaw
     b.head.rotation.y = -yaw * 0.86
-    aim.setFromEuler(angles.set(0.26 * (1 - draw), -yaw, 0.54 - 0.48 * draw, 'YXZ'))
+    b.spine.rotation.x -= 0.183 * raised + 0.061 * loose
+    b.head.rotation.x += 0.109 * raised
+    aim.setFromEuler(angles.set(0.26 * (1 - raised) - 0.07 * loose, -yaw, 0.54 - 0.48 * raised, 'YXZ'))
+    // Keep the bow arm extended. Pull the nock towards the cheek,
+    // allowing the drawing hand to slip past it after release.
+    const pull = 0.307 + 0.294 * draw
     hold
-      .set(-0.103 + 0.04 * draw, 1.39 + 0.32 * draw + 0.046 * step, 0.291 + 0.04 * draw)
+      .set(-0.103 + 0.156 * raised, 1.39 + 0.354 * raised + 0.046 * step, 0.287 + 0.212 * raised - 0.294 * draw)
       .applyAxisAngle(across, -yaw)
     b.arrow.position.copy(hold).sub(b.spine.userData.rest)
     b.arrow.quaternion.copy(aim)
+    // The string's middle vertex lies exactly on this joint. Scaling
+    // the shaft along Z therefore leaves the string connected.
+    b.arrow.scale.z = Math.max(0.001, shaft)
+    b.digits1.rotation.z = -0.41 + 0.51 * loose
     for (const s of [-1, 1]) {
       const arm = b['arm' + s],
         elbow = b['elbow' + s],
         hand = b['hand' + s]
       shoulder.copy(arm.userData.rest)
       line
-        .set(0, 0.034, s < 0 ? 0.281 + 0.223 * draw : -0.024)
+        .set(s < 0 ? 0 : 0.031 + 0.112 * loose, 0.034, s < 0 ? pull : -0.024 - 0.405 * loose)
         .applyQuaternion(aim)
         .add(hold)
         .sub(shoulder)
@@ -1836,7 +1725,10 @@ const archerPose = (() => {
       const d = min(u + v - 0.001, max(line.length(), abs(u - v) + 0.001))
       line.normalize()
       const projection = (u * u - v * v + d * d) / (2 * d)
-      bend.set(s, s > 0 ? -0.67 + draw * 1.12 : -1, -0.79)
+      // Project the draw elbow outwards in aiming space. A pole in
+      // chest space could cross the nock line and flip through the hood.
+      if (s > 0) bend.set(1, -0.66 + (draw + loose) * 0.81, 0).applyAxisAngle(across, -yaw)
+      else bend.set(-1, -1, -0.79)
       bend.addScaledVector(line, -bend.dot(line)).normalize()
       upper
         .copy(line)
@@ -2435,7 +2327,7 @@ function headGeometry(lady, close) {
   return geometry
 }
 
-function outfit(kind, weapon, armor, hunt, accent, dungeon, wing, cave, rift, abyss) {
+function outfit(kind, weapon, armor, hunt, accent, dungeon, wing, cave, rift, abyss, rank = 0) {
   const key =
     kind +
     '-' +
@@ -2453,7 +2345,9 @@ function outfit(kind, weapon, armor, hunt, accent, dungeon, wing, cave, rift, ab
     '-' +
     (rift ?? '') +
     '-' +
-    (abyss ?? '')
+    (abyss ?? '') +
+    '-' +
+    rank
   if (patterns.has(key)) return patterns.get(key)
   const g = new Suit()
   if (Object.hasOwn(residents, kind)) {
@@ -2471,6 +2365,8 @@ function outfit(kind, weapon, armor, hunt, accent, dungeon, wing, cave, rift, ab
   const royal = boss && dungeon != null && abyss == null
   const court = courts[cave]
   const palette = underCourt[abyss] ?? court ?? riftMantles[rift]
+  const company = rank && !palette && hunt == null
+  const uniform = rank === 2 ? [0x521e21, 0x27342d, 0x261728] : [0x30262e, 0x48322a, 0x1e2a35]
   const cloth = palette
     ? palette.cloth
     : royal
@@ -2479,13 +2375,15 @@ function outfit(kind, weapon, armor, hunt, accent, dungeon, wing, cave, rift, ab
         : [0x4c0c1a]
       : hunt != null
         ? [[0x863b12], [0x103935], [0x271937]][hunt]
-        : mage
-          ? fabrics[armor]
-          : ghost
-            ? [0x342636]
-            : archer
-              ? [0x65362b]
-              : blood
+        : company
+          ? [uniform[ghost ? 2 : archer ? 1 : 0]]
+          : mage
+            ? fabrics[armor]
+            : ghost
+              ? [0x342636]
+              : archer
+                ? [0x65362b]
+                : blood
   const trim = palette
     ? palette.trim
     : royal
@@ -2524,7 +2422,9 @@ function outfit(kind, weapon, armor, hunt, accent, dungeon, wing, cave, rift, ab
           ? jewels[armor]
           : boss
             ? fire
-            : ember
+            : company
+              ? [rank === 2 ? 0xd887fc : 0x69c4ff, 0.08, 2.1]
+              : ember
   const facing = mage && armor === 0 ? leather : plate
   cloak(g, cloth, trim, mage, ghost, archer, boss, gem, armor)
   torso(g, cloth, trim, facing, gem, mage, ghost, armored, boss, armor)
@@ -2536,7 +2436,10 @@ function outfit(kind, weapon, armor, hunt, accent, dungeon, wing, cave, rift, ab
   else if (royal && wing === 0) hood(g, cloth, trim, gem, false, false)
   else if (armored) helmet(g, trim, gem, boss, royal ? 1 : (hunt ?? rift))
   else if (!mage) hood(g, cloth, trim, gem, ghost, archer)
-  if (!mage && !boss && !court && hunt == null) warMantle(g, kind, plate, trim, gem)
+  if (!mage && !boss && !court && hunt == null) {
+    warMantle(g, kind, plate, trim, gem)
+    warband(g, kind, rank)
+  }
   if (ghost) specter(g, gem)
   if (armored && abyss == null && !(court && boss) && wing !== 0)
     helmDetail(g, trim, gem, boss, royal ? 1 : (hunt ?? rift))
@@ -2547,7 +2450,7 @@ function outfit(kind, weapon, armor, hunt, accent, dungeon, wing, cave, rift, ab
   if (archer) bow(g, gem)
   if (royal && wing === 0) staff(g, crypt ? 6 : 7)
   else if (armored && abyss == null && !(court && boss))
-    warGear(g, boss, hunt != null || royal || palette ? gem : ember)
+    warGear(g, boss, hunt != null || royal || palette || company ? gem : ember)
   if (court && !boss) deepCourt(g, kind, cave)
   if (hunt != null) huntRegalia(g, hunt, trim, gem)
   if (rift != null) riftRegalia(g, rift)
@@ -2596,7 +2499,9 @@ export function dungeonColor(dungeon, wing) {
 
 /** Facing along +Z with feet on the origin. Animation values use seconds.
  * Each actor owns only its bone texture. Geometry and materials are shared. */
-export function createActor(kind, hunt, accent, dungeon, wing, cave, rift, abyss) {
+export function createActor(kind, hunt, accent, dungeon, wing, cave, rift, abyss, rank = 0) {
+  if (cave != null || hunt != null || (kind !== 'knight' && kind !== 'archer' && kind !== 'wraith')) rank = 0
+  rank = T.MathUtils.clamp(rank | 0, 0, 2)
   if (kind !== 'warden') abyss = undefined
   const court = courts[cave]
   const elder = people[kind]?.elder
@@ -2610,7 +2515,7 @@ export function createActor(kind, hunt, accent, dungeon, wing, cave, rift, abyss
   const root = new T.Group(),
     b = skeleton(mage)
   const model = new T.SkinnedMesh(
-    outfit(kind, 0, 0, hunt, accent, dungeon, wing, cave, rift, abyss),
+    outfit(kind, 0, 0, hunt, accent, dungeon, wing, cave, rift, abyss, rank),
     surface(0, false),
   )
   const bones = new T.Skeleton(boneNames.map((name) => b[name]))
@@ -2672,9 +2577,12 @@ export function createActor(kind, hunt, accent, dungeon, wing, cave, rift, abyss
   const fins = boss && court ? pinions(b, cave) : null
   const settle = weightShift()
   const plant = footPlant()
+  const feet = !ghost && footfall(b, root, model.scale)
   const emote = mage || trader ? expression(phase) : null
   const recoil = reaction()
   const combat = (mage || ghost || boss || kind === 'knight') && combatMotion(b, kind, abyss)
+  const chopping = (boss || kind === 'knight') && (abyss != null || wing !== 0)
+  const strike = !mage && !trader && attackTrack(kind, chopping || ghost)
   const advance = locomotion(phase, model.scale.y, boss)
   const follow = followThrough(boss || kind === 'knight')
   let fall = 0,
@@ -2733,7 +2641,8 @@ export function createActor(kind, hunt, accent, dungeon, wing, cave, rift, abyss
     const heading = params.yaw ?? root.rotation.y
     const bearing = (params.movingAngle ?? heading) - heading
     const { stride, speed, distance, across, ahead } = advance(moving && !dead, velocity, dt, bearing)
-    const { stagger, flinch } = recoil(dead ? 0 : hit, dt)
+    const impact = recoil(dead ? 0 : hit, dt, params.hitAngle)
+    const { stagger, flinch } = impact
     const lean = across * speed
     const aim = Math.atan2(sin(heading - root.rotation.y), cos(heading - root.rotation.y))
     const look = T.MathUtils.clamp(aim, -0.55, 0.55)
@@ -2744,14 +2653,10 @@ export function createActor(kind, hunt, accent, dungeon, wing, cave, rift, abyss
       breeze = sin(time * 3.1 + phase)
     const gait = -sin(stride - 0.79) * speed * ahead,
       step = sin(2 * stride - 0.28) * speed
-    const chopping = (boss || kind === 'knight') && (abyss != null || wing !== 0)
-    const wind = chopping
-      ? T.MathUtils.smoothstep(1 - cast, 0, 0.39) * T.MathUtils.smoothstep(cast, 0.055, 0.35)
-      : 0
-    const swing = chopping
-      ? T.MathUtils.smoothstep(cast, 0, 0.072) * (1 - T.MathUtils.smoothstep(cast, 0.07, 0.29))
-      : 0
-    const reach = chopping ? Math.min(1, wind + swing) : sin(clamp(cast) * PI * 0.72)
+    const pose = strike && strike(cast, dt, dead || params.frozen)
+    const wind = pose ? pose.wind : 0
+    const swing = pose ? pose.swing : 0
+    const reach = pose ? pose.reach : sin(clamp(cast) * PI * 0.72)
     action = T.MathUtils.damp(action, dead ? 0 : reach, 32, dt)
     const attack = action * (1 - fall)
     const tempest = mage && spell === 4 ? attack : 0
@@ -2770,7 +2675,7 @@ export function createActor(kind, hunt, accent, dungeon, wing, cave, rift, abyss
     b.hips.position.y -= 0.069 * stagger * reactionScale
     if (ghost) b.hips.position.y += (1 - fall) * (0.205 + 0.098 * breeze + 0.079 * attack)
     b.hips.position.z =
-      (ghost ? 0.27 * attack - 0.061 * breath - 0.18 * load : lunge) - 0.16 * stagger * reactionScale
+      (ghost ? 0.27 * attack - 0.061 * breath - 0.18 * load : lunge) - 0.16 * impact.recoil * reactionScale
     b.hips.position.x = ghost ? breath * 0.051 : gait * 0.025 + idle * shift * 0.041
     b.hips.rotation.set(
       -1.59 * fall - 0.067 * stagger,
@@ -2779,7 +2684,7 @@ export function createActor(kind, hunt, accent, dungeon, wing, cave, rift, abyss
     )
     b.spine.rotation.set(
       0.178 * speed * ahead -
-        0.31 * stagger * reactionScale +
+        0.31 * impact.recoil * reactionScale +
         0.023 * breath +
         attack * 0.08 +
         0.27 * swing -
@@ -2801,7 +2706,7 @@ export function createActor(kind, hunt, accent, dungeon, wing, cave, rift, abyss
         0.081 * fireball -
         0.09 * tempest -
         0.149 * lean +
-        0.19 * stagger * reactionScale,
+        0.27 * impact.lateral * reactionScale,
     )
     b.head.rotation.set(
       (mage ? 0.035 : -0.078) +
@@ -2819,7 +2724,7 @@ export function createActor(kind, hunt, accent, dungeon, wing, cave, rift, abyss
         twist * 0.24 -
         0.34 * flinch +
         look * 0.49,
-      breath * 0.027 - 0.043 * idle * shift + 0.117 * lean - 0.33 * flinch,
+      breath * 0.027 - 0.043 * idle * shift + 0.117 * lean - 0.32 * impact.whip * reactionScale,
     )
     // Shift weight before the blow. The head compensates for the lean
     // to keep a target in sight while the shoulders cross the hips.
@@ -2861,7 +2766,8 @@ export function createActor(kind, hunt, accent, dungeon, wing, cave, rift, abyss
         }
       }
     } else if (ghost || archer) {
-      b.jaw.rotation.x = 0.055 + 0.32 * attack + 0.036 * breath - 0.09 * flinch + 0.21 * load
+      // The jaw opens before the draw arm reaches its anchor.
+      b.jaw.rotation.x = 0.055 + 0.353 * Math.sqrt(attack) + 0.036 * breath - 0.09 * flinch + 0.21 * load
       if (ghost) {
         b.head.rotation.z += idle * (0.18 * sin(time * 0.89 + phase) + 0.062 * breeze) + load * 0.24
         b.head.rotation.x -= 0.12 * attack + 0.07 * load
@@ -2871,7 +2777,15 @@ export function createActor(kind, hunt, accent, dungeon, wing, cave, rift, abyss
     magic.scale.setScalar((mage ? 1.073 : 0.61) * (0.94 + 0.1 * sin(time * 6 + phase) + attack * 0.7))
     magic.visible = gaze.visible = !dead && !params.fade
 
-    if (archer) archerPose(b, attack, step)
+    if (archer) {
+      archerPose(b, attack, step, pose)
+      magic.visible = magic.visible && pose.shaft > 0.72
+    }
+    // A lateral impact turns the shoulder away from its source before
+    // the hips and neck catch up. Keep the shot direction independent.
+    b.hips.position.x -= 0.107 * impact.lateral * reactionScale
+    b.spine.rotation.y += 0.22 * impact.lateral * reactionScale
+    b.head.rotation.y -= 0.29 * impact.whip * reactionScale
     if (!ghost && !trader) plant(b, speed, dt, stagger, fall, gait, attack)
     for (const s of [-1, 1]) {
       if (archer) continue
@@ -2986,9 +2900,7 @@ export function createActor(kind, hunt, accent, dungeon, wing, cave, rift, abyss
     }
     if (mage && tailored && tempest) schoolPose(b, tailored, tempest, load)
     const lungeStep = combat ? combat(time, dt, params, speed, fall, stagger, flinch, wind, swing) : 0
-    if (!ghost)
-      for (const side of [-1, 1])
-        footfall(b, side, stride, speed, fall, distance, brace, across, ahead, lungeStep)
+    if (feet) feet(stride, speed, fall, distance, brace, across, ahead, lungeStep, params.ground, dt)
     if (lady) {
       const sway = b.fin1.rotation,
         end = b['fin-1'].rotation

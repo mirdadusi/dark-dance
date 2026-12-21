@@ -92,7 +92,10 @@ export function lightshafts(scene) {
     const scale = 1 - 0.5 * vista
     if (room === -1) {
       tint.copy(moon.color).convertLinearToSRGB()
-      const angle = (moon.position.x - moon.target.position.x) / moon.position.y
+      const rise = moon.position.y - moon.target.position.y
+      const xSlope = (moon.position.x - moon.target.position.x) / rise
+      const zSlope = (moon.position.z - moon.target.position.z) / rise
+      const transmission = T.MathUtils.smoothstep(moon.intensity, 0.4, 3.2)
       const spacing = 11
       for (let i = Math.floor(x / spacing) - 2; i < Math.floor(x / spacing) + 3; i++) {
         for (let j = Math.floor(z / spacing) - 2; j < Math.floor(z / spacing) + 2; j++) {
@@ -106,11 +109,11 @@ export function lightshafts(scene) {
             px,
             height(px, pz) - 0.19,
             pz,
-            angle * 9,
+            xSlope * 10,
             10,
-            -5.7,
+            zSlope * 10,
             3.8 + 1.15 * sin(i * 3.35 + j),
-            strength * gain,
+            strength * gain * transmission,
             t,
           )
         }

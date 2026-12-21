@@ -8,7 +8,14 @@ const title = (id) => (id === 'woman' ? 'Woman' : 'Man')
 export function mageChoice(appearance, label = 'New mage') {
   return `<div class="mageChoice" role="group" aria-label="${label}">
     <span>${label}</span>
-    ${choices.map((id) => `<button type="button" data-appearance="${id}" aria-pressed="${id === appearance}"><i class="likeness ${id}"></i>${title(id)}</button>`).join('')}
+    ${choices
+      .map(
+        (id) =>
+          `<button type="button" data-appearance="${id}" aria-pressed="${
+            id === appearance
+          }"><i class="likeness ${id}"></i>${title(id)}</button>`,
+      )
+      .join('')}
   </div>`
 }
 export function mountChoice(container, onPick) {
@@ -26,21 +33,33 @@ export function mountChoice(container, onPick) {
 export function mirrorLink(p) {
   const appearance = p.appearance === 'woman' ? 'woman' : 'man'
   return `<button class="studyMagic mirrorLink" data-do="appearance">
-    <i class="likeness ${appearance}"></i><span>Appearance</span><small>${title(appearance)} ›</small></button>`
+    <i class="likeness ${appearance}"></i><span>Appearance</span><small>${title(
+    appearance,
+  )} ›</small></button>`
 }
 export function mirrorPanel(p) {
   return `<div class="mirror">
-    <div class="regalia">
+    <div class="regalia" tabindex="0" role="group" aria-label="Rotate your mage by dragging or using the left and right arrow keys">
       <canvas id="speaker" width="456" height="512" aria-label="Your mage"></canvas>
       <small>Drag to turn</small>
     </div>
     <div class="mirrorControls">
       <div class="mirrorZoom" role="group" aria-label="Preview distance">
         <button data-zoom="face" aria-pressed="true">Portrait</button>
+        <button data-zoom="armor" aria-pressed="false">Armor</button>
         <button data-zoom="whole" aria-pressed="false">Full figure</button>
       </div>
+      <label class="mirrorFocus">Zoom
+        <input type="range" min="100" max="155" step="5" value="100" aria-label="Zoom">
+        <output>100%</output>
+      </label>
+      <div class="mirrorZoom" role="group" aria-label="Lighting">
+        <button data-light="studio" aria-pressed="true">Studio</button>
+        <button data-light="dawn" aria-pressed="false">Dawn</button>
+        <button data-light="forge" aria-pressed="false">Forge</button>
+      </div>
       ${mageChoice(p.appearance, 'Your mage')}
-      <p>Change your appearance any time. Your school, equipment and abilities stay the same.</p>
+      <p>Your equipment, spells and progress stay with you.</p>
       <button class="primary" id="keepAppearance">Apply</button>
     </div>
   </div>`
@@ -51,7 +70,10 @@ export function mountMirror(panel, portrait, p, apply) {
     school: p.school,
     weapon: p.weapon,
     armor: p.armor,
+    forged: p.forged,
     framing: 'face',
+    zoom: 1,
+    light: 'studio',
     yaw: 0.23,
   }
   const canvas = () => panel.querySelector('#speaker')
@@ -61,15 +83,32 @@ export function mountMirror(panel, portrait, p, apply) {
     display.appearance = appearance
     preview()
   })
-  const zooms = [...panel.querySelectorAll('[data-zoom]')]
-  for (const zoom of zooms) {
-    zoom.onclick = () => {
-      for (const button of zooms) button.ariaPressed = String(button === zoom)
-      display.framing = zoom.dataset.zoom
-      preview()
-    }
-  }
+  const slider = panel.querySelector('.mirrorFocus input')
   const viewport = panel.querySelector('.regalia')
+  slider.oninput = () => {
+    display.zoom = slider.valueAsNumber / 100
+    panel.querySelector('.mirrorFocus output').value = slider.value + '%'
+  }
+  for (const group of panel.querySelectorAll('.mirrorZoom')) {
+    const buttons = group.querySelectorAll('button')
+    for (const button of buttons)
+      button.onclick = () => {
+        for (const option of buttons) option.ariaPressed = String(option === button)
+        if (button.dataset.zoom) {
+          display.framing = button.dataset.zoom
+          slider.value = '100'
+          slider.oninput()
+        } else {
+          viewport.dataset.light = display.light = button.dataset.light
+        }
+        preview()
+      }
+  }
+  viewport.onkeydown = (event) => {
+    if (!['ArrowLeft', 'ArrowRight'].includes(event.key)) return
+    event.preventDefault()
+    display.yaw += ((event.key === 'ArrowLeft' ? -1 : 1) * Math.PI) / 12
+  }
   let fromX
   viewport.onpointerdown = (event) => {
     viewport.setPointerCapture(event.pointerId)

@@ -84,6 +84,7 @@ async function world(t, options = {}) {
   }
   return {
     client,
+    status: () => http.realmStatus(),
     dataDir,
     save: () => readFileSync(join(dataDir, PUBLIC_CODE + '.dd-world.json'), 'utf8'),
     restart: async () => {
@@ -392,4 +393,22 @@ test('password-confirmed deletion removes linked data atomically, through the la
   const reused = await r.client(sign('Willow'))
   assert.equal(reused.type, 'welcome')
   assert.notEqual(reused.id, b.id)
+})
+
+test('public capacity controls concurrent play independently of saved accounts', async (t) => {
+  for (const capacity of [NaN, 0, 2.5, 1001])
+    assert.throws(() => attachRooms(createServer(), { capacity }), /DARK_DANCE_REALM_SIZE/)
+  const r = await world(t, { capacity: 1 })
+  assert.deepEqual(r.status(), { available: true, online: 0, capacity: 1 })
+  const first = await r.client(sign('Vilma'))
+  assert.equal(first.capacity, 1)
+  assert.equal(r.status().online, 1)
+  assert.match((await r.client(sign('Rodan'))).message, /full/)
+  await first.close()
+  const second = await r.client(sign('Rodan'))
+  assert.equal(second.capacity, 1)
+  await second.close()
+  await r.restart()
+  assert.equal((await r.client(sign('Vilma', 'login'))).id, first.id)
+  assert.match((await r.client(sign('Rodan', 'login'))).message, /full/)
 })

@@ -1,8 +1,20 @@
-# Dark Dance · Reign of the Underking
+# Dark Dance · Veil of Ashes
 
 Dark Dance is a dark fantasy action RPG for the browser, Android and iOS. Explore the Vale as a mage, learn one of six schools of magic and defend the cities when the blood moon rises. Play solo, invite a private party or meet other players in one persistent world.
 
 **[Play online](https://relax.inspaired.tech/dark-dance/)** · [Download version 0.10.0](https://github.com/mirdadusi/dark-dance/releases/tag/v0.10.0) · [Controls](#controls) · [Hosting](#host-online) · [Licenses and credits](#licenses-and-credits)
+
+![Facing the undead across the Sanctuary at sunset](previews/veil-of-ashes.jpg)
+
+## Veil of Ashes · 0.14.0
+
+Open **Character → Appearance** by tapping the portrait or pressing **C**. Inspect the face, armor or full figure of your current mage. Drag the model to turn it, or focus the preview and use the left and right arrows. Compare your gear under Studio, Dawn and Forge light. Zoom reaches 155%. Only the mage choice is saved when you apply. You keep your equipment, level, spells and school.
+
+- [Armor under dawn light](previews/armor-study.jpg) shows the live character model. Look for embroidered folds, engraved metal, individual locks of hair and changes in skin texture.
+- [The elite warband](previews/warbands.jpg) shows the new helmets, horns and trophies. Watch a bow bend on the draw and relax as the arrow leaves. Melee attacks now carry through the hit and feet adjust to uneven ground.
+- [The river during the eclipse](previews/eclipse-river.jpg) shows reflections in the deeper pools. Switch to landscape view to see how changes in the sky affect rock faces, pine boughs and the water.
+
+For hosts, the [capacity measurements](#test-scope) cover both direct connections and encrypted WebSockets through Caddy. Set the concurrent login limit independently of the number of characters stored.
 
 ![Kharon, the Underking, in the final chamber of Embervault](previews/underking.jpg)
 
@@ -185,7 +197,7 @@ Shared characters start in landscape view. Solo and private games start overhead
 ## Join the public realm
 
 1. Open [The Ashen Vale](https://relax.inspaired.tech/dark-dance/). Choose **Create account** and review the realm rules. Pick a unique public mage name of 3–16 characters, starting with A–Z. Use letters, digits, underscores or dashes. Use a unique password of 12–128 characters and keep it somewhere safe. No email is collected and there is no password reset.
-2. Share the same URL with friends. Everyone who signs in meets in one world, with up to 1,000 simultaneous players. No invitation code is needed. A new mage starts at level 1. Each account owns one mage and can play from one device at a time.
+2. Share the same URL with friends. Everyone who signs in meets in one world. The welcome screen shows the online count and the configured login limit. No invitation code is needed. A new mage starts at level 1. Each account owns one mage and can play from one device at a time.
 3. You start at the Sanctuary. Press **O** for **Friends & Realm**. Find a mage by name even when they are offline, or choose **Realm** to see who is online. A friendship begins when the other player accepts. The panel shows levels, presence and current destination. You can remove friends or block chat, friend requests, new trade invitations and market listings from a player.
 4. Press **Enter** to type in chat. Select **World** for everyone online, or join a clan with **G** and choose **Clan**. Only current members receive clan messages. Clans have open enrollment. Recent chat is held in memory. Reported messages can be kept for review for up to 30 days. Keep personal information out of chat. Press **Esc** to stop typing. On a phone tap the speech bubble.
 5. Press **L** outside combat to open the marketplace. Browse or filter listings, select a lot, review the total gold price and confirm. To sell, choose **Sell**, select spare equipment, scrolls or potions, then enter a quantity and a total price. The market holds your goods for seven days. Up to six listings or returns are allowed per seller. Gear keeps its forge rank. Gold arrives even if you are offline. **My listings** shows your last three sales and lets you cancel or collect unsold goods. If a return would overflow your pack, it waits here. For immediate two-way trades, press **V**.
@@ -382,7 +394,7 @@ On a touchscreen, use the lower-left stick or tap ground to move. Hold a spell t
 
 ## Host online
 
-For a stable address, run the included server on your own always-on machine. The public realm admits up to 1,000 simultaneous mages, 2,048 saved accounts and 64 clans. Each private world allows eight simultaneous mages, 64 saved characters and eight clans. A host allows 24 active and 256 saved private worlds.
+For a stable address, run the included server on your own always-on machine. The public realm stores up to 2,048 accounts and 64 clans. Set `DARK_DANCE_REALM_SIZE` to an integer from 1 to 1000 to limit concurrent public logins. It defaults to 1000. Reducing the limit preserves offline accounts and private party slots. The sign-in screen and `/realm-status` report the configured ceiling. Measure your hardware before relying on that number. Each private world allows eight simultaneous mages, 64 saved characters and eight clans. A host allows 24 active and 256 saved private worlds.
 
 The public realm simulates combat at 20 Hz. Above 128 players the host combines two ticks into each network update. Above 64, each client receives a local selection of up to 12 mages, plus nearby friends, active trade partners and siege participants. The online count, chat, clans, market and encounter progress stay global. Hostile projectiles and nearby enemies are independent of the player display limit. New clients use the version 2 stream. A client on the old protocol must refresh to join a busy realm.
 
@@ -408,7 +420,8 @@ This project uses ES modules, Three.js, Vite, Web Audio, a Node server and WebSo
 - Run `npm run test:browser` for a production build and Playwright checks. Install Chromium through Playwright or have Chrome installed. The tests check the production build and the expanded development client on separate loopback ports. They use disposable browser profiles and worlds, with screenshots under `test-results/`.
 - Run `node tests/city-party.mjs` to check simultaneous cathedral entry, co-presence and individual quest progress over two WebSocket connections.
 - Run `node tests/account-scale.mjs` for 512 isolated account registrations, restored balances and sign-ins.
-- Run `npm run test:capacity` to register 1,000 WebSocket clients on a temporary loopback host, check the full-realm response, travel, cast spells, exchange world chat and reload the saved roster. For a sustained run use `node tests/realm-capacity.mjs 1000 60 30` for 60 seconds at a target of 30 input packets per player per second. This CPU-intensive test never contacts the live deployment. It measures the application without TLS, proxy load, mobile rendering or internet latency.
+- Run `npm run test:capacity` to register 1,000 WebSocket clients on a temporary loopback host, check the full-realm response, travel, cast spells, exchange world chat and reload the saved roster. For a sustained run use `node tests/realm-capacity.mjs 1000 60 30` for 60 seconds at a target of 30 input packets per player per second. This CPU-intensive test never contacts the live deployment. By default it measures the application without TLS, proxy load, mobile rendering or internet latency.
+- On Linux with Caddy and OpenSSL installed, use `node tests/realm-capacity.mjs 1000 60 30 --tls --stages` for an incremental encrypted test. It runs a temporary loopback proxy with its own local certificate, opens a different loopback source address for each player, and removes its files on exit. Allow time for gradual account creation. The simulation, proxy and clients all consume resources on the test machine. Use an isolated environment. The command exits unsuccessfully if any stage misses the target, after reporting the results and checking the saved roster.
 - After changing dependencies, fonts or textures, review their licenses, update the credits in `tools/` and run `npm run notices`. The build checks that the notices match the lockfile, license texts and assets.
 - Run `npm run package` on macOS to rebuild `Dark-Dance.zip`. The ZIP includes the server dependency and any [mobile test builds](mobile/README.md) you built in `mobile-builds/`. Install the development dependencies before rebuilding from the ZIP.
 
@@ -416,7 +429,33 @@ See [ARTWORK.md](ARTWORK.md) for asset provenance, generation prompts, texture l
 
 ## Test scope
 
-In a local Node 26.15.1 run, 1,000 real WebSocket connections sent an average of 29.7 inputs per second each for one minute. The host delivered 594 updates to each client, advanced 59.4 simulation seconds, peaked at 377 MiB of resident memory and sent about 271 Mbps of application data. The 95th percentile gap between updates was 110.3 ms. All 1,000 mages moved, cast, received chat and reloaded from disk. Admission was gradual. This test distributed players across 12 travel destinations. It does not certify performance on the public host or with 1,000 players in one boss arena.
+### Public host test · 21 December 2026
+
+**The inspaired.tech deployment is limited to 200 simultaneous public players.** Its two-vCPU host could keep 1,000 sessions connected but failed the gameplay target. The last two measurements below requested 10 and 30 inputs per second respectively. All other stages requested 30. The generator itself slowed down under contention, so the table reports achieved input rates.
+
+| Online | Seconds | Inputs/s per client | World speed | Fewest updates/s | 95th percentile update gap | Result |
+| ---: | ---: | ---: | ---: | ---: | ---: | --- |
+| 100 | 15 | 29.9 | 100% | 19.9 | 65.2 ms | Pass |
+| 150 | 15 | 29.7 | 99.3% | 9.9 | 120.5 ms | Pass |
+| 200 | 60 | 29.5 | 97.3% | 9.7 | 130.3 ms | Pass |
+| 250 | 15 | 28 | 86.5% | 8.6 | 160.3 ms | Fail |
+| 350 | 15 | 25.2 | 68% | 6.7 | 202.7 ms | Fail |
+| 500 | 15 | 18.9 | 52.6% | 5.3 | 263.7 ms | Fail |
+| 750 | 15 | 10 | 35.9% | 3.6 | 419.1 ms | Fail |
+| 1,000 | 20 | 7.2 | 26.7% | 2.7 | 538.2 ms | Fail |
+| 1,000 | 60 | 7.8 | 27.1% | 2.7 | 551.9 ms | Fail |
+
+The baseline used the deployed 0.13 game server and Node 22.23.2. A separate local Caddy instance terminated TLS for version 2 WebSockets. The clients registered gradually, requested travel across 12 destinations, moved, cast spells, received world chat and disconnected after the final checkpoint. There were no unexpected disconnects. All 1,000 account records reloaded. Peak resident memory for the game process was 236 MiB. A separate 60-second run without the proxy at 1,000 players reached 26% world speed, with a 494 ms 95th percentile update gap.
+
+A pass requires the simulation to advance more than 90% of real time and the 95th percentile update gap to stay below 200 ms. Each client must receive at least 15 updates per second up to 128 players, then at least eight. The generator must sustain at least 90% of the requested input rate, every client must receive chat and at least 95% must move and cast.
+
+These are isolated, lower-priority loopback tests on the actual host using disposable accounts. Both the generator and proxy shared its CPU with the simulation. The results exclude Internet latency, public bandwidth, actual mobile rendering and a single crowded boss battle. The 200-player limit is provisional. Test again with a separate generator and sustained busy encounters before increasing it. To test the release limit and rejection of the 201st connection on Linux, run `DARK_DANCE_REALM_SIZE=200 node tests/realm-capacity.mjs 200 60 30 --tls`.
+
+With the limit set to 200 on the 0.14 release, the encrypted retest rejected the 201st client and passed a full minute of play. Every connected player moved, cast, received chat and got 572 updates. The simulation held 95.3% speed with a 136.5 ms 95th percentile update gap. All 200 characters reloaded. The server process peaked at 201 MiB and outgoing state data averaged 40.9 Mbps.
+
+### Development machine and browser checks
+
+In an earlier local Node 26.15.1 run, 1,000 real WebSocket connections sent an average of 29.7 inputs per second each for one minute. The host delivered 594 updates to each client, advanced 59.4 simulation seconds, peaked at 377 MiB of resident memory and sent about 271 Mbps of application data. The 95th percentile gap between updates was 110.3 ms. All 1,000 mages moved, cast, received chat and reloaded from disk. Admission was gradual. This test distributed players across 12 travel destinations. It does not certify performance on the public host or with 1,000 players in one boss arena.
 
 `node tests/underking-browser.mjs` starts with a level 20 local mage, travels from Sanctuary, clears both seals in the Pearl Ossuary, defeats Vesper, descends to the Mirror Reservoir and reloads. Simulation tests exercise all six floors and persistent co-op bonuses.
 

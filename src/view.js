@@ -124,9 +124,9 @@ export function createView(canvas, labels, settings) {
   scene.add(...sparks)
   scene.background = new T.Color(0x33485b)
   scene.fog = new T.Fog(0x42596b, 20, 45)
-  const terrain = createRealm(scene, camera)
+  const skyView = panorama(scene, moon)
+  const terrain = createRealm(scene, camera, skyView.uniforms)
   const grotto = createGrotto(scene, camera)
-  const skyView = panorama(scene)
   const wildlife = fauna(scene)
   const wagon = createWagon(scene)
   const caches = troves.map(({ x, z }) => {
@@ -466,7 +466,11 @@ export function createView(canvas, labels, settings) {
     }
     if (type === 'hit' || type === 'potion') {
       const color = type === 'potion' ? 0x71ffa1 : id === me ? 0xff5422 : 0xffcb78
-      if (a && type === 'hit') a.hit = t
+      if (a && type === 'hit') {
+        a.hit = t
+        const source = actors.get(e.source)?.root.position
+        a.hitAngle = source ? Math.atan2(source.x - x, source.z - z) - a.root.rotation.y : 0
+      }
       spray(mid, color, 13, 0.91, 0.39)
       numbers.push({
         p: at(x, z, 2.4),
@@ -774,7 +778,10 @@ export function createView(canvas, labels, settings) {
       : hunt?.color || (p.rank > 0 ? rank.color : undefined)
     let a = actors.get(p.id)
     if (!a) {
-      a = createActor(p.kind || 'mage', p.hunt, accent, p.dungeon, p.wing, p.cave, p.riftBoss ? p.rift : undefined, p.abyss)
+      a = createActor(
+        p.kind || 'mage', p.hunt, accent, p.dungeon, p.wing, p.cave,
+        p.riftBoss ? p.rift : undefined, p.abyss, p.rank,
+      )
       const shadow = new T.Mesh(shadeGeo, shadowMat)
       const warning = glyph(0xff351f, 1, 0.8)
       const frozen = halo(0x4eceff, 3.8, 0.66)
@@ -814,9 +821,21 @@ export function createView(canvas, labels, settings) {
     const movingAngle = Math.atan2(dest.x - here.x, dest.z - here.z)
     const moveFraction = d > 3 ? 1 : 1 - Math.exp(-dt * 21)
     here.lerp(dest, moveFraction)
+    // A monster may enter the visible area halfway through its wind-up.
+    // Start a shortened gather if its original attack event was out of view.
+    if (p.windup > 0 && !a.charging && t - a.cast > 0.15) {
+      a.cast = t
+      a.windup = p.windup
+      a.facing = p.yaw
+    }
+    a.charging = p.windup > 0
     const turn = (t - a.cast < 0.2 ? a.facing : p.yaw) - a.root.rotation.y
     a.root.rotation.y += Math.atan2(sin(turn), cos(turn)) * Math.min(1, dt * 19)
-    const action = Math.max(0, 1 - (t - a.cast) / (a.windup || 0.357))
+    const duration = a.windup || 0.357
+    const action = Math.max(0, 1 - (t - a.cast) / duration)
+    // Ease locally between snapshots and hold the last frame until
+    // the server releases the blow or interrupts it with a freeze.
+    const telegraph = a.charging ? Math.max(0.001, Math.min(action, p.windup / duration)) : 0
     const remote = !p.kind && p.id !== me
     // Hysteresis keeps armor detail stable while a player crosses the boundary.
     a.distant = remote && camera.position.distanceToSquared(here) > (a.distant ? 18 * 18 : 21 * 21)
@@ -829,7 +848,10 @@ export function createView(canvas, labels, settings) {
       moving: d > 0.008 && d <= 3,
       velocity: (d * moveFraction) / Math.max(0.001, dt),
       spell: a.spell,
-      cast: p.frozen > 0 ? 0 : action,
+      cast: p.frozen > 0 ? 0 : p.kind ? telegraph : action,
+      frozen: p.frozen > 0,
+      hitAngle: a.hitAngle,
+      ground: p.id === me || camera.position.distanceToSquared(here) < 121 ? height : null,
       hit: Math.max(0, 1 - (t - a.hit) * 6),
       dead: p.hp <= 0,
       weapon: p.weapon,
@@ -1039,7 +1061,7 @@ export function createView(canvas, labels, settings) {
     terrain(cx, cz, t, world, hunt, hero, air)
     grotto(cx, cz, t, world, hero)
     weather(cx, cz, t, world, low, settings.quality, cy, air)
-    skyView(camera, low, room, t, world, air)
+    skyView.update(camera, low, room, t, world, air)
     wildlife(hero, world, t, room, air)
     plates.length = companions.length = 0
     ctx.clearRect(0, 0, innerWidth, innerHeight)
@@ -1108,11 +1130,27 @@ export function createView(canvas, labels, settings) {
       if (!obj) {
         obj = new T.Group()
         styleMissile(obj, b, color)
+        // The simulation emits projectiles from the collision centre.
+        // Bridge from a nearby bow or staff socket on the release frame,
+        // then converge on its authoritative trajectory within 180 ms.
+        const caster = actors.get(b.owner)
+        if (caster && (!caster.kind || caster.kind === 'archer')) {
+          const start = caster.root.position
+          if (hypot(start.x - b.x, start.z - b.z) < 1.65) {
+            obj.userData.launch = caster.tip.getWorldPosition(new T.Vector3()).sub(at(b.x, b.z, 1.12))
+            obj.userData.fired = t
+          }
+        }
         scene.add(obj)
         shots.set(b.id, obj)
       }
       obj.visible = true
       obj.position.copy(at(b.x, b.z, 1.12))
+      if (obj.userData.launch) {
+        const f = (t - obj.userData.fired) / 0.18
+        if (f < 1) obj.position.addScaledVector(obj.userData.launch, 1 - T.MathUtils.smoothstep(f, 0, 1))
+        else obj.userData.launch = null
+      }
       obj.userData.animate?.(t)
       if (j < sparks.length) {
         const l = sparks[j++]

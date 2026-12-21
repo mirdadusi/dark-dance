@@ -127,7 +127,7 @@ export function surface(name, normal = false) {
   return t
 }
 
-function landscape(scene) {
+function landscape(scene, sky) {
   const guide = waystones(scene, surface, glyph, halo)
   // Separate, tileable normal and albedo maps joined along the road network.
   const dirt = surface('forest_ground_04'),
@@ -156,14 +156,33 @@ function landscape(scene) {
         .replace(
           '#include <map_fragment>',
           `
-      vec3 mud = texture2D(dirt,vMapUv*0.91).rgb;
-      float grain=texture2D(dirt,vMapUv*0.34).r;
-      float path=smoothstep(-0.88,0.19,vBlend.x+(grain-.16)*3.+(mud.r-.18)*2.);
-      vec3 pavers=texture2D(map,vMapUv).rgb;
-      vec3 floorColor=mix(pavers*vec3(.69,.69,.66),mud*vec3(.89,1.05,.86),path);
+      // Two differently oriented deposits share the same blend mask for
+      // albedo and tangent-space normals. Large patches never repeat on the
+      // five-metre grid of the paving.
       vec3 patchiness=texture2D(veil,vMapUv*.41).rgb;
+      vec3 region=texture2D(veil,vMapUv*.056).rgb;
+      mat2 turn=mat2(.8,.6,-.6,.8);
+      vec2 other=turn*vMapUv*1.47+region.rg*.072;
+      vec3 field=texture2D(dirt,vMapUv*.91).rgb;
+      vec3 rubble=texture2D(dirt,other).rgb;
+      float sediment=smoothstep(.35,.68,.59*patchiness.r+.41*region.g+(rubble.r-field.r)*.7);
+      vec3 mud=mix(field,rubble,sediment);
+      float grain=mud.r*.64+field.r*.36;
+      float slope=1.-clamp(dot(normalize(vNormal),viewMatrix[1].xyz),0.,1.);
+      float exposed=smoothstep(.07,.39,slope+.088*(patchiness.g-.5));
+      float side=vBlend.x+(grain-.16)*1.62+(patchiness.g-.5)*.81+(region.g-.5)*.59;
+      float path=smoothstep(-.64,.18,side);
+      vec3 pavers=texture2D(map,vMapUv).rgb;
+      float mortar=smoothstep(.045,.19,pavers.r);
+      float moss=smoothstep(.36,.73,patchiness.r*.49+region.r*.51+path*.05-.12*exposed);
+      float seam=(1.-mortar)*(.17+.71*moss);
+      vec3 soilColor=mud*mix(vec3(.91,.83,.76),vec3(.66,1.14,.63),moss);
+      vec3 paving=mix(pavers*vec3(.62,.67,.67),soilColor*.66,seam);
+      vec3 floorColor=mix(paving,soilColor,path);
+      vec3 shale=vec3(.85,.94,1.04)*(.46*dot(rubble,vec3(.36,.51,.13))+.08*patchiness.g);
+      floorColor=mix(floorColor,shale,exposed*path);
       float shade=texture2D(veil,vMapUv*.117+wind*vec2(.003,.0019)).r;
-      float cloud=.74+.32*smoothstep(.28,.65,shade);
+      float cloud=.73+.34*smoothstep(.29,.64,shade);
       float moisture=smoothstep(.5,.71,patchiness.r*.72+.28*patchiness.g)*
         (1.-.57*path);
       moisture=max(moisture,1.-smoothstep(2.4,5.5,vBlend.z));
@@ -185,15 +204,23 @@ function landscape(scene) {
       floorColor*=mix(vec3(1.),vec3(.52,.97,.86),fen);
       floorColor*=mix(vec3(1.),vec3(1.91,1.14,.55),gold*path*(.57+.43*patchiness.g));
       snow=max(snow,frost*smoothstep(.04,.64,patchiness.r*.67+.38*grain+.2)*(.61*path+.32));
-      vec3 drift=vec3(.39,.46,.54)*(.76+grain+mud.r*.8);
+      // Wind scours steeper slopes to bare slate. Snow fills sheltered
+      // hollows and the joints between paving stones first.
+      snow*=1.-smoothstep(.18,.68,slope+.16*(patchiness.g-.5));
+      snow=min(1.,snow*(.93+.37*seam));
+      vec3 drift=vec3(.41,.47,.52)*(.77+grain*.42+mud.r*.51+patchiness.g*.16);
       floorColor=mix(floorColor,drift,snow);
-      diffuseColor.rgb*=floorColor*vBlend.y*(.84+grain*.69)*cloud*(1.-.31*moisture);
+      float occlusion=mix(.69,1.,vBlend.y)*(.74+.41*region.r+.14*patchiness.g);
+      diffuseColor.rgb*=floorColor*occlusion*cloud*(1.-.35*moisture);
     `,
         )
         .replace(
           '#include <normal_fragment_maps>',
           `
-      vec3 n=mix(texture2D(normalMap,vNormalMapUv).xyz,texture2D(soil,vMapUv*.91).xyz,path)*2.-1.;
+      vec3 first=texture2D(soil,vMapUv*.91).xyz*2.-1.;
+      vec3 second=texture2D(soil,other).xyz*2.-1.;
+      second.xy=second.xy*turn;
+      vec3 n=mix(texture2D(normalMap,vNormalMapUv).xyz*2.-1.,mix(first,second,sediment),path);
       n.xy*=normalScale*(1.-.43*moisture)*(1.-snow*.51);
       if(film>.01){
         // Downward impacts expand as rings in metre-scaled coordinates.
@@ -213,6 +240,7 @@ function landscape(scene) {
           `
       float roughnessFactor=mix(clamp(.47+path*.35+grain*.4,.31,.95),.225,moisture);
       roughnessFactor=mix(roughnessFactor,.093,film);
+      roughnessFactor=mix(roughnessFactor,.87,snow);
     `,
         )
   }
@@ -234,7 +262,7 @@ function landscape(scene) {
       weights.setXYZW(
         i,
         w,
-        0.87 + 0.19 * sin(z * 0.53 + x * 0.29) + 0.15 * cos(z * 1.03 - x * 0.49),
+        T.MathUtils.smoothstep(clearance, -0.5, 2.4),
         abs(x - river(z)),
         y,
       )
@@ -253,7 +281,7 @@ function landscape(scene) {
     mesh.geometry.dispose()
     for (const child of mesh.children) child.geometry.dispose()
   })
-  const flowing = surfaceCurrent(soil, wind, age)
+  const flowing = surfaceCurrent(soil, wind, age, sky)
   const falls = cataracts(scene, surface, glyph, halo, wind, age)
   return (x, z, t, air) => {
     weather.value.set(
@@ -572,12 +600,12 @@ function ruins(scene) {
 }
 
 // A wedge of ruins fades when it would hide a player or their current target.
-export function createRealm(scene, camera) {
+export function createRealm(scene, camera, sky) {
   const outdoors = new T.Group()
   scene.add(outdoors)
-  const land = landscape(outdoors),
+  const land = landscape(outdoors, sky),
     fort = ruins(scene),
-    forest = createWilds(outdoors, camera),
+    forest = createWilds(outdoors, camera, surface),
     buildings = createArchitecture(scene, surface, halo, glyph, camera)
   return (x, z, t, world, hunt, hero, air) => {
     outdoors.visible = interiorAt(x) === -1

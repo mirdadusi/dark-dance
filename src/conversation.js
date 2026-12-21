@@ -1,5 +1,14 @@
 import * as T from 'three'
 import { createActor, npcEyes } from './actors.js'
+import { reflectionProbe } from './probe.js'
+
+// Keep the studio neutral for dye comparisons. Dawn lights the face from
+// above the horizon, while the forge has a low fire and a skylight behind.
+const lights = {
+  studio: { key: 0xffe6d0, at: [2.4, 2.08, 2.65], sky: 0xc3deff, rim: 0xa2d7ff, power: 2.94, fire: 0.39 },
+  dawn: { key: 0xffbc76, at: [-3.1, 0.95, 1.94], sky: 0xb2caff, rim: 0xffdb9c, power: 3.94, fire: 0.2 },
+  forge: { key: 0xff8a50, at: [2.1, -0.75, 1.45], sky: 0x7d9de8, rim: 0x8dd2ff, power: 2.94, fire: 2.38 },
+}
 
 // The conversation uses the actual character rig, with separate key and rim
 // lights to keep a face readable in all six interiors and at midnight.
@@ -22,13 +31,25 @@ export function conversation() {
   edge.position.set(-2.2, 1.3, -1.7)
   const candle = new T.PointLight(0xff9d55, 1.4, 4)
   candle.position.set(-1.3, 1.35, 1.15)
-  scene.add(key, fill, edge, candle)
+  key.castShadow = true
+  key.shadow.mapSize.set(1024, 1024)
+  key.shadow.bias = -0.00023
+  key.shadow.normalBias = 0.0026
+  key.shadow.radius = 3
+  key.shadow.intensity = 0.62
+  Object.assign(key.shadow.camera, { near: 0.2, far: 7, left: -1.55, right: 1.55, top: 1.55, bottom: -1.55 })
+  key.shadow.camera.updateProjectionMatrix()
+  scene.add(key, key.target, fill, edge, candle)
+  let fire = 1.16
   function show(canvas, id, gear) {
     display = gear
     started = performance.now()
     if (!canvas) return
     if (!renderer) {
       renderer = new T.WebGLRenderer({ canvas, alpha: true, antialias: true })
+      if (renderer.extensions.has('EXT_color_buffer_float')) reflectionProbe(scene)
+      renderer.shadowMap.enabled = true
+      renderer.shadowMap.type = T.PCFShadowMap
       renderer.setSize(456, 512, false)
       renderer.toneMapping = T.ACESFilmicToneMapping
       renderer.toneMappingExposure = 1.14
@@ -48,20 +69,34 @@ export function conversation() {
       camera.lookAt(0, eyes - 0.105, 0)
       scene.add(actor.root)
     }
-    const portrait = gear?.framing === 'face'
-    key.position.set(...(portrait ? [2.4, 2.1, 1.48] : [1.7, 2.8, 2.5]))
-    key.intensity = portrait ? 3.6 : 2.47
-    fill.intensity = portrait ? 0.51 : 1.25
-    edge.intensity = portrait ? 5.7 : 3.8
-    renderer.toneMappingExposure = portrait ? 1.02 : 1.14
+    const light = lights[gear?.light] || lights.studio
+    fire = light.fire
+    key.target.position.y = 1.26
+    key.position.set(...light.at).add(key.target.position)
+    key.color.setHex(light.key)
+    key.intensity = light.power
+    fill.color.setHex(light.sky)
+    fill.intensity = 0.62
+    edge.position.set(light.at[0] > 0 ? -2.2 : 2.2, 1.3, -1.7)
+    edge.color.setHex(light.rim)
+    edge.intensity = 3.64
+    scene.environmentIntensity = gear?.light === 'forge' ? 0.16 : 0.28
+    renderer.toneMappingExposure = 1.03
+    camera.zoom = 1
+    camera.updateProjectionMatrix()
     if (id === 'mage') {
-      if (portrait) {
-        const height = gear.appearance === 'woman' ? 1.755 : 1.798
-        camera.position.set(0, height + 0.19, 2.13)
+      if (gear?.framing === 'face') {
+        const crown = gear.armor >= 4
+        const height = (gear.appearance === 'woman' ? 1.864 : 1.912) - (crown ? 0 : 0.04)
+        camera.position.set(0, height + 0.095, crown ? 1.58 : 1.426)
         camera.lookAt(0, height, 0)
+      } else if (gear?.framing === 'armor') {
+        camera.position.set(0.06, 1.66, 2.93)
+        camera.lookAt(0, 1.444, 0)
       } else {
-        camera.position.set(0.13, 1.52, 5.84)
-        camera.lookAt(0, 1.16, 0)
+        const tall = gear?.weapon >= 6
+        camera.position.set(0.13, 1.52, tall ? 6.5 : 6.24)
+        camera.lookAt(0, tall ? 1.254 : 1.16, 0)
       }
     }
     now = 0
@@ -72,8 +107,12 @@ export function conversation() {
     now = ms
     const t = ms * 0.001
     actor.root.rotation.y = 0.17 + Math.sin(t * 0.86) * 0.037
-    candle.intensity =
-      (display?.framing === 'face' ? 0.58 : 1.16) + 0.124 * Math.sin(10.73 * t) + 0.18 * Math.cos(3.43 * t)
+    candle.intensity = fire * (1 + 0.11 * Math.sin(10.73 * t) + 0.15 * Math.cos(3.43 * t))
+    const zoom = T.MathUtils.clamp(display?.zoom || 1, 1, 1.55)
+    if (camera.zoom !== zoom) {
+      camera.zoom = zoom
+      camera.updateProjectionMatrix()
+    }
     if (display) actor.root.rotation.y = display.yaw ?? 2.84 + Math.sin((ms - started) * 0.0004) * 3.1
     actor.animate(
       t,
@@ -83,6 +122,7 @@ export function conversation() {
             school: display.school,
             weapon: display.weapon,
             armor: display.armor,
+            forged: display.forged,
             appearance: display.appearance,
             portrait: true,
           }

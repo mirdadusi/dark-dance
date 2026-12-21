@@ -1,5 +1,13 @@
 # Dark Dance artwork
 
+## Veil of Ashes
+
+The new detail uses original geometry, existing surface photographs and procedural shaders. `src/features.js` and `src/mage-court.js` build facial features and hair. `src/plating.js`, `src/warbands.js` and `src/surface-detail.js` provide clothing, weapons, armor, rank silhouettes and surface relief. `src/motion.js` animates the skinned rigs. The portraits in `src/portraits/` are rendered directly from these characters. Run `node tools/mage-portraits.mjs` to regenerate the two WebP stills.
+
+`src/escarpment.js`, `src/granite.js` and `src/wilds.js` build mountains, textured outcrops and conifer branches. River, sky and weather lighting share the existing world clock. No external model, animation clip, texture pack or new runtime dependency was added.
+
+The mountain and river previews are frames of the WebGL world with HUD overlays hidden and prepared camera and encounter states. The armor study shows the in-game Appearance panel. The warband lineup uses the live enemy models in a separate studio scene.
+
 ## Reign of the Underking
 
 Original procedural models and animation in `src/under-court.js`, `src/plating.js`, `src/motion.js` and the existing character builders use the game’s skinned mesh system. The six underworld floors, flowing water and lava, clockwork gates and cinematic framing are defined in the abyss modules. The city residents, shattering props, debris simulation and impact sounds are original extensions to the existing game. The environment uses the materials and texture sources credited below.

@@ -2,8 +2,7 @@
 .portrait .tile[data-appearance] {
   flex: 0 0 auto;
   aspect-ratio: 1;
-  background:
-    var(--likeness) center 38% / 124% auto,
+  background: var(--likeness) center 38% / 124% auto,
     radial-gradient(ellipse at 75% 30%, #845f43, #0d141e 78%);
 }
 .likeness {
@@ -70,8 +69,11 @@
 }
 .mirror .regalia {
   --flame: #d2a062;
-  background:
-    linear-gradient(90deg, #041425c7, #19131cb8),
+  width: 100%;
+  margin: 0;
+  float: none;
+  background-blend-mode: normal;
+  background: linear-gradient(90deg, #041425c7, #19131cb8),
     radial-gradient(ellipse at 68% 28%, #ba8f508e, transparent 53%),
     url(/assets/rock_wall_08_diff_1k.jpg) center/cover;
   cursor: grab;
@@ -85,9 +87,6 @@
   display: grid;
   grid-template-columns: 1fr 1fr;
   gap: 6px;
-}
-#panel .mirrorZoom button {
-  min-height: 37px;
 }
 .mirror .mageChoice > span {
   display: none;
@@ -108,10 +107,7 @@
     grid-template-columns: 1fr;
   }
   .mirror .regalia canvas {
-    max-height: min(46dvh, 350px);
-  }
-  .mirrorControls p {
-    font-size: 15px;
+    max-height: clamp(150px, 92dvh - 360px, 350px);
   }
 }
 @media (max-width: 390px), (max-height: 520px) {
@@ -121,5 +117,95 @@
   }
   .mageChoice > span {
     display: none;
+  }
+}
+.mirror .regalia[data-light='dawn'] {
+  --flame: #f9cc95;
+  background: linear-gradient(120deg, #f8b36850, #384560ce 55%, #111422),
+    url(/assets/rock_wall_08_diff_1k.jpg) center/cover;
+}
+.mirror .regalia[data-light='forge'] {
+  --flame: #ed7134;
+  background: radial-gradient(ellipse at right bottom, #d9541f7a, #130909d9 64%, #162030),
+    url(/assets/rock_wall_08_diff_1k.jpg) center/cover;
+}
+.mirrorZoom {
+  grid-template-columns: repeat(3, 1fr);
+}
+#panel .mirror .mirrorZoom button {
+  font-size: clamp(12px, 2vw, 14px);
+  gap: 5px;
+  min-height: 40px;
+  white-space: nowrap;
+}
+.mirrorZoom [data-light]::before {
+  content: '';
+  border-radius: 50%;
+  width: 12px;
+  height: 12px;
+  background: linear-gradient(145deg, #fffdfa, #89a5c2);
+  box-shadow: 0 0 8px #fff3;
+}
+.mirrorZoom [data-light='dawn']::before {
+  background: linear-gradient(145deg, #ffe4a8, #d88d4c);
+}
+.mirrorZoom [data-light='forge']::before {
+  background: linear-gradient(145deg, #ffb466, #be3821);
+}
+#panel .mirrorFocus {
+  display: grid;
+  grid-template-columns: auto 1fr 3em;
+  align-items: center;
+  gap: 10px;
+  min-height: 44px;
+  margin: 6px 0;
+  font: 14px var(--display);
+  color: #dec8a3;
+  font-variant-numeric: tabular-nums;
+}
+#panel .mirrorFocus input {
+  width: 100%;
+  min-width: 0;
+  accent-color: #e8bc78;
+  cursor: pointer;
+}
+.mirrorFocus output {
+  text-align: right;
+}
+@media (max-height: 730px), (max-width: 570px) {
+  #panel .mirrorControls p {
+    display: none;
+  }
+  #panel .mirrorFocus {
+    margin: 0;
+  }
+}
+
+@media (min-width: 571px) and (max-height: 560px) {
+  #panel.appearance {
+    padding: 14px 22px;
+  }
+  #panel.appearance #heading {
+    font-size: 19px;
+    margin: 2px 0 6px;
+  }
+  #panel.appearance .rule {
+    margin-bottom: 10px;
+  }
+  .mirror .regalia canvas {
+    max-height: max(175px, 92dvh - 90px);
+  }
+  #panel .mirrorControls .primary {
+    margin: 4px auto;
+    min-height: 44px;
+  }
+}
+@media (max-width: 570px) and (max-height: 700px) {
+  #panel .mirrorControls .primary {
+    margin: 4px auto;
+    min-height: 44px;
+  }
+  .mirror .regalia canvas {
+    max-height: max(145px, 92dvh - 340px);
   }
 }

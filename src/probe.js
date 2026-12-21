@@ -3,8 +3,8 @@ import * as T from 'three'
 // A small HDR studio sky. Three prefilters the probe once for surface
 // roughness, so polished armour and wet stone catch a sharper silver rim
 // than fabric. Its ground hemisphere is dark, with two warm torch lobes.
-export function reflectionProbe(scene) {
-  const size = 128
+export function reflectionProbe(scene, compact) {
+  const size = compact ? 64 : 128
   const pixels = new Uint16Array(size * size * 2 * 4)
   const half = T.DataUtils.toHalfFloat
   for (let i = 0; i < size * 2; i++) {

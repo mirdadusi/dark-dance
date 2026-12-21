@@ -45,7 +45,7 @@ export function indexCitizens(room) {
   }
 }
 
-export function admitCitizens() {
+export function admitCitizens(capacity = REALM_SIZE) {
   // Bound memory use without blocking combat, and rate-limit independently
   // from party invitations. Limit sign-ups by address, even after logout.
   const buckets = new Map()
@@ -100,7 +100,7 @@ export function admitCitizens() {
     if (deleting) return { deleting: true, hash: previous, id: account.hero.id }
     if (!create && account.profile.suspendedUntil > Date.now())
       return { error: 'This account has been temporarily suspended for a conduct violation.' }
-    if (room.members.size >= REALM_SIZE) return { error: 'The Ashen Vale is full. Try again soon.' }
+    if (room.members.size >= capacity) return { error: 'The Ashen Vale is full. Try again soon.' }
     const { world } = room
     if (!create) {
       const { hero, drops } = account

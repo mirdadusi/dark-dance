@@ -8,10 +8,10 @@ const { sin, cos, PI, abs } = Math
 
 // Reuse the terrain triangles under each river tile. Interpolating the actual
 // clearance to the bed gives the foam a shoreline even on tiny isolated pools.
-export function surfaceCurrent(soil, wind, age) {
+export function surfaceCurrent(soil, wind, age, sky) {
   const mat = new T.MeshStandardMaterial({
-    roughness: 0.27,
-    metalness: 0.18,
+    roughness: 0.17,
+    metalness: 0.04,
     normalMap: soil,
     color: 0x155966,
     transparent: true,
@@ -21,6 +21,13 @@ export function surfaceCurrent(soil, wind, age) {
   const wake = { value: steps }
   let pulse = 0
   mat.onBeforeCompile = (s) => {
+    // Reuse the already loaded skies and lighting state. Reflection needs
+    // neither a second scene render nor an extra full-frame render target.
+    s.uniforms.northWater = sky.horizon
+    s.uniforms.southWater = sky.meridian
+    s.uniforms.skyTint = sky.shade
+    s.uniforms.skyFront = sky.front
+    s.uniforms.skyReady = sky.ready
     s.uniforms.wake = wake
     s.uniforms.clockWater = wind
     s.uniforms.cloudWater = age
@@ -36,6 +43,7 @@ export function surfaceCurrent(soil, wind, age) {
         transformed.y+=.019*sin(position.x*3.7+position.z*5.2-clockWater*6.)+.012*cos(position.x*2.7-position.z*2.43+clockWater*2.2);`,
       )
     s.fragmentShader =
+      'uniform sampler2D northWater,southWater;uniform vec3 skyTint;uniform vec4 skyFront;uniform float skyReady;\n' +
       'uniform float clockWater; uniform sampler2D cloudWater; varying vec2 streamData; uniform vec2 impactA,impactB;uniform vec3 wake[5];\n' +
       s.fragmentShader
         .replace(
@@ -63,23 +71,48 @@ export function surfaceCurrent(soil, wind, age) {
         float crest=1.-smoothstep(.0,.082+age*.061,abs(width+.04*chop.y));
         splash+=crest*(1.-smoothstep(.0,1.82,age));
       }
-      normal=normalize(tbn*vec3(chop*.42+grain*.38+n*.31+eddy*ring*.096+splash*.48,1.));
+      vec2 ripples=chop*vec2(.31,.44)+grain*.37+n*.16;
+      ripples*=1.+skyFront.x*.64;
+      normal=normalize(tbn*vec3(ripples+eddy*ring*.096+splash*.48,1.));
     `,
         )
         .replace(
           '#include <opaque_fragment>',
           `
-      float fresnel=pow(1.-max(0.,dot(normal,normalize(vViewPosition))),2.1);
-      vec3 reflection=vec3(.23,.41,.52)*(.81+.45*grain.y+.51*chop.x);
+      vec3 incidence=normalize(vViewPosition);
+      vec3 reflected=reflect(-incidence,normal);
+      vec3 skyRay=inverseTransformDirection(reflected,viewMatrix);
+      float fresnel=.025+.975*pow(clamp(1.-dot(normal,incidence),0.,1.),4.);
+      vec3 reflection=vec3(.052,.098,.127);
+      #ifdef USE_FOG
+        reflection=mix(reflection,fogColor,.83);
+      #endif
+      if(skyReady>.5){
+        float north=atan(skyRay.x,-skyRay.z);
+        float south=atan(-skyRay.x,skyRay.z);
+        float h=.13+asin(clamp(skyRay.y,0.,1.))/1.13;
+        vec3 a=texture2D(northWater,vec2(.5+north/3.39,h),1.2).rgb;
+        vec3 b=texture2D(southWater,vec2(.5+south/3.39,h),1.2).rgb;
+        vec3 sky=mix(a,b,smoothstep(1.452,1.691,abs(north)))*skyTint;
+        sky=mix(sky,vec3(1.71,.15,.06)*dot(sky,vec3(.39,.49,.12)),skyFront.z);
+        reflection=mix(reflection,sky,(1.-skyFront.x*.83)*smoothstep(.0,.13,skyRay.y));
+      }
+      #if NUM_DIR_LIGHTS > 0
+        float glint=max(0.,dot(reflected,directionalLights[0].direction));
+        reflection+=directionalLights[0].color*(.055*pow(glint,8.)+.7*pow(glint,212.));
+      #endif
       float foam=smoothstep(.22,.37,grain.y+.72*chop.x+.49*n.x);
-      float shore=1.-smoothstep(.0,.125,dep+.075*grain.y);
+      float shore=1.-smoothstep(.0,.083,dep+.074*grain.y+.035*chop.y);
+      shore*=.08+.91*smoothstep(-.30,.42,grain.y+.74*chop.x);
       float white=1.-smoothstep(.71,2.4,distanceFromDrop+grain.y*.81+chop.y*1.09);
       float ripple=smoothstep(.46,1.15,ring+chop.x)*eddy;
-      float froth=clamp(white+foam*(.29+.37*eddy)+shore*.47+ripple*.27+splash*.68,0.,1.);
-      outgoingLight=mix(outgoingLight+vec3(.01,.055,.073),reflection,.095+.64*fresnel);
-      outgoingLight+=vec3(.012,.065,.067)*eddy;
-      outgoingLight=mix(outgoingLight,vec3(.72,.89,.95),froth);
-      diffuseColor.a=clamp(.65+.57*dep+froth*.23,.66,.97);
+      float froth=clamp(white+foam*(.29+.37*eddy)+shore*.32+ripple*.27+splash*.47,0.,1.);
+      float depth=smoothstep(.0,.49,dep);
+      vec3 pool=vec3(.005,.031,.036)*(.69+grain.r*1.04)+outgoingLight*(.86-depth*.53);
+      outgoingLight=mix(pool,reflection,clamp(.094+.77*fresnel,.0,.87));
+      outgoingLight+=vec3(.012,.054,.057)*eddy;
+      outgoingLight=mix(outgoingLight,vec3(.53,.67,.71),froth);
+      diffuseColor.a=clamp(.34+.51*depth+.43*fresnel+froth*.51,.32,.98);
       #include <opaque_fragment>
     `,
         )

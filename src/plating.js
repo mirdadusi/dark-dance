@@ -146,7 +146,86 @@ function lamellar(g, s, tier, plate, trim, gem) {
   }
 }
 
+// Wrap each upper edge back around the lining so a high camera never sees
+// through the overlapping folds. Embroidery lies on that same surface.
+export function neckWrap(g, cloth, trim, gem, mage) {
+  const count = mage ? 52 : 32
+  for (let i = 0; i < 3; i++) {
+    const fold = (u, v, d = 0) => {
+      const a = u * tau
+      const roll = Math.max(0, v - 0.84) / 0.16
+      const r =
+        0.259 - i * 0.027 + 0.011 * sin(a * 7 + i * 0.89) + 0.018 * sin(v * PI) - 0.062 * roll * roll + d
+      const back = 0.086 * Math.max(-cos(a), 0) ** 3
+      return [
+        sin(a) * r * 1.14,
+        1.65 +
+          0.045 * i +
+          v * 0.085 -
+          0.017 * roll ** 2 +
+          0.026 * sin(a + i * 0.79) +
+          0.051 * sin(a) ** 2 -
+          back -
+          0.019 * cos(a * 3 + 0.12 * i) -
+          (mage ? 0.037 * Math.max(cos(a), 0) : 0),
+        cos(a) * (r * 0.87 + back),
+        0.31 + 0.63 * sin(v * PI * 0.67) - 0.41 * roll,
+      ]
+    }
+    g.grid(cloth, count, mage ? 9 : 6, (u, v) => fold(u, v), true)
+    if (i === 0) g.grid(trim, count, 1, (u, v) => fold(u, 0.07 + 0.105 * v, 0.005), true)
+    if (!mage) continue
+    // Double row of couching along the seam, one woven diamond per fold.
+    g.grid(i === 1 ? bronze : trim, count, 1, (u, v) => fold(u, 0.693 + 0.033 * v, 0.002), true)
+    if (i !== 2) continue
+    for (const side of [-1, 1]) {
+      g.grid(
+        trim,
+        128,
+        1,
+        (u, v) => fold(u, 0.572 + 0.031 * v + side * 0.079 * sin(29 * tau * u), 0.003),
+        true,
+      )
+    }
+  }
+  g.oval(trim, 0, 1.63, 0.213, 0.069, 0.086, 0.041, 8, 3)
+  g.oval(gem, 0, 1.63, 0.247, 0.037, 0.058, 0.02, 6, 3)
+  if (mage) {
+    for (let i = 0; i < 12; i++) {
+      const a = (i / 12) * tau
+      g.oval(i % 2 ? bronze : trim, 0.042 * sin(a), 1.63 + 0.06 * cos(a), 0.242, 0.009, 0.009, 0.011, 5, 3)
+    }
+  }
+}
+
+// A fitted leather liner connects the raised metal circlet to the hair.
+// Both follow the crown's existing three-lobed profile in head space.
+function circlet(g, tier, plate, trim) {
+  g.bone = 'head'
+  const band = (u, v, d = 0, inset = 0) => {
+    const a = tau * u
+    const radius = 0.214 + d - inset
+    return [
+      radius * sin(a),
+      2.076 - 0.03 * cos(3 * a) + 0.048 * v,
+      (radius + 0.026) * cos(a) + 0.008,
+      0.48 + 0.42 * v,
+    ]
+  }
+  g.grid(leather, 48, 1, (u, v) => band(u, 0.16, 0, 0.081 * v), true)
+  g.grid(tier === 5 ? plate : black, 48, 4, (u, v) => band(u, v, 0.004 * sin(v * PI)), true)
+  g.grid(trim, 48, 1, (u, v) => band(u, 0.82 + v * 0.18, 0.004), true)
+  for (const side of [-1, 1]) {
+    g.grid(trim, 112, 1, (u, v) => band(u, 0.526 + 0.067 * v + side * 0.135 * cos(17 * tau * u), 0.005), true)
+  }
+  for (let i = 0; i < 17; i++) {
+    const [x, y, z] = band(i / 17, 0.535, 0.006)
+    g.oval(tier === 4 ? steel : bronze, x, y, z, 0.008, 0.009, 0.008, 5, 3)
+  }
+}
+
 export function tailored(g, tier, plate, trim, gem) {
+  if (tier >= 4) circlet(g, tier, plate, trim)
   for (const s of [-1, 1]) {
     if (tier === 0 || tier === 1 || tier === 3) fur(g, s, tier)
     if (tier === 1 || tier === 2 || tier >= 4) lamellar(g, s, tier, plate, trim, gem)

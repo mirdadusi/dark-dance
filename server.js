@@ -53,7 +53,7 @@ function staticFile(req, res) {
   }
   if (req.url === '/health') {
     res.writeHead(200, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' })
-    return res.end(JSON.stringify({ game: 'dark-dance', version: '0.13.0', online: true }))
+    return res.end(JSON.stringify({ game: 'dark-dance', version: '0.14.0', online: true }))
   }
   try {
     const path = decodeURIComponent(new URL(req.url, 'http://localhost').pathname)
@@ -106,6 +106,9 @@ const stopRooms = attachRooms(server, {
   dataDir,
   hostKey,
   published,
+  capacity: process.env.DARK_DANCE_REALM_SIZE === undefined
+    ? undefined
+    : Number(process.env.DARK_DANCE_REALM_SIZE),
   trustProxy: process.env.DARK_DANCE_TRUST_PROXY === '1',
   getOrigin: () => publicOrigin,
 })

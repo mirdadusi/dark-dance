@@ -1,4 +1,5 @@
 import { riftSites } from './rift-sites.js'
+import { granite } from './granite.js'
 import { biome } from './frontier.js'
 import * as THREE from 'three'
 import { toCreasedNormals } from 'three/addons/utils/BufferGeometryUtils.js'
@@ -143,7 +144,7 @@ function plants() {
           y,
           Math.cos(a) * l,
           Math.sin(a) * l,
-          10 + 16 * (1 - t),
+          6 + 9 * (1 - t),
           `hsl(${71 + rand() * 18} 33% ${22 + t * 30 + rand() * 10}%)`,
         )
       }
@@ -163,33 +164,33 @@ function plants() {
         py = 512 * (1 - t) ** 2 + 2 * t * (1 - t) * (ty + 89) + t * t * ty
       const col =
         i % 4 === 0 && k > 9 ? '#ce8576' : `hsl(${12 + rand() * 25} 50% ${16 + t * 26 + rand() * 14}%)`
-      leaf(px, py, (k % 2 ? -1 : 1) * (13 + rand() * 28), -12 - rand() * 25, 16 + rand() * 14, col)
+      leaf(px, py, (k % 2 ? -1 : 1) * (13 + rand() * 28), -12 - rand() * 25, 11 + rand() * 12, col)
     }
   }
 
   tile(1, 1)
   // A full pine branch, growing from the left-hand side of the tile.
   stroke(0, 256, 200, 262, 480, 248, 12, '#604734')
-  for (let j = 0; j < 52; j++) {
-    const t = j / 52
+  for (let j = 0; j < 37; j++) {
+    const t = j / 37
     const x = t * 454
     const y = 255 + (rand() - 0.5) * 45
     const dx = 42 + (1 - t) * (rand() * 69 + 58)
     const dy = (j % 2 ? -1 : 1) * (1 - t * t) * (97 + rand() * 128)
     stroke(x, y, x + dx * 0.3, y + dy * 0.72, x + dx, y + dy, 7, '#454735')
-    for (let k = 0; k < 76; ++k) {
-      const u = k / 76
+    for (let k = 0; k < 55; ++k) {
+      const u = k / 55
       const px = x + dx * u * (0.6 + u * 0.4),
         py = y + dy * u * (1.44 - u * 0.44)
       const angle = Math.atan2(dy, dx) + (rand() - 0.5) * 2.45
-      const l = rand() * 32 + 11
+      const l = rand() * 25 + 9
       leaf(
         px,
         py,
         l * Math.cos(angle),
         l * Math.sin(angle),
         4.5,
-        `hsl(${117 + rand() * 37} 18% ${17 + rand() * 19 + 10 * u + 8 * t}%)`,
+        `hsl(${89 + rand() * 38} 18% ${17 + rand() * 19 + 10 * u + 8 * t}%)`,
       )
     }
   }
@@ -278,7 +279,7 @@ function woodTube(mesh, points, radii, sides, rand, brightness = 1) {
   }
 }
 
-function tree(seed, pine) {
+function tree(seed, pine, coarse) {
   const rand = stream(seed)
   const wood = shape(),
     sprays = shape()
@@ -363,32 +364,38 @@ function tree(seed, pine) {
       branch(stem[k], turn + i * 2.4, rand() * 1.28 + 0.51, rand() * 0.49 - 0.31, radii[k] * 0.28, 1)
     }
     const start = 2.21 + rand() * 0.64
-    const rings = 10
+    // Keep the same branch placements on touch, with one fewer span
+    // per branch in both the colour and shadow passes.
+    const sections = coarse ? 2 : 3
+    const rings = 13
     for (let i = 0; i < rings; i++) {
       const t = i / rings
       const y = start + t * (length - start)
       const k = clamp((y * 11) / length + 1.38, 1, 11.99)
       const center = stem[Math.floor(k)].clone().lerp(stem[Math.ceil(k)], k % 1)
-      const count = 8 - Math.floor(3 * t)
+      const count = 9 - Math.floor(3 * t)
       for (let j = 0; j < count; ++j) {
         const a = turn + (PI2 * j) / count + i * 0.93 + rand() * 0.44
         const span = (2.57 - 1.85 * t) * (rand() * 0.39 + 0.72)
         const spread = (rand() * 0.28 + 0.27) * span
-        const rise = -0.67 + 1.43 * t + (rand() - 0.5) * 0.88
+        const rise = -0.61 + 1.06 * t + (rand() - 0.5) * 0.88
         const tip = center.clone().add(offset(a, span, rise))
-        const light = (0.57 + t * 0.86) * (0.83 + rand() * 0.42)
-        for (const sign of [-1, 1]) {
-          const cross = offset(a + Math.PI / 2, spread * 0.84, sign * spread * 0.65)
-          sprays.card(
-            center.clone().sub(cross),
-            tip.clone().sub(cross),
-            tip.clone().add(cross),
-            center.clone().add(cross),
-            3,
-            light,
-            null,
-            0.82,
-          )
+        const light = (0.51 + t * 0.67) * (0.83 + rand() * 0.42)
+        // A folded, trailing bough with a rising tip. The crease runs
+        // down the stem of the actual needle spray, not across the branch.
+        const tipSlope = rand() * 0.31
+        for (let section = 0; section <= sections; section++) {
+          const u = section / sections
+          const rib = center.clone().lerp(tip, u)
+          rib.y -= Math.sin(u * Math.PI) * (0.19 + tipSlope)
+          const width = spread * (0.55 + 0.71 * Math.sin(u * 3.04))
+          const down = width * (0.61 + tipSlope * 0.56)
+          const shade = light * (0.34 + 0.87 * u)
+          for (let side = -1; side <= 1; side++) {
+            const edge = offset(a + Math.PI / 2, width * side, side ? -down : 0)
+            const ix = sprays.add(rib.clone().add(edge), 0.516 + 0.468 * u, 0.25 + 0.234 * side, shade)
+            if (section && side > -1) sprays.quad(ix - 4, ix - 3, ix, ix - 1)
+          }
         }
       }
     }
@@ -522,9 +529,10 @@ function softShade() {
   })
 }
 
-function wildMaterial(parameters, focus, hunt, wind, grass = false) {
-  const material = new THREE.MeshLambertMaterial({ vertexColors: true, ...parameters })
-  material.customProgramCacheKey = () => (grass ? 'dd-grass' : 'dd-canopy')
+function wildMaterial(parameters, focus, hunt, wind, grass = false, surfaceMap = null) {
+  const Material = surfaceMap ? THREE.MeshStandardMaterial : THREE.MeshLambertMaterial
+  const material = new Material({ vertexColors: true, ...parameters })
+  material.customProgramCacheKey = () => (surfaceMap ? 'dd-granite' : grass ? 'dd-grass' : 'dd-canopy')
   material.onBeforeCompile = (shader) => {
     shader.vertexShader=shader.vertexShader.replace('#include <color_vertex>', `#include <color_vertex>
       vec2 site=instanceMatrix[3].xz;
@@ -540,6 +548,8 @@ function wildMaterial(parameters, focus, hunt, wind, grass = false) {
     shader.uniforms.ddHunt = hunt
     shader.uniforms.ddTime = wind
     shader.uniforms.ddGale = wind.gale
+    shader.uniforms.ddPrecip = wind.precip
+    shader.fragmentShader = 'uniform vec2 ddPrecip;\n' + shader.fragmentShader
     if (grass) {
       shader.vertexShader =
         'uniform float ddTime,ddGale;\n' +
@@ -555,28 +565,49 @@ function wildMaterial(parameters, focus, hunt, wind, grass = false) {
         '#include <normal_fragment_begin>',
         '#include <normal_fragment_begin>\nnormal *= faceDirection;',
       )
+      shader.vertexShader = shader.vertexShader.replace(
+        '#include <project_vertex>',
+        `#include <project_vertex>
+        float ice=smoothstep(123.,186.,-site.y);
+        float base=clamp(position.y*1.14,0.,1.);
+        vColor.rgb*=mix(vec3(.63,.61,.46),vec3(.93,.88,.86),base);
+        vColor.rgb=mix(vColor.rgb,vec3(1.62,1.48,1.34),ice*base);
+        `,
+      )
+      shader.fragmentShader = shader.fragmentShader.replace(
+        '#include <color_fragment>',
+        `#include <color_fragment>
+        vec3 place=(vec4(-vViewPosition,0.)*viewMatrix).xyz+cameraPosition;
+        float drift=max(smoothstep(144.,197.,-place.z),ddPrecip.y*.72);
+        drift*=smoothstep(.043,.21,diffuseColor.g);
+        diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.36,.43,.48),drift*.75);
+        `,
+      )
     } else {
       // A restrained bow near the top keeps the roots anchored to terrain.
-      shader.vertexShader =
-        'uniform float ddTime,ddGale;\n' +
-        shader.vertexShader.replace(
-          '#include <begin_vertex>',
-          `#include <begin_vertex>
-          float phase = dot(instanceMatrix[3].xz, vec2(.32,.43)) + ddTime*1.07;
-          float gust = (.64*sin(phase) + .24*sin(phase*1.73 - position.y*.67))*(1.+ddGale*1.25);
-          gust+=ddGale*(.61+.28*cos(phase*1.83));
-          transformed.x += gust * smoothstep(1.1,7.8,position.y)*.19;
-          transformed.z += .071*cos(phase*1.4) * smoothstep(2.1,6.8,position.y);
-          `,
-        )
+      if (!surfaceMap) {
+        shader.vertexShader =
+          'uniform float ddTime,ddGale;\n' +
+          shader.vertexShader.replace(
+            '#include <begin_vertex>',
+            `#include <begin_vertex>
+            float phase = dot(instanceMatrix[3].xz, vec2(.32,.43)) + ddTime*1.07;
+            float gust = (.64*sin(phase) + .24*sin(phase*1.73 - position.y*.67))*(1.+ddGale*1.25);
+            gust+=ddGale*(.61+.28*cos(phase*1.83));
+            transformed.x += gust * smoothstep(1.1,7.8,position.y)*.19;
+            transformed.z += .071*cos(phase*1.4) * smoothstep(2.1,6.8,position.y);
+            `,
+          )
+      }
       // Keep snow on the shoulders of high crags and upward-facing
       // spruce boughs, with patches of bare rock beneath the ridges.
       shader.vertexShader =
-        'varying float ddSnow;\n' +
+        'varying float ddSnow; uniform vec2 ddPrecip;\n' +
         shader.vertexShader.replace(
           '#include <project_vertex>',
           `#include <project_vertex>
         float shelf = smoothstep(7.,13.,instanceMatrix[3].y+position.y*instanceMatrix[1].y*.55);
+        shelf=max(shelf,max(ddPrecip.y*.81,smoothstep(125.,185.,-site.y)));
         ddSnow = shelf * smoothstep(.16,.88,objectNormal.y);`,
         )
       shader.fragmentShader =
@@ -584,8 +615,20 @@ function wildMaterial(parameters, focus, hunt, wind, grass = false) {
         shader.fragmentShader.replace(
           '#include <color_fragment>',
           `#include <color_fragment>
-        diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.39,.46,.54)+diffuseColor.rgb*.61,ddSnow);`,
+        float bank=ddSnow;
+        float deposit=bank*smoothstep(.012,.124,diffuseColor.g);
+        diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.33,.395,.47)+diffuseColor.rgb*.43,deposit);`,
         )
+      if (surfaceMap) granite(shader, surfaceMap)
+      if (parameters.alphaTest) {
+        shader.fragmentShader = shader.fragmentShader.replace(
+          '#include <normal_fragment_begin>',
+          `#include <normal_fragment_begin>
+          // Light filters through both sides of the fine needles.
+          normal=normalize(normal*faceDirection+viewMatrix[1].xyz*.32);
+          `,
+        )
+      }
       // Crags and tall crowns emerge from a low fog bank. Preserve some
       // detail above the cloud line rather than a solid sky-coloured cutout.
       shader.fragmentShader = shader.fragmentShader.replace(
@@ -606,11 +649,11 @@ function wildMaterial(parameters, focus, hunt, wind, grass = false) {
           '#include <clipping_planes_fragment>',
           `#include <clipping_planes_fragment>
           vec3 fromFocus = vViewPosition + (viewMatrix * vec4(ddFocus, 1.)).xyz;
-          float keep = fromFocus.z < .45 ? smoothstep(.69, 2.69, length(fromFocus.xy)) : 1.;
+          float keep = fromFocus.z < .45 ? smoothstep(.92, 1.21, length(fromFocus.xy * vec2(1.4,.91))) : 1.;
           // At the low landscape angle a tree between the hero and the
           // lens can otherwise cover most of the view as the mage walks.
-          float low = 1. - smoothstep(.08,.47,viewMatrix[1].z);
-          keep *= 1. - low*(1. - smoothstep(-1.85,-.35,fromFocus.z));
+          float low = 1. - smoothstep(.4,.69,viewMatrix[1].z);
+          keep *= 1. - low*(1. - smoothstep(-1.4,-.92,fromFocus.z));
           if (ddHunt.w > 0.) {
             vec3 fromBoss = vViewPosition + (viewMatrix * vec4(ddHunt.xyz, 1.)).xyz;
             if (fromBoss.z < .9) {
@@ -626,14 +669,14 @@ function wildMaterial(parameters, focus, hunt, wind, grass = false) {
   return material
 }
 
-export function createWilds(scene, camera) {
+export function createWilds(scene, camera, surfaceMap) {
   const focus = { value: new V() },
     hunt = { value: new THREE.Vector4(0, 0, 0, 0) },
-    wind = { value: 0, gale: { value: 0 } }
+    wind = { value: 0, gale: { value: 0 }, precip: { value: new THREE.Vector2() } }
   const plantsMap = plants()
   const leafOptions = { map: plantsMap, alphaTest: 0.31, side: THREE.DoubleSide }
   const bark = wildMaterial({ map: surface(true) }, focus, hunt, wind)
-  const stone = wildMaterial({ map: surface(false) }, focus, hunt, wind)
+  const stone = wildMaterial({}, focus, hunt, wind, false, surfaceMap)
   // Pine boughs are often viewed almost edge-on. Isolate that tile to
   // prevent high mip levels from picking up the adjacent gold grass tips.
   const pineCanvas = document.createElement('canvas')
@@ -661,8 +704,9 @@ export function createWilds(scene, camera) {
     batches.push(mesh)
     return mesh
   }
+  const coarse = matchMedia('(pointer:coarse)').matches
   const trees = [false, false, true, true].map((pine, i) => {
-    const [trunk, crown] = tree(120538 + i * 28537, pine)
+    const [trunk, crown] = tree(120538 + i * 28537, pine, coarse)
     return [
       batch(trunk, bark, pine ? 'Fir' : 'Ash', 165, true),
       batch(crown, pine?foliage:autumn, pine?'Needles':'Ash leaves', 165, true),
@@ -670,14 +714,12 @@ export function createWilds(scene, camera) {
   })
   const spires = [19271, 22843, 28074].map((n) => {
     const geometry = rock(n, 7)
-    const uv = geometry.attributes.uv
-    for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i) * 3, uv.getY(i) * 5)
     return batch(geometry, stone, 'Granite ridge', 90, true)
   })
   const rocks = [6327, 9714, 7731].map((n) => batch(rock(n, 2), stone, 'Outcrop', 240, true))
   const chips = batch(
     rock(2136, 0),
-    new THREE.MeshLambertMaterial({ map: stone.map, vertexColors: true }),
+    new THREE.MeshLambertMaterial({ map: surface(false), vertexColors: true }),
     'Shale',
     2700,
   )
@@ -712,7 +754,7 @@ export function createWilds(scene, camera) {
       dummy.rotateY(az)
       dummy.scale.set(w, h, d)
       dummy.updateMatrix()
-      const canopy = mesh.material === bark || mesh.material === foliage
+      const canopy = mesh.material === bark || mesh.material === foliage || mesh.material === autumn
       const lift = canopy ? 3.8 * h : 0
       const radius = canopy ? 4.65 * h + 1.22 : 1.29 + Math.max(w, h, d)
       props.push({
@@ -816,6 +858,10 @@ export function createWilds(scene, camera) {
     wind.gale.value = air
       ? air.intensity * ({ storm: 1, rain: 0.45, snow: 0.33, blood: 0.34 }[air.kind] || 0)
       : 0
+    wind.precip.value.set(
+      air?.kind === 'storm' || air?.kind === 'rain' ? air.intensity : 0,
+      air?.kind === 'snow' ? air.intensity : 0,
+    )
     wind.value = time
     focus.value.set(x, height(x, z) + 1.08, z)
     if (boss) {

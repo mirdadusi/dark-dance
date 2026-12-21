@@ -1,12 +1,14 @@
 import * as T from 'three'
 import { forkedLightning } from './squall.js'
 import { patina } from './patina.js'
+import { escarpment } from './escarpment.js'
 import { solarHour } from './almanac.js'
 
 // The sky is projected at infinity, so its angular size and the roundness of
 // the eclipse survive portrait devices. Layers closer to the mage move in
 // parallax. Mist covers the boundary of the streamed ground patch.
-export function panorama(scene) {
+export function panorama(scene, key) {
+  let ranges
   const sky = new T.Mesh(
     new T.PlaneGeometry(2, 2),
     new T.ShaderMaterial({
@@ -24,7 +26,6 @@ export function panorama(scene) {
         front: { value: new T.Vector4() },
         electric: { value: new T.Vector2() },
         drift: { value: 0 },
-        eye: {value:new T.Vector3()},
       },
       vertexShader: `
         varying vec2 uvSky;
@@ -36,12 +37,7 @@ export function panorama(scene) {
       fragmentShader: `
         varying vec2 uvSky;
         uniform sampler2D horizon, meridian;
-        uniform vec3 mist, shade, eye;
-        float ridge(vec2 p) {
-          float range=sin(p.x*.035+sin(p.y*.026))+cos(p.y*.041+p.x*.018);
-          float detail=abs(sin(p.y*.156-p.x*.12)+.54*cos(dot(p,vec2(.38,.21))));
-          return .076+.028*range+.019*detail+.006*cos(dot(p,vec2(.82,-.67)));
-        }
+        uniform vec3 mist, shade;
         uniform vec2 crop;
         uniform mat3 orientation;
         uniform sampler2D cloudNoise, flashMap;
@@ -100,14 +96,6 @@ export function panorama(scene) {
             sky+=vec3(.55,.78,1.)*electric.x*(3.4*stroke+1.29*arc*density+.14*high.r);
           }
           sky=mix(sky,mist,front.w*(1.-smoothstep(.16,.71,h)*.69));
-          // A lower ridge and a more distant mountain chain have different
-          // parallax. Their appearance depends on the viewer's elevation.
-          vec2 dir=ray.xz/max(length(ray.xz),.001);
-          float northland=smoothstep(78.,231.,-eye.z);
-          float farRidge=ridge(eye.xz+dir*235.)*(1.+northland*.54)-eye.y/235.;
-          float nearRidge=ridge(eye.xz+dir*126.)*.85-eye.y/126.;
-          sky=mix(sky,mist*1.29+.022,(1.-smoothstep(farRidge-.005,farRidge+.003,ray.y))*.68);
-          sky=mix(sky,mist*.73+.007,(1.-smoothstep(nearRidge-.004,nearRidge+.003,ray.y))*.91);
           gl_FragColor=vec4(mix(mist,sky*shade,
             ready*smoothstep(-.012,.21,h)),1.);
           #include <colorspace_fragment>
@@ -130,8 +118,10 @@ export function panorama(scene) {
   const snowMist = new T.Color(0x91aec2)
   const fogMist = new T.Color(0x647585)
   let loaded = false
-  return (camera, v, room, t, world, air) => {
+  function update(camera, v, room, t, world, air) {
     sky.visible = v > 0.035 && room < 0
+    if (sky.visible && !ranges) ranges = escarpment(scene, key)
+    if (!sky.visible) ranges?.(false)
     if (room >= 0) return
     const { kind, intensity, flash } = air
     const blood = kind === 'blood' ? intensity : 0
@@ -160,7 +150,6 @@ export function panorama(scene) {
     const twilight = 1 - T.MathUtils.smoothstep(Math.abs(elevation), 0.1, 0.65)
     const scale = Math.tan((camera.fov * Math.PI) / 360)
     u.crop.value.set(scale * camera.aspect, scale)
-    u.eye.value.copy(camera.position)
     u.orientation.value.setFromMatrix4(camera.matrixWorld)
     u.shade.value.copy(moonTint).lerp(dayTint, daylight)
     scene.fog.color.lerp(haze, v).lerp(twilightMist, v * twilight * 0.6)
@@ -175,5 +164,7 @@ export function panorama(scene) {
     scene.fog.far *= 1 - (0.36 * fog + 0.17 * storm + 0.19 * snow) * (0.42 + 0.58 * v)
     if (!sky.visible) return
     u.mist.value.copy(scene.fog.color)
+    ranges(true, cover + fog * 0.55, snow)
   }
+  return { update, uniforms: u }
 }

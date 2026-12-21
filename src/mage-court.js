@@ -5,9 +5,9 @@ const { PI, cos, sin, sqrt, abs, exp, max } = Math
 const tau = 2 * PI
 const woman = {
   mage: 'woman',
-  skin: 0xd0967a,
+  skin: 0xcd9880,
   hair: 0x442018,
-  iris: 0x59ada8,
+  iris: 0x588f85,
   jaw: 0.88,
   brow: 0.86,
   age: 0.25,
@@ -15,9 +15,9 @@ const woman = {
 }
 const man = {
   mage: 'man',
-  skin: 0xb78064,
+  skin: 0xb8856d,
   hair: 0x261714,
-  iris: 0x789db3,
+  iris: 0x7394a1,
   jaw: 1.116,
   brow: 1.36,
   age: 0.51,
@@ -26,7 +26,7 @@ const man = {
 const gilt = [0xe3b664, 0.53],
   oldGold = [0x81502c, 0.46]
 const crystal = [0x4fcdd7, 0.18, 1.42]
-const strand = (color) => [color, 0.032, -3]
+const strand = (color) => [color, 0.032, -8]
 const points = (count, f) => Array.from({ length: count + 1 }, (_, i) => f(i / count, i))
 
 // Interpolate center lines and width independently. Swept locks have a
@@ -51,9 +51,9 @@ function lock(g, color, path, n = 13, sides = 6) {
 }
 
 function coiffure(g, lady, close) {
-  const dark = lady ? 0x4a201c : 0x302320
-  const middle = lady ? 0x672b21 : 0x3e302b
-  const highlight = lady ? 0x743228 : 0x61554c
+  const dark = lady ? 0x3f1e18 : 0x2c211d
+  const middle = lady ? 0x592920 : 0x3e302b
+  const highlight = lady ? 0x854531 : 0x776a5d
   const scalp = (a, v, lift = 0) => {
     const front = cos(a)
     const brow = 1.858 + 0.232 * ((1 + front) / 2) ** 2.4 - 0.021 * max(0, front) ** 36
@@ -101,9 +101,10 @@ function coiffure(g, lady, close) {
     const k = i / (top - 1),
       x = 2 * k - 1,
       t = sin(k * PI)
-    const rise = lady ? 0.012 * cos(k * 8 + 0.5) : 0.022 * sin(k * 5 + 0.61)
+    const rise = lady ? 0.006 * cos(k * 8 + 0.5) : 0.013 * sin(k * 5 + 0.61)
     const wave = sin(k * 21.73 + 0.33)
-    const r = (0.014 + t * 0.005) * (close ? 0.74 : 1.06) * (1 + 0.27 * cos(12 * i))
+    const r = (0.014 + t * 0.005) * (close ? 0.74 : 1.06) * (1 + 0.31 * cos(8.7 * i))
+    const shift = 0.006 * cos(i * 16.9)
     const color = i % 5 === 1 ? (lady ? highlight : middle) : i % 3 === 1 ? middle : dark
     lock(
       g,
@@ -116,8 +117,8 @@ function coiffure(g, lady, close) {
           0.157 - 0.092 * x * x + 0.003 * cos(k * 17),
           0.88 * r,
         ],
-        [0.155 * x + 0.018 * t, 2.078 + 0.106 * t + rise + 0.014 * wave, 0.087 - 0.064 * x * x, r],
-        [0.164 * x, 2.076 + 0.119 * t + 0.011 * wave, -0.054 + 0.022 * x, 1.03 * r],
+        [0.155 * x + 0.018 * t, 2.078 + 0.106 * t + rise + 0.011 * wave + shift, 0.087 - 0.064 * x * x, r],
+        [0.164 * x, 2.076 + 0.119 * t + 0.009 * wave + shift, -0.054 + 0.022 * x, 1.03 * r],
         [0.143 * x, 2.024 + 0.109 * t, -0.118 - 0.037 * t, 1.15 * r],
         [0.086 * x, 1.936 + 0.044 * t, -0.216, 0.96 * r],
         [0.073 * x - 0.018, 1.831 - 0.029 * t, -0.208 - 0.037 * t, 0.0007],
@@ -170,22 +171,72 @@ function coiffure(g, lady, close) {
   }
   if (lady) {
     for (const s of [-1, 1]) {
-      for (let i = 0; i < 4; i++) {
-        const d = (i - 1.5) * 0.008
+      // Stagger the curls in depth. The last bend drapes over the scarf,
+      // keeping the lock continuous as the head shifts over the shoulders.
+      for (let i = 0; i < (close ? 27 : 5); i++) {
+        const flyaway = i > 4
+        const d = flyaway ? 0.024 * sin(13 * i) : (i - 2) * 0.0069
+        const bend = 0.012 * cos(4.14 * i + s)
+        const width = flyaway ? 0.071 + 0.054 * cos(i * 5) : 1
+        const tip = 1.703 + 0.025 * s + d + 0.046 * sin(i * 7.7)
         lock(
           g,
-          i % 3 ? middle : dark,
+          i % 5 === 3 ? highlight : i % 3 ? middle : dark,
           [
-            [0.106 * s, 2.107, 0.092, 0.007],
-            [(0.131 + d) * s, 2.032, 0.102, 0.012],
-            [(0.131 + d) * s, 1.951, 0.071 + d, 0.009],
-            [(0.113 + d) * s, 1.88, 0.121 + d, 0.009],
-            [(0.143 + d) * s, 1.811 + 0.06 * d, 0.198, 0.006],
-            [(0.125 + d) * s, 1.737 + 0.025 * s + d, 0.233 + d, 0.0002],
+            [0.106 * s, 2.107, 0.092, 0.007 * width],
+            [(0.131 + d) * s, 2.032, 0.102, 0.012 * width],
+            [(0.131 + d) * s, 1.951, 0.071 + d, 0.009 * width],
+            [(0.121 + d + bend) * s, 1.898 + bend, 0.138 + d, 0.008 * width],
+            [(0.153 + d) * s, 1.823 + bend, 0.238, 0.006 * width],
+            [(0.146 + d - bend) * s, 1.773, 0.268 + bend, 0.004 * width],
+            [(0.115 + d - bend) * s, tip, 0.291 + d, 0.00012],
           ],
-          21,
+          flyaway ? 14 : 21,
+          flyaway ? 3 : 6,
         )
       }
+    }
+  }
+  if (!close) return
+  for (let i = 0; i < 69; i++) {
+    const t = i / 68
+    const x = 2 * t - 1
+    const lift = sin(PI * t)
+    const wave = cos(33.7 * i)
+    const y = 2.028 + 0.025 * lift + 0.009 * wave
+    lock(
+      g,
+      i % 4 === 1 ? highlight : middle,
+      [
+        [0.117 * x, y, 0.126 - 0.069 * x * x, 0.00015],
+        [0.127 * x - 0.005, y + 0.011, 0.134 - 0.073 * x * x, 0.00081],
+        [0.132 * x - 0.004, y + 0.029, 0.158 - 0.079 * x * x, 0.00123],
+        [0.167 * x, 2.087 + 0.112 * lift + 0.016 * wave, 0.093 - 0.052 * x * x, 0.00073],
+        [0.151 * x + 0.015, 2.075 + 0.126 * lift + 0.011 * wave, -0.05, 0.00062],
+        [0.112 * x, 1.983 + lift * 0.106, -0.152, 0.00011],
+      ],
+      18,
+      3,
+    )
+  }
+  // Fine, irregular filaments interrupt the swept, continuous silhouettes
+  // of the larger locks in profile. Only the mirror loads these strands.
+  for (const side of [-1, 1]) {
+    for (let i = 0; i < 54; i++) {
+      const a = 0.19 + i * 0.0441
+      const tilt = 0.143 + 0.083 * cos(i * 6.71)
+      const lift = 0.017 + 0.016 * sin(13.13 * i)
+      g.cord(
+        strand(i % 4 === 1 ? highlight : middle),
+        points(11, (f) => {
+          const angle = side * (a + f * (0.86 + tilt))
+          const h = 0.031 + 0.64 * f + 0.081 * sin(12 * i)
+          const [x, y, z] = scalp(angle, h, lift * sin(PI * f))
+          return [x, y + lift * sin(PI * f), z, 0.00012 + 0.00056 * sin(PI * f)]
+        }),
+        0.00065,
+        3,
+      )
     }
   }
 }
@@ -197,7 +248,7 @@ function beard(g, at, close) {
   const line = (u, f, d = 0) => {
     const t = 2 * u - 1,
       r = abs(t)
-    const top = 1.858 + 0.086 * r ** 2.98 - 0.004 * cos(7 * t) + 0.01 * exp(-190 * t * t)
+    const top = 1.859 + 0.086 * r ** 2.98 - 0.004 * cos(7 * t) + 0.017 * exp(-110 * t * t)
     const y = top + (1.793 + 0.038 * r * r - top) * f
     const x = 0.126 * t * (1 - 0.48 * f * f)
     const z = at(x, y) + 0.0007 + f * f * 0.037 + d
@@ -213,10 +264,10 @@ function beard(g, at, close) {
         strand(color),
         points(close ? 11 : 7, (f) => {
           const [x, y, z] = line(u(i), f, 0.00085)
-          const r = (close ? 0.0017 : 0.0046) * sin(f * PI) ** 0.4
+          const r = (close ? 0.00195 : 0.0046) * sin(f * PI) ** 0.4
           return [
-            x - 0.0032 * sin(9 * f + cos(i * 5)),
-            y - 0.009 * f * f * cos(i * 7.9) + 0.011 * (1 - f) * cos(8.7 * i),
+            x - 0.0032 * sin(9 * f + cos(i * 5)) - 0.0017 * sin(i * 19.3),
+            y - 0.009 * f * f * cos(i * 7.9) + 0.009 * (1 - f) * cos(8.7 * i),
             z,
             0.00025 + r,
             0.87 + 0.12 * sin(i * 12),
@@ -227,17 +278,21 @@ function beard(g, at, close) {
       )
     }
     g.bone = 'head'
-    for (let i = 0; i < 18; i++) {
-      const a = i / 18
+    const strands = close ? 46 : 18
+    for (let i = 0; i < strands; i++) {
+      const a = i / strands
+      const w = close ? 0.48 : 1
+      const root = 0.0005 + 0.006 * (0.5 + 0.5 * sin(i * 12.22))
+      const lift = 0.0032 * cos(21.3 * i + side)
       lock(
         g,
-        i === 6 ? 0x4e3a32 : i % 3 ? 0x392621 : 0x281c19,
+        i % 9 === 6 ? 0x66544a : i % 3 ? 0x392621 : 0x281c19,
         [
-          [0, 1.922 - 0.019 * a + 0.002 * sin(8 * i), 0.164, 0.001],
-          [side * 0.016, 1.921 - 0.016 * a + 0.002 * cos(9 * i), 0.17, 0.0024],
-          [side * 0.041, 1.91 - 0.016 * a + 0.002 * sin(5 * i), 0.161, 0.0026],
-          [side * 0.057, 1.897 - 0.014 * a, 0.149, 0.004],
-          [side * (0.073 - 0.011 * a), 1.87 - 0.006 * a + 0.006 * cos(7 * i), 0.13, 0.0007],
+          [side * root, 1.923 - 0.018 * a + 0.002 * sin(8 * i), 0.172, 0.00011],
+          [side * 0.012, 1.916 - 0.015 * a + 0.003 * cos(9 * i), 0.173 + lift, 0.0021 * w],
+          [side * 0.039, 1.911 - 0.017 * a + 0.004 * sin(5 * i), 0.162 + lift, 0.0029 * w],
+          [side * 0.055, 1.898 - 0.017 * a + lift, 0.149 + lift, 0.0031 * w],
+          [side * (0.073 - 0.019 * a), 1.861 - 0.006 * a + 0.009 * cos(7 * i), 0.134 + lift, 0.00017],
         ],
         12,
         4,
