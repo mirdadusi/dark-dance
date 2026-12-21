@@ -1,4 +1,6 @@
 import * as T from 'three'
+import { poseTransition } from './pose-transition.js'
+import { archerPose, bow } from './hunter.js'
 import { warband } from './warbands.js'
 import { riftMantles, riftRegalia } from './rift-regalia.js'
 import { abyssSuit, underCourt } from './under-court.js'
@@ -6,6 +8,7 @@ import { neckWrap, marchingMage, warMantle, tailored, sabaton, villageStaff, for
 import { fittings } from './armorer.js'
 import { vestures, heraldry } from './heraldry.js'
 import { deepCourt, courts } from './deep-court.js'
+import { celestialPlate, cuirass } from './cuirass.js'
 import { finishShader } from './surface-detail.js'
 import { sculpt } from './features.js'
 import { mageHead } from './mage-court.js'
@@ -16,6 +19,7 @@ import {
   drapery,
   attackTrack,
   combatMotion,
+  combatFootwork,
   footfall,
   locomotion,
   reaction,
@@ -40,7 +44,7 @@ for (const side of [-1, 1]) {
     boneNames.push(name + side)
 }
 
-function skeleton(mage) {
+function skeleton(mage, archer) {
   const b = {}
   function joint(name, parent, x, y, z) {
     const bone = (b[name] = new T.Bone())
@@ -68,7 +72,7 @@ function skeleton(mage) {
     joint('fin-1', 'fin1', 0.022, 1.535, -0.403)
   }
   for (const s of [-1, 1]) {
-    if (!mage) joint('fin' + s, 'spine', s * 0.186, 1.563, -0.106)
+    if (!mage && !archer) joint('fin' + s, 'spine', s * 0.186, 1.563, -0.106)
     joint('tail' + s, 'hem', s * 0.263, 0.746, -0.5)
     joint('train' + s, 'tail' + s, s * 0.38, 0.484, -0.569)
     joint('leg' + s, 'hips', s * 0.14, 1.04, 0)
@@ -79,6 +83,8 @@ function skeleton(mage) {
     joint('hand' + s, 'elbow' + s, s * 0.346, 1.009, 0.078)
     joint('digits' + s, 'hand' + s, s * 0.346, 0.938, 0.089)
   }
+  // The hunter reuses the two wing joints for the bending limbs of the bow.
+  if (archer) for (const s of [-1, 1]) joint('fin' + s, 'hand-1', -0.346, 0.975 + 0.13 * s, 0.108)
   return b
 }
 
@@ -139,8 +145,8 @@ class Suit {
         if (Array.isArray(f)) this.paint.push(color.r * f[0], color.g * f[1], color.b * f[2])
         else this.paint.push(color.r * f, color.g * f, color.b * f)
         // For a mage's robe, the last channels hold unwarped pattern coordinates.
-        // On locks of hair they run around and along the strand.
-        const textile = mat[3] === 'heraldry' || mat[2] === -3 || mat[2] === -8
+        // On locks and irises they run around and along the strand or radius.
+        const textile = mat[3] === 'heraldry' || mat[2] === -3 || mat[2] === -8 || mat[3] === 'iris'
         this.finish.push(mat[1] || 0, mat[2] || 0, textile ? j / cols : -1, textile ? i / rows : -1)
         const [a, b, t, c, u = 0] = typeof skin === 'string' ? [skin, skin, 0] : skin
         this.joints.push(
@@ -309,7 +315,7 @@ function surface(hit, remote, fade = 0, school = '') {
     m.opacity = (1 - 0.18 * fade) ** 1.62
   }
   if (remote) m.color.setRGB(0.92, 0.84, 1.13)
-  m.emissive.setRGB(level * 0.27, level * 0.15, level * 0.11)
+  m.emissive.setRGB(level * 0.044, level * 0.013, level * 0.006)
   fabricTexture ||= weave()
   m.onBeforeCompile = (shader) => {
     shader.uniforms.weave = { value: fabricTexture }
@@ -527,6 +533,23 @@ function hood(g, cloth, trim, gem, ghost, archer) {
     )
   }
   g.oval(recess, 0, 1.956, 0.021, 0.165, 0.194, 0.097, 14, 8)
+  if (archer || ghost) {
+    // Bridge the underside of the cowl, leaving the orbital cavity open.
+    g.oval(recess, 0, 2.094, 0.017, 0.176, 0.077, 0.119, 18, 8)
+    for (const edge of [0, 1]) {
+      const along = (i, t, offset) => {
+        const u = edge ? 1 - offset : offset
+        const a = p(u, i, 0.006), b = p(u, i + 1, 0.006)
+        return a.slice(0, 3).map((v, j) => mix(v, b[j], t))
+      }
+      for (let i = 1; i < 6; i++) {
+        for (let j = 0; j < 5; j++) {
+          const t = 0.2 * j
+          g.cord(leather, [along(i, t, 0.014), along(i, t + 0.127, 0.029)], 0.003, 4)
+        }
+      }
+    }
+  }
   if (ghost) {
     // Broken antlers project from the cowl, paired with a smaller inner
     // tine and a drop of ember visible even under a dark sky.
@@ -744,7 +767,8 @@ function torso(g, cloth, trim, plate, gem, mage, ghost, armored, boss, tier, civ
   g.oval(trim, 0, 1.193, 0.17, 0.078, 0.073, 0.029, 8, 3)
   g.oval(gem, 0, 1.193, 0.202, 0.025, 0.041, 0.016, 4, 2)
   if (civilian) return
-  if (armored || mage) {
+  if (mage) cuirass(g, tier, plate, trim)
+  else if (armored) {
     for (let i = 0; i < 3; i++) {
       const h = 1.289 + i * 0.111
       g.shell(
@@ -1235,7 +1259,7 @@ function regalia(g, tier, plate, trim, gem) {
   if (tier >= 6) {
     g.bone = 'spine'
     const lunar = tier === 6
-    g.oval(plate, 0, 1.502, 0.112, 0.259, 0.244, 0.145, 12, 8)
+    celestialPlate(g, lunar, plate, trim)
     oathCrest(g, 0, 1.507, 0.264, lunar, lunar ? 0.12 : 0.172)
     g.bone = 'head'
     for (const s of [-1, 1]) {
@@ -1598,150 +1622,6 @@ function warGear(g, boss, edge = ember) {
     0.019,
   )
 }
-
-function bow(g, edge) {
-  g.bone = 'hand-1'
-  const x = -0.346
-  for (const s of [-1, 1]) {
-    g.cord(wrap, [
-      [x, 0.976, 0.11, 0.036],
-      [x, 0.976 + s * 0.25, 0.117, 0.039],
-      [x, 0.976 + s * 0.546, -0.029, 0.026],
-      [x, 0.976 + s * 0.697, -0.233, 0.021],
-      [x, 0.976 + s * 0.891, -0.176, 0.007],
-    ])
-    g.cord(brass, [
-      [x, 0.976 + s * 0.609, -0.102, 0.032],
-      [x, 0.976 + s * 0.697, -0.233, 0.026],
-      [x, 0.976 + s * 0.891, -0.176, 0.003],
-    ])
-  }
-  g.cord(
-    ivory,
-    [
-      [x, 0.26, -0.218],
-      [x, 0.976, -0.344, 0.004, 1, 'arrow'],
-      [x, 1.69, -0.218],
-    ],
-    0.004,
-    4,
-  )
-  g.bone = 'arrow'
-  g.cord(
-    wrap,
-    [
-      [x, 0.975, -0.369],
-      [x, 0.975, 0.638],
-    ],
-    0.011,
-  )
-  g.cord(edge, [
-    [x, 0.975, 0.631, 0.042],
-    [x, 0.975, 0.753, 0.001],
-  ])
-  g.bone = 'spine'
-  g.cord(leather, [
-    [-0.179, 1.067, -0.237, 0.105],
-    [0.215, 1.834, -0.233, 0.132],
-  ])
-  g.cord(brass, [
-    [0.19, 1.778, -0.233, 0.133],
-    [0.215, 1.834, -0.233, 0.142],
-  ])
-  for (let i = 0; i < 6; i++) {
-    const start = 0.138 + 0.087 * (i % 3),
-      z = -0.288 + (i % 2) * 0.098,
-      y = 2.052 + sin(i) * 0.056
-    g.cord(
-      wrap,
-      [
-        [start, 1.813, z],
-        [start + 0.156, y, z],
-      ],
-      0.012,
-      4,
-    )
-    // Three split feather vanes wrap each shaft above the quiver rim.
-    for (let vane = 0; vane < 3; vane++) {
-      const a = vane * tau / 3 + 0.86 * i
-      g.grid([vane ? 0x7d2226 : 0xd5c4a3, 0.036, -3], 2, 8, (u, v, j, k) => {
-        const reach = u * (0.027 + 0.011 * v) * (k === 3 + i % 4 ? 0.58 : 1)
-        const t = 0.48 + 0.46 * v + 0.046 * u
-        return [
-          start + 0.156 * t + reach * cos(a),
-          1.813 + (y - 1.813) * t - reach * cos(a) * 0.58,
-          z + reach * sin(a),
-          0.53 + 0.47 * v + 0.18 * cos(15 * v + i),
-        ]
-      })
-    }
-  }
-}
-
-// Two-bone reach for a moving bow. The wrists follow the shaft while
-// the elbow of the drawing arm moves back as the hunter takes aim.
-const archerPose = (() => {
-  const across = vec(0, 1, 0),
-    shoulder = vec(),
-    forearm = vec(),
-    line = vec(),
-    bend = vec(),
-    upper = vec()
-  const hold = vec()
-  const aim = new T.Quaternion(),
-    turn = new T.Quaternion(),
-    angles = new T.Euler()
-  return function aimBow(b, raised, step, { draw, loose, shaft }) {
-    const yaw = 0.22 + 0.46 * raised
-    b.spine.rotation.y = yaw
-    b.head.rotation.y = -yaw * 0.86
-    b.spine.rotation.x -= 0.183 * raised + 0.061 * loose
-    b.head.rotation.x += 0.109 * raised
-    aim.setFromEuler(angles.set(0.26 * (1 - raised) - 0.07 * loose, -yaw, 0.54 - 0.48 * raised, 'YXZ'))
-    // Keep the bow arm extended. Pull the nock towards the cheek,
-    // allowing the drawing hand to slip past it after release.
-    const pull = 0.307 + 0.294 * draw
-    hold
-      .set(-0.103 + 0.156 * raised, 1.39 + 0.354 * raised + 0.046 * step, 0.287 + 0.212 * raised - 0.294 * draw)
-      .applyAxisAngle(across, -yaw)
-    b.arrow.position.copy(hold).sub(b.spine.userData.rest)
-    b.arrow.quaternion.copy(aim)
-    // The string's middle vertex lies exactly on this joint. Scaling
-    // the shaft along Z therefore leaves the string connected.
-    b.arrow.scale.z = Math.max(0.001, shaft)
-    b.digits1.rotation.z = -0.41 + 0.51 * loose
-    for (const s of [-1, 1]) {
-      const arm = b['arm' + s],
-        elbow = b['elbow' + s],
-        hand = b['hand' + s]
-      shoulder.copy(arm.userData.rest)
-      line
-        .set(s < 0 ? 0 : 0.031 + 0.112 * loose, 0.034, s < 0 ? pull : -0.024 - 0.405 * loose)
-        .applyQuaternion(aim)
-        .add(hold)
-        .sub(shoulder)
-      const u = elbow.position.length(),
-        v = hand.position.length()
-      const d = min(u + v - 0.001, max(line.length(), abs(u - v) + 0.001))
-      line.normalize()
-      const projection = (u * u - v * v + d * d) / (2 * d)
-      // Project the draw elbow outwards in aiming space. A pole in
-      // chest space could cross the nock line and flip through the hood.
-      if (s > 0) bend.set(1, -0.66 + (draw + loose) * 0.81, 0).applyAxisAngle(across, -yaw)
-      else bend.set(-1, -1, -0.79)
-      bend.addScaledVector(line, -bend.dot(line)).normalize()
-      upper
-        .copy(line)
-        .multiplyScalar(projection)
-        .addScaledVector(bend, Math.sqrt(max(0, u * u - projection * projection)))
-      forearm.copy(line).multiplyScalar(d).sub(upper)
-      arm.quaternion.setFromUnitVectors(bend.copy(elbow.position).normalize(), upper.normalize())
-      turn.setFromUnitVectors(bend.copy(hand.position).normalize(), forearm.normalize())
-      elbow.quaternion.copy(arm.quaternion).invert().multiply(turn)
-      hand.quaternion.copy(turn).invert().multiply(aim)
-    }
-  }
-})()
 
 const residents = {
   ...Object.fromEntries(
@@ -2446,6 +2326,7 @@ function outfit(kind, weapon, armor, hunt, accent, dungeon, wing, cave, rift, ab
   if (mage) vestments(g, cloth, trim, plate, gem)
   if (royal) regent(g, dungeon, wing, trim, plate, gem)
   if (mage && armor >= 4) regalia(g, armor, plate, trim, gem)
+  const garmentIndices = g.indices.length
   if (mage) staff(g, weapon)
   if (archer) bow(g, gem)
   if (royal && wing === 0) staff(g, crypt ? 6 : 7)
@@ -2455,6 +2336,7 @@ function outfit(kind, weapon, armor, hunt, accent, dungeon, wing, cave, rift, ab
   if (hunt != null) huntRegalia(g, hunt, trim, gem)
   if (rift != null) riftRegalia(g, rift)
   const geometry = g.geometry()
+  if (mage) geometry.userData.garmentIndices = garmentIndices
   patterns.set(key, geometry)
   return geometry
 }
@@ -2513,7 +2395,7 @@ export function createActor(kind, hunt, accent, dungeon, wing, cave, rift, abyss
     archer = kind === 'archer',
     boss = kind === 'warden'
   const root = new T.Group(),
-    b = skeleton(mage)
+    b = skeleton(mage, archer)
   const model = new T.SkinnedMesh(
     outfit(kind, 0, 0, hunt, accent, dungeon, wing, cave, rift, abyss, rank),
     surface(0, false),
@@ -2569,7 +2451,10 @@ export function createActor(kind, hunt, accent, dungeon, wing, cave, rift, abyss
   if (mage || archer || boss) tip.add(magic)
   const gaze = halo(mage ? 0x249cff : accent || 0xff2805, mage ? 0.196 : 0.382)
   if (!trader && !mage && hunt !== 2) b.head.add(gaze)
-  gaze.position.set(0, 0.165, 0.231)
+  if (archer) {
+    gaze.scale.setScalar(0.135)
+    gaze.position.set(0.06, 0.165, 0.196)
+  } else gaze.position.set(0, 0.165, ghost ? 0.19 : 0.231)
   const angle = new T.Euler(),
     desired = new T.Quaternion()
   const phase = Math.random() * tau
@@ -2585,8 +2470,9 @@ export function createActor(kind, hunt, accent, dungeon, wing, cave, rift, abyss
   const strike = !mage && !trader && attackTrack(kind, chopping || ghost)
   const advance = locomotion(phase, model.scale.y, boss)
   const follow = followThrough(boss || kind === 'knight')
-  let fall = 0,
-    equipped = 0,
+  const transition = poseTransition(b, mage, boss || kind === 'knight', ghost)
+  const footwork = (mage || kind === 'knight') && combatFootwork(b, kind === 'knight')
+  let equipped = 0,
     tailored = '',
     action = 0
   const tier = (value) => Math.max(0, Math.min(jewels.length - 1, value | 0))
@@ -2638,6 +2524,12 @@ export function createActor(kind, hunt, accent, dungeon, wing, cave, rift, abyss
       model.scale.set(lady ? 0.814 : 0.912, lady ? 0.977 : 1, lady ? 0.915 : 0.986)
       b.head.scale.set(lady ? 0.986 : 0.916, lady ? 0.818 : 0.836, lady ? 0.891 : 0.846)
     }
+    const fall = transition.advance(params, dt)
+    if (fall === null) {
+      if (strike) strike(0, dt, true)
+      action = 0
+      return
+    }
     const heading = params.yaw ?? root.rotation.y
     const bearing = (params.movingAngle ?? heading) - heading
     const { stride, speed, distance, across, ahead } = advance(moving && !dead, velocity, dt, bearing)
@@ -2648,7 +2540,6 @@ export function createActor(kind, hunt, accent, dungeon, wing, cave, rift, abyss
     const look = T.MathUtils.clamp(aim, -0.55, 0.55)
     const reactionScale = boss ? 0.39 : ghost ? 1.26 : 1
     const twist = lean * 0.26
-    fall = T.MathUtils.damp(fall, dead ? 1 : 0, dead ? 5 : 12, dt)
     const breath = sin(time * 2.35 + phase),
       breeze = sin(time * 3.1 + phase)
     const gait = -sin(stride - 0.79) * speed * ahead,
@@ -2733,7 +2624,8 @@ export function createActor(kind, hunt, accent, dungeon, wing, cave, rift, abyss
     b.spine.rotation.z += 0.13 * load
     b.head.rotation.x += 0.12 * load - 0.09 * swing
     b.head.rotation.y -= 0.32 * wind
-    b.spine.scale.set(1 + 0.012 * breath, 0.998 + 0.004 * breath, 1 + 0.019 * breath)
+    // Breathing must not stretch the hunter's bow and string.
+    if (!archer) b.spine.scale.set(1 + 0.012 * breath, 0.998 + 0.004 * breath, 1 + 0.019 * breath)
     if (fins) fins(time + phase, dt, wind, swing, attack, breath, stagger, fall)
     if (!ghost && !trader) {
       const transfer = settle(stride, speed, step, attack, fall, dt)
@@ -2852,7 +2744,8 @@ export function createActor(kind, hunt, accent, dungeon, wing, cave, rift, abyss
         )
       } else if (mage && s === 1) {
         armX = -0.142 + 0.235 * pumping - 0.863 * attack - 1.39 * tempest + 0.66 * nova + 0.94 * blink
-        armZ = 0.475 - 0.231 * attack + 0.081 * idle * breath + 0.861 * nova
+        // Keep Frost Nova's low sweep below the shoulder as the lead foot lifts.
+        armZ = 0.475 - 0.231 * attack + 0.081 * idle * breath + 0.68 * nova
         elbowX = -0.616 - 0.165 * attack + 0.31 * tempest
         elbowZ = -0.23
         tilt =
@@ -2900,7 +2793,17 @@ export function createActor(kind, hunt, accent, dungeon, wing, cave, rift, abyss
     }
     if (mage && tailored && tempest) schoolPose(b, tailored, tempest, load)
     const lungeStep = combat ? combat(time, dt, params, speed, fall, stagger, flinch, wind, swing) : 0
-    if (feet) feet(stride, speed, fall, distance, brace, across, ahead, lungeStep, params.ground, dt)
+    const stance = footwork && footwork(cast, spell, pose, speed, fall)
+    if (feet) feet(stride, speed, fall, distance, brace, across, ahead, lungeStep, params.ground, dt, stance)
+    if (kind === 'knight' && pose.cross) {
+      // The wrist rolls over after contact as the body turns through the
+      // cut. The shield checks the rotation and the head tracks the mark.
+      b.hand1.rotateZ(0.61 * pose.cross)
+      b.arm1.rotation.y += 0.15 * pose.cross
+      b['arm-1'].rotation.z += 0.19 * pose.cross
+      b.spine.rotation.y -= 0.16 * pose.cross
+      b.head.rotation.y += 0.13 * pose.cross
+    }
     if (lady) {
       const sway = b.fin1.rotation,
         end = b['fin-1'].rotation
@@ -2912,6 +2815,7 @@ export function createActor(kind, hunt, accent, dungeon, wing, cave, rift, abyss
       end.z = T.MathUtils.damp(end.z, sway.z * 1.7 + 0.026 * breath, 6, dt)
       end.x = T.MathUtils.damp(end.x, (dip - sway.x) * 0.81 + 0.105 * speed, 8, dt)
     }
+    transition.finish(dt)
   }
   animate(0, 0)
   return { root, tip, animate, dispose: () => bones.dispose() }

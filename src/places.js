@@ -68,7 +68,9 @@ export const WAYPOINTS = [
   ...FALLS,
   ...reaches,
 ]
-export const interiorAt = (x) => ROOMS.findIndex((s) => Math.abs(x - s.cx) < 39)
+// Every interior is stored east of the outdoor map. The vast majority
+// of collision checks can reject the entire room list immediately.
+export const interiorAt = (x) => x <= LIMIT ? -1 : ROOMS.findIndex((s) => Math.abs(x - s.cx) < 39)
 export const entrance = (i) => ({ x: ROOMS[i].cx, z: ROOMS[i].entryZ ?? (i < 2 ? 10 : 24) })
 export const throne = (i) => ({ x: CASTLES[i].cx, z: -7 })
 export const bossPoint = (i) => ({ x: DUNGEONS[i].cx, z: -62 })

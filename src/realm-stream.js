@@ -1,5 +1,7 @@
 // The authoritative simulation has one population. Replication only builds
 // nearby scenes, and never puts a private hero into a shared row cache.
+import { personal } from './hero-snapshot.js'
+import { sceneDelta } from './scene-delta.js'
 import { inRift, rifts } from './rifts.js'
 import { floorAt } from './abyss-plan.js'
 import { tradePartner } from './trade.js'
@@ -91,89 +93,60 @@ export function publicMage(p) {
 
 export const publicEnemy = ({ home, patrol, post, cd, attacks, ...visible }) => visible
 
-// The cold half changes on loot, level, gear or quest updates. Moving and
-// casting don't have to resend the whole spellbook, inventory, and quest log.
-function personal(p, peer) {
-  const {
-    x,
-    z,
-    yaw,
-    hp,
-    mp,
-    combat,
-    hurt,
-    safe,
-    rescue,
-    cd,
-    potionCd,
-    signatureCd,
-    weaveUntil,
-    frozen,
-    respawn,
-    echo,
-    ...rest
-  } = p
-  const json = JSON.stringify(rest)
-  const update = peer.cold === json
-  peer.cold = json
-  return update
-    ? {
-        x,
-        z,
-        yaw,
-        hp,
-        mp,
-        combat,
-        hurt,
-        safe,
-        rescue,
-        cd,
-        potionCd,
-        signatureCd,
-        weaveUntil,
-        frozen,
-        respawn,
-        echo,
+// Replicas are materialized only for rows that somebody can see. Do not
+// copy or serialize all 1,000 private mages in a densely packed village.
+// The row used by the spatial index is always the public projection.
+function encode(next, previous, row, shot = false) {
+  const { id } = row
+  return {
+    id,
+    row,
+    full: null,
+    ready: false,
+    prepare() {
+      if (this.ready) return
+      this.ready = true
+      const { x, z, yaw, life, hp, combat, hurt, safe, rescue, frozen, respawn, windup, tx, tz, aggro } = row
+      const old = previous?.get(id)
+      const tuple = [id, round(x), round(z), round(shot ? life : yaw)]
+      if (!shot) {
+        tuple.push(round(hp), round(hurt || 0), round(frozen || 0))
+        if (row.kind) tuple.push(round(windup), round(tx), round(tz), aggro)
+        else tuple.push(Number(combat > 0), Number(safe > 0), round(rescue || 0), round(respawn || 0))
       }
-    : p
+      const motion = JSON.stringify(tuple)
+      const shape = staticFields(row, shot)
+      next.set(id, { shape, motion })
+      this.delta =
+        old?.shape !== shape ? (this.full = JSON.stringify(row)) : old.motion === motion ? null : motion
+    },
+  }
 }
 
-// A row is encoded once per broadcast. Motion alone uses a small tuple,
-// otherwise a full replacement also clears properties that disappeared.
-function encode(next, previous, row, shot = false) {
-  const {
-    id,
-    x,
-    z,
-    yaw,
-    life,
-    hp,
-    combat,
-    hurt,
-    safe,
-    rescue,
-    frozen,
-    respawn,
-    windup,
-    tx,
-    tz,
-    aggro,
-    ...rest
-  } = row
-  const old = previous?.get(id)
-  const shape = JSON.stringify(rest)
-  const tuple = [id, round(x), round(z), round(shot ? life : yaw)]
-  if (!shot) {
-    tuple.push(round(hp), round(hurt || 0), round(frozen || 0))
-    if (row.kind) tuple.push(round(windup), round(tx), round(tz), aggro)
-    else tuple.push(Number(combat > 0), Number(safe > 0), round(rescue || 0), round(respawn || 0))
+function staticFields(row, shot) {
+  if (!row.kind) {
+    const { name, level, maxHp, weapon, armor, clan, school, appearance, echo, forged } = row
+    return JSON.stringify([
+      name,
+      level,
+      maxHp,
+      weapon,
+      armor,
+      clan,
+      school,
+      appearance,
+      echo,
+      forged.weapon[weapon],
+      forged.armor[armor],
+    ])
   }
-  const motion = JSON.stringify(tuple)
-  next.set(id, { shape, motion })
-  const full = old?.shape === shape ? null : JSON.stringify(row)
-  return { id, row, full, delta: full ?? (old.motion === motion ? null : motion) }
+  if (shot) {
+    const { id, x, z, life, ...fixed } = row
+    return JSON.stringify(fixed)
+  }
+  const { id, x, z, yaw, hp, hurt, frozen, windup, tx, tz, aggro, ...fixed } = row
+  return JSON.stringify(fixed)
 }
-const rowJSON = (r) => (r.full ??= JSON.stringify(r.row))
 
 function globalState(room, globals) {
   const next = new Map(),
@@ -199,9 +172,12 @@ export function realmBroadcast(room, events) {
   for (const { id, name, level, clan } of heroes) if (clan) world.clanRoster[id] = { id, name, level, clan }
   world.riftCounts = rifts.map((_, i) => heroes.reduce((n, p) => n + Number(inRift(p, i)), 0))
   const globals = globalState(room, world)
+  let resetWorld
   const next = new Map(),
     prior = room.spatialRows
   const mages = new Map()
+  const lastVisible = room.visibleCells
+  room.visibleCells = new Map()
   const byCell = new Map(),
     views = new Map()
   for (const p of heroes) {
@@ -247,8 +223,13 @@ export function realmBroadcast(room, events) {
             if (bucket) for (const r of bucket) if (near(r.row)) list.push(r)
           }
       }
-      list.sort((x, y) => distance(x.row, center) - distance(y.row, center))
+      // Neighbours at the edge should not disappear and reappear every
+      // time two mages pass each other. Keep an existing tie within 3 m.
+      const kept = lastVisible?.get(k)
+      const score = (r) => distance(r.row, center) - (kept?.has(r.id) ? 9 : 0)
+      list.sort((x, y) => score(x) - score(y))
       list.length = Math.min(nearbyLimit, list.length)
+      room.visibleCells.set(k, new Set(list.map((r) => r.id)))
     } else list.push(...mages.values())
     const floor = floorAt(hero.x)
     const scene = {
@@ -259,18 +240,20 @@ export function realmBroadcast(room, events) {
       dangers: dangers.filter((s) => near(s.row)),
       effects: effects.filter((e) => globalEvents.has(e.type) || !Number.isFinite(e.x) || near(e)),
     }
+    scene.delta = sceneDelta(scene, shots, actions)
     views.set(k, scene)
     return scene
   }
   return (peer, legacy = false) => {
     const hero = players[peer.id]
     const scene = nearby(hero)
-    const selected = new Set(scene.list)
-    selected.add(mages.get(peer.id))
+    let extra
+    const include = (id) => {
+      const row = mages.get(id)
+      if (row && !scene.list.includes(row) && !extra?.includes(row)) (extra ??= []).push(row)
+    }
     if (crowded) {
-      const include = (id) => {
-        if (mages.has(id)) selected.add(mages.get(id))
-      }
+      include(peer.id)
       include(tradePartner(room, peer.id))
       for (const id of room.byId.get(peer.id).profile.friends)
         if (players[id] && distance(hero, players[id]) <= localRange) include(id)
@@ -279,6 +262,7 @@ export function realmBroadcast(room, events) {
     // A previous-generation tab may already be playing when the crowd
     // grows. Still bound its view, with the older full-frame envelope.
     if (legacy) {
+      const selected = extra ? scene.list.concat(extra) : scene.list
       const nearbyPlayers = Object.create(null)
       const nearbyBolts = scene.dangers.map((b) => b.row)
       const localEvents = scene.effects.slice()
@@ -302,54 +286,15 @@ export function realmBroadcast(room, events) {
         },
       })
     }
-    const before = peer.rows
-    const rows = new Set()
-    const friends = [],
-      monsters = [],
-      missiles = []
-    const visibleEvents = scene.effects.slice()
-    const insert = (entry, dest) => {
-      const id = entry.id
-      rows.add(id)
-      const change = before?.has(id) ? entry.delta : rowJSON(entry)
-      if (change) dest.push(change)
-    }
-    for (const entry of selected) {
-      if (entry.id !== peer.id) insert(entry, friends)
-      const ownerShots = shots.get(entry.id)
-      if (ownerShots) for (const b of ownerShots) insert(b, missiles)
-      const ownerEvents = actions.get(entry.id)
-      if (ownerEvents) visibleEvents.push(...ownerEvents)
-    }
-    for (const e of scene.foes) insert(e, monsters)
-    for (const b of scene.dangers) insert(b, missiles)
-    if (personalEvents.has(peer.id)) visibleEvents.push(...personalEvents.get(peer.id))
-    const gone = []
-    if (before) for (const id of before) if (!rows.has(id)) gone.push(id)
-    peer.rows = rows
-    if (!before) peer.cold = null
-    const msg = JSON.stringify({
-      type: 'state',
-      events: visibleEvents,
-      drops: ownDrops.get(peer.id) || [],
-      hero: personal(hero, peer),
-      patch: {
-        v: 2,
-        reset: !before,
-        gone,
-      },
-    })
+    if (!peer.rows) peer.cold = null
+    const globalsJSON = peer.rows ? globals : (resetWorld ??= JSON.stringify(world))
+    const drops = ownDrops.get(peer.id)
     return (
-      msg.slice(0, -2) +
-      ',"world":' +
-      (before ? globals : JSON.stringify(world)) +
-      ',"players":[' +
-      friends.join(',') +
-      '],"enemies":[' +
-      monsters.join(',') +
-      '],"bolts":[' +
-      missiles.join(',') +
-      ']}}'
+      '{"type":"state","hero":' +
+      JSON.stringify(personal(hero, peer)) +
+      ',"drops":' +
+      (drops ? JSON.stringify(drops) : '[]') +
+      scene.delta(peer, extra, personalEvents.get(peer.id), globalsJSON)
     )
   }
 }

@@ -16,6 +16,7 @@ import { cartNear, threatened, roadTarget } from './vigil.js'
 import { academy, schoolLink, ultimateButton } from './grimoire.js'
 import { riteOf, rites } from './disciplines.js'
 import { climate, skyNames } from './climate.js'
+import { controlChannel } from './control-channel.js'
 import { readState } from './stream.js'
 import { elderTalk, elderJournal, rankSummary, ascentPanel, riverside, riverGoal } from './echoes.js'
 import { elderAt } from './pilgrimage.js'
@@ -1197,6 +1198,7 @@ async function connect(create, importedToken, account) {
       token = m.token
       state.invite = m.invite
       state.publicOrigin = m.publicOrigin
+      transmit = controlChannel()
       state.capacity = m.capacity || 4
       play(m.world, m.id, m.code)
     }
@@ -1514,18 +1516,11 @@ document.addEventListener('visibilitychange', () => {
     control.reset()
   }
 })
-let lastControl, lastTransmission = 0
+let transmit = controlChannel()
 setInterval(() => {
   if (online() && socket?.readyState === WebSocket.OPEN && socket.bufferedAmount < 64000) {
     const input = control.input()
-    const json = JSON.stringify({ type: 'input', ...input })
-    // Send a stop or a new direction immediately. Renew unchanged movement
-    // inside the host’s 300 ms expiry. Never suppress a tap or held spell.
-    const now = performance.now()
-    if (input.cast < 0 && !input.action && json === lastControl && now - lastTransmission < 130) return
-    socket.send(json)
-    lastControl = json
-    lastTransmission = now
+    if (transmit(input, performance.now())) socket.send(JSON.stringify({ type: 'input', ...input }))
   }
 }, 1000 / 30)
 

@@ -8,7 +8,7 @@ Sign out before switching devices, then sign in with the same public mage name a
 
 The clients support portrait and landscape, safe areas and a retry screen for failed loads. A broken game socket returns the player to the game's sign-in flow. The clients do not collect credentials or request storage, camera, contact or location permissions. The Android back action opens the pause menu or backs out of the active panel.
 
-The 0.11.0 clients also load the 0.14.0 Veil of Ashes gameplay update. At a waystone tap the map, travel to Ashen Crypt or Embervault, reopen the map and select a lower floor. Tap **Rifts** below the minimap or choose **Rifts & Spell Marks** in the game menu. Use the same public sign-in to keep your earned marks across devices.
+The 0.11.0 clients also load the 0.15.0 Iron Vigil gameplay update. At a waystone tap the map, travel to Ashen Crypt or Embervault, reopen the map and select a lower floor. Tap **Rifts** below the minimap or choose **Rifts & Spell Marks** in the game menu. Use the same public sign-in to keep your earned marks across devices.
 
 ## Settings and safety
 

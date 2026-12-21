@@ -1,0 +1,58 @@
+{
+  "version": "2.0.0",
+  "tasks": [
+    {
+      "label": "Dark Dance · Check requirements",
+      "type": "process",
+      "command": "npm",
+      "args": ["run", "check:vault"],
+      "group": "test",
+      "problemMatcher": []
+    },
+    {
+      "label": "Dark Dance · Run examples",
+      "type": "process",
+      "command": "npm",
+      "args": ["run", "test:bdd"],
+      "group": "test",
+      "problemMatcher": []
+    },
+    {
+      "label": "Dark Dance · Run open requirement",
+      "type": "process",
+      "command": "npm",
+      "args": ["run", "test:bdd"],
+      "group": "test",
+      "problemMatcher": [],
+      "options": {
+        "env": {
+          "DD_REQUIREMENT": "${file}"
+        }
+      }
+    },
+    {
+      "label": "Dark Dance · Focused watch",
+      "type": "process",
+      "command": "npm",
+      "args": ["run", "test:watch"],
+      "group": "test",
+      "problemMatcher": []
+    },
+    {
+      "label": "Dark Dance · All tests",
+      "type": "process",
+      "command": "npm",
+      "args": ["test"],
+      "group": "test",
+      "problemMatcher": []
+    },
+    {
+      "label": "Dark Dance · Profile realm",
+      "type": "process",
+      "command": "npm",
+      "args": ["run", "profile:realm"],
+      "group": "test",
+      "problemMatcher": []
+    }
+  ]
+}

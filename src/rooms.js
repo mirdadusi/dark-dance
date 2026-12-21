@@ -1,5 +1,6 @@
 // One process hosts persistent worlds. The simulation only sees online mages.
 // The invitation code identifies a world. A private key identifies one mage.
+import { deliveryDue, realmClock, STEP_MS } from './realm-clock.js'
 import { streamFrame } from './stream.js'
 import { realmBroadcast, privateEvent, publicMage, publicEnemy } from './realm-stream.js'
 import { isIP } from 'node:net'
@@ -21,15 +22,14 @@ import {
   REALM_SIZE,
   sendPeer,
 } from './citizens.js'
-import { advanceTime, step, validAction } from './sim.js'
+import { advanceTime, step } from './sim.js'
+import { acceptInput, inputForStep } from './realm-input.js'
 import { changeClan, depart, enterParty, partyStore } from './party-store.js'
 
 const ROOM_LIMIT = 24
 const PARTY_SIZE = 8
-const STEP_MS = 50
 const SAVE_MS = 3000
 const MAX_BUFFER = 256 * 1024
-const finite = (n) => (Number.isFinite(n) ? n : 0)
 
 function reject(ws, message, reason) {
   if (ws.readyState === WebSocket.OPEN) {
@@ -42,22 +42,6 @@ function notice(ws, message) {
   if (ws.readyState === WebSocket.OPEN && ws.bufferedAmount < MAX_BUFFER) {
     ws.send(JSON.stringify({ type: 'notice', message }))
   }
-}
-
-function acceptInput(peer, data) {
-  peer.input.x = finite(data.x)
-  peer.input.z = finite(data.z)
-  peer.lastInput = Date.now()
-  // Keep the aim from the actual press. A neutral packet can arrive between
-  // a quick tap at 30 Hz and the next simulation update at 20 Hz.
-  if (Number.isInteger(data.cast) && data.cast >= 0 && data.cast < 5) {
-    peer.input.cast = data.cast
-    peer.input.auto = data.auto === true || !Number.isFinite(data.ax) || !Number.isFinite(data.az)
-    peer.input.ax = finite(data.ax)
-    peer.input.az = finite(data.az)
-  }
-  // Keep fast successive menu choices in order between simulation ticks.
-  if (validAction(data.action) && peer.actions.length < 8) peer.actions.push(data.action)
 }
 
 // Encode the large battlefield once per tick. Clients merge their own
@@ -82,31 +66,27 @@ function battlefield(world, id) {
   }
 }
 
-function tick(room, now) {
+function tick(room, now, steps, deadline) {
   const inputs = Object.create(null)
-  for (const peer of room.members) {
-    if (now - peer.lastInput > 300) {
-      peer.input = {}
-      peer.actions.length = 0
-    }
-    peer.input.action = peer.actions.shift()
-    inputs[peer.id] = peer.input
+  let events
+  for (let i = 0; i < steps; i++) {
+    for (const peer of room.members) inputs[peer.id] = inputForStep(peer, now)
+    const changes = step(room.world, inputs, STEP_MS / 1000)
+    if (!events) events = changes
+    else for (const event of changes) events.push(event)
+    checkTrades(room)
   }
-  const events = step(room.world, inputs, STEP_MS / 1000)
-  checkTrades(room)
   const shared = room.world.publicRealm
-  for (const { input } of room.members) {
-    delete input.action
-    input.cast = -1
-  }
   // Keep the 20 Hz simulation clock during rush hour. Combine every pair
   // of frames, including one-shot input effects, for a 10 Hz network feed.
-  if (shared && room.members.size > 128 && !room.pending) {
-    room.pending = events
+  const lateness = performance.now() - deadline
+  if (shared && room.members.size > 128 && !deliveryDue(room, steps, lateness >= 0, lateness)) {
+    room.pending = room.pending ? room.pending.concat(events) : events
     return events
   }
   const visible = room.pending ? room.pending.concat(events) : events
   room.pending = null
+  room.pendingSteps = 0
   const modern = shared && realmBroadcast(room, visible)
   let packet = shared ? null : JSON.stringify({ type: 'state', world: room.world, events })
   let view, frame
@@ -452,17 +432,20 @@ export function attachRooms(
     })
   })
 
-  // Schedule against the next clock deadline. If a heavy broadcast pushes
-  // a tick late, use the spare time on the following simulation-only tick.
-  // Never run an unbounded catch-up loop after a suspended host wakes up.
-  let deadline = performance.now() + STEP_MS
+  const clock = realmClock(performance.now())
   let timer = setTimeout(simulate, STEP_MS).unref()
   function simulate() {
+    const { steps, deadline } = clock(performance.now())
+    if (steps) update(steps, deadline)
+    timer = setTimeout(simulate, Math.max(1, Math.ceil(deadline - performance.now()))).unref()
+  }
+  function update(steps, deadline) {
     const now = Date.now()
     for (const room of rooms.values()) {
       if (room === realm) {
         if (!room.members.size && (!room.failed || !room.accounts.size)) {
-          room.pending = room.spatialRows = room.globalRows = room.priorRows = null
+          room.pendingSteps = 0
+          room.pending = room.visibleCells = room.spatialRows = room.globalRows = room.priorRows = null
           if (now - room.at >= 1000) {
             const seconds = (now - room.at) / 1000
             advanceTime(room.world, seconds)
@@ -476,7 +459,7 @@ export function attachRooms(
         }
         room.at = now
       }
-      const events = room.members.size ? tick(room, now) : []
+      const events = room.members.size ? tick(room, now, steps, deadline) : []
       if (
         now >= room.nextSave ||
         events.some(
@@ -504,9 +487,6 @@ export function attachRooms(
         checkpoint(room)
       }
     }
-    const end = performance.now()
-    deadline = Math.max(end, deadline + STEP_MS)
-    timer = setTimeout(simulate, Math.max(1, deadline - end)).unref()
   }
   // Owner decisions arrive through the private directory only. Keep the
   // queue moving and expire old evidence even while all mages are offline.

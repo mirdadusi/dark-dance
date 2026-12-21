@@ -140,3 +140,61 @@ test('broad-phase lookup keeps every target in reach in simulation order, includ
     }
   }
 })
+
+test('shared projection preserves private patches and bolt identity across interest changes', () => {
+  const room = town(120)
+  const { world: w } = room
+  for (const p of Object.values(w.players)) Object.assign(p, { x: 2, z: 2 })
+  const owner = { id: 'p112' },
+    peer = { id: 'p113' }
+  w.bolts = [{ id: 'shot1', owner: owner.id, kind: 'arcane', x: 2, z: 2, life: 0.8, hue: 3 }]
+  const send = realmBroadcast(room, [{ type: 'cast', id: owner.id, spell: 3 }])
+  const a = next(send, owner)
+  const b = next(send, peer)
+  assert.ok(owner.rows.base instanceof Set)
+  assert.equal(owner.rows.base, peer.rows.base)
+  assert.equal(b.bolts.length, 0)
+  assert.equal(a.bolts[0].kind, 'arcane')
+  w.players[owner.id].forged.armor[0]++
+  room.byId.get(peer.id).profile.friends.push(owner.id)
+  w.bolts[0].x += 0.5
+  const send2 = realmBroadcast(room, [])
+  const second = next(send2, owner, a)
+  const buddy = next(send2, peer, b)
+  assert.equal(second.players[owner.id].forged.armor[0], 1)
+  assert.equal(buddy.players[owner.id].forged.armor[0], 1)
+  assert.equal(buddy.bolts[0].kind, 'arcane')
+  assert.equal(buddy.players[owner.id].xp, undefined)
+  for (let i = 0; i < 101; i++) w.players['p' + i].x = 110
+  w.bolts[0].x += 0.5
+  const send3 = realmBroadcast(room, [])
+  for (const [client, previous] of [
+    [owner, second],
+    [peer, buddy],
+  ]) {
+    const current = next(send3, client, previous)
+    assert.equal(current.bolts.length, 1)
+    assert.equal(current.bolts[0].kind, 'arcane')
+    assert.equal(current.bolts[0].x, 3)
+    assert.equal(current.players[client.id].gold, 25)
+  }
+})
+
+test('private snapshots detect optional key replacements and simultaneous deep mutations', async () => {
+  const { personal } = await import('../src/hero-snapshot.js')
+  const peer = {}
+  const player = { id: 'p', x: 0, gold: 2, items: [{ gems: [2] }], optional: undefined }
+  assert.equal(personal(player, peer), player)
+  player.x++
+  assert.equal(personal(player, peer).id, undefined)
+  delete player.optional
+  player.school = 3
+  assert.equal(personal(player, peer), player)
+  player.gold++
+  player.items[0].gems[0] = 4
+  assert.equal(personal(player, peer), player)
+  assert.equal(personal(player, peer).id, undefined)
+  player.items[0].gems[0] = 6
+  assert.equal(personal(player, peer), player)
+  assert.equal(personal(player, peer).id, undefined)
+})

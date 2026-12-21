@@ -151,7 +151,55 @@ function hunter(g, s, rank, rim) {
   }
 }
 
+// A forged bevor with a raised keel and a rolled lip. Recess each breath
+// slot between flutes instead of drawing black stripes on the visor.
+function bevor(g, s, rank, rim) {
+  g.bone = 'head'
+  const plate = rank === 2 ? [0x463832, 0.56] : [0x514f50, 0.56]
+  const mask = (u, v, d = 0) => {
+    const a = u * 1.14
+    const crest = 0.032 * (1 - u) ** 7
+    const x = 0.21 * sin(a)
+    const z = (0.251 + 0.01 * sin(PI * v) + 0.012 * v + crest + d) * cos(a)
+    const y = 1.743 + 0.168 * v + 0.059 * u - 0.019 * (1 - u) ** 4 + 0.01 * sin(a * 4)
+    return [s * x, y, z, 0.4 + 0.61 * v + 0.18 * cos(15 * a)]
+  }
+  g.grid([0x0d0a0a, 0.26, -1], 20, 6, (u, v) => mask(u, v, -0.003))
+  for (let i = 0; i < 6; i++) {
+    const lt = i * 0.164
+    const flap = (u, v) => mask(lt + u * (0.128 + 0.018 * v), v, 0.008 * sin(PI * u) + 0.003)
+    g.grid(plate, 5, 7, flap)
+    g.grid(rim, 5, 1, (u, v) => flap(u, 0.84 + 0.024 * v))
+    g.oval(rim, ...flap(0.42, 0.71).slice(0, 3), 0.0055, 0.006, 0.006, 5, 3)
+  }
+  for (const v of [0.05, 0.91]) {
+    g.grid(plate, 20, 2, (u, w) => mask(u, v + 0.093 * (w - 0.5), 0.016 + 0.002 * sin(w * PI)))
+    g.grid(rim, 20, 1, (u, w) => mask(u, v + 0.019 * w, 0.019))
+  }
+  // A hinged nasal guard projects between the cheek plates over the keel.
+  g.grid(rank ? rim : steel, 6, 6, (u, v) => [
+    s * u * (0.033 - 0.011 * v + 0.016 * sin(PI * v)),
+    1.825 + 0.201 * v + 0.035 * u,
+    0.316 - 0.103 * v ** 2 - 0.051 * u,
+    0.92 - 0.52 * u + 0.17 * cos(8 * u),
+  ])
+  g.oval(dark, 0.016 * s, 1.926, 0.278, 0.006, 0.007, 0.007, 6, 4)
+  g.cord(
+    rim,
+    [
+      [s * 0.009, 1.997, 0.225, 0.009],
+      [s * 0.064, 2.025, 0.211, 0.014],
+      [s * 0.143, 2.061, 0.158, 0.016],
+      [s * 0.169, 2.064, 0.119, 0.012],
+      [s * 0.211, 2.053, 0.052, 0.004],
+    ],
+    0.008,
+    6,
+  )
+}
+
 function ashKnight(g, s, rank, rim) {
+  bevor(g, s, rank, rank ? rim : steel)
   if (rank) curl(g, s, rank, false, rim)
   // Layer a scalloped cuirass under the existing gorget. The central keel
   // catches light as the chest twists. Rivets follow the outer crease.

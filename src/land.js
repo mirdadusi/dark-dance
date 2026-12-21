@@ -476,12 +476,19 @@ function hitsWall(o, a, dx, dz) {
 // Test the whole shot segment to prevent fast bolts skipping narrow trunks.
 export function clearShot(a, b) {
   if (interiorAt(a.x) !== interiorAt(b.x)) return false
-  ensure(a.x, a.z)
-  const count = Math.ceil(Math.hypot(b.x - a.x, b.z - a.z) / sectorSize)
-  for (let i = 1; i <= count; i++) ensure(a.x + ((b.x - a.x) * i) / count, a.z + ((b.z - a.z) * i) / count)
   const dx = b.x - a.x,
     dz = b.z - a.z,
     len2 = dx * dx + dz * dz || 1
+  ensure(a.x, a.z)
+  // Projectiles advance by less than a metre per substep. Their segment
+  // lies in a single loaded sector unless it crosses one of its edges.
+  if (len2 < sectorSize * sectorSize) {
+    if (Math.floor(a.x / sectorSize) !== Math.floor(b.x / sectorSize) ||
+        Math.floor(a.z / sectorSize) !== Math.floor(b.z / sectorSize)) ensure(b.x, b.z)
+  } else {
+    const count = Math.ceil(Math.hypot(dx, dz) / sectorSize)
+    for (let i = 1; i <= count; i++) ensure(a.x + (dx * i) / count, a.z + (dz * i) / count)
+  }
   const i1 = cell(Math.max(a.x, b.x)),
     j1 = cell(Math.max(a.z, b.z))
   for (let i = cell(Math.min(a.x, b.x)); i <= i1; i++) {

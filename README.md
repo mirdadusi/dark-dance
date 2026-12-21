@@ -1,8 +1,22 @@
-# Dark Dance · Veil of Ashes
+# Dark Dance · Iron Vigil
 
 Dark Dance is a dark fantasy action RPG for the browser, Android and iOS. Explore the Vale as a mage, learn one of six schools of magic and defend the cities when the blood moon rises. Play solo, invite a private party or meet other players in one persistent world.
 
 **[Play online](https://relax.inspaired.tech/dark-dance/)** · [Download version 0.10.0](https://github.com/mirdadusi/dark-dance/releases/tag/v0.10.0) · [Controls](#controls) · [Hosting](#host-online) · [Licenses and credits](#licenses-and-credits)
+
+![A knight winds up a strike during the eclipse](previews/iron-vigil.jpg)
+
+## Iron Vigil · 0.15.0
+
+Try **C → Appearance**. Use **Face** to compare [both mages](previews/iron-faces.jpg) under the three lights. Turn the model to see the eyelids follow the curve of the eye and watch the highlights move across the cheek and hair. Switch to **Armor** to inspect [rolled edges, rivets and jeweled crests](previews/iron-armor.jpg). The staff moves out of the inspection view. Return to the full figure to see your weapon.
+
+Face [an archer, knight or wraith](previews/iron-warband.jpg) in landscape view. Watch the bow limbs flex on the draw and the knight brace before the swing. Freeze an enemy mid-attack or interrupt one of your own spells. The transition begins from the pose you can see. The server still decides when a hit lands. The figures are procedural, with visible sculpted forms at close range.
+
+The public world keeps its **200-player limit**. At 1,000 active players, the encrypted host test measured 97.9% world speed but only 2.58 updates per second for the slowest clients. The [release measurements](vault/evidence/iron-vigil.md) cover the clock, network delivery, login and reload. The server now shares nearby scene data, keeps each hero’s private changes separate and repays short delays in fixed simulation steps.
+
+### Develop with Vaultbench
+
+Open this folder in VS Code and select **Vaultbench → Projects → Dark Dance**. Start with the [requirements](vault/projects/dark-dance.md), [architecture](vault/design/architecture.md) and [specification, behavior and test workflow](vault/workflow.md). Save a requirement and use **Terminal → Run Task → Dark Dance · Run open requirement**. The runner reads the examples directly from Markdown. Use `npm run check:vault`, `npm run test:bdd` and `npm test` to validate the whole change.
 
 ![Facing the undead across the Sanctuary at sunset](previews/veil-of-ashes.jpg)
 
@@ -429,7 +443,11 @@ See [ARTWORK.md](ARTWORK.md) for asset provenance, generation prompts, texture l
 
 ## Test scope
 
-### Public host test · 21 December 2026
+### Iron Vigil
+
+See the [current test record](vault/evidence/iron-vigil.md) and [reproduction guide](vault/capacity.md). Run `node tests/realm-capacity.mjs 1000 60 30 --play` to sample at the browser cadence and send inputs with the same filtering as the client. A successful direct connection test alone cannot establish encrypted hosting capacity.
+
+### Earlier host tests · 0.13 and 0.14
 
 **The inspaired.tech deployment is limited to 200 simultaneous public players.** Its two-vCPU host could keep 1,000 sessions connected but failed the gameplay target. The last two measurements below requested 10 and 30 inputs per second respectively. All other stages requested 30. The generator itself slowed down under contention, so the table reports achieved input rates.
 

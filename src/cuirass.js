@@ -1,0 +1,110 @@
+// The same profiles drive the armor, welt, groove and stitching. Small
+// offsets from each profile keep the inlaid details in place across tiers.
+const { PI, sin, cos, sqrt } = Math
+const tau = PI * 2
+const iron = [0x232124, 0.41]
+const brass = [0xa17542, 0.44]
+const leather = [0x291e17, 0.034, -1]
+const stitch = [0xb69b77, 0.025]
+const path = (n, f) => Array.from({ length: n + 1 }, (_, i) => f(i / n))
+
+export function cuirass(g, tier, plate, trim) {
+  g.bone = 'spine'
+  for (let i = 0; i < 3; i++) {
+    const layer = (a, v, offset = 0) => {
+      const front = Math.max(0, cos(a))
+      const hem = 0.058 * front ** 4 + 0.018 * front ** 26
+      const center = Math.pow(front, 72)
+      const ridge = 0.004 * cos(16 * a) * front ** 2 * sin(v * PI) ** 2
+      const r = 0.009 * sin(PI * v) + 0.002 * center + ridge + offset
+      const x = (0.232 + 0.018 * i + r) * sin(a)
+      const y = 1.293 + 0.111 * i + 0.165 * v - hem
+      const z = (0.174 + 0.019 * i + r + 0.007 * center) * cos(a)
+      const shade = 0.48 + 0.42 * sin(v * PI) + 0.17 * center + 0.22 * cos(a * 16) * front ** 2
+      return [x, y, z, shade]
+    }
+    const rolled = (u, v) => layer(tau * u, 0.083 * v, 0.003 + 0.003 * sin(PI * v))
+    g.grid(plate, 48, 8, (u, v) => layer(tau * u, v), true)
+    g.grid(tier ? iron : leather, 48, 2, rolled, true)
+    g.grid(tier ? trim : leather, 48, 1, (u, v) => layer(tau * u, 0.024 + 0.028 * v, 0.007), true)
+    g.grid(tier ? iron : stitch, 48, 1, (u, v) => layer(u * tau, 0.195 + 0.014 * v, 0.0019), true)
+    // Paired rivets and engraved laurel across the front of each lame.
+    for (const s of [-1, 1]) {
+      const sweep = tier === 5 || tier === 7 ? 0.145 : 0.082
+      for (let j = 0; j < 4; j++) {
+        const a = 0.205 + 0.285 * j
+        const [x, y, z] = layer(s * a, 0.14, 0.003)
+        g.oval(tier === 0 ? brass : trim, x, y, z, 0.0072, 0.0072, 0.0072, 6, 3)
+        if (!tier) continue
+        for (const dir of [-1, 1]) {
+          const leaf = (u, v) => {
+            const w = sin(u * PI)
+            return layer(
+              s * (a + 0.028 + 0.204 * u),
+              0.228 + u * 0.14 + (sweep * w + 0.028 * w * (2 * v - 1)) * dir,
+              0.0038,
+            )
+          }
+          g.grid(j % 2 ? brass : trim, 9, 2, leaf)
+        }
+      }
+      if (tier === 0) {
+        for (let j = 0; j < 25; j++) {
+          const a = 0.047 * j
+          g.grid(stitch, 2, 1, (u, v) =>
+            layer(s * (a + 0.026 * u), 0.125 + 0.023 * v, 0.0018 + 0.001 * sin(u * PI)),
+          )
+        }
+      }
+    }
+  }
+}
+
+export function celestialPlate(g, lunar, plate, trim) {
+  const sun = !lunar
+  // Hammered oval breastplate with paired emblems for the two relics.
+  const relief = (a, r, d = 0) => {
+    const rim = 0.004 * cos(a * 26) * sin(PI * r) ** 2
+    return [
+      0.259 * r * sin(a),
+      1.502 + 0.244 * r * cos(a),
+      0.112 + 0.145 * sqrt(Math.max(0, 1 - r * r)) + rim + d,
+      0.9 - 0.59 * r ** 5 + 0.14 * cos(a * 26),
+    ]
+  }
+  g.grid(plate, 66, 11, (u, v) => relief(tau * u, v), true)
+  for (const [r, material, w] of [
+    [0.57, iron, 0.072],
+    [0.59, trim, 0.022],
+    [0.797, trim, 0.011],
+  ]) {
+    g.grid(material, 66, 2, (u, v) => relief(tau * u, r + v * w, 0.003 + 0.002 * sin(v * PI)), true)
+  }
+  for (let i = 0; i < 26; i++) {
+    const angle = (tau * i) / 26
+    const h = (i % 2 ? 0.24 : 0.185) * (sun ? 1 : 0.75)
+    for (const side of [-1, 1]) {
+      g.grid(i % 2 ? trim : brass, 2, 8, (u, v) =>
+        relief(
+          angle + side * 0.078 * (1 - v) * (sun ? 1 : sin(v * PI)) + 0.017 * sin(PI * v) * u,
+          0.633 + h * v,
+          0.005 + 0.001 * sin(u * PI),
+        ),
+      )
+    }
+    const [x, y, z] = relief(angle, 0.53, 0.003)
+    g.oval(i % 2 ? brass : trim, x, y, z, 0.005, 0.005, 0.006, 5, 3)
+  }
+  if (lunar) {
+    for (let i = 0; i < 7; i++) {
+      const a = (i / 6) * 1.35 + 0.63
+      const b = a + 0.127
+      g.cord(
+        trim,
+        path(12, (t) => relief(a + (b - a) * t, 0.344 + 0.032 * sin(PI * t), 0.004).slice(0, 3)),
+        0.0016,
+        3,
+      )
+    }
+  }
+}

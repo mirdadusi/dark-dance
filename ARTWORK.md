@@ -1,5 +1,11 @@
 # Dark Dance artwork
 
+## Iron Vigil
+
+The live rigs supply both mage portraits, the armor studies and the three-monster lineup. The equipment and face comparisons use staged studio poses. The eclipse battle uses a prepared encounter and camera with the HUD hidden. Lighting, materials, movement and spell effects come from the game renderer.
+
+The eyes and blinking lids are modeled in `src/eyes.js`. The breastplate and settings are built in `src/cuirass.js`. The close-up views share the full model’s vertex buffers through `src/inspection.js`. The archer’s bow and interrupted poses use `src/hunter.js` and `src/pose-transition.js`. The existing surface photographs retain their original credits. No additional third-party models, textures, animation clips or libraries were introduced.
+
 ## Veil of Ashes
 
 The new detail uses original geometry, existing surface photographs and procedural shaders. `src/features.js` and `src/mage-court.js` build facial features and hair. `src/plating.js`, `src/warbands.js` and `src/surface-detail.js` provide clothing, weapons, armor, rank silhouettes and surface relief. `src/motion.js` animates the skinned rigs. The portraits in `src/portraits/` are rendered directly from these characters. Run `node tools/mage-portraits.mjs` to regenerate the two WebP stills.

@@ -10,6 +10,7 @@ import { randomUUID } from 'node:crypto'
 import { createServer } from 'node:http'
 import { setTimeout as pause } from 'node:timers/promises'
 import { WebSocket } from 'ws'
+import { controlChannel } from '../src/control-channel.js'
 import { attachRooms } from '../src/rooms.js'
 import { readState } from '../src/stream.js'
 import { REALM_SIZE } from '../src/citizens.js'
@@ -68,6 +69,7 @@ async function serve(dataDir, tls) {
 
 async function run(count, seconds, hz) {
   const tls = process.argv.includes('--tls')
+  const play = process.argv.includes('--play')
   const stages = process.argv.includes('--stages')
   assert.ok(Number.isInteger(seconds) && seconds >= 10 && seconds <= 600)
   assert.ok([10, 20, 30].includes(hz))
@@ -76,7 +78,9 @@ async function run(count, seconds, hz) {
   const child = fork(new URL(import.meta.url), ['--server', dataDir, tls ? '--tls' : '--direct'])
   const exits = once(child, 'exit')
   const clients = []
-  let playing,
+  let windowStart,
+    windows,
+    playing,
     closing = false,
     live = false,
     totalBytes = 0,
@@ -126,7 +130,26 @@ async function run(count, seconds, hz) {
               if (c.lastFrame) delays.push(now - c.lastFrame)
               c.lastFrame = now
               c.frames++
-              c.casts ||= m.events.some((e) => e.id === c.id && e.type === 'cast')
+              // Count observed activity in each complete ten-second window.
+              // A single cast at admission is insufficient evidence of ongoing play.
+              const bucket = windows[Math.floor((now - windowStart) / 10000)]
+              if (
+                bucket &&
+                c.motionBucket !== bucket &&
+                (m.hero.x - c.x) ** 2 + (m.hero.z - c.z) ** 2 > 0.0001
+              ) {
+                c.motionBucket = bucket
+                bucket.moved++
+              }
+              if (
+                bucket &&
+                c.castBucket !== bucket &&
+                m.events.some((e) => e.id === c.id && e.type === 'cast')
+              ) {
+                c.casts = true
+                c.castBucket = bucket
+                bucket.cast++
+              }
               c.moved ||= (m.hero.x - c.startX) ** 2 + (m.hero.z - c.startZ) ** 2 > 0.1
             }
             c.hp = m.hero.hp
@@ -177,9 +200,10 @@ async function run(count, seconds, hz) {
       child.send(op)
       return (await pending)[0]
     }
-    async function measure(count, seconds, hz) {
+    async function measure(count, seconds, hz, sampleControls = play) {
       totalBytes = delays.length = 0
       for (const c of clients) {
+        c.channel = controlChannel()
         c.frames = 0
         c.chat = 0
         c.casts = c.moved = false
@@ -198,21 +222,26 @@ async function run(count, seconds, hz) {
       const cpu = process.cpuUsage()
       const start = performance.now(),
         worldStart = clients[0].time
+      windows = Array.from({ length: Math.ceil(seconds / 10) }, () => ({ moved: 0, cast: 0 }))
+      windowStart = start
       live = true
-      let frame = 0
+      let frame = 0,
+        packets = 0
       playing = setInterval(() => {
+        const now = performance.now()
         for (const c of clients) {
           const a = c.index * 2.39996323 + (frame * 0.95) / hz
-          c.ws.send(
-            JSON.stringify({
-              type: 'input',
-              auto: true,
-              cast: (frame + c.index) % (hz / 2) === 0 ? 0 : -1,
-              action: c.hp <= 0 && frame % hz === 0 ? 'revive' : undefined,
-              x: Math.cos(a),
-              z: Math.sin(a),
-            }),
-          )
+          const input = {
+            type: 'input',
+            auto: true,
+            cast: (frame + c.index) % (hz / 2) === 0 ? 0 : -1,
+            action: c.hp <= 0 && frame % hz === 0 ? 'revive' : undefined,
+            x: Math.cos(a),
+            z: Math.sin(a),
+          }
+          if (sampleControls && !c.channel(input, now)) continue
+          packets++
+          c.ws.send(JSON.stringify(input))
         }
         frame++
       }, 1000 / hz)
@@ -232,7 +261,9 @@ async function run(count, seconds, hz) {
       const result = {
         transport: tls ? 'loopback WSS + Caddy' : 'direct WS',
         count,
-        perPlayerInputHz: +(frame / elapsed).toFixed(1),
+        input: sampleControls ? 'client' : 'raw',
+        samplesHz: +(frame / elapsed).toFixed(1),
+        perPlayerInputHz: +(packets / count / elapsed).toFixed(1),
         elapsed: +elapsed.toFixed(2),
         serverCPU: +((100 * report.cpuSec) / elapsed).toFixed(1),
         clientCPU: +((100 * (spent.user + spent.system)) / 1e6 / elapsed).toFixed(1),
@@ -241,6 +272,7 @@ async function run(count, seconds, hz) {
         chat,
         moved,
         cast,
+        activity: windows.slice(0, Math.floor(seconds / 10)),
         unexpected,
         minFrames: Math.min(...frames),
         maxFrames: Math.max(...frames),
@@ -257,20 +289,22 @@ async function run(count, seconds, hz) {
         result.minFrames >= elapsed * (count > 128 ? 8 : 15) &&
         ratio > 0.9 &&
         p95 < 200 &&
-        frame / elapsed >= hz * 0.9
+        frame / elapsed >= hz * 0.9 &&
+        packets / count / elapsed >= (sampleControls ? 4 : hz * 0.9)
       results.push(result)
       console.log(JSON.stringify(result))
     }
     if (stages)
-      for (const total of [100, 150, 200, 250, 350, 500, 750]) {
+      for (const total of play ? [200, 350, 500, 750] : [100, 150, 200, 250, 350, 500, 750]) {
         if (total >= count) break
         await addUntil(total)
-        await measure(total, total === 200 ? 60 : 15, hz)
+        await measure(total, total === 200 || (play && total === 350) ? 60 : 15, hz)
       }
     await addUntil(count)
     if (count === capacity) await seat(count)
-    if (stages && hz > 10) await measure(count, 20, 10)
+    if (stages && hz > 10 && !play) await measure(count, 20, 10)
     await measure(count, seconds, hz)
+    if (play && process.argv.includes('--compare')) await measure(count, seconds, hz, false)
     closing = true
     const report = await command('save')
     await exits

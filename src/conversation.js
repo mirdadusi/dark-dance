@@ -1,11 +1,12 @@
 import * as T from 'three'
 import { createActor, npcEyes } from './actors.js'
 import { reflectionProbe } from './probe.js'
+import { inspectionGeometry } from './inspection.js'
 
 // Keep the studio neutral for dye comparisons. Dawn lights the face from
 // above the horizon, while the forge has a low fire and a skylight behind.
 const lights = {
-  studio: { key: 0xffe6d0, at: [2.4, 2.08, 2.65], sky: 0xc3deff, rim: 0xa2d7ff, power: 2.94, fire: 0.39 },
+  studio: { key: 0xffe6d0, at: [2.4, 2.08, 2.65], sky: 0xc3deff, rim: 0xa2d7ff, power: 2.64, fire: 0.33 },
   dawn: { key: 0xffbc76, at: [-3.1, 0.95, 1.94], sky: 0xb2caff, rim: 0xffdb9c, power: 3.94, fire: 0.2 },
   forge: { key: 0xff8a50, at: [2.1, -0.75, 1.45], sky: 0x7d9de8, rim: 0x8dd2ff, power: 2.94, fire: 2.38 },
 }
@@ -36,7 +37,7 @@ export function conversation() {
   key.shadow.bias = -0.00023
   key.shadow.normalBias = 0.0026
   key.shadow.radius = 3
-  key.shadow.intensity = 0.62
+  key.shadow.intensity = 0.7
   Object.assign(key.shadow.camera, { near: 0.2, far: 7, left: -1.55, right: 1.55, top: 1.55, bottom: -1.55 })
   key.shadow.camera.updateProjectionMatrix()
   scene.add(key, key.target, fill, edge, candle)
@@ -71,15 +72,20 @@ export function conversation() {
     }
     const light = lights[gear?.light] || lights.studio
     fire = light.fire
-    key.target.position.y = 1.26
+    const focus = gear?.framing === 'face'
+    const radius = focus ? 0.65 : 1.55
+    Object.assign(key.shadow.camera, { left: -radius, right: radius, top: radius, bottom: -radius })
+    key.shadow.camera.updateProjectionMatrix()
+    key.shadow.normalBias = focus ? 0.0012 : 0.0026
+    key.target.position.y = focus ? 1.933 : 1.26
     key.position.set(...light.at).add(key.target.position)
     key.color.setHex(light.key)
     key.intensity = light.power
     fill.color.setHex(light.sky)
-    fill.intensity = 0.62
+    fill.intensity = 0.77
     edge.position.set(light.at[0] > 0 ? -2.2 : 2.2, 1.3, -1.7)
     edge.color.setHex(light.rim)
-    edge.intensity = 3.64
+    edge.intensity = 3.03
     scene.environmentIntensity = gear?.light === 'forge' ? 0.16 : 0.28
     renderer.toneMappingExposure = 1.03
     camera.zoom = 1
@@ -114,6 +120,8 @@ export function conversation() {
       camera.updateProjectionMatrix()
     }
     if (display) actor.root.rotation.y = display.yaw ?? 2.84 + Math.sin((ms - started) * 0.0004) * 3.1
+    const [mesh] = actor.root.children
+    const inspect = display?.framing === 'face' || display?.framing === 'armor'
     actor.animate(
       t,
       dt,
@@ -122,13 +130,22 @@ export function conversation() {
             school: display.school,
             weapon: display.weapon,
             armor: display.armor,
-            forged: display.forged,
+            forged: inspect ? { armor: display.forged?.armor } : display.forged,
             appearance: display.appearance,
             portrait: true,
           }
         : { talking: true, gaze: -0.105 },
     )
-    renderer.render(scene, camera)
+    if (!inspect) return renderer.render(scene, camera)
+    const full = mesh.geometry
+    mesh.geometry = inspectionGeometry(full, display.framing)
+    actor.tip.visible = false
+    try {
+      renderer.render(scene, camera)
+    } finally {
+      mesh.geometry = full
+      actor.tip.visible = true
+    }
   }
   return { show, update }
 }

@@ -110,7 +110,7 @@ function roll(w) {
   return w.lootSeed / 4294967296
 }
 
-export function rollLoot(w, p, e) {
+export function rollLoot(w, p, e, unclaimed = w.drops) {
   const rank = e.rank ?? (e.kind === 'warden' ? 3 : 0)
   const chance = rates[rank]
   const base = rank === 3 ? 120 + 5 * e.level : (6 + 2 * e.level) * [1, 1.5, 2.25][rank]
@@ -121,7 +121,7 @@ export function rollLoot(w, p, e) {
   const missing = (slot, tier) =>
     !(shroud && slot === 'armor' && tier === 3) &&
     !p[slot + 's'].includes(tier) &&
-    !w.drops.some((d) => d.owner === p.id && d.slot === slot && d.tier === tier)
+    !unclaimed.some((d) => d.owner === p.id && d.slot === slot && d.tier === tier)
 
   // Preserve the opening lesson on picking up and equipping a staff.
   const starter = p.kills === 1 ? 'weapon' : 'armor'

@@ -1,0 +1,50 @@
+---
+type: note
+project: '[[vault/projects/dark-dance]]'
+area: Engineering
+status: active
+---
+
+# From specification to a working change
+
+Open the folder containing `package.json` in VS Code. Select **Vaultbench → Projects → Dark Dance**. The project record puts new requirements under `vault/requirements` with prefix `DD`. The source, tests and vault live in the same workspace. Use **Connections** on a source file to find requirements affected by a change.
+
+## 1. Specify the behavior
+
+Use **New requirement** in a category. Keep its generated ID and project reference. Start with one observable outcome and a concrete exception. Describe ownership, timing and what must survive reconnection where relevant. Check the [architecture](design/architecture.md) and attach an existing design decision or create a new one. Use the [authoring guide](templates/change.md) and the [control example](requirements/DD-003-controls.md).
+
+## 2. Describe a failing example
+
+Add a fenced `gherkin` example to the requirement. The repository runs a small, deliberately strict subset. Each scenario has a title and exactly one Given, When and Then. Separate scenarios with a blank line. The words after each keyword match a function in the [step definitions](../tests/behaviour.test.js). Each example gets a fresh context. Spell out distinct states in distinct steps. There is no separate copy of the scenario to keep in sync.
+
+Save the requirement, keep its editor active and choose **Terminal → Run Task → Dark Dance · Run open requirement**. The task only accepts files directly inside the requirements folder. Run `npm run test:bdd` for the whole vault. To select one story by ID in a terminal use `node --test --test-name-pattern=DD-003 tests/behaviour.test.js`. An unknown step identifies missing glue. Add the step, then verify the test fails for the intended behavior before implementing it.
+
+## 3. Develop with tests
+
+1. **Red.** Write the smallest failing test at the relevant boundary. For example, queue eight orders, stop sending input and advance eight 50 ms ticks. Inspect the final order. This uncovered a bug where idle expiry erased accepted orders.
+2. **Green.** Implement the smallest rule that passes. Run the focused suite, such as `node --test tests/traffic.test.js`. Keep real sockets and wall time out of deterministic tests.
+3. **Refactor.** Extract the stable rule and rerun the scenario and related tests. The movement lease now lives in [realm input](../src/realm-input.js). Follow the [clock specification](requirements/DD-001-clock.md) when changing server timing.
+
+In **Terminal → Run Task** choose the requirements check, examples, focused watch, or all tests. The watch task runs Node tests in watch mode. Rerun the examples after editing Markdown because Node watches imported modules.
+
+## 4. Verify the change and record evidence
+
+Run these commands from the game root. Use `npm ci` once for a fresh checkout. The development suite assumes Node 22 or later. Browser tests use Playwright Chromium or locally installed Chrome.
+
+| Run | Evidence |
+| --- | --- |
+| `npm run check:vault` | Project membership, IDs, internal references, code links, executable scenario structure |
+| `npm run test:bdd` | All examples from the vault |
+| `npm test` | Domain tests, behavior scenarios, socket tests and vault checks |
+| `npm run test:browser` | Build and browser journeys, including armor inspection and combat |
+| `npm run profile:realm` | Simulation and projection cost for 1,000 synthetic mages, without network I/O |
+
+For capacity work also follow the [load procedure](capacity.md). For animation changes attach a real in-engine capture with the equipment, camera and hit phase recorded. Use **Link to Code** for the implementation and test. In the project dashboard, **Connect verification** records the revision, result, scope and evidence. Use **Connect review** only for an actual decision on that snapshot. A passing test is independent of human review.
+
+## Decisions
+
+[Simulation and delivery](design/ADR-001-realm.md) · [Character animation](design/ADR-002-rigs.md)
+
+## Verification
+
+[Release evidence](evidence/iron-vigil.md) · [Workspace tasks](../.vscode/tasks.json)

@@ -17,6 +17,7 @@ import { speakers, speakerLabel, storyProps, storyMask, storyProgress } from './
 import { streetPosition, streetPeople, passerby } from './streets.js'
 import { villagers, questLabel } from './quests.js'
 import { isFighter, opponent, siegeTarget } from './siege.js'
+import { turnTowards } from './pose-transition.js'
 import * as T from 'three'
 import { hunts, ranks } from './almanac.js'
 import { scrolls } from './rewards.js'
@@ -427,8 +428,7 @@ export function createView(canvas, labels, settings) {
         a.windup = [0.328, 0.451, 0.611, 0.299, 0.741][e.spell]
         a.facing = e.yaw
       }
-      // Face the launch before reading the staff's skinned tip.
-      if (a) a.root.rotation.y = e.yaw
+      // A spell starts at the current staff tip while the caster turns.
       const where = a ? a.tip.getWorldPosition(new T.Vector3()) : mid
       const color = tint || spellColors[e.spell]
       if (e.rune === 1) {
@@ -829,8 +829,8 @@ export function createView(canvas, labels, settings) {
       a.facing = p.yaw
     }
     a.charging = p.windup > 0
-    const turn = (t - a.cast < 0.2 ? a.facing : p.yaw) - a.root.rotation.y
-    a.root.rotation.y += Math.atan2(sin(turn), cos(turn)) * Math.min(1, dt * 19)
+    const heading = t - a.cast < 0.2 ? a.facing : p.yaw
+    if (!(p.frozen > 0)) a.root.rotation.y = turnTowards(a.root.rotation.y, heading, dt)
     const duration = a.windup || 0.357
     const action = Math.max(0, 1 - (t - a.cast) / duration)
     // Ease locally between snapshots and hold the last frame until
@@ -843,7 +843,7 @@ export function createView(canvas, labels, settings) {
     a.animate(t, dt, {
       fade,
       distant: a.distant,
-      yaw: p.yaw,
+      yaw: heading,
       movingAngle,
       moving: d > 0.008 && d <= 3,
       velocity: (d * moveFraction) / Math.max(0.001, dt),
@@ -1112,7 +1112,7 @@ export function createView(canvas, labels, settings) {
       if (a.died != null && t - a.died < 1.6) {
         if (a.crest) a.crest.visible = false
         if (a.aura) a.aura.visible = false
-        a.animate(t, dt, { dead: true })
+        a.animate(t, dt, { dead: true, hitAngle: a.hitAngle })
         a.root.position.y -= dt * Math.max(0, (t - a.died - 0.6) * 2.5)
       } else {
         discardActor(a)

@@ -62,8 +62,15 @@ const materials = `
   vec4 detail = texture2D(weave,weaveUV*3.86);
   vec3 grain = detail.rgb-.5;
   float thread = herald.r;
+  // Bound fragments keep the same hammer impressions and tarnish as
+  // their plates bend. Worn scratch edges brighten next to darker pits.
+  vec3 hammer = texture2D(weave, weaveUV*.39).rgb-.5;
+  float oxide = metal*smoothstep(.15,.43,hammer.x+grain.x*.41);
+  float etch = max(0.,.78-patina.a)*(.73+.59*grain.x)*metal;
+  float warp = cloth*(.54*detail.b+.46*detail.g-.5);
+
   float nick = (1.-patina.a)*metal;
-  float pits = max(0.,-.11-fibers.x)*metal;
+  float pits = max(0.,-.12-fibers.x)*metal;
   float wear = (1.-detail.a)*metal;
   float ridge = grain.z*.64+grain.y*.49;
   float bruise = smoothstep(.12,.32,fibers.x);
@@ -71,54 +78,71 @@ const materials = `
   diffuseColor.rgb *= 1. + cloth*(.24*ridge+.35*fibers.z+.82*fibers.x)
     + hide*(.54*grain.x+.3*grain.y+.96*fibers.x-.39*bruise)
     + bone*(.28*grain.x-.62*bruise)
-    + metal*(.76*fibers.x+.22*grain.y-.38*bruise-.7*pits);
+    + metal*(.57*fibers.x+.26*grain.y-.36*bruise-.65*pits)+.39*warp;
+  diffuseColor.rgb = mix(diffuseColor.rgb,vec3(.111,.045,.02),oxide*.62);
+  diffuseColor.rgb *= 1.-.52*etch;
   diffuseColor.rgb += hide*vec3(.075,.039,.025)*max(0.,.54-patina.a)
     + (nick+.53*wear)*vec3(.16,.138,.11);
   metalnessFactor = clamp(.05*hide + metal*(.78+.14*lustre-.34*bruise-.17*nick-.62*pits),0.,.94);
   roughnessFactor = .88-.29*hide-.22*bone-.49*jewels;
-  roughnessFactor = mix(roughnessFactor, .43-.17*lustre+.19*bruise+.37*pits+.19*nick+.1*wear,metal);
-  roughnessFactor += .28*fibers.x+.18*grain.x;
+  roughnessFactor = mix(roughnessFactor, .44-.18*lustre+.19*bruise+.37*pits+.19*nick+.1*wear,metal);
+  roughnessFactor += .22*fibers.x+.14*grain.x+.19*oxide+.086*etch;
 
   // Directional filament highlights along the curve of each lock.
-  float along = vPattern.x * (80.+36.*lock) + .24*sin(vPattern.y*17.);
+  float along = vPattern.x * (50.+19.*lock) + .68*sin(vPattern.y*17.)+.211*grain.y;
   float hairAA = 1.-smoothstep(.2,2.4,fwidth(along));
   float hairLine=0.;
   if(hair>.5){
     hairLine=(.46*sin(along)+.37*cos(along*2.35)+.17*cos(along*3.2-vPattern.y*6.))*hairAA;
     diffuseColor.rgb*=max(.05,1.+.84*hairLine+.55*grain.x+.24*grain.y+lock*fibers.x);
-    roughnessFactor=.48-.115*hairLine+.28*grain.x+.11*lock;
+    roughnessFactor=.63-.108*hairLine+.22*grain.x+.082*lock;
   }
 
+  // The angular coordinate moves with the pupils. Darken under the
+  // eyelid without baking a catchlight into the iris.
+  float iris = 1.-step(.3,abs(code+6.));
+  if(iris>.5 && vPattern.x>=0.){
+    float angle = vPattern.x*6.283185;
+    float radial = vPattern.y;
+    float stria = sin(27.*angle+2.*radial)*.25+cos(43.*angle+1.6*radial)*.14;
+    diffuseColor.rgb*=max(.05,1.+stria-.47*radial*max(0.,cos(angle)));
+  }
   // Localised capillary colour, sun spots and specular variation across
   // the nose and cheekbones. No facial masks are projected down the neck.
   float pores = .0;
   if(skin+lips>.5){
     vec2 printUV = vBind.xy + vec2(.23,-.27)*vBind.z;
     vec3 speckle = texture2D(weave,printUV*7.26).rgb-.5;
-    pores = .48*speckle.x+.33*speckle.y+.19*grain.x;
+    pores = .57*speckle.x+.31*speckle.y+.18*grain.x;
     float oil = 0.;
     if(abs(code+2.14)<.02){
       float cheek = 1.-smoothstep(.015,.06,abs(vBind.y-1.947));
       float nose = 1.-smoothstep(.015,.05,abs(vBind.x));
       float front = smoothstep(.055,.13,vBind.z);
       oil=front*(.79*nose+.51*cheek*(1.-nose));
-      float spots = smoothstep(.15,.31,grain.x+.19*grain.y);
+      float spots = smoothstep(.12,.29,grain.x+.19*grain.y);
+      // A low-frequency layer of capillaries softens the transition
+      // between the warm cheeks and the cooler skin under the eyes.
+      float temple = smoothstep(.093,.14,abs(vBind.x));
+      float veins = smoothstep(.05,.24,abs(fibers.x+grain.z*.25));
+      float cavity = smoothstep(2.011,2.095,vBind.y)+temple*.48;
+      diffuseColor.rgb *= (1.-.34*cavity)*mix(vec3(1.),vec3(.91,.957,1.12),veins*temple);
       float blush = front*cheek*(.61+fibers.x+grain.z);
-      diffuseColor.rgb *= 1. - vec3(.22,.34,.36)*spots - vec3(.017,.162,.133)*blush;
+      diffuseColor.rgb *= 1. - vec3(.238,.36,.41)*spots - vec3(.014,.092,.103)*blush;
       diffuseColor.rgb *= 1. + vec3(.064,.22,.28)*(grain.x+fibers.z);
     }
     diffuseColor.rgb *= 1.+.22*pores+.13*grain.y+.27*fibers.x;
-    roughnessFactor=.58-.136*oil+.24*pores+.12*grain.x-.15*lips;
+    roughnessFactor=.66-.121*oil+.26*pores+.13*grain.x-.17*lips;
   }
-  roughnessFactor=clamp(mix(roughnessFactor,.177,wet),.15,.97);
+  roughnessFactor=clamp(mix(roughnessFactor,.28-.086*iris,wet),.15,.97);
 
   // Relief in metres. Distant pixels average more weave samples and the
   // surface smoothly approaches its geometric normal.
   float heightMM = (.57*fibers.x+.43*ridge)*cloth
     + hide*(.73*fibers.x+.61*grain.y-.42*(1.-patina.a))
-    + metal*(.54*fibers.x+.22*grain.y-.48*nick-.18*wear-.53*pits)
+    + metal*(.38*fibers.x+.14*grain.y-.63*etch-.18*wear-.48*pits+.37*hammer.z)
     + bone*(.7*fibers.x+.24*grain.x)
-    + thread*.58 + hairLine*.093 + (skin+lips)*pores*.102;
+    + thread*.58 + hairLine*.121 + (skin+lips)*pores*.264 + warp*.44;
 `
 
 const relief = `
@@ -132,19 +156,48 @@ const relief = `
   float det = dot(dpdx,sx);
   vec3 grad = (dFdx(heightMM)*sx+dFdy(heightMM)*sy)*(.001*sign(det)/max(abs(det),1e-9));
   normal = normalize(normal-grad*(1.-smoothstep(4.,14.,vViewPosition.z))/(1.+2.*length(grad)));
+  // Cut crystal facets stay legible in the bright school tints.
+  if(jewels>.5){
+    float facet=.72+.28*abs(normal.x+.78*normal.y);
+    diffuseColor.rgb*=facet;
+  }
   vec3 eye = normalize(vViewPosition);
   vec3 reflective = inverseTransformDirection(reflect(-eye,normal), viewMatrix);
   float edge = pow(1.-clamp(dot(normal,eye),0.,1.),3.);
+  // The damage pulse catches the silhouette. Neither the central armor
+  // nor the face should become a featureless white mask on impact.
+  totalEmissiveRadiance *= .23 + 3.9 * edge;
   vec3 upper = vec3(.45,.58,.74)*smoothstep(.08,.86,reflective.y);
   vec3 embers = vec3(.68,.35,.15)*pow(max(0.,1.-abs(reflective.y+.27)),15.);
   vec3 rim = vec3(.63,.76,.98)*edge;
   float polish = max(0.,.84 - roughnessFactor);
+  #if NUM_DIR_LIGHTS > 0
+    // Tangent along each lock recovered from its transverse coordinate.
+    // The lobes travel across the hair as the wearer moves past a light.
+    vec3 guide = dFdx(vPattern.x)*dpdy-dFdy(vPattern.x)*dpdx;
+    if(hair>.5){
+      vec3 strandDir = guide*inversesqrt(max(1.e-16,dot(guide,guide)));
+      vec3 lightDir = directionalLights[0].direction;
+      vec3 halfDir = normalize(lightDir+eye);
+      float alignment = clamp(dot(strandDir,halfDir),-1.,1.);
+      float lobe = pow(max(0.,1.-alignment*alignment),34.);
+      float scatter = .23+.77*max(0.,dot(normal,lightDir));
+      totalEmissiveRadiance += directionalLights[0].color*vec3(.91,.71,.58)
+        *(.63+.46*hairLine)*scatter*lobe*.027*hair;
+    }
+    // Warm light wraps tightly around skin shadow boundaries.
+    if(skin+lips>.5){
+      float incidence = dot(normal,directionalLights[0].direction);
+      float band = max(0.,1.-abs(incidence)*1.8);
+      totalEmissiveRadiance += vec3(.065,.033,.019)*directionalLights[0].color*diffuseColor.rgb*band*band;
+    }
+  #endif
   // A soft warm rim through ears and lips, with a subtler scatter over
   // the cheeks. Keep a sky reflection in low settings without a probe.
   float scatter = skin*(.24+.56*(1.-smoothstep(.022,.055,abs(vBind.z))))+.62*lips;
-  totalEmissiveRadiance += diffuseColor.rgb*(max(0.,code)*.87+.031+edge*.074)
+  totalEmissiveRadiance += diffuseColor.rgb*(max(0.,code)*.75+.031+edge*.074)
     + (skin+lips)*diffuseColor.rgb*vec3(.084,.046,.039)
     + scatter*diffuseColor.rgb*vec3(.68,.27,.11)*edge
-    + orderLight*herald.g*.81+rim*(.014+.092*metal+.033*hair+.046*wet)
+    + iris*upper*.038 + orderLight*herald.g*.81+rim*(.014+.092*metal+.033*hair+.046*wet)
     + (upper+embers)*metal*polish*(.036+diffuseColor.rgb*.76);
 `

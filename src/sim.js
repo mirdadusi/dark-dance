@@ -1,4 +1,4 @@
-import { battleGrid } from './battle-grid.js'
+import { mageNeighborhood, stationaryTargets } from './battle-grid.js'
 import { repairBreakables, restoreBreakables, shatterBolt, shatterArea } from './breakables.js'
 import { restoreVows, vaults, vaultAction, applyVows, vaultDefeat, vaultVolley } from './vaults.js'
 import { floors, floorAt } from './abyss-plan.js'
@@ -666,25 +666,35 @@ for (const ring of [2, 4, 1, 3, 5, 6]) {
 }
 
 function landing(w, p, destination) {
-  const others = Object.values(w.players).filter((a) => a !== p && alive(a))
-  if (w.publicRealm && others.length > 80) {
-    const n = others.reduce((count, a) => count + Number((a.x-destination.x)**2+(a.z-destination.z)**2 < 16), 0)
-    if (n > 80) {
-      // Player bodies don't block each other. Use a sunflower spiral
-      // instead of stacking every new arrival at the same coordinate.
-      for (let j = 0; j < 20; j++) {
-        const angle = n * 2.39996323 + j * 0.31416
-        const radius = 0.18 + 2.54 * Math.sqrt((n * 0.75487766) % 1)
-        const x = destination.x + radius * Math.cos(angle), z = destination.z + radius * Math.sin(angle)
-        if (walkable(x, z)) return { x, z }
-      }
+  // The widest muster ring is 3.51 m plus 0.55 m of clearance. Discard
+  // distant mages once before testing up to 127 possible arrival spots.
+  const others = []
+  let n = 0
+  for (const a of mages(w)) {
+    if (a === p || !alive(a)) continue
+    const d2 = (a.x - destination.x) ** 2 + (a.z - destination.z) ** 2
+    if (d2 < 16) n++
+    if (d2 < 25) others.push(a)
+  }
+  if (w.publicRealm && n > 80) {
+    // Player bodies don't block each other. Use a sunflower spiral
+    // instead of stacking every new arrival at the same coordinate.
+    for (let j = 0; j < 20; j++) {
+      const angle = n * 2.39996323 + j * 0.31416
+      const radius = 0.18 + 2.54 * Math.sqrt((n * 0.75487766) % 1)
+      const x = destination.x + radius * Math.cos(angle), z = destination.z + radius * Math.sin(angle)
+      if (walkable(x, z)) return { x, z }
     }
   }
   const offsets = w.publicRealm ? muster : sanctuary
+  const space = w.publicRealm ? 0.55 : 1
   for (const [dx, dz] of offsets) {
     const point = { x: destination.x + dx, z: destination.z + dz }
-    if (walkable(point.x, point.z) && others.every((a) => dist(point, a) > (w.publicRealm ? 0.55 : 1)))
-      return point
+    if (!walkable(point.x, point.z)) continue
+    const blocked = others.some((a) =>
+      Math.abs(point.x - a.x) <= space && Math.abs(point.z - a.z) <= space && dist(point, a) <= space,
+    )
+    if (!blocked) return point
   }
   return openSpot(destination.x, destination.z)
 }
@@ -800,18 +810,18 @@ function grant(p, slot, tier, events) {
   return true
 }
 
-function drop(w, p, source, slot, tier = 0) {
+function drop(w, p, source, slot, tier = 0, unclaimed = w.drops) {
   // A fully stocked player in a persistent realm can farm for days. Keep
   // one spare stack of each consumable on the ground, newest drops first.
   if (w.publicRealm && (slot === 'potion' || slot === 'scroll')) {
     const cap = slot === 'potion' ? 5 : SCROLL_CAP
-    const pending = w.drops.filter((d) => d.owner === p.id && d.slot === slot && d.tier === tier)
+    const pending = unclaimed.filter((d) => d.owner === p.id && d.slot === slot && d.tier === tier)
     if (pending.length >= cap) w.drops.splice(w.drops.indexOf(pending[0]), 1)
   }
   if (slot === 'weapon' || slot === 'armor') {
     if (
       p[slot + 's'].includes(tier) ||
-      w.drops.some((d) => d.owner === p.id && d.slot === slot && d.tier === tier)
+      unclaimed.some((d) => d.owner === p.id && d.slot === slot && d.tier === tier)
     )
       return
   }
@@ -841,12 +851,12 @@ function gainXP(p, amount, events) {
   }
 }
 
-function award(w, p, e, events) {
+function awardLoot(w, p, e, events, unclaimed) {
   if (e.raid && Math.hypot(p.x, p.z) <= 3) return
   p.kills++
   questKill(p, e, events)
   storyKill(p, e, events)
-  const { gold, drops } = rollLoot(w, p, e)
+  const { gold, drops } = rollLoot(w, p, e, unclaimed)
   p.gold = Math.min(1e9, p.gold + gold)
   events.push(event('gold', p, { value: gold }))
   gainXP(p, combatXP(p, e), events)
@@ -855,14 +865,26 @@ function award(w, p, e, events) {
     grant(p, 'armor', 4 + e.dungeon, events)
   } else if (e.kind === 'warden' && e.hunt == null && e.dungeon == null && e.cave == null && e.vault == null && e.abyss == null)
     grant(p, 'armor', 3, events)
-  for (const item of drops) drop(w, p, e, item.slot, item.tier)
+  for (const item of drops) drop(w, p, e, item.slot, item.tier, unclaimed)
 }
 
 function defeat(w, e, events) {
-  const players = Object.values(w.players)
+  const players = mages(w)
   // Rift waves pay on completion only. A rift warden must never advance
   // the main story, summon the Spire guards, or drop the Warden's armor.
   if (e.rift != null) return
+  // Each recipient gets one roll per defeat. Snapshot their outstanding
+  // items once, before a large party starts adding new drops to the world.
+  const pending = w.publicRealm && players.length > 64 ? new Map() : null
+  if (pending) {
+    for (const item of w.drops) {
+      const owned = pending.get(item.owner)
+      if (owned) owned.push(item)
+      else pending.set(item.owner, [item])
+    }
+  }
+  const award = (world, hero, foe, log) =>
+    awardLoot(world, hero, foe, log, pending ? pending.get(hero.id) ?? [] : world.drops)
   if (e.vault != null) return vaultDefeat(w, e, events, award)
   if (e.abyss != null) return floorDefeat(w, e, events, award, grant, stats)
   if (e.raid) finishVigil(w, e, events, gainXP, grant)
@@ -951,6 +973,7 @@ function defeat(w, e, events) {
 // These references are valid only for the current synchronous step. Do
 // not store indexes in checkpoints or copy them onto the network.
 const liveMages = new WeakMap()
+const mages = (w) => liveMages.get(w) ?? Object.values(w.players)
 function damage(w, a, power, events, source) {
   if (!alive(a) || a.safe > 0 || w.won) return
   if (a.intro > 0) return
@@ -966,7 +989,7 @@ function damage(w, a, power, events, source) {
     if (a.wards?.[1] === false) power *= 1.35
     // Only contributing mages in this circle raise a rift enemy's health.
     let extra = -1
-    for (const p of liveMages.get(w) ?? Object.values(w.players)) {
+    for (const p of mages(w)) {
       if (a.rift == null ? alive(p) && (p.x-a.x)**2 + (p.z-a.z)**2 < 361
         : p.riftRun === source.riftRun && inRift(p, a.rift)) extra++
     }
@@ -1028,7 +1051,9 @@ function move(a, dx, dz) {
   for (let pass = 0; pass < 4; pass++) {
     const o = obstacle(x, z)
     if (!o) {
-      if (walkable(x, z)) {
+      // Outdoor bounds and obstacle clearance completely define walkability
+      // here. Interior hall and cave outlines still need a separate check.
+      if ((Math.abs(x) <= LIMIT && Math.abs(z) <= LIMIT) || walkable(x, z)) {
         a.x = x
         a.z = z
       } else if (walkable(x, a.z)) a.x = x
@@ -1082,12 +1107,10 @@ function shoot(w, a, kind, dir, speed, range, power, hue = 0, style = 0) {
   })
 }
 
-function targets(w, p) {
-  if (!isFighter(w, p)) {
-    if (!w.rifts.some((state) => state?.phase === 'wave')) return w.enemies
-    return w.enemies.filter((e) => e.rift == null || inRift(p, e.rift))
-  }
-  return Object.values(w.players).filter((q) => opponent(w, p, q))
+function targets(w, p, enemies = w.enemies) {
+  if (isFighter(w, p)) return mages(w).filter((q) => opponent(w, p, q))
+  if (!w.rifts.some((state) => state?.phase === 'wave')) return enemies
+  return enemies.filter((e) => e.rift == null || inRift(p, e.rift))
 }
 
 function blast(w, p, type, target, radius, power, events, hue, style = 0) {
@@ -1103,13 +1126,15 @@ function blast(w, p, type, target, radius, power, events, hue, style = 0) {
   }
 }
 
-function cast(w, p, input, events) {
+const aimRange = Math.max(...SPELLS.map((s) => s.range))
+function cast(w, p, input, events, byAim) {
   const i = input.cast
+  if (p.cd[i] > 0) return
   const spell = Number.isInteger(i) && spellFor(p, i)
-  if (!spell || p.level < spell.level || p.mp < spell.cost || p.cd[i] > 0) return
+  if (!spell || p.level < spell.level || p.mp < spell.cost) return
   const auto = input.auto || !Number.isFinite(input.ax) || !Number.isFinite(input.az)
   let target
-  if (auto && i !== 3) target = nearest(targets(w, p), p, spell.range, i < 2)
+  if (auto && i !== 3) target = nearest(targets(w, p, byAim?.(w.enemies, p)), p, spell.range, i < 2)
   if (!auto) {
     // Limit the cursor relative to the caster. Interior coordinates extend
     // beyond the east edge of the outdoor map.
@@ -1117,7 +1142,7 @@ function cast(w, p, input, events) {
       x: clamp(input.ax, p.x - 100, p.x + 100),
       z: clamp(input.az, p.z - 100, p.z + 100),
     }
-    target = (i < 2 && nearest(targets(w, p), point, 1.25)) || point
+    target = (i < 2 && nearest(targets(w, p, byAim?.(w.enemies, point)), point, 1.25)) || point
   }
   if (!target || dist(target, p) < 0.05) {
     target = { x: p.x + Math.sin(p.yaw) * spell.range, z: p.z + Math.cos(p.yaw) * spell.range }
@@ -1436,7 +1461,7 @@ function interact(w, p, action, events) {
   }
 }
 
-function tickPlayer(w, p, input, dt, events, first) {
+function tickPlayer(w, p, input, dt, events, first, byAim) {
   if (first && input.action) interact(w, p, input.action, events)
   const fighter = isFighter(w, p)
   if (fighter) p.echo = null
@@ -1444,7 +1469,7 @@ function tickPlayer(w, p, input, dt, events, first) {
   if (p.signatureCd || p.echo) pulseRite(w, p, dt, events, damage)
   if (fighter && (w.war.prep || w.war.paused || w.won)) return
   if (!alive(p)) {
-    const allies = Object.values(w.players).filter((q) =>
+    const allies = mages(w).filter((q) =>
       fighter ? isFighter(w, q) && q.clan === p.clan : !isFighter(w, q),
     )
     const ally = nearest(allies, p, 2.7, true)
@@ -1467,17 +1492,19 @@ function tickPlayer(w, p, input, dt, events, first) {
   p.potionCd = Math.max(0, p.potionCd - dt)
   for (let i = 0; i < p.cd.length; i++) p.cd[i] = Math.max(0, p.cd[i] - dt)
   p.mp = Math.min(p.maxMp, p.mp + dt * p.mpRegen)
-  const resting = Math.hypot(p.x, p.z) < 3 || villageAt(p) >= 0 || atRefuge(p)
-  if (resting || !p.hurt) p.hp = Math.min(p.maxHp, p.hp + dt * (resting ? 12 : 2))
+  if (p.hp !== p.maxHp) {
+    const resting = Math.hypot(p.x, p.z) < 3 || villageAt(p) >= 0 || atRefuge(p)
+    if (resting || !p.hurt) p.hp = Math.min(p.maxHp, p.hp + dt * (resting ? 12 : 2))
+  }
 
   const x = Number.isFinite(input.x) ? clamp(input.x, -1, 1) : 0
   const z = Number.isFinite(input.z) ? clamp(input.z, -1, 1) : 0
-  const scale = (5.8 * dt) / Math.max(1, Math.hypot(x, z))
   if ((x || z) && !p.frozen) {
+    const scale = (5.8 * dt) / Math.max(1, Math.hypot(x, z))
     move(p, x * scale, z * scale)
     p.yaw = Math.atan2(x, z)
   }
-  if (input.cast >= 0 && !w.won) cast(w, p, input, events)
+  if (input.cast >= 0 && !w.won) cast(w, p, input, events, byAim)
   if (!w.publicRealm) {
     const radius = first && input.action === 'pickup' ? 3.5 : 1.5
     for (let i = w.drops.length - 1; i >= 0; i--) {
@@ -1570,7 +1597,7 @@ function release(w, e, players, events) {
   }
 }
 
-function tickEnemy(w, e, players, dt, events) {
+function tickEnemy(w, e, players, dt, events, nearby) {
   if (!alive(e) || w.won) return
   if (e.intro > 0) {
     e.intro = Math.max(0, e.intro - dt)
@@ -1580,7 +1607,10 @@ function tickEnemy(w, e, players, dt, events) {
     e.frozen = Math.max(0, e.frozen - dt)
     return
   }
-  if (e.rift != null) players = players.filter((p) => inRift(p, e.rift))
+  if (e.rift != null) {
+    players = players.filter((p) => inRift(p, e.rift))
+    nearby = null
+  }
   const boss = e.kind === 'warden'
   const spec = BESTIARY[e.kind]
   if (e.windup > 0) {
@@ -1593,14 +1623,17 @@ function tickEnemy(w, e, players, dt, events) {
   }
   e.cd = Math.max(0, e.cd - dt)
   const reach = e.rift != null ? 2 * RIFT_RANGE : e.aggro ? 20 : boss ? 17 : e.site >= 0 ? 11 : 8.5
-  const target = nearest(players, e, reach)
+  const target = nearby ? nearby.closest(e, reach) : nearest(players, e, reach)
   if (
     !target ||
     (!e.aggro && (Math.hypot(target.x, target.z) <= 3 || villageAt(target) >= 0 || atRefuge(target))) ||
     (e.rift == null && dist(e.home, target) > 22)
   ) {
     e.aggro = false
-    if (e.patrol && !players.some((p) => (e.x - p.x) ** 2 + (e.z - p.z) ** 2 < 36 ** 2)) return
+    if (e.patrol) {
+      const awake = nearby ? nearby.awake(e) : players.some((p) => (e.x - p.x) ** 2 + (e.z - p.z) ** 2 < 36 ** 2)
+      if (!awake) return
+    }
     const goal = e.patrol && w.time % 20 < 10 ? e.patrol : e.home
     if (dist(e, goal) > 0.12) {
       const dir = vector(e, goal)
@@ -1632,7 +1665,8 @@ function tickEnemy(w, e, players, dt, events) {
   let dx = dir.x * stride,
     dz = dir.z * stride
   for (const other of w.enemies) {
-    if (other === e || !alive(other)) continue
+    if (other === e || !alive(other) || Math.abs(e.x - other.x) > 1.4 || Math.abs(e.z - other.z) > 1.4)
+      continue
     const gap = dist(other, e)
     if (gap > 0 && gap < 1.4) {
       const pull = ((1.4 - gap) * 3) / gap
@@ -1644,7 +1678,8 @@ function tickEnemy(w, e, players, dt, events) {
     move(e, dx * dt, dz * dt)
 }
 
-function tickBolt(w, b, players, dt, events, byBolt) {
+function tickBolt(w, b, dt, events, pass) {
+  const { players, byBolt, nearby, riftWave } = pass
   const owner = w.players[b.owner]
   if (isFighter(w, owner) && w.war.paused) return true
   const delta = Math.min(b.life, dt)
@@ -1656,10 +1691,16 @@ function tickBolt(w, b, players, dt, events, byBolt) {
     shatterBolt(w, b, events)
   }
   b.life = blocked ? 0 : b.life - delta
-  if (b.rift != null) players = players.filter((p) => inRift(p, b.rift))
-  const candidates = !b.hostile && byBolt && !isFighter(w,owner) ? byBolt(b) : null
-  const contact = !blocked && (b.hostile ? nearest(players, b, 0.62)
-    : nearest(candidates ?? targets(w, owner), b, 0.8))
+  let contact
+  if (!blocked && b.hostile) {
+    if (b.rift != null) {
+      contact = nearest(players.filter((p) => inRift(p, b.rift)), b, 0.62)
+    } else contact = nearby ? nearby.closest(b, 0.62) : nearest(players, b, 0.62)
+  } else if (!blocked) {
+    const candidates = byBolt ? byBolt(w.enemies, b) : w.enemies
+    const foes = riftWave || isFighter(w, owner) ? targets(w, owner, candidates) : candidates
+    contact = nearest(foes, b, 0.8)
+  }
   if (!contact && b.life > 0) return true
   if (b.kind === 'fire') {
     const source = w.players[b.owner]
@@ -1736,33 +1777,47 @@ export function canRest(p) {
   return p.id === 'me' && Math.hypot(p.x, p.z) <= 3 && p.combat === 0 && alive(p)
 }
 
+// The public realm owns one drop list. Scan it once, in reverse award
+// order, instead of checking every other mage's loot on every movement.
+function collectDrops(w, inputs, first, events) {
+  for (let j = w.drops.length - 1; j >= 0; j--) {
+    const d = w.drops[j]
+    const owner = w.players[d.owner]
+    if (!owner || !alive(owner) || isFighter(w, owner)) continue
+    const radius = first && inputs[owner.id]?.action === 'pickup' ? 3.5 : 1.5
+    if (Math.abs(d.x - owner.x) > radius || Math.abs(d.z - owner.z) > radius) continue
+    if (dist(d, owner) <= radius && grant(owner, d.slot, d.tier, events)) w.drops.splice(j, 1)
+  }
+}
+
 export function step(w, inputs = {}, dt = 1 / 60) {
   const events = []
   if (!Number.isFinite(dt) || dt <= 0) return events
   const players = Object.values(w.players)
   if (!players.length) return events
-  liveMages.set(w,players)
+  liveMages.set(w, players)
   // At most .87 units per projectile step, even with a slow client.
   const ticks = Math.ceil(Math.min(dt, 1) * 30)
   const delta = Math.min(dt, 1) / ticks
   for (let i = 0; i < ticks; i++) {
     advanceTime(w, delta, events, true)
-    for (const p of players) tickPlayer(w, p, inputs[p.id] || {}, delta, events, i === 0)
-    // Public drops are personal. Look up their owner once, instead of
-    // scanning every other player's inventory of unclaimed loot per mage.
-    if (w.publicRealm) for (let j = w.drops.length - 1; j >= 0; j--) {
-      const d = w.drops[j], owner = w.players[d.owner]
-      if (!owner || !alive(owner) || isFighter(w, owner)) continue
-      const r = i === 0 && inputs[owner.id]?.action === 'pickup' ? 3.5 : 1.5
-      if (dist(d, owner) <= r && grant(owner, d.slot, d.tier, events)) w.drops.splice(j, 1)
+    // Mages aim before enemies move. After that pass, reuse the final
+    // mage positions for both enemy decisions and hostile projectiles.
+    const byAim = players.length > 64 ? stationaryTargets(w.enemies, aimRange) : null
+    for (const p of players) tickPlayer(w, p, inputs[p.id] || {}, delta, events, i === 0, byAim)
+    if (w.publicRealm) collectDrops(w, inputs, i === 0, events)
+    const nearby = players.length > 64 ? mageNeighborhood(players) : null
+    for (const e of w.enemies) tickEnemy(w, e, players, delta, events, nearby)
+    // Enemy positions are now final. Use a much smaller contact radius.
+    if (w.bolts.length) {
+      const pass = {
+        players,
+        nearby,
+        byBolt: w.bolts.length > 64 ? stationaryTargets(w.enemies, 0.81) : null,
+        riftWave: w.rifts.some((s) => s?.phase === 'wave'),
+      }
+      w.bolts = w.bolts.filter((b) => !w.won && tickBolt(w, b, delta, events, pass))
     }
-    const groups = players.length > 64 && battleGrid(players, 36)
-    for (const e of w.enemies) tickEnemy(w, e, groups ? groups(e) : players, delta, events)
-    // An on-hit summon can add a new target mid-pass. Fall back to the
-    // current list for subsequent shots. Rift targeting has extra rules.
-    const count = w.enemies.length
-    const byBolt = w.bolts.length > 64 && !w.rifts.some(s=>s?.phase==='wave') && battleGrid(w.enemies, 0.81)
-    w.bolts = w.bolts.filter((b) => !w.won && tickBolt(w,b,players,delta,events,w.enemies.length===count && byBolt))
     w.enemies = w.enemies.filter(alive)
     tickRifts(w, players, events, spawn, damage, gainXP)
     tickWar(w, delta, events)

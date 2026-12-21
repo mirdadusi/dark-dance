@@ -100,7 +100,7 @@ export function footfall(b, root, scale) {
     }
   })
   const hips = b.hips
-  return (stride, speed, fall, distance, crouch, across, ahead, lunge, ground, dt) => {
+  return (stride, speed, fall, distance, crouch, across, ahead, lunge, ground, dt, stance) => {
     const support = lerp(0.485, 0.285, speed)
     const facing = root.rotation.y
     const cs = cos(facing),
@@ -116,12 +116,13 @@ export function footfall(b, root, scale) {
       const forward =
         phase < support ? (0.5 - phase / support) * 0.79 : -0.395 * cos(PI * lift) - 0.107 * sin(tau * lift)
       const rise = swing ** 1.3 * (0.29 + 0.131 * cos(PI * lift))
-      const strafe = forward * distance * speed * across
+      const strafe = (forward * distance * speed * across * scale.y) / scale.x
       const span = 0.224 + 0.047 * Math.abs(across) - 0.058 * speed
       const x = side * Math.max(0.11, span + side * strafe * 0.79)
       // Let the forward foot step into the lunge and keep the rear heel
       // under the body. A braced foot stays still under an incoming hit.
-      const z = lerp(side * -0.084, forward * distance * ahead, speed) + (side < 0 ? 1.59 : -0.22) * lunge
+      const step = stance ? (side < 0 ? stance.advance : 0) : (side < 0 ? 1.59 : -0.22) * lunge
+      const z = lerp(side * -0.084, (forward * distance * ahead * scale.y) / scale.z, speed) + step
       let level = 0
       if (ground && upright > 0.9) {
         const y = ground(
@@ -132,7 +133,9 @@ export function footfall(b, root, scale) {
       }
       f.level = damp(f.level, level, 31, dt)
       f.pitch = 1.31 * swing * (1 - lift) * speed
-      goal.set(x, 0.134 + f.level + rise * speed, z)
+      const liftBoot = stance && side < 0
+      if (liftBoot) f.pitch += stance.pitch
+      goal.set(x, 0.134 + f.level + rise * speed + (liftBoot ? stance.lift : 0), z)
       socket.copy(leg.position).applyQuaternion(hips.quaternion)
       const dx = x - socket.x - hips.position.x,
         dz = z - socket.z - hips.position.z
@@ -197,15 +200,19 @@ export function attackTrack(kind, chopping) {
   const { smoothstep } = MathUtils
   const heavy = kind === 'warden'
   const bow = kind === 'archer'
-  let elapsed = 1
-  const pose = { wind: 0, swing: 0, reach: 0, draw: 0, loose: 0, shaft: 1 }
+  let elapsed = 1,
+    direction = 1
+  const pose = { step: 0, cross: 0, wind: 0, swing: 0, reach: 0, draw: 0, loose: 0, shaft: 1 }
   return (remaining, dt, cancelled) => {
     const armed = remaining > 0 && !cancelled
     const t = 1 - clamp(remaining, 0, 1)
+    if (armed && elapsed >= 0) direction *= -1
     elapsed = cancelled ? 1 : armed ? -1 : elapsed < 0 ? 0 : Math.min(1, elapsed + dt)
     const raise = armed ? smoothstep(t, 0, bow ? 0.53 : 0.39) : 1
     const strike = armed ? smoothstep(t, bow ? 0.17 : 0.64, bow ? 0.84 : 1) : 1
     const recover = 1 - smoothstep(elapsed, 0.045, heavy ? 0.46 : 0.32)
+    pose.step = cancelled ? 0 : smoothstep(t, 0.44, 0.899) * (1 - smoothstep(elapsed, 0.079, 0.341))
+    pose.cross = direction * smoothstep(elapsed, 0.035, 0.129) * (1 - smoothstep(elapsed, 0.138, 0.385))
     pose.reach = raise * recover
     pose.wind = chopping ? raise * (1 - strike) : 0
     pose.swing = chopping ? strike * recover : 0
@@ -232,9 +239,14 @@ export function locomotion(phase, scale, boss) {
     pace = damp(pace, moving ? clamp(velocity ?? 5.8, 0, 6.6) : 0, 14, dt)
     const relative = pace / scale
     const speed = clamp(relative / (boss ? 1.45 : 3.5), 0, 1)
-    const frequency = clamp(0.72 + relative * 0.24, 0.65, 2.2)
-    const distance = clamp(relative / (frequency * 2.78), 0.54, 1)
-    stride += dt * tau * frequency * speed
+    const frequency = clamp(0.72 + relative * 0.24, 0.65, 2.2) * clamp(relative / 0.85, 0, 1)
+    // During stance the foot must travel back by exactly the distance
+    // the body advances. Matching the cadence to that interval removes
+    // the slow walk's forward slide without overstriding at a sprint.
+    const support = lerp(0.485, 0.285, speed)
+    const length = (relative * support) / Math.max(0.001, frequency)
+    const distance = clamp(length / Math.max(0.001, 0.79 * speed), 0, 1.94)
+    stride += dt * tau * frequency
     return { stride, distance, speed, across, ahead }
   }
 }
@@ -466,5 +478,49 @@ export function combatMotion(b, kind, abyss) {
     // Both feet remain in contact through upper-body recoil. Slide the
     // lead ankle out into a wider lunge and let the rear knee take weight.
     return ghost ? 0 : 0.16 * brace + 0.123 * pause + 0.108 * roar
+  }
+}
+
+// A lunge consists of a physical step, a planted interval, and a return.
+// The pelvis transfers its weight from the supporting hip to the lead boot.
+// Keep the two ankle targets independent of the upper body's recoil springs.
+const stepLength = [0.105, 0.19, 0.118, 0.073, 0.148]
+export function combatFootwork(b, knight) {
+  const { smoothstep } = MathUtils
+  const stance = { advance: 0, lift: 0, pitch: 0 }
+  return (cast, spell, pose, speed, fall) => {
+    const t = 1 - clamp(cast, 0, 1)
+    const free = (1 - speed) * (1 - fall)
+    const step = knight ? pose.step : smoothstep(t, 0, 0.29) * (1 - smoothstep(t, 0.63, 1))
+    const span = knight ? 0.189 : stepLength[spell] ?? 0.115
+    const lift = sin(step * PI) * free
+    stance.advance = step * span * free
+    stance.lift = lift * (knight ? 0.081 : 0.058)
+    stance.pitch = lift * (step - 0.51) * 0.68
+    if (step > 0) {
+      // Counterbalance the drawing arm, then drive the heel down as the
+      // fingers roll open. Heavy blades drag the off-side shoulder back.
+      const plant = step * free
+      const recoil = knight ? pose.cross : smoothstep(t, 0.096, 0.27) * (1 - smoothstep(t, 0.31, 0.74))
+      b.hips.position.x += lift * 0.044 - plant * 0.038
+      b.hips.position.y -= lift * 0.028 + plant * 0.013
+      b.hips.rotation.z += 0.076 * lift - 0.048 * plant
+      b.spine.rotation.z += 0.029 * plant - 0.054 * lift
+      b['arm-1'].rotation.y += knight ? 0.27 * recoil : 0.34 * lift
+      if (!knight) {
+        const open = spell === 4 || spell === 2
+        b.spine.rotation.y += 0.179 * lift - 0.132 * recoil
+        b.head.rotation.y -= 0.151 * lift - 0.113 * recoil
+        b['arm-1'].rotation.x -= (open ? 0.265 : 0.158) * lift
+        b['elbow-1'].rotation.x += 0.45 * recoil
+        b['hand-1'].rotation.y -= (open ? 0.56 : 0.35) * recoil
+        b['digits-1'].rotation.x -= 0.33 * lift
+        b.arm1.rotation.y += 0.172 * recoil - 0.096 * lift
+        b.elbow1.rotation.x -= 0.23 * lift
+        b.hand1.rotation.z += 0.29 * lift - 0.18 * recoil
+        b.hand1.rotation.x += 0.15 * recoil
+      }
+    }
+    return stance
   }
 }
