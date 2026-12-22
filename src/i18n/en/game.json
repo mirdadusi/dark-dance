@@ -1,4 +1,5 @@
 {
+  "game.buildInfo": "Game {game} · Client {shell}",
   "game.recentPlay": "Recent play ·",
   "game.fpsLongestFrame": "fps · longest frame",
   "game.healingPotion": "Healing Potion",

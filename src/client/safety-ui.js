@@ -38,6 +38,7 @@ export function privacyPanel(privacy) {
   <h3>${tr('entry.darkDancePrivacy')}</h3>
   <p>${tr('entry.soloProgressGuideChoicesPreferencesPrivate')}</p>
   <p>${tr('entry.toSignYouInAndSave')}</p>
+  <p>${tr('entry.recoveryPrivacy')}</p>
   <p>${tr('entry.worldAndClanChatGoTo')}</p>
   <p>${tr('entry.privatePartyHostsStoreSeparateCharacters')}</p>
   <h3>${tr('entry.realmRules')}</h3>
@@ -81,8 +82,10 @@ export function reportPanel(person) {
 }
 
 // A separate account request works without joining a full realm or loading WebGL.
-function directDeletion(name, password, success, failure) {
+export function directAccount(request, success, failure) {
   if (location.protocol !== 'https:' && !isLocal) return failure(tr('entry.useTheSecureLinkToYour'))
+  const deleting = request.action === 'delete'
+  const uncertain = deleting ? tr('entry.disconnectedCouldNotConfirmDeletion') : tr('entry.recoveryDisconnected')
   const url = new URL('party', location.href)
   url.protocol = location.protocol === 'https:' ? 'wss:' : 'ws:'
   let ws
@@ -91,25 +94,25 @@ function directDeletion(name, password, success, failure) {
   } catch {
     return failure(tr('entry.unableToConnectToTheRealm'))
   }
-  const timeout = setTimeout(() => finish(tr('entry.noReplyCheckYourConnectionBefore')), 12000)
-  function finish(error) {
+  const timeout = setTimeout(() => finish(uncertain), 12000)
+  function finish(error, reply) {
     clearTimeout(timeout)
     ws.onclose = ws.onmessage = ws.onopen = null
-    password = ''
+    request = null
     ws.close()
     if (error) failure(error)
-    else success(name)
+    else success(reply)
   }
   ws.onopen = () => {
-    ws.send(JSON.stringify({ type: 'account', action: 'delete', name, password }))
-    password = ''
+    ws.send(JSON.stringify({ type: 'account', ...request }))
+    request = null
   }
   ws.onmessage = ({ data }) => {
     const m = JSON.parse(data)
-    if (m.type === 'accountDeleted') finish()
-    else if (m.type === 'error') finish(systemText(m.message) || tr('entry.deletionFailed'))
+    if (m.type === (deleting ? 'accountDeleted' : 'recovery')) finish(null, m)
+    else if (m.type === 'error') finish(systemText(m.message) || uncertain)
   }
-  ws.onclose = () => finish(tr('entry.disconnectedCouldNotConfirmDeletion'))
+  ws.onclose = () => finish(uncertain)
 }
 
 export function mountSafety(panel, send, signedIn, person, deleted) {
@@ -134,12 +137,14 @@ export function mountSafety(panel, send, signedIn, person, deleted) {
     const password = get('deletePass').value
     get('deletePass').value = ''
     if (signedIn) send({ type: 'deleteAccount', password })
-    else
-      directDeletion(get('deleteName').value.trim(), password, deleted, (error) => {
+    else {
+      const name = get('deleteName').value.trim()
+      directAccount({ action: 'delete', name, password }, () => deleted(name), (error) => {
         if (form.isConnected) deletionPending(panel, false)
         note.textContent = error
         pending.disabled = false
       })
+    }
   }
 }
 

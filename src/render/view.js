@@ -6,6 +6,7 @@ import { mirethArt } from '../expeditions/mireth/mireth-art.js'
 import { avaraArt } from '../expeditions/avara/avara-art.js'
 import { airLift } from '../expeditions/avara/avara-plan.js'
 import { lethraArt } from '../expeditions/lethra/lethra-art.js'
+import { prismMount } from '../expeditions/dhoram/prism.js'
 import { dhoramArt } from '../expeditions/dhoram/dhoram-art.js'
 import { selkaArt } from '../expeditions/selka/selka-art.js'
 import { norrveilArt } from '../expeditions/norrveil/norrveil-art.js'
@@ -15,7 +16,8 @@ import { castDuration } from '../core/spell-duration.js'
 import { breakableArt } from './world/breakable-art.js'
 import { rifts } from '../expeditions/rifts/rifts.js'
 import { riftArt, riftEffects } from '../expeditions/rifts/rift-art.js'
-import { yieldTurn, textureJobs, finishUploads, watchAssets } from './loading.js'
+import { prepareShadows } from './shadow-programs.js'
+import { yieldTurn, textureJobs, finishUploads, stagePrograms, watchAssets } from './loading.js'
 import { prepareVisages, uploadVisages } from './actors/visages.js'
 import { present } from './presentation.js'
 import { shadowClock, shadowSize, labelScale } from './frame-budget.js'
@@ -902,7 +904,27 @@ export async function createView(canvas, labels, settings) {
       }
     }
   }
-  function updateActor(p, me, dt, hover, clan, rival, world, network) {
+  // A returning character can appear beside a stall or inside a room
+  // without any approach frames. Reuse an existing partial job if possible.
+  function* stageResidents() {
+    function* build(kind) {
+      if (tailoring?.kind !== kind) return yield* stageResident(kind)
+      const work = tailoring.job
+      tailoring = null
+      return yield* work
+    }
+    const index = buildingAt(cx)
+    if (index >= 0 && !indoorActors.has(index)) {
+      const speaker = speakers[index]
+      placeSpeaker(yield* build(speaker.kind), speaker, index)
+    }
+    for (const [i, v] of residents.entries()) {
+      if (!merchants[i] && (cx - v.x) ** 2 + (cz - v.z) ** 2 < 22 ** 2)
+        merchants[i] = merchant(v, i, yield* build(stallKind(v, i)))
+    }
+  }
+
+  function actorStyle(p, rival, world) {
     const hunt = hunts[p.hunt]
     const rank = ranks[p.rank || 0]
     const look = expeditionCast(p)
@@ -917,12 +939,28 @@ export async function createView(canvas, labels, settings) {
       accent = floors[p.abyss]?.color ?? rifts[p.rift]?.color ?? CAVES[p.cave]?.color ?? dungeonColor(p.dungeon, p.wing)
     }
     accent ??= rival ? '#ff8a7d' : hunt?.color || (p.rank > 0 ? rank.color : undefined)
+    return { hunt, rank, look, abyss, ward, regionalBoss, regent, accent }
+  }
+
+  function* stageArrivalActor(p, me, style) {
+    if (p.kind) {
+      return yield* prepareActor(p.kind, {
+        hunt: p.hunt, accent: style.accent, dungeon: p.dungeon, wing: p.wing, cave: p.cave,
+        rift: p.riftBoss ? p.rift : undefined, abyss: style.abyss, rank: p.rank, variant: style.look.variant,
+      })
+    }
+    const remote = p.id !== me
+    const distant = remote && camera.position.distanceToSquared(at(p.x, p.z)) > 21 * 21
+    const actor = yield* prepareActor('mage', { ...p, remote, distant }, remote ? undefined : firstMage)
+    if (!remote) firstMage = null
+    return actor
+  }
+
+  function updateActor(p, me, dt, hover, clan, rival, world, network, style, staged) {
+    const { hunt, rank, look, abyss, ward, regionalBoss, regent, accent } = style
     let a = actors.get(p.id)
     if (!a) {
-      if (p.id === me && firstMage) {
-        a = firstMage
-        firstMage = null
-      } else a = createActor(
+      a = staged ?? createActor(
         p.kind || 'mage', p.hunt, accent, p.dungeon, p.wing, p.cave,
         p.riftBoss ? p.rift : undefined, abyss, p.rank, look.variant,
       )
@@ -1161,7 +1199,9 @@ export async function createView(canvas, labels, settings) {
     for (const obj of [a.aura, a.flare, a.frozen, a.crest]) obj?.material.dispose()
     a.dispose()
   }
+  const prismCharm = prismMount(undefined, 0.17)
   function clearActors() {
+    prismCharm.update(null)
     arrival++
     for (const a of actors.values()) discardActor(a)
     actors.clear()
@@ -1182,7 +1222,7 @@ export async function createView(canvas, labels, settings) {
   const arrowAxis = new T.Vector3(0, 1, 0), tangent = new T.Vector3()
   let heroTrack = {}, arrival = 0
   let lastStamp, aimedDuel, firstMage, leapTime = 0
-  function* assemble(world, me, dt, events, hover, network, session) {
+  function* assemble(world, me, dt, events, hover, network, loading = false) {
     leapTime = network && world.time === lastStamp ? Math.min(world.time + 0.05, leapTime + dt) : world.time
     lastStamp = world.time
     const hero = world.players[me]
@@ -1298,10 +1338,7 @@ export async function createView(canvas, labels, settings) {
     shake *= Math.exp(-dt * 12)
     moon.position.set(Math.round(cx) - 16, 26, Math.round(cz) - 15)
     moon.target.position.set(Math.round(cx), Math.round(cy), Math.round(cz))
-    if (session !== undefined) {
-      yield
-      if (session !== arrival) return
-    }
+    if (loading) yield
     const air = climate(world, hero)
     if (highlands >= 0) {
       scene.fog.near = highlands ? 15 : air.near
@@ -1329,10 +1366,7 @@ export async function createView(canvas, labels, settings) {
     // Call inactive renderers too, so that a departure always hides their roots.
     let lamps
     for (const draw of landscapes) lamps = draw(hero, world, camera, t, dt, localName) ?? lamps
-    if (session !== undefined) {
-      yield
-      if (session !== arrival) return
-    }
+    if (loading) yield
     terrain(cx, cz, t, world, hunt, hero, air, lamps)
     targetRing.visible = false
     breaches(hero, world, t, dt, (site) =>
@@ -1362,9 +1396,9 @@ export async function createView(canvas, labels, settings) {
       light.rotation.y = t * 0.38
       glint.material.opacity = 0.58 + 0.25 * sin(t * 3)
     }
-    if (session !== undefined) {
+    if (loading) {
       yield
-      if (session !== arrival) return
+      yield* stageResidents()
     }
     landmarks(hero, dt, world)
     if (room < 0 && !jumped && !region) approach(hero.combat || hero.hp <= 0)
@@ -1375,20 +1409,20 @@ export async function createView(canvas, labels, settings) {
       if (j === 3 && !state?.done) continue
       nameplate(point.name, ...project(at(point.x, point.z, 1.55)), floor.color, 16)
     }
-    if (session !== undefined) {
-      yield
-      if (session !== arrival) return
-    }
+    if (loading) yield
     for (const a of actors.values()) a.seen = false
     const near = (p) => hypot(p.x - cx, p.z - cz) < 27
     for (const p of [...Object.values(world.players), ...world.enemies])
       if (near(p)) {
-        updateActor(p, me, dt, hover, world.clans[p.clan], !p.kind && opponent(world, hero, p), world, network)
-        if (session !== undefined) {
-          yield
-          if (session !== arrival) return
-        }
+        const rival = !p.kind && opponent(world, hero, p)
+        const style = actorStyle(p, rival, world)
+        const staged = loading && !actors.has(p.id) ? yield* stageArrivalActor(p, me, style) : undefined
+        updateActor(p, me, dt, hover, world.clans[p.clan], rival, world, network, style, staged)
+        if (loading) yield
       }
+    // In Dhoram the unlocked instrument echoes on the local mage's staff.
+    const prismBearer = gorge >= 0 && hero.dhoramQuest >= 1 && hero.hp > 0
+    prismCharm.update(prismBearer ? actors.get(me)?.tip : null, world.time)
     companionLabels(actors.get(me), hero)
     for (const [id, a] of actors) {
       if (a.seen) continue
@@ -1528,11 +1562,12 @@ export async function createView(canvas, labels, settings) {
     finishNow(assemble(world, me, dt, events, hover, network))
     lens.render(scene, camera)
   }
+  function prime({ x, z }) {
+    return Promise.all([grotto.prime(x, z), terrain.prime(x, z)])
+  }
   return {
     portrait: conversation(),
-    prime({ x, z }) {
-      return Promise.all([grotto.prime(x, z), terrain.prime(x, z)])
-    },
+    prime,
     async prepare(spawn, imageBatches) {
       const tiles = terrain.prepare(spawn?.x, spawn?.z)
       const cave = spawn && caveAt(spawn.x) >= 0 ? grotto.prime(spawn.x, spawn.z) : null
@@ -1551,7 +1586,7 @@ export async function createView(canvas, labels, settings) {
       const programs = lens.prepare(scene, camera)
       const mage = tiles.then(async () => {
         await yieldTurn()
-        firstMage = await runSlices(prepareActor('mage'))
+        firstMage = await runSlices(prepareActor('mage', spawn ?? undefined))
         return lens.prepare(scene, camera, firstMage.root)
       })
       await Promise.all([tiles, faces, cave])
@@ -1559,23 +1594,33 @@ export async function createView(canvas, labels, settings) {
       warmGround(uploads)
       uploadVisages(uploads)
       uploads.stage(scene)
-      await Promise.all([programs, mage, uploads.drain()])
+      await Promise.all([programs, mage, uploads.drain({ retry: true })])
     },
     // The first real snapshot supplies the right wardrobe, enemies, lights
     // and camera. Compile them before drawing and yield between GPU batches.
     async arrive(world, me, network) {
-      const session = arrival
-      const hero = world.players[me]
-      if (caveAt(hero.x) >= 0) await grotto.prime(hero.x,hero.z)
-      if (session !== arrival) return
-      await runSlices(assemble(world, me, .016, [], null, network, session))
-      if (session !== arrival) return
+      const session = ++arrival
+      const current = () => session === arrival
+      // The initial prepare may have run at (0,0) before sign-in or for
+      // another slot. Prime the selected spawn on every new session.
+      await prime(world.players[me])
+      if (!current()) return
+      await runSlices(assemble(world, me, 0.016, [], null, network, true), 3, current)
+      if (!current()) return
       uploads.stage(scene)
-      await Promise.all([uploads.drain(), lens.prepare(scene, camera)])
-      await finishUploads(renderer.getContext())
-      await yieldTurn()
-      if (session !== arrival) return
-      lens.render(scene, camera)
+      const shadows = prepareShadows(renderer, scene, moon)
+      try {
+        await Promise.all([uploads.drain({ retry: true }), lens.prepare(scene, camera), shadows?.ready])
+        await runSlices(stagePrograms(renderer), 2, current)
+        if (!current()) return
+        await finishUploads(renderer.getContext())
+        await yieldTurn()
+        if (!current()) return
+        lens.render(scene, camera)
+      } finally {
+        // Keep the compiled variants alive until the real materials bind.
+        shadows?.release()
+      }
       await finishUploads(renderer.getContext())
     },
     render,

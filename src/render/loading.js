@@ -33,8 +33,8 @@ export function watchAssets(manager) {
 
 export function textureJobs(renderer) {
   const submitted = new WeakSet()
-  let queue = Promise.resolve()
-  const enqueue = (texture) => {
+  let queue = Promise.resolve(), failures = []
+  const enqueue = (texture, batch = failures) => {
     if (
       !texture?.isTexture ||
       texture.isRenderTargetTexture ||
@@ -47,15 +47,33 @@ export function textureJobs(renderer) {
     if (!image?.width || !image.height || image.complete === false) return
     submitted.add(texture)
     // Decode as soon as possible. Submit uploads serially between tasks.
-    const decoded = image.decode?.().catch(() => {})
+    const decoded = Promise.resolve().then(() => image.decode?.()).catch(() => {})
     queue = queue.then(async () => {
       await decoded
       await yieldTurn()
-      renderer.initTexture(texture)
+      return renderer.initTexture(texture)
+    }).catch(error => {
+      // Keep the shared tail usable. Only the drain owning this submission
+      // reports its failure, and the next request can retry the same map.
+      submitted.delete(texture)
+      batch.push({ texture, error })
     })
   }
+
+  async function drain({ retry = false } = {}) {
+    let batch = failures
+    failures = []
+    await queue
+    if (retry && batch.length) {
+      const second = []
+      for (const { texture } of batch) enqueue(texture, second)
+      await queue
+      batch = second
+    }
+    if (batch.length) throw batch[0].error
+  }
   return {
-    initTexture: enqueue,
+    initTexture: (texture) => enqueue(texture),
     stage(root) {
       root.traverseVisible((node) => {
         if (!node.material) return
@@ -65,10 +83,23 @@ export function textureJobs(renderer) {
           enqueue(m.normalMap)
           enqueue(m.alphaMap)
           enqueue(m.emissiveMap)
+          enqueue(m.roughnessMap)
+          enqueue(m.metalnessMap)
+          enqueue(m.aoMap)
         }
       })
     },
-    drain: () => queue,
+    drain,
+  }
+}
+
+// Three can defer uniform and attribute discovery until the first draw.
+// Warm the driver's bindings in slices when this renderer exposes them.
+// A pending or retired program must never be forced through the driver.
+export function* stagePrograms(renderer) {
+  for (const entry of [...(renderer.info?.programs ?? [])]) {
+    if (entry.program && entry.isReady?.()) entry.getUniforms?.()
+    yield
   }
 }
 

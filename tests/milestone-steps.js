@@ -184,9 +184,9 @@ export const milestoneSteps = {
     )
   },
   'no reachable module imports a renderer or client interface'({ deps }) {
-    // Only canonical quest data can enter the simulation. UI language
+    // Only canonical quest and notice data enter the simulation. UI language
     // resolution and alternate catalogs stay on the browser side.
-    assert.deepEqual(deps.filter(path => path.startsWith('i18n/')), ['i18n/en/quests.json'])
+    assert.deepEqual(deps.filter(path => path.startsWith('i18n/')), ['i18n/en/notices.json', 'i18n/en/quests.json'])
     assert.ok(deps.includes('expeditions/expedition-combat.js') && deps.includes('server/region-stream.js'))
     assert.deepEqual(
       deps.filter((path) =>

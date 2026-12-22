@@ -1,6 +1,6 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { mkdtempSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync } from 'node:fs'
+import { mkdirSync, mkdtempSync, readFileSync, readdirSync, rmdirSync, rmSync, statSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join as pathJoin } from 'node:path'
 import { createServer } from 'node:http'
@@ -343,6 +343,31 @@ test('persistent clans and castle banners follow members through disconnects and
   ally.send({ type: 'clan', action: 'leave' })
   const dissolved = await ally.receive((m) => m.type === 'state' && !m.world.clans[id])
   assert.equal(dissolved.world.crowns[0], null)
+})
+
+test('a failed clan save never sends a success notice or publishes a new banner to a peer', async (t) => {
+  const dir = tempData(t)
+  const connect = await sessions(t, dir)
+  const a = await connect(), b = await connect()
+  const { code, id } = await a.join('Aster')
+  await b.join('Birch', code)
+  const blocker = pathJoin(dir, code + '.dd-world.json.tmp')
+  const request = { type: 'clan', action: 'create', name: 'Ravens', color: '#304080' }
+  mkdirSync(blocker)
+  a.send(request)
+  assert.match((await a.receive('notice')).message, /save failed/)
+  assert.match((await a.receive('notice')).message, /Could not save your clan/)
+  await b.receive('notice')
+  const state = await b.receive('state')
+  assert.equal(state.world.players[id].clan, null)
+  assert.deepEqual(state.world.clans, {})
+  assert.deepEqual(partyStore(dir).read(code).world.clans, {})
+  rmdirSync(blocker)
+  a.send(request)
+  assert.equal((await a.receive('notice')).message, 'Server progress saved.')
+  assert.equal((await a.receive('notice')).message, 'Joined Ravens.')
+  const committed = await b.receive(m => m.type === 'state' && m.world.players[id].clan)
+  assert.deepEqual(committed.world.clans, partyStore(dir).read(code).world.clans)
 })
 
 test('corrupt worlds are rejected without overwriting their files', async (t) => {

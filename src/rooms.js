@@ -32,7 +32,7 @@ import { advanceTime, step } from './core/sim.js'
 import { dueling, endDuel } from './core/arena.js'
 import { partyFrames, partyView } from './net/hero-snapshot.js'
 import { acceptInput, inputForStep } from './server/realm-input.js'
-import { changeClan, depart, enterParty, partyStore } from './server/party-store.js'
+import { commitClan, depart, enterParty, partyStore } from './server/party-store.js'
 
 const ROOM_LIMIT = 24
 const PARTY_SIZE = 8
@@ -251,14 +251,26 @@ export function attachRooms(
     const { ws } = peer
     if (!realmEnabled || !peer.safeOrigin) return reject(ws, 'Join the Ashen Vale on inspaired.tech.')
     openRealm()
-    if (data.action !== 'delete' && data.stream !== 2 && realm.members.size >= 64)
+    const accountOnly = ['delete', 'issueRecovery', 'resetPassword'].includes(data.action)
+    if (!accountOnly && data.stream !== 2 && realm.members.size >= 64)
       return reject(ws, 'Refresh the game to join a busy realm.')
     const result = await authenticate(realm, peer, data, checkpoint)
+    // A previous password may still have an authenticated roster on another
+    // device. Revoke those choices even if the resetting client disconnected.
+    if (result.recovery && result.reset) {
+      for (const pending of choosing)
+        if (pending.choice.hash === result.hash) reject(pending.ws, 'Sign in again.')
+    }
     if (ws.readyState !== WebSocket.OPEN) return
     const fail = (message) =>
       peer.room ? sendPeer(peer, { type: 'socialError', message }) : reject(ws, message)
     if (result.error) return fail(result.error)
     const { hash } = result
+    if (result.recovery) {
+      ws.send(JSON.stringify({ type: 'recovery', code: result.code, reset: result.reset }), { compress: false })
+      ws.close(1000)
+      return
+    }
     if (result.deleting) {
       const signedIn = !!peer.room
       if (!deleteAccount(realm, hash, checkpoint))
@@ -507,12 +519,7 @@ export function attachRooms(
         trade(peer.room, peer.id, data, checkpoint)
       } else if (data?.type === 'clan' && peer.room) {
         if (++changes > 6) return notice(ws, 'Slow down before another clan change.')
-        const { world } = peer.room
-        const hero = world.players[peer.id],
-          before = hero.clan
-        const message = changeClan(world, hero, data)
-        if (hero.clan !== before) checkpoint(peer.room)
-        notice(ws, message)
+        notice(ws, commitClan(peer.room, peer.id, data, checkpoint))
       } else reject(ws, 'Unexpected party message.')
     })
     ws.on('close', () => {

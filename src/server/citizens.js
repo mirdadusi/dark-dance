@@ -6,6 +6,7 @@ import { promisify } from 'node:util'
 import { join } from '../core/sim.js'
 import { activeSlot, chooseCharacter, loginName, namePattern } from './characters.js'
 import { acceptableContent, validSafety } from './moderation.js'
+import { matchesRecovery, recoveryBudget, rotateRecovery } from './account-recovery.js'
 
 export const PUBLIC_CODE = 'ashen-vale'
 export const REALM_SIZE = 1000
@@ -26,6 +27,8 @@ export function validProfile(profile, name) {
     profile?.version === 1 &&
     (profile.privacy === undefined || validPrivacy(profile.privacy)) &&
     validSafety(profile) &&
+    (profile.recoveryHash === undefined ||
+      (typeof profile.recoveryHash === 'string' && /^[a-f0-9]{64}$/.test(profile.recoveryHash))) &&
     /^[a-f0-9]{32}$/.test(profile.salt) &&
     /^[a-f0-9]{64}$/.test(profile.verifier) &&
     lists.every(
@@ -50,6 +53,7 @@ export function admitCitizens(capacity = REALM_SIZE) {
   // Bound memory use without blocking combat, and rate-limit independently
   // from party invitations. Limit sign-ups by address, even after logout.
   const buckets = new Map()
+  const recovery = recoveryBudget()
   let busy = 0
   function prune() {
     const now = Date.now()
@@ -58,12 +62,15 @@ export function admitCitizens(capacity = REALM_SIZE) {
   async function authenticate(room, peer, data, checkpoint) {
     const create = data.action === 'register'
     const deleting = data.action === 'delete'
+    const reset = data.action === 'resetPassword'
+    const recovering = reset || data.action === 'issueRecovery'
     // A connected player can only erase the account bound to this socket.
     const input = peer.room ? loginName(room.byId.get(peer.id)) : data.name
     const name = typeof input === 'string' ? input.trim() : ''
     if (!namePattern.test(name))
       return { error: 'Use 3–16 letters, numbers, underscores or dashes. Start with a letter.' }
-    if (!create && !deleting && data.action !== 'login') return { error: 'Choose Sign in or Create account.' }
+    if (!create && !deleting && !recovering && data.action !== 'login')
+      return { error: 'Choose Sign in or Create account.' }
     if (!passwordOK(data.password)) return { error: 'Choose a password with 12–128 characters.' }
     if (create && data.conduct !== true) return { error: 'Accept the rules of conduct to create an account.' }
     if (create && !acceptableContent(name)) return { error: 'Choose a different mage name.' }
@@ -78,8 +85,10 @@ export function admitCitizens(capacity = REALM_SIZE) {
     b.tries.push(now)
     if (busy >= 3) return { error: 'Sign-in is busy. Please try again in a moment.' }
     const canonical = name.toLowerCase()
+    if (recovering && !recovery.allow(canonical, now)) return { error: 'Please try later.' }
     const previous = room.byName.get(canonical)
-    const salt = room.accounts.get(previous)?.profile.salt || random(16)
+    const prior = room.accounts.get(previous)?.profile
+    const salt = reset ? random(16) : prior?.salt || random(16)
     let proof
     busy++
     try {
@@ -96,6 +105,14 @@ export function admitCitizens(capacity = REALM_SIZE) {
     // Re-read by immutable account key after scrypt. Deletion or re-registration
     // under the same name must invalidate any in-flight proof.
     const account = room.accounts.get(previous)
+    if (reset) {
+      // Check the *current* digest, so at most one racing request can use
+      // this code. Never publish the password proof before that check.
+      if (!matchesRecovery(data.recoveryCode, account?.profile) || loginName(account).toLowerCase() !== canonical)
+        return { error: 'Check your account name and recovery code.' }
+      recovery.clear(canonical)
+      return rotateRecovery(room, previous, { salt, verifier: proof.toString('hex') }, checkpoint)
+    }
     if (
       !create &&
       (!account ||
@@ -104,6 +121,11 @@ export function admitCitizens(capacity = REALM_SIZE) {
     )
       return { error: 'Check your account name and password.' }
     if (deleting) return { deleting: true, hash: previous, id: account.hero.id }
+    if (recovering) {
+      if (prior !== account.profile) return { error: 'Sign in again.' }
+      recovery.clear(canonical)
+      return rotateRecovery(room, previous, null, checkpoint)
+    }
     if (!create && account.profile.suspendedUntil > Date.now())
       return { error: 'This account has been temporarily suspended for a conduct violation.' }
     if (room.members.size >= capacity) return { error: 'The Ashen Vale is full. Try again soon.' }

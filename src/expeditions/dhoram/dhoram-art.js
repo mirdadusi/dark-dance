@@ -5,6 +5,7 @@ import { dhoramAction } from './dhoram.js'
 import { gorge } from './dhoram-gorge.js'
 import { bridges } from './dhoram-bridges.js'
 import { cities } from './dhoram-cities.js'
+import { prismMount, stationOffset } from './prism.js'
 import { hall } from './dhoram-halls.js'
 
 // Use the existing guild members. The bell, prism and tuning frame
@@ -35,7 +36,9 @@ export function dhoramArt(scene, _sky, shade) {
       const clock = gorge(root, piece, surface),
         spans = bridges(root, piece)
       cities(piece)
+      const collar = prismMount(undefined, 1, stationOffset())
       return (w) => {
+        collar.update(root, w.time)
         clock(w.time)
         spans(w.time)
       }

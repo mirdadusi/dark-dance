@@ -61,7 +61,8 @@ export function gateway(last, login, saved, appearance, accepted, lineage) {
         login
           ? `<button type="submit" class="framed" id="chooseCharacters">${tr(
               'entry.chooseOrCreateACharacter',
-            )}</button>`
+            )}</button>
+            <button type="button" class="separate" data-do="recovery">${tr('entry.recovery')}</button>`
           : ''
       }
     </form>

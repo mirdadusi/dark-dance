@@ -88,3 +88,12 @@ export function message(text) {
   }
   return text
 }
+
+// Only game notices may supply a translation key. Old hosts send just
+// message and newer hosts can have IDs this version does not know yet.
+export function renderNotice(event) {
+  const { messageId, params } = event
+  if (typeof messageId === 'string' && Object.hasOwn(english.notices, messageId))
+    return t(messageId, params ?? {})
+  return message(event.message)
+}

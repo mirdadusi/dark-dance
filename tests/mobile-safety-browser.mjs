@@ -84,6 +84,7 @@ try {
   assert.equal(await a.inputValue('#volume'), '0.22')
   await a.selectOption('#quality', '1.25')
   await a.uncheck('#adaptive')
+  assert.match(await a.locator('#clientBuild').innerText(), /Game \d+\.\d+\.\d+ · Client iOS 0\.11\.0/)
   await a.click('[data-do=nativeSettings]')
   assert.deepEqual(await a.evaluate(() => commands.slice(0, 3)), ['sync', 'prefs:1.25:0.22', 'settings'])
   await a.evaluate(() =>

@@ -14,6 +14,7 @@ const files = {
   'assets/three-BHiq3Hak.js': 'export default 1',
   'assets/index-mFxRy-OW.js': 'export default 2',
   'assets/index-DCuhXWyK.css': 'body {}',
+  'assets/prism-collar-DmA8jeke.glb': 'glTF',
   'assets/normal-DmA8jeke.woff2': 'font',
   'assets/dwarf-woman--lHsQ_Xt.webp': 'portrait',
   'assets/elf-graphite.webp': 'face atlas',
@@ -51,6 +52,7 @@ test('Only fingerprinted chunks, fonts and portraits are immutable, even with am
     assert.equal(res.status, 200)
     assert.equal(await res.text(), data)
     assert.equal(res.headers.get('x-content-type-options'), 'nosniff')
+    if (name.endsWith('.glb')) assert.equal(res.headers.get('content-type'), 'model/gltf-binary')
     const fingerprint = name.startsWith('assets/') && !['assets/elf-graphite.webp', 'assets/soil_1k.jpg'].includes(name)
     assert.equal(res.headers.get('x-dark-dance-asset'), fingerprint ? 'immutable' : null, name)
     assert.equal(res.headers.get('cache-control'), fingerprint ? 'public, max-age=31536000, immutable' : 'no-cache', name)

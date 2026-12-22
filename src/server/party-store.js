@@ -19,6 +19,7 @@ import { join as pathJoin, resolve, sep } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { validMarket } from './market.js'
 import { validCharacters } from './characters.js'
+import { dormantDrops, packDrops, PAGE_SCHEMA, PAGE_THRESHOLD, unpackRoster } from './drop-pages.js'
 import { persistArena } from '../core/arena.js'
 import { PUBLIC_CODE, validProfile, MAX_ACCOUNTS } from './citizens.js'
 import { acceptableContent, validReports } from './moderation.js'
@@ -37,7 +38,8 @@ const SCHEMA = 1
 const ROSTER_SCHEMA = 2
 const MAX_WORLDS = 256
 const MAX_HEROES = 64
-const maxBytes = (code) => (code === PUBLIC_CODE ? 32 * 1024 * 1024 : 1024 * 1024)
+export const REALM_BYTES = 32 * 1024 * 1024
+const maxBytes = (code) => (code === PUBLIC_CODE ? REALM_BYTES : 1024 * 1024)
 const MAX_CLANS = 8
 const CLAN = /^c[a-f0-9]{12}$/
 const COLOR = /^#[a-f0-9]{6}$/i
@@ -57,21 +59,24 @@ function archive(room) {
   // Dormant mages cannot be attacked or receive rewards. Keep their unclaimed
   // drops private until they return. Shots from absent mages expire on exit.
   const snapshot = saveWorld({ ...world, players: {}, bolts: world.bolts.filter((b) => b.hostile) })
+  const paged = code === PUBLIC_CODE && accounts.size >= PAGE_THRESHOLD
   const roster = []
   for (const [hash, entry] of accounts) {
     const current = world.players[entry.hero.id]
+    const stored = !current && entry.cycle === world.cycle ? entry.drops : null
     roster.push({
       hash,
       profile: entry.profile,
       hero: persistArena(current || entry.hero),
       slot: entry.slot,
-      bench: entry.bench,
+      bench: paged ? entry.bench?.map(s => ({ ...s, drops: packDrops(s.drops) })) : entry.bench,
+      stored: paged && stored?.length ? packDrops(stored) : undefined,
       cycle: current ? world.cycle : entry.cycle,
     })
-    if (!current && entry.cycle === world.cycle) snapshot.world.drops.push(...entry.drops)
+    if (!paged && stored) snapshot.world.drops.push(...stored)
   }
   return JSON.stringify({
-    schema: roster.some((entry) => entry.bench !== undefined) ? ROSTER_SCHEMA : SCHEMA,
+    schema: paged ? PAGE_SCHEMA : roster.some((entry) => entry.bench !== undefined) ? ROSTER_SCHEMA : SCHEMA,
     code,
     savedAt: Date.now(),
     invite: room.invite,
@@ -89,12 +94,14 @@ function check(condition) {
 function restore(code, file) {
   const { schema, code: savedCode, snapshot, roster, savedAt, invite, market, reports } = JSON.parse(file)
   check(
-    (schema === SCHEMA || (schema === ROSTER_SCHEMA && code === PUBLIC_CODE)) &&
+    (schema === SCHEMA || ([ROSTER_SCHEMA, PAGE_SCHEMA].includes(schema) && code === PUBLIC_CODE)) &&
       savedCode === code &&
       Array.isArray(roster) &&
       (roster.length > 0 || code === PUBLIC_CODE) &&
       roster.length <= (code === PUBLIC_CODE ? MAX_ACCOUNTS : MAX_HEROES),
   )
+  if (schema === PAGE_SCHEMA) unpackRoster(roster, snapshot)
+  else check(roster.every(entry => entry.stored === undefined))
   const world = loadWorld(snapshot, { party: true })
   check(world && !Object.keys(world.players).length)
   const accounts = new Map(),
@@ -114,10 +121,12 @@ function restore(code, file) {
     if (code === PUBLIC_CODE) {
       check(validProfile(profile, hero.name) && !names.has(hero.name.toLowerCase()))
       if (slot !== undefined || bench !== undefined) {
-        check(schema === ROSTER_SCHEMA && Number.isSafeInteger(slot) && Array.isArray(bench))
+        check(schema !== SCHEMA && Number.isSafeInteger(slot) && Array.isArray(bench))
         Object.assign(entry, { slot, bench })
       }
       check(validCharacters(entry, names, world.cycle))
+      dormantDrops(drops)
+      for (const other of bench ?? []) dormantDrops(other.drops)
     } else check(slot === undefined && bench === undefined)
     accounts.set(hash, entry)
     heroes.set(hero.id, hero)
@@ -267,9 +276,29 @@ export function depart(room, id, hash) {
   const hero = world.players[id]
   if (!hero) return
   const drops = world.drops.filter((d) => d.owner === id)
+  if (world.publicRealm) dormantDrops(drops)
   Object.assign(accounts.get(hash), { hero, drops, cycle: world.cycle })
   leave(world, id)
   hero.leap = null
+}
+
+// Use copy-on-write membership lists and crowns. A failed checkpoint can
+// return the exact old tables while keeping the live actor and duel identity.
+export function commitClan(room, id, data, checkpoint) {
+  const { world } = room
+  const hero = world.players[id]
+  const { clan } = hero
+  const { clans, crowns } = world
+  const message = changeClan(world, hero, data)
+  if (hero.clan === clan) return message
+  try {
+    if (checkpoint(room)) return message
+  } catch {
+    // The host normally catches I/O errors and returns false.
+  }
+  hero.clan = clan
+  Object.assign(world, { clans, crowns })
+  return 'Could not save your clan change. Try again.'
 }
 
 export function changeClan(world, hero, data) {
@@ -278,11 +307,13 @@ export function changeClan(world, hero, data) {
   if (data.action === 'leave') {
     const clan = clans[hero.clan]
     if (!clan) return 'You are not in a clan.'
-    clan.members = clan.members.filter((id) => id !== hero.id)
+    const members = clan.members.filter((id) => id !== hero.id)
+    world.clans = { ...clans }
     hero.clan = null
-    if (!clan.members.length) {
+    if (members.length) world.clans[clan.id] = { ...clan, members }
+    else {
       world.crowns = world.crowns.map((c) => (c?.clan === clan.id ? null : c))
-      delete clans[clan.id]
+      delete world.clans[clan.id]
     }
     return 'Left ' + clan.name + '.'
   }
@@ -301,13 +332,12 @@ export function changeClan(world, hero, data) {
     if (typeof data.color !== 'string' || !COLOR.test(data.color)) return 'Choose a banner color.'
     const id = 'c' + randomBytes(6).toString('hex')
     clan = { id, name, color: data.color, members: [] }
-    clans[id] = clan
   } else if (data.action === 'join') {
     if (typeof data.id !== 'string' || !CLAN.test(data.id) || !Object.hasOwn(clans, data.id))
       return 'Clan not found.'
     clan = clans[data.id]
   } else return 'Unknown clan action.'
-  clan.members.push(hero.id)
+  world.clans = { ...clans, [clan.id]: { ...clan, members: [...clan.members, hero.id] } }
   hero.clan = clan.id
   return 'Joined ' + clan.name + '.'
 }

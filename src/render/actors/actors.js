@@ -2240,13 +2240,15 @@ function regent(g, dungeon, wing, trim, plate, gem) {
   }
 }
 
-function distantOutfit(lady, weapon, armor, elf, dwarf) {
+function* stageDistantOutfit(lady, weapon, armor, elf, dwarf) {
   const key = 'march-' + Number(lady) + armor + weapon + (dwarf ? '-dwarf' : elf ? '-elf' : '')
   if (patterns.has(key)) return patterns.get(key)
   const g = new Suit()
-  cloak(g, fabrics[armor], brass, true, false, false, false, jewels[armor], armor, false, true)
+  yield* stageCloak(g, fabrics[armor], brass, true, false, false, false, jewels[armor], armor, false, true)
   marchingMage(g, lady, armor, weapon, fabrics[armor], jewels[armor], jewels[weapon], elf, dwarf)
-  const geometry = g.geometry()
+  if (patterns.has(key)) return patterns.get(key)
+  const geometry = yield* g.stageGeometry()
+  if (patterns.has(key)) return patterns.get(key)
   patterns.set(key, geometry)
   return geometry
 }
@@ -2274,17 +2276,65 @@ function outfitKey(kind, weapon, armor, hunt, dungeon, wing, cave, rift, abyss, 
   return [kind, weapon, armor, hunt, dungeon, wing, cave, rift, abyss, rank].join('-') + (sailor ? '-coast' : '')
 }
 
-// A partially prepared suit never owns a skeleton or a live mesh. The
-// final step attaches only complete buffers, so cancellation is safe.
-export function* prepareActor(kind) {
-  yield* stageWeave()
-  yield* stageOutfit(kind, 0, 0)
+const tier = (value) => Math.max(0, Math.min(jewels.length - 1, value | 0))
+
+function inlayStyle(params) {
+  const temper = Math.min(5, tier(params.forged?.armor?.[params.armor]))
+  const hone = Math.min(5, tier(params.forged?.weapon?.[params.weapon]))
+  const salt = !params.remote && params.eirnQuest === 6
+  const sun = !!params.sunMantle
+  const stars = !!params.starMantle
+  if (!(temper || hone || salt || sun || stars)) return
+  const key = 'smith-' + temper + '-' + hone + (salt ? '-salt' : '') + (sun ? '-sun' : '') + (stars ? '-stars' : '')
+  return { key, temper, hone, salt, sun, stars }
+}
+
+function* stageInlay({ key, temper, hone, salt, sun, stars }) {
+  const g = new Suit()
+  forgeInlay(g, temper, hone)
   yield
-  if (kind === 'mage') {
-    yield* stageHead(false, false)
-    yield
+  if (salt) saltBlessing(g)
+  if (sun) sunMantle(g)
+  if (stars) starMantle(g)
+  yield
+  const geometry = yield* g.stageGeometry()
+  if (patterns.has(key)) return patterns.get(key)
+  patterns.set(key, geometry)
+  return geometry
+}
+
+// Pin the selected buffers during interleaved jobs. Only complete outfits
+// become visible. Cancelling releases the pins without touching a live rig.
+export function* prepareActor(kind, params = {}, existing) {
+  yield* stageWeave()
+  if (kind !== 'mage') {
+    const { hunt, accent, dungeon, wing, cave, rift, abyss, rank, variant } = params
+    return yield* buildActor(undefined, kind, hunt, accent, dungeon, wing, cave, rift, abyss, rank, variant)
   }
-  return createActor(kind)
+  const lady = params.appearance === 'woman'
+  const dwarf = params.dwarf === true
+  const elf = !dwarf && params.darkElf === true
+  const distant = params.remote && params.distant && !params.portrait
+  const weapon = tier(params.weapon), armor = tier(params.armor)
+  const body = {}, face = {}
+  try {
+    patterns.attach(body, distant
+      ? yield* stageDistantOutfit(lady, weapon, armor, elf, dwarf)
+      : yield* stageOutfit(kind, weapon, armor))
+    yield
+    patterns.attach(face, distant
+      ? yield* stageHead(false, false)
+      : yield* stageHead(lady, params.portrait === true, elf, dwarf))
+    yield
+    const style = !distant && inlayStyle(params)
+    if (style && !patterns.has(style.key)) yield* stageInlay(style)
+    if (!existing) return yield* buildActor({ body: body.geometry, head: face.geometry, params }, kind)
+    existing.animate(0, 0, params)
+    return existing
+  } finally {
+    patterns.release(face)
+    patterns.release(body)
+  }
 }
 
 export const stageResident = prepareActor
@@ -2485,7 +2535,11 @@ export function dungeonColor(dungeon, wing) {
 
 /** Facing along +Z with feet on the origin. Animation values use seconds.
  * Actors share geometry and surface materials. The Bride also owns a veil material. */
-export function createActor(kind, hunt, accent, dungeon, wing, cave, rift, abyss, rank = 0, variant) {
+export function createActor(...args) {
+  return finishNow(buildActor(undefined, ...args))
+}
+
+function* buildActor(initial, kind, hunt, accent, dungeon, wing, cave, rift, abyss, rank = 0, variant) {
   if (kind === 'warden' && variant === 'hadrun') return hadrun(Suit, surface)
   if (kind === 'wraith' && variant === 'hound') return mirrorHound(Suit, surface)
   const solar = kind === 'warden' && (variant === 'kiln' || variant === 'azra')
@@ -2511,7 +2565,7 @@ export function createActor(kind, hunt, accent, dungeon, wing, cave, rift, abyss
   const root = new T.Group(),
     b = skeleton(mage, archer, abyss)
   const model = new T.SkinnedMesh(
-    outfit(
+    initial?.body ?? (yield* stageOutfit(
       solar || choir || frost || bride ? variant : kind,
       0,
       0,
@@ -2524,7 +2578,7 @@ export function createActor(kind, hunt, accent, dungeon, wing, cave, rift, abyss
       abyss,
       rank,
       sailor,
-    ),
+    )),
     surface(0, false),
   )
   patterns.attach(model)
@@ -2539,7 +2593,7 @@ export function createActor(kind, hunt, accent, dungeon, wing, cave, rift, abyss
   // denser sculpt than the moving player, with the same expression bones.
   let visage, inlay
   if (mage) {
-    visage = new T.SkinnedMesh(headGeometry(false, false), model.material)
+    visage = new T.SkinnedMesh(initial?.head ?? headGeometry(false, false), model.material)
     patterns.attach(visage)
     visage.name = 'mageHead'
     model.add(visage)
@@ -2637,7 +2691,6 @@ export function createActor(kind, hunt, accent, dungeon, wing, cave, rift, abyss
     portrait = 0,
     tailored = '',
     action = 0
-  const tier = (value) => Math.max(0, Math.min(jewels.length - 1, value | 0))
 
   function animate(time, dt, params = {}) {
     const { moving, velocity, cast = 0, hit = 0, dead, weapon, armor, remote, spell } = params
@@ -2656,7 +2709,7 @@ export function createActor(kind, hunt, accent, dungeon, wing, cave, rift, abyss
         patterns.attach(
           model,
           distant
-            ? distantOutfit(lady, tier(weapon), tier(armor), elf, dwarf)
+            ? finishNow(stageDistantOutfit(lady, tier(weapon), tier(armor), elf, dwarf))
             : outfit(kind, tier(weapon), tier(armor)),
         )
         gaze.material = haloMaterial(order ? vestures[order][1] : jewels[tier(armor)][0])
@@ -2681,36 +2734,17 @@ export function createActor(kind, hunt, accent, dungeon, wing, cave, rift, abyss
         portrait = faceKey
       }
       visage.material = model.material
-      const temper = Math.min(5, tier(params.forged?.armor?.[armor]))
-      const hone = Math.min(5, tier(params.forged?.weapon?.[weapon]))
-      const salt = !remote && params.eirnQuest === 6
-      const sun = !!params.sunMantle
-      const stars = !!params.starMantle
-      if (!distant && (temper || hone || salt || sun || stars)) {
-        const key =
-          'smith-' +
-          temper +
-          '-' +
-          hone +
-          (salt ? '-salt' : '') +
-          (sun ? '-sun' : '') +
-          (stars ? '-stars' : '')
-        if (!patterns.has(key)) {
-          const g = new Suit()
-          forgeInlay(g, temper, hone)
-          if (salt) saltBlessing(g)
-          if (sun) sunMantle(g)
-          if (stars) starMantle(g)
-          patterns.set(key, g.geometry())
-        }
+      const style = !distant && inlayStyle(params)
+      const detail = style && (patterns.get(style.key) ?? finishNow(stageInlay(style)))
+      if (detail) {
         if (!inlay) {
-          inlay = new T.SkinnedMesh(patterns.get(key), model.material)
+          inlay = new T.SkinnedMesh(detail, model.material)
           inlay.name = 'forgeInlay'
           model.add(inlay)
           inlay.bind(bones, model.bindMatrix)
           inlay.boundingSphere = model.boundingSphere
         }
-        patterns.attach(inlay, patterns.get(key))
+        patterns.attach(inlay, detail)
         inlay.material = model.material
         inlay.visible = true
       } else if (inlay) inlay.visible = false
@@ -3076,7 +3110,7 @@ export function createActor(kind, hunt, accent, dungeon, wing, cave, rift, abyss
     if (pendants) pendants(dt, fall)
     transition.finish(dt)
   }
-  animate(0, 0)
+  animate(0, 0, initial?.params)
   return {
     root,
     tip,

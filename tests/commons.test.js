@@ -69,7 +69,7 @@ async function world(t, options = {}) {
     }
     await once(ws, 'open')
     send(first)
-    const result = await take((p) => ['error', 'welcome', 'accountDeleted', 'characters'].includes(p.type))
+    const result = await take((p) => ['error', 'welcome', 'accountDeleted', 'characters', 'recovery'].includes(p.type))
     return {
       ...result,
       ws,
@@ -416,6 +416,41 @@ test('public capacity controls concurrent play independently of saved accounts',
 const roster = (name, pass) => ({ ...sign(name, 'login', pass), characters: true })
 const createCharacter = (name) => ({ type: 'character', action: 'create', name })
 const enterCharacter = (slot) => ({ type: 'character', action: 'enter', slot })
+
+test('one-use public recovery survives a restart and invalidates a waiting roster without joining the realm', async t => {
+  const r = await world(t, { capacity: 1 })
+  const player = await r.client(sign('Opal'))
+  const issue = sign('Opal', 'issueRecovery')
+  assert.equal((await r.client(issue)).type, 'error')
+  await player.close()
+  assert.equal((await r.client(issue, false)).type, 'error')
+  const waiting = await r.client(roster('Opal'))
+  const unrelated = await r.client(sign('Cedar'))
+  const ticket = await r.client(issue)
+  assert.equal(ticket.type, 'recovery')
+  assert.equal(ticket.reset, false)
+  assert.equal(ticket.hash, undefined)
+  assert.equal(ticket.profile, undefined)
+  assert.equal(r.status().online, 1)
+  const newPassword = randomUUID()
+  const reset = { ...sign('OPAL', 'resetPassword', newPassword), recoveryCode: ticket.code }
+  const rotated = await r.client(reset)
+  assert.equal(rotated.type, 'recovery')
+  assert.equal(rotated.reset, true)
+  assert.equal((await waiting.take('error')).message, 'Sign in again.')
+  assert.equal(r.status().online, 1)
+  await unrelated.close()
+  await r.restart()
+  assert.equal((await r.client(reset)).type, 'error')
+  assert.equal((await r.client(roster('Opal'))).type, 'error')
+  const returned = await r.client(sign('Opal', 'login', newPassword))
+  assert.equal(returned.id, player.id)
+  const save = r.save()
+  for (const secret of [ticket.code, rotated.code, password, newPassword]) {
+    assert.ok(!save.includes(secret))
+    assert.ok(!save.includes(secret.replaceAll('-', '').toLowerCase()))
+  }
+})
 
 test('character selection requires proof, reserves no capacity, and rejects concurrent or stale sessions', async (t) => {
   const r = await world(t, { capacity: 1 })

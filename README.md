@@ -1,8 +1,18 @@
-# Dark Dance · Words of the Vale
+# Dark Dance · Safe Return to the Vale
 
 Dark Dance is a dark fantasy action RPG for the browser, Android and iOS. Explore the Vale as a mage, learn one of six schools of magic and defend the cities when the blood moon rises. Play solo, invite a private party or meet other players in one persistent world.
 
 **[Play online](https://relax.inspaired.tech/dark-dance/)** · [Download version 0.30.0](https://github.com/mirdadusi/dark-dance/releases/tag/v0.30.0) · [Controls](#controls) · [Hosting](#host-online) · [Licenses and credits](#licenses-and-credits)
+
+## Safe Return to the Vale · 0.31.0 · local development
+
+Run `npm run dev` with dependencies installed and open [the local game](http://127.0.0.1:4177/). The release links above still point to 0.30.0.
+
+- Sign out and open **Sign in → Account recovery** to create a one-time offline code while you know your password. Store it privately. Use it with your original account name to reset a forgotten password, then keep the replacement code.
+- A failed save now leaves your clan and castle intact. Large realms store dormant loot more compactly. **Back up the complete world before upgrading.** Older servers cannot read schema 3. Follow the [restore procedure](vault/guide/safe-return.md).
+- Character entry prepares equipped models and shadow shaders in stages. Look for an animated brass collar at Sada’s prism in Dhoram and an ornament on the questing mage’s staff. Castle and scroll notices now work in English and Czech.
+
+See the [local test results and limits](vault/evidence/safe-return.md) and [preliminary title study](vault/evidence/names.md). Public admission stays at 200.
 
 ## Words of the Vale · 0.30.0
 
@@ -431,8 +441,8 @@ Shared characters start in landscape view. Solo and private games start overhead
 
 ## Join the public realm
 
-1. Open [The Ashen Vale](https://relax.inspaired.tech/dark-dance/). Choose **Create account** and review the realm rules. Pick a unique public mage name of 3–16 characters, starting with A–Z. Use letters, digits, underscores or dashes. Use a unique password of 12–128 characters and keep it somewhere safe. No email is collected and there is no password reset.
-2. Share the same URL with friends. Everyone who signs in meets in one world. The welcome screen shows the online count and the configured login limit. No invitation code is needed. A new mage starts at level 1. Each account owns one mage and can play from one device at a time.
+1. Open [The Ashen Vale](https://relax.inspaired.tech/dark-dance/). Choose **Create account** and review the realm rules. Pick a unique public mage name of 3–16 characters, starting with A–Z. Use letters, digits, underscores or dashes. Use a unique password of 12–128 characters and keep it somewhere safe. No email is collected. **Recovery in local version 0.31.0 only** · While you still know your password, sign out and choose **Sign in → Account recovery → Create new code**. Enter the original name and current password. Keep the one-time code somewhere safe offline. It appears once and replaces any previous code. To change a forgotten password, sign out everywhere, choose **Use saved code** and enter the original name, code and new password. Save the replacement code and sign in again. Without either your password or a saved code, self-service recovery is unavailable.
+2. Share the same URL with friends. Everyone who signs in meets in one world. The welcome screen shows the online count and the configured login limit. No invitation code is needed. A new mage starts at level 1. Each account holds up to four mages and can play from one device at a time.
 3. You start at the Sanctuary. Press **O** for **Friends & Realm**. Find a mage by name even when they are offline, or choose **Realm** to see who is online. A friendship begins when the other player accepts. The panel shows levels, presence and current destination. You can remove friends or block chat, friend requests, new trade invitations and market listings from a player.
 4. Press **Enter** to type in chat. Select **World** for everyone online, or join a clan with **G** and choose **Clan**. Only current members receive clan messages. Clans have open enrollment. Recent chat is held in memory. Reported messages can be kept for review for up to 30 days. Keep personal information out of chat. Press **Esc** to stop typing. On a phone tap the speech bubble.
 5. Press **L** outside combat to open the marketplace. Browse or filter listings, select a lot, review the total gold price and confirm. To sell, choose **Sell**, select spare equipment, scrolls or potions, then enter a quantity and a total price. The market holds your goods for seven days. Up to six listings or returns are allowed per seller. Gear keeps its forge rank. Gold arrives even if you are offline. **My listings** shows your last three sales and lets you cancel or collect unsold goods. If a return would overflow your pack, it waits here. For immediate two-way trades, press **V**.
@@ -639,7 +649,7 @@ Allow enough file descriptors for active sockets, HTTP requests and private part
 
 Set `DARK_DANCE_PUBLIC_URL` to your HTTPS URL ending in a slash and leave `DARK_DANCE_HOST_KEY` unset to enable public accounts behind a proxy. Only use `DARK_DANCE_TRUST_PROXY=1` when a loopback proxy overwrites `X-Real-IP`, as on inspaired.tech. For development the local loopback server also accepts accounts. Local accounts are separate. A host key limits the server to private parties.
 
-Public saves use `ashen-vale.dd-world.json` in the same private state directory as the party saves. This file includes account records, friends, blocks, characters, clan ownership and the market. Passwords are processed with [Node's asynchronous scrypt](https://nodejs.org/api/crypto.html#cryptoscryptpassword-salt-keylen-options-callback) with a per-account 16-byte salt, N = 32768, r = 8, p = 3, following the [OWASP scrypt parameters](https://cheatsheetseries.owasp.org/cheatsheets/Password_Storage_Cheat_Sheet.html#scrypt). Limiters allow six new accounts per address per hour and 12 account attempts per minute. Store backups privately. The server has no email, payments or chat moderation staff.
+Public saves use `ashen-vale.dd-world.json` in the same private state directory as the party saves. This file includes account records, friends, blocks, characters, clan ownership and the market. Passwords are processed with [Node's asynchronous scrypt](https://nodejs.org/api/crypto.html#cryptoscryptpassword-salt-keylen-options-callback) with a per-account 16-byte salt, N = 32768, r = 8, p = 3, following the [OWASP scrypt parameters](https://cheatsheetseries.owasp.org/cheatsheets/Password_Storage_Cheat_Sheet.html#scrypt). Limiters allow six new accounts per address per hour and 12 account attempts per minute. Recovery attempts also have a six-per-minute budget by account name, cleared after valid proof. The server stores only a SHA-256 digest of each current 160-bit random code. Restoring an older backup can restore earlier credentials. Keep backups private and review password and code rotations before reopening after a rollback. The server has no email, payments or chat moderation staff.
 
 1. Copy the extracted release folder to a machine with Docker Compose. The release includes the built client and WebSocket dependency. For a source checkout, first run `npm ci` and `npm run build`.
 2. To limit world creation, set `DARK_DANCE_HOST_KEY` to a long randomly generated URL-safe value in the host’s private environment. Keep the same setting when recreating the container. Run `docker compose up -d --build` in the game directory. Check `docker compose ps` and [the local game](http://127.0.0.1:4179/). The container publishes only to the host loopback address. The named volume `campaigns` stores game data at `/worlds`.
@@ -668,7 +678,7 @@ See [ARTWORK.md](ARTWORK.md) for asset provenance, generation prompts, texture l
 
 ### The Brine Bride
 
-Open the [Vaultbench project](vault/projects/dark-dance.md). Run `npm run check:vault` and `npm run test:bdd` for the 63 requirements and 131 scenarios. Run `node --test tests/eirn.test.js tests/eirn-network.test.js tests/ascent.test.js` for solo, staged two-client and progression checks. After building, run `node tests/eirn-browser.mjs` and `node tests/ascent-browser.mjs`. See [verification scope](vault/evidence/brine-bride.md). Public admission stays at 200.
+Open the [Vaultbench project](vault/projects/dark-dance.md). Run `npm run check:vault` and `npm run test:bdd` for the 69 requirements and 140 scenarios. Run `node --test tests/eirn.test.js tests/eirn-network.test.js tests/ascent.test.js` for solo, staged two-client and progression checks. After building, run `node tests/eirn-browser.mjs` and `node tests/ascent-browser.mjs`. See [verification scope](vault/evidence/brine-bride.md). Public admission stays at 200.
 
 ### Drowned Horizon · 0.16
 

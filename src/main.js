@@ -1,5 +1,5 @@
 import { languageSelect, localizeShell } from './client/language.js'
-import { t as tr, message as systemText, label as localLabel, language, plural } from './i18n/index.js'
+import { t as tr, message as systemText, label as localLabel, language, plural, renderNotice } from './i18n/index.js'
 import { codex, mountCodex } from './client/codex/field-codex.js'
 import './client/codex/field-codex.css'
 import {
@@ -44,7 +44,7 @@ import { passerby, streetPeople } from './world/streets.js'
 import './client/styles/base.css'
 import './client/gamepad.css'
 import { frameReport } from './client/frame-report.js'
-import { adaptiveGraphics, mobileDevice, nativeBridge } from './client/mobile-runtime.js'
+import { adaptiveGraphics, clientBuild, mobileDevice, nativeBridge } from './client/mobile-runtime.js'
 import { lineageOf, likeness, mageLook, traits } from './core/lineage.js'
 import { mageChoice, mountChoice, mirrorLink, mirrorPanel, mountMirror } from './client/mage-choice.js'
 import './client/styles/hud.css'
@@ -55,6 +55,7 @@ import './client/styles/frontiers.css'
 import { createMarket } from './client/market-ui.js'
 import { deletionPending, conduct, privacyPanel, deletePanel, reportPanel, mountSafety } from './client/safety-ui.js'
 import { gateway, mountGateway, community } from './client/community.js'
+import { recoveryPanel, mountRecovery } from './client/recovery-ui.js'
 import { invited, inviteKey, hostKey, isLocal, invitation, backupMage, restoreMage } from './net/online.js'
 import { questJournal } from './client/quest-ui.js'
 import { activeQuest, villagerAt } from './core/quests.js'
@@ -411,6 +412,7 @@ function settingsBody() {
     (prefs.adaptive ? 'checked' : '') +
     `></label><small>${tr('game.reduceRenderingWorkDuringSlowdownsAnd')}</small>` +
     recentFrames() +
+    '<small id="clientBuild">' + tr('game.buildInfo', clientBuild(navigator.userAgent)) + '</small>' +
     (device.native ? cmd('nativeSettings', tr('game.deviceSettingsHaptics'), 'framed') : '') +
     control.padSettings() +
     cmd('privacy', tr('game.privacySafety'), 'framed') +
@@ -508,6 +510,11 @@ function open(key, returnTo = '') {
     heading = tr('game.privacySafety')
     mode = 'wide'
     body = privacyPanel(shared() ? social.privacy() : null)
+  }
+  if (key === 'recovery' || key === 'issueRecovery') {
+    heading = tr('entry.recovery')
+    mode = 'wide'
+    body = recoveryPanel(entered || read('accountName'), key === 'issueRecovery')
   }
   if (key === 'deleteAccount') {
     heading = tr('game.deleteAccount')
@@ -977,6 +984,7 @@ function open(key, returnTo = '') {
     mountSafety(panel, send, shared(), reportedPlayer, deleted)
   }
   if (gate(key)) mountGateway(key === 'login', connect)
+  if (key === 'recovery' || key === 'issueRecovery') mountRecovery(panel)
   if (trip?.speaker && key === trip.panel) state.view.portrait.show($('#speaker'), trip.speaker(p))
   if (key === 'schools') state.view.portrait.show($('#speaker'), 'mage', { ...p, school: rites[preview].key })
   if (key === 'dialogue' || key === 'street' || key === 'elder') {
@@ -1108,7 +1116,7 @@ function refreshPanel() {
   }
 }
 function back() {
-  if ($('#deletion[aria-busy="true"]')) return
+  if ($('#deletion[aria-busy="true"], #recoveryForm[aria-busy="true"]')) return
   if ($('#play').classList.contains('unframed')) return $('#play').classList.remove('unframed')
   if (state.chat) return social.minimize()
   if (['death', 'victory'].includes(state.panel)) return
@@ -1652,6 +1660,7 @@ document.addEventListener('click', async (e) => {
   }
   if (id === 'sound') return volume(prefs.volume ? 0 : 0.45)
   if (id === 'privacy' || id === 'deleteAccount') return open(id, state.panel)
+  if (id === 'recovery' || id === 'issueRecovery') return open(id, 'login')
   if (id === 'nativeSettings') {
     if (!bridge.settings()) toast(tr('game.deviceSettingsUnavailable'), tr('game.tryAgainWhenTheGameFinishes'))
     return
@@ -1766,12 +1775,12 @@ function feedback(e, events) {
     )
   }
   if (mine && $('.receipt') && ['purchase', 'upgrade', 'notice'].includes(e.type)) {
-    put('.receipt', systemText(e.message) || e.name + ' · −' + tr('game.coins',{count:e.value}))
+    put('.receipt', renderNotice(e) || e.name + ' · −' + tr('game.coins',{count:e.value}))
     return
   }
   if (mine && e.type === 'notice') {
-    if (state.panel === 'clans') put('.notice', systemText(e.message))
-    else toast(systemText(e.message))
+    if (state.panel === 'clans') put('.notice', renderNotice(e))
+    else toast(renderNotice(e))
   }
   // The boss bar and live phase prompt already announce this fight. Keep
   // the centre of the arena clear for the opening wind-up on short screens.

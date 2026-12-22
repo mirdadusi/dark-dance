@@ -131,5 +131,19 @@
   "entry.noReplyCheckYourConnectionBefore": "No reply. Check your connection before trying again.",
   "entry.deletionFailed": "Deletion failed.",
   "entry.disconnectedCouldNotConfirmDeletion": "Disconnected. Could not confirm deletion.",
-  "entry.waitingForTheRealm": "Waiting for the realm…"
+  "entry.waitingForTheRealm": "Waiting for the realm…",
+  "entry.recovery": "Account recovery",
+  "entry.recoveryCode": "Recovery code",
+  "entry.newPassword": "New password",
+  "entry.redeemCode": "Use saved code",
+  "entry.generateCode": "Create new code",
+  "entry.resetPassword": "Reset password",
+  "entry.setupRecovery": "Sign out of the game on all devices. Enter your first mage’s name and current password. Creating a code replaces any previous code.",
+  "entry.useRecovery": "Sign out on all devices. Enter your first mage’s name and the code you saved in advance. Without a saved code, you need your current password to create one.",
+  "entry.recoveryPrivacy": "Optional recovery works without email. Before you lose your password, sign out and choose Sign in → Account recovery → Create new code. The realm keeps only a hash of the current code. A password reset requires the saved code and replaces it.",
+  "entry.resetDone": "Password changed. Save your new code.",
+  "entry.recoveryReady": "Save your recovery code",
+  "entry.recordCode": "This code is shown only once. Write it down and keep it somewhere safe offline. Anyone with this code and your account name can change your password.",
+  "entry.copyCode": "Copy code",
+  "entry.recoveryDisconnected": "No confirmation. If you reset your password, try signing in with the new one. Use your current password to create a fresh code."
 }

@@ -1,6 +1,8 @@
 // Generate a self-contained credits file so that the same notices travel with every client.
-import { readFileSync, writeFileSync, readdirSync } from 'node:fs'
+import { readFileSync, writeFileSync } from 'node:fs'
+import { fileURLToPath } from 'node:url'
 import { strict as assert } from 'node:assert'
+import { checkAssets, checkComponents, inventory } from './rights.mjs'
 
 const root = new URL('../', import.meta.url)
 const read = file => readFileSync(new URL(file, root), 'utf8').replaceAll('\r\n', '\n').trimEnd()
@@ -14,6 +16,9 @@ const bundled = new Map([
   ['@fontsource/cormorant-garamond', 'Cormorant Garamond'],
   ['@fontsource/alegreya-sans', 'Alegreya Sans'],
 ])
+const reviewed = checkAssets(fileURLToPath(root))
+checkComponents(packages, inventory, bundled.keys())
+assert.deepEqual(JSON.parse(read('package.json')).dependencies, packages[''].dependencies, 'Update the dependency lock')
 const licenseText = text => '\n~~~text\n' + text + '\n~~~\n'
 const sections = [
   '# Dark Dance ' + version + ' · Third-party notices',
@@ -62,19 +67,25 @@ const textures = new Map([
   ['grey_roof_tiles', 'Grey Roof Tiles'], ['marble_tiles', 'Marble Tiles'],
   ['rock_wall_08', 'Rock Wall 08'], ['wood_planks', 'Wood Planks'],
 ])
-const assets = readdirSync(new URL('public/assets/', root)).sort()
-const captures = ['rift-0.jpg', 'rift-1.jpg', 'rift-2.jpg']
-assert.ok(captures.every(name => assets.includes(name)), 'Missing rift scene')
-const images = assets.filter(name => name.endsWith('.jpg') && !captures.includes(name))
+const names = include => reviewed
+  .filter(path => path.startsWith('public/assets/') && include(inventory.assets[path].source))
+  .map(path => path.slice('public/assets/'.length)).sort()
+const captures = names(source => source === 'capture')
+const illustrations = names(source => source === 'illustration')
+const images = names(source => textures.has(source))
+assert.equal(images.length + captures.length + illustrations.length, names(() => true).length,
+  'Review the credit text for the new asset source')
 assert.deepEqual([...new Set(images.map(name => name.replace(/_(diff|nor_gl)_1k.jpg$/, '')))], [...textures.keys()])
 sections.push(
   [...textures].map(([slug, name]) =>
     '- [' + name + '](https://polyhaven.com/a/' + slug + ') — ' + images.filter(f => f.startsWith(slug + '_')).join(', ')
   ).join('\n'),
   'The following illustrations were generated for Dark Dance using OpenAI image generation. ARTWORK.md records their provenance. The game synthesizes music and effects using Web Audio.',
-  assets.filter(name => name.endsWith('.webp')).join(', '),
+  illustrations.join(', '),
   'The rift journal uses captures from the game engine. These show the original gates and scenery with the textures credited above. Files include ' + captures.join(', ') + '.',
   'The mage portraits in src/portraits are rendered from the original Dark Dance character models.',
+  'The Dhoram prism collar and its PrismTilt animation in src/expeditions/dhoram/prism-collar.glb were created for Dark Dance using Blender and tools/prism-collar.py. No external model or animation pack was used.',
+  'The project crest, rendered portraits and selected previews are listed with source records and SHA-256 digests in tools/asset-rights.json. The inventory records provenance and outstanding reviews. It grants no additional rights to game art or branding.',
   '## Tools and platform dependencies',
   'The table lists the rest of package-lock.json, including build tools, Playwright tests and optional binaries for other platforms. These packages are installed separately for development. They are excluded from the runtime archive. The links point to the exact versions, including their upstream license and notice files.',
   ['| Package | Version | License |', '| --- | --- | --- |', ...devRows].join('\n'),
@@ -97,3 +108,4 @@ if (process.argv.includes('--check')) {
   writeFileSync(new URL(file, root), output)
 }
 console.log('Verified ' + rows.length + ' shipped packages, ' + devRows.length + ' tool packages and ' + images.length + ' texture maps.')
+console.log('Verified ' + reviewed.length + ' asset paths and digests. Commercial and redistribution decisions remain with the rights holders.')

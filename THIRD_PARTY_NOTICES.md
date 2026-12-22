@@ -1,4 +1,4 @@
-# Dark Dance 0.30.0 · Third-party notices
+# Dark Dance 0.31.0 · Third-party notices
 
 The project MIT license covers original Dark Dance software. The components below retain their own licenses and copyright notices. Keep these notices with redistributed copies.
 
@@ -36,6 +36,10 @@ atlas.webp, crowns.webp, dusk.webp, dwarf-faces.webp, eirn.webp, elf-graphite.we
 The rift journal uses captures from the game engine. These show the original gates and scenery with the textures credited above. Files include rift-0.jpg, rift-1.jpg, rift-2.jpg.
 
 The mage portraits in src/portraits are rendered from the original Dark Dance character models.
+
+The Dhoram prism collar and its PrismTilt animation in src/expeditions/dhoram/prism-collar.glb were created for Dark Dance using Blender and tools/prism-collar.py. No external model or animation pack was used.
+
+The project crest, rendered portraits and selected previews are listed with source records and SHA-256 digests in tools/asset-rights.json. The inventory records provenance and outstanding reviews. It grants no additional rights to game art or branding.
 
 ## Tools and platform dependencies
 

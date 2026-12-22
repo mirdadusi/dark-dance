@@ -1,3 +1,4 @@
+import pkg from './package.json' with { type: 'json' }
 import { randomBytes } from 'node:crypto'
 import { openTunnel } from './src/server/tunnel.js'
 import http from 'node:http'
@@ -42,7 +43,7 @@ function staticFile(req, res) {
   }
   if (req.url === '/health') {
     res.writeHead(200, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' })
-    return res.end(JSON.stringify({ game: 'dark-dance', version: '0.30.0', online: true }))
+    return res.end(JSON.stringify({ game: 'dark-dance', version: pkg.version, online: true }))
   }
   return assets(req, res)
 }

@@ -51,7 +51,7 @@ self.addEventListener('fetch', (event) => {
       request.headers.has('Authorization') ||
       request.headers.has('Range') ||
       !request.url.startsWith(assets) ||
-      (!tile && !/^[\w-]+-[\w-]{8}\.(?:js|css|woff2?|webp)$/.test(name))
+      (!tile && !/^[\w-]+-[\w-]{8}\.(?:js|css|woff2?|webp|glb)$/.test(name))
     )
       return
     const result = bundle(request, tile)

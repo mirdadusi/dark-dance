@@ -6,6 +6,10 @@ import { bells, dhoramZone } from '../src/expeditions/dhoram/dhoram-plan.js'
 await testExpedition(
   { key: 'dhoram', release: 'dd022', guide: 'bell', ports: ['4986', '4997'] },
   async ({ page, go, click, name, shot, fits, snap, enter, prompt, reach, touch, rehearse }) => {
+    const missing = process.env.DD_MISSING_PRISM === '1'
+    const asset = /\/prism-collar-[\w-]{8}\.glb$/
+    if (missing) await page.route(asset, route => route.fulfill({ status: 503, body: '' }))
+    const collar = page.waitForResponse(asset, { timeout: 90000 })
     await go('[data-shore="1"]')
     await rehearse()
     await go('[data-via-orsava]')
@@ -21,6 +25,13 @@ await testExpedition(
     await go('#interact')
     await prompt('Return to Veyra')
     assert.equal(dhoramZone((await snap()).p.x), 0)
+    const model = await collar
+    if (missing) assert.equal(model.status(), 503)
+    else {
+      assert.ok(model.ok())
+      assert.equal(model.headers()['content-type'], 'model/gltf-binary')
+      assert.ok((await model.body()).length < 100 * 1024)
+    }
     await shot('landing')
     await go('#radar')
     await page.waitForSelector('.ironLog')

@@ -1,3 +1,4 @@
+import notices from '../i18n/en/notices.json' with { type: 'json' }
 import { airborne, tickLeap, sweepContact } from './leap.js'
 import { mageNeighborhood, stationaryTargets } from './battle-grid.js'
 import { arenaZone } from '../world/arena.js'
@@ -1279,13 +1280,13 @@ function relocate(w, p, destination, name, events, scroll) {
 }
 
 function teleport(w, p, i, target, events, notice) {
-  if (!p.scrolls[i]) return notice('You need a ' + scrolls[i].name + '.')
-  if (i && p.combat > 0) return notice('Wait five seconds after combat or use Recall.')
-  if (i === 2 && interiorAt(p.x) >= 0) return notice('Return outdoors to hunt a world boss.')
+  if (!p.scrolls[i]) return notice('notices.needScroll', { item: scrolls[i].name })
+  if (i && p.combat > 0) return notice('notices.scrollCombat')
+  if (i === 2 && interiorAt(p.x) >= 0) return notice('notices.scrollOutdoors')
   if (i === 2 && !w.enemies.some((e) => e.hunt === target && alive(e)))
-    return notice('That boss is not active.')
+    return notice('notices.bossInactive')
   const dest = i === 2 ? huntLanding(target) : WAYPOINTS[i === 0 ? 0 : target]
-  if (dist(p, dest) < 2) return notice('You are already there.')
+  if (dist(p, dest) < 2) return notice('notices.alreadyThere')
   const name = i === 2 ? hunts[target].place : dest.name
   relocate(w, p, dest, name, events, i)
   if (i === 2) p.yaw = Math.atan2(hunts[target].x - p.x, hunts[target].z - p.z)
@@ -1293,13 +1294,13 @@ function teleport(w, p, i, target, events, notice) {
 
 function claimCastle(w, p, notice, events) {
   const i = interiorAt(p.x)
-  if (!CASTLES[i] || dist(p, throne(i)) > 3.5) return notice('Stand beside the throne to claim it.')
-  if (w.war?.phase === 'siege' && w.war.castle === i) return notice('The siege decides this crown.')
-  if (w.enemies.some((e) => e.castle === i && alive(e))) return notice('Defeat the castle guard first.')
+  if (!CASTLES[i] || dist(p, throne(i)) > 3.5) return notice('notices.claimThrone')
+  if (w.war?.phase === 'siege' && w.war.castle === i) return notice('notices.siegeDecidesCrown')
+  if (w.enemies.some((e) => e.castle === i && alive(e))) return notice('notices.defeatGuard')
   const clan = p.clan && Object.hasOwn(w.clans, p.clan) ? w.clans[p.clan] : null
-  if (!clan && p.id !== 'me') return notice('Join a clan to claim this castle.')
-  if (w.crowns[i] && w.crowns[i].clan === p.clan) return notice('Your banner already flies here.')
-  if (w.crowns[i]?.clan) return notice('Challenge the ruling clan to a siege.')
+  if (!clan && p.id !== 'me') return notice('notices.claimClan')
+  if (w.crowns[i] && w.crowns[i].clan === p.clan) return notice('notices.claimOwn')
+  if (w.crowns[i]?.clan) return notice('notices.challengeRuler')
   w.crowns[i] = {
     clan: p.clan,
     name: clan?.name || p.name,
@@ -1311,13 +1312,13 @@ function claimCastle(w, p, notice, events) {
 
 function buy(w, p, index, notice, events) {
   const village = villageAt(p)
-  if (village < 0) return notice('Stand near a village merchant to trade.')
+  if (village < 0) return notice('notices.merchantNear')
   const item = STOCK[village][index]
   if (!item) return
   const { price, slot, tier, name } = item
-  if (slot === 'potion' && p.potions >= 5) return notice('Your potion belt is full.')
-  if (slot !== 'potion' && p[slot + 's'].includes(tier)) return notice('You already own this item.')
-  if (p.gold < price) return notice('You need ' + (price - p.gold) + ' more gold.')
+  if (slot === 'potion' && p.potions >= 5) return notice('notices.potionBeltFull')
+  if (slot !== 'potion' && p[slot + 's'].includes(tier)) return notice('notices.alreadyOwn')
+  if (p.gold < price) return notice('notices.goldShort', { count: price - p.gold })
   if (grant(p, slot, tier, events)) {
     p.gold -= price
     // A previous personal drop for a newly purchased item has no remaining value.
@@ -1336,11 +1337,17 @@ function interact(w, p, action, events) {
     Object.assign(p, appearanceChange(action))
     return
   }
-  const notice = (message) => events.push(event('notice', p, { message }))
+  // Keep the English message for older clients and expedition callbacks.
+  // Localized clients render stable keys without parsing player-facing text.
+  const notice = (key, params = {}) => {
+    if (!Object.hasOwn(notices, key)) return events.push(event('notice', p, { message: key }))
+    const message = notices[key].replace(/\{(\w+)\}/g, (_, field) => params[field])
+    return events.push(event('notice', p, { message, messageId: key, params }))
+  }
   if (w.publicRealm && (action === 'restart' || action === 'continue'))
-    return notice('The realm renews its encounters automatically.')
+    return notice('notices.realmRenews')
   if (arenaZone(p.x) && (action.startsWith('scroll:') || action === 'exit'))
-    return notice('Leave the Cinder Ring from the arena menu.')
+    return notice('notices.leaveFromMenu')
   if (action.startsWith('war:')) return warAction(w, p, action, events, notice)
   if (action === 'continue' && w.won) {
     w.won = false
@@ -1348,8 +1355,8 @@ function interact(w, p, action, events) {
     return
   }
   if (action === 'restart' && (w.won || w.completed)) {
-    if (w.war) return notice('Resolve the clan war before starting another journey.')
-    if (mages(w).some((q) => dueling(q))) return notice('Finish all duels before starting another journey.')
+    if (w.war) return notice('notices.journeyWar')
+    if (mages(w).some((q) => dueling(q))) return notice('notices.journeyDuels')
     w.cycle++
     w.won = false
     w.completed = false
@@ -1377,7 +1384,7 @@ function interact(w, p, action, events) {
     return
   }
   if (isFighter(w, p) && (action === 'exit' || action.startsWith('scroll:') || action === 'revive'))
-    return notice('Stay until the siege ends. Fallen mages return automatically.')
+    return notice('notices.siegeStay')
   if (!alive(p)) {
     if (action === 'revive') {
       Object.assign(p, spawnState(w, p))
@@ -1389,20 +1396,20 @@ function interact(w, p, action, events) {
   const i = Number(index)
   const command = expeditionCommand(action)
   if (command) {
-    if (w.won || isFighter(w, p)) return notice('Finish the current battle first.')
+    if (w.won || isFighter(w, p)) return notice('notices.finishBattle')
     return command.handler(w, p, command.index, events, {
       spawn, relocate, notice, gainXP, stats, nonce: command.nonce,
     })
   }
   if (verb === 'rift' || verb === 'attune') {
-    if (w.won || isFighter(w, p)) return notice('Finish the current battle first.')
+    if (w.won || isFighter(w, p)) return notice('notices.finishBattle')
     if (verb === 'rift') return startRift(w, p, i, events, notice, option === 'ascend')
-    if (p.combat > 0) return notice('Wait five seconds after combat to change marks.')
+    if (p.combat > 0) return notice('notices.marksCombat')
     return setAttunement(p, i, events)
   }
   if (verb === 'vow' && !isFighter(w, p)) return vaultAction(w, p, i, events, spawn, gainXP, stats)
   if (verb === 'abyss' || verb === 'bind') {
-    if (isFighter(w, p) || w.won) return notice('Finish the current battle first.')
+    if (isFighter(w, p) || w.won) return notice('notices.finishBattle')
     return verb === 'abyss'
       ? enterFloor(w, p, i, events, spawn, relocate, notice)
       : seal(w, p, i, events, spawn, notice)
@@ -1430,17 +1437,17 @@ function interact(w, p, action, events) {
     return
   }
   if (verb === 'supply') {
-    if (!cartNear(w, p)) return notice('The wagon has moved on.')
-    if (p.combat > 0) return notice('Finish fighting before trading.')
+    if (!cartNear(w, p)) return notice('notices.wagonLeft')
+    if (p.combat > 0) return notice('notices.tradeAfterCombat')
     const price = i ? 18 : 8
-    if (p.gold < price) return notice('Not enough gold.')
-    if (!grant(p, i ? 'scroll' : 'potion', i, events)) return notice('Your pack is full.')
+    if (p.gold < price) return notice('notices.lowGold')
+    if (!grant(p, i ? 'scroll' : 'potion', i, events)) return notice('notices.packFull')
     p.gold -= price
     events.push(event('purchase', p, { name: i ? 'Scroll of Passage' : 'Healing potion', value: price }))
     return
   }
   if (isRite(action)) {
-    if (isFighter(w, p) || w.won) return notice('School magic is unavailable during sieges and victory.')
+    if (isFighter(w, p) || w.won) return notice('notices.schoolUnavailable')
     if (action === 'ultimate') return signature(w, p, events, damage, notice)
     return train(p, action, stats, events, notice, atWaystone(p) && interiorAt(p.x) < 0)
   }
@@ -1456,8 +1463,8 @@ function interact(w, p, action, events) {
   if (validPilgrimage(action)) {
     if (isFighter(w, p)) return
     if (verb === 'grotto') {
-      if (gateAt(p) !== i) return notice('Stand beside the cave entrance.')
-      if (p.combat > 0) return notice('Finish fighting before entering.')
+      if (gateAt(p) !== i) return notice('notices.caveEntrance')
+      if (p.combat > 0) return notice('notices.enterAfterCombat')
       populateCave(w, i)
       return relocate(w, p, entrance(ROOMS.indexOf(CAVES[i])), CAVES[i].name, events)
     }
@@ -1465,16 +1472,16 @@ function interact(w, p, action, events) {
   }
   if (validStoryAction(action)) return storyAction(p, action, events, grant, gainXP)
   if (verb === 'door') {
-    if (doorAt(p) !== i) return notice('Stand by the marked door to go inside.')
-    if (p.combat > 0) return notice('Finish fighting before entering the building.')
+    if (doorAt(p) !== i) return notice('notices.markedDoor')
+    if (p.combat > 0) return notice('notices.buildingAfterCombat')
     return relocate(w, p, entrance(i + INTERIORS.length), BUILDINGS[i].name, events)
   }
   if (verb === 'quest') return questAction(p, i, events, grant)
   if (verb === 'rest') {
     if (!canRest(p) || Object.keys(w.players).length !== 1)
-      return notice('Rest at the Sanctuary in solo play, outside combat.')
+      return notice('notices.soloRest')
     const next = nextHunt(w)
-    if (!next || next.i !== i) return notice('That hunt is no longer next.')
+    if (!next || next.i !== i) return notice('notices.huntChanged')
     advanceTime(w, untilHunt(w, i), events)
     w.bolts = []
     p.hp = p.maxHp
@@ -1484,7 +1491,7 @@ function interact(w, p, action, events) {
     return
   }
   if (verb === 'stock' || verb === 'upgrade') {
-    if (villageAt(p) < 0) return notice('Visit a village merchant first.')
+    if (villageAt(p) < 0) return notice('notices.visitMerchant')
     const result = rewardAction(p, action)
     if (result.message) return notice(result.message)
     const { maxHp, maxMp } = p
@@ -1496,21 +1503,21 @@ function interact(w, p, action, events) {
   }
   if (verb === 'scroll') return teleport(w, p, i, Number(option), events, notice)
   if (verb === 'travel') {
-    if (!atWaystone(p)) return notice('Find a waystone or use a Scroll of Passage.')
-    if (interiorAt(p.x) >= 0) return notice('Return outside before using a waystone.')
-    if (p.combat > 0) return notice('Stay out of combat for five seconds before travelling.')
+    if (!atWaystone(p)) return notice('notices.findWaystone')
+    if (interiorAt(p.x) >= 0) return notice('notices.waystoneOutdoors')
+    if (p.combat > 0) return notice('notices.travelOutOfCombat')
     return relocate(w, p, WAYPOINTS[i], WAYPOINTS[i].name, events)
   }
   if (verb === 'enter') {
-    if (dist(p, INTERIORS[i]) > 4) return notice('Move closer to the entrance.')
+    if (dist(p, INTERIORS[i]) > 4) return notice('notices.approachEntrance')
     if (w.war?.phase === 'siege' && w.war.castle === i)
-      return notice('This castle is under siege. Rally through your clan.')
+      return notice('notices.siegeRally')
     populateInterior(w, i)
     return relocate(w, p, entrance(i), INTERIORS[i].name, events)
   }
   if (verb === 'exit') {
     const current = interiorAt(p.x)
-    if (!atExit(w, p, current)) return notice('Return to the entrance to leave.')
+    if (!atExit(w, p, current)) return notice('notices.exitAtEntrance')
     const room = ROOMS[current]
     relocate(w, p, room, room.town == null ? 'The Ashen Vale' : VILLAGES[room.town].name, events)
     if (room.town != null || CAVES.includes(room)) p.yaw = room.exitYaw ?? 0

@@ -2,6 +2,8 @@
 
 The [0.30.0 game release](https://github.com/mirdadusi/dark-dance/releases/tag/v0.30.0) includes the 0.11.0 Android test APK and iOS Simulator archive. Both clients carry the [MIT license](../LICENSE), the [M.I.R.D.A. philosophy](../PHILOSOPHY.md) and third-party notices for their build. The [current notices](../THIRD_PARTY_NOTICES.md) cover the game they load. Local builds go to `mobile-builds/`.
 
+In the local 0.31.0 game, diagnostics show the game and client versions separately. For example, an existing iPhone launcher identifies as **Game 0.31.0 · Client iOS 0.11.0** when connected to that build. The Android and iOS package versions remain 0.11.0, build 1100. No new native binary is included in this development milestone.
+
 Both app targets load the same live [Ashen Vale](https://relax.inspaired.tech/dark-dance/) as the browser. The Android app uses Android System WebView. The iPhone and iPad app uses WKWebView. The game downloads from the server at launch, so gameplay updates reach all three clients together. Each native app needs internet access and WebGL 2.
 
 Sign out before switching devices, then sign in with the original public mage name and password. Characters, progress, friends, clans and marketplace listings follow the account. Each app has its own persistent web storage for solo mages and private party return keys. Export a private party mage before removing the app. A solo save stays in the app on its original device.

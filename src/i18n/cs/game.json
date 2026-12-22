@@ -1,4 +1,5 @@
 {
+  "game.buildInfo": "Hra {game} · Klient {shell}",
   "game.recentPlay": "Poslední hra ·",
   "game.fpsLongestFrame": "snímků/s · nejdelší snímek",
   "game.healingPotion": "Léčivý lektvar",

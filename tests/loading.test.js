@@ -1,6 +1,8 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { watchAssets, textureJobs, finishUploads } from '../src/render/loading.js'
+import * as T from 'three'
+import { prepareShadows } from '../src/render/shadow-programs.js'
+import { watchAssets, textureJobs, finishUploads, stagePrograms } from '../src/render/loading.js'
 test('wait for the last image batch and restore existing three.js callbacks', async () => {
   const events = []
   const manager = { onStart: (v) => events.push(v), onLoad: () => events.push('end') }
@@ -73,4 +75,137 @@ test('GPU fences yield to the event loop, are released on error, and stop on con
   }
   await assert.rejects(finishUploads(gl), /device lost/)
   assert.equal(freed, 3)
+})
+
+test('one rejected upload reports its batch, releases the failed texture and keeps the queue moving', async () => {
+  const calls = []
+  const texture = (name) => ({ name, isTexture: true, image: { width: 4, height: 4 } })
+  const a = texture('A'), b = texture('B'), c = texture('C')
+  const jobs = textureJobs({
+    initTexture(t) {
+      calls.push(t.name)
+      if (calls.length === 1) throw Error('A failed')
+    },
+  })
+  jobs.initTexture(a)
+  jobs.initTexture(a)
+  jobs.initTexture(b)
+  const first = jobs.drain()
+  jobs.initTexture(c)
+  const next = jobs.drain()
+  await assert.rejects(first, /A failed/)
+  await next
+  assert.deepEqual(calls, ['A', 'B', 'C'])
+  for (const t of [a, b, c]) jobs.initTexture(t)
+  await jobs.drain()
+  assert.deepEqual(calls, ['A', 'B', 'C', 'A'])
+})
+
+test('warm PBR channels, retry a transient failure once, and surface persistent failure', async () => {
+  const tex = () => ({ isTexture: true, image: { width: 4, height: 4 } })
+  const packed = tex(), ao = tex(), broken = tex()
+  const calls = []
+  const jobs = textureJobs({
+    async initTexture(t) {
+      calls.push(t)
+      if (calls.length === 1 || t === broken) throw Error('driver error')
+    },
+  })
+  jobs.stage({ traverseVisible: visit => visit({
+    material: { roughnessMap: packed, metalnessMap: packed, aoMap: ao },
+  }) })
+  await jobs.drain({ retry: true })
+  assert.deepEqual(calls, [packed, ao, packed])
+  jobs.initTexture(broken)
+  await assert.rejects(jobs.drain({ retry: true }), /driver error/)
+  await jobs.drain()
+  assert.deepEqual(calls, [packed, ao, packed, broken, broken])
+})
+
+test('a replaced arrival closes its nested preparation without mounting a stale actor', async () => {
+  const { runSlices } = await import('../src/render/slices.js')
+  const events = []
+  let current = true
+  function* wardrobe() {
+    try {
+      events.push('stage')
+      queueMicrotask(() => { current = false })
+      yield
+      events.push('bind')
+    } finally {
+      events.push('release')
+    }
+  }
+  function* scene() {
+    yield* wardrobe()
+    events.push('mount')
+  }
+  await runSlices(scene(), 0, () => current)
+  assert.deepEqual(events, ['stage', 'release'])
+})
+
+test('warm ready program bindings in slices and skip pending or released programs', () => {
+  const warmed = []
+  const program = id => ({ program: {}, isReady: () => true, getUniforms: () => warmed.push(id) })
+  const pending = { ...program(1), isReady: () => false }
+  const removed = program(2)
+  const work = stagePrograms({ info: { programs: [program(0), pending, removed, {}, program(3)] } })
+  work.next()
+  assert.deepEqual(warmed, [0])
+  removed.program = undefined
+  Array.from(work)
+  assert.deepEqual(warmed, [0, 3])
+  assert.deepEqual(Array.from(stagePrograms({})), [])
+})
+
+test('warm each visible depth variant once, restore state before awaiting and release only samples', async () => {
+  const scene = new T.Scene()
+  const fog = scene.fog = new T.Fog(0)
+  const light = new T.DirectionalLight()
+  light.castShadow = true
+  const caster = new T.Mesh(new T.BoxGeometry(), new T.MeshStandardMaterial())
+  caster.castShadow = true
+  const skin = new T.SkinnedMesh(caster.geometry, caster.material)
+  skin.castShadow = true
+  const hidden = caster.clone()
+  hidden.visible = false
+  hidden.material = new T.MeshStandardMaterial({ side: T.DoubleSide })
+  scene.add(caster, caster.clone(), skin, hidden, light)
+  const original = {}
+  let target = original
+  let disposed = 0
+  caster.material.addEventListener('dispose', () => assert.fail('disposed live material'))
+  caster.geometry.addEventListener('dispose', () => assert.fail('disposed shared geometry'))
+  const renderer = {
+    shadowMap: { enabled: true },
+    getRenderTarget: () => target,
+    setRenderTarget(value) { target = value },
+    compileAsync(samples, camera, environment) {
+      assert.equal(camera, light.shadow.camera)
+      assert.equal(environment, scene)
+      assert.equal(scene.fog, null)
+      assert.equal(target.width, 1)
+      assert.equal(samples.children.length, 2)
+      assert.ok(samples.children[1].isSkinnedMesh)
+      for (const mesh of samples.children) {
+        assert.equal(mesh.geometry, caster.geometry)
+        assert.equal(mesh.material.side, T.BackSide)
+        mesh.material.addEventListener('dispose', () => disposed++)
+      }
+      return Promise.resolve()
+    },
+  }
+  const work = prepareShadows(renderer, scene, light)
+  assert.equal(scene.fog, fog)
+  assert.equal(target, original)
+  await work.ready
+  assert.equal(disposed, 0)
+  work.release()
+  assert.equal(disposed, 2)
+  renderer.compileAsync = () => { throw Error('compile failed') }
+  assert.throws(() => prepareShadows(renderer, scene, light), /compile failed/)
+  assert.equal(scene.fog, fog)
+  assert.equal(target, original)
+  light.shadow.map = {}
+  assert.equal(prepareShadows(renderer, scene, light), undefined)
 })

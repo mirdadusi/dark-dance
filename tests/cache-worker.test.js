@@ -73,6 +73,14 @@ test('A proxied release reuses fingerprinted bytes and fetches the next version 
   assert.equal(entries.has(scope + first), false)
 })
 
+test('Only fingerprinted GLBs reuse the proxied model under the app prefix', async () => {
+  const { visit, hits } = worker()
+  const name = 'assets/prism-collar-DmA8jeke.glb'
+  assert.equal(await visit('assets/prism-collar.glb'), undefined)
+  for (let i = 0; i < 2; i++) assert.equal(await (await visit(name)).text(), scope + name)
+  assert.deepEqual(hits, [scope + name])
+})
+
 test('Unversioned resources, credentials, other apps and forced reloads bypass the bundle cache', async () => {
   const { visit, hits, entries } = worker()
   for (const name of [

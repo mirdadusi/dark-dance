@@ -1,5 +1,9 @@
 # Dark Dance artwork
 
+## Safe Return to the Vale
+
+The [Dhoram prism collar](src/expeditions/dhoram/prism-collar.glb) was created for this project with [an original Blender script](tools/prism-collar.py). It builds two brass bands, eight decorative stones and a four-second tilt animation at 24 frames per second. The station and staff share the geometry. The model contains no downloaded mesh, external texture or motion capture. See the [asset inventory](tools/asset-rights.json) and [workshop](vault/guide/art-workshop.md).
+
 ## A Nail for the Sky
 
 [Othrys](src/expeditions/othrys/othrys-art.js) uses original procedural cliffs, masonry, fractured moon, falling stars and mechanical instruments. The [journey](previews/othrys-journey.mp4) and landscape stills show the game engine with staged positions, camera and clock. The scale, tracing puzzle and chart are drawn from code.

@@ -5,6 +5,7 @@ import { extname, join, sep } from 'node:path'
 import { pipeline } from 'node:stream'
 
 const types = {
+  '.glb': 'model/gltf-binary',
   '.png': 'image/png',
   '.webmanifest': 'application/manifest+json',
   '.js': 'text/javascript',
@@ -22,7 +23,7 @@ const types = {
 // Public art lives next to the Vite output. The suffix of elf-graphite.webp
 // also has eight letters, so only generated portrait names qualify among images.
 const fingerprint =
-  /^\/assets\/(?:[\w-]+-[\w-]{8}\.(?:js|css|woff2?)|(?:elf-|dwarf-)?(?:man|woman)-[\w-]{8}\.webp)$/
+  /^\/assets\/(?:[\w-]+-[\w-]{8}\.(?:js|css|woff2?|glb)|(?:elf-|dwarf-)?(?:man|woman)-[\w-]{8}\.webp)$/
 export function cacheableAsset(path, byteLength) {
   return Number.isInteger(byteLength) && byteLength > 0 && byteLength <= 1024 * 1024 && fingerprint.test(path)
 }

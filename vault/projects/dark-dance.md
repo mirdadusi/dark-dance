@@ -9,9 +9,11 @@ tags: [dark-dance, sdd, bdd, tdd]
 
 Open the repository root in VS Code. In **Vaultbench → Projects → Dark Dance**, expand a requirement to follow its design, implementation and verification. Use **Connections** on a source file to trace a change back to its requirements.
 
-**Words of the Vale · 0.30.0** has 131 executable examples across 63 requirements. Start with [languages, travel and counterplay](../guide/languages.md) and [the verification report](../evidence/words.md). For earlier milestones see [character slots and duels](../guide/cinder-ring.md) and [their tests](../evidence/cinder-ring.md). Follow [a displayed frame](../guide/frame-time.md), the [comparison and limits](../evidence/steady-stride.md) or the [previous release](../evidence/nail-for-the-sky.md). To run one, open its Markdown file and choose **Terminal → Run Task → Dark Dance · Run open requirement**.
+**Safe Return to the Vale · 0.31.0** has 140 executable examples across 69 requirements. Open the [guide to returning players](../guide/safe-return.md), [local test record](../evidence/safe-return.md) and [title study](../evidence/names.md).
 
-**Preparing the next milestone** · [Architecture, game design and mobile versions](../guide/review-030.md) · [Trademark and licensing review](../guide/commercial-readiness.md)
+**Words of the Vale · 0.30.0** Start with [languages, travel and counterplay](../guide/languages.md) and [the verification report](../evidence/words.md). For earlier milestones see [character slots and duels](../guide/cinder-ring.md) and [their tests](../evidence/cinder-ring.md). Follow [a displayed frame](../guide/frame-time.md), the [comparison and limits](../evidence/steady-stride.md) or the [previous release](../evidence/nail-for-the-sky.md). To run one, open its Markdown file and choose **Terminal → Run Task → Dark Dance · Run open requirement**.
+
+**Reviews of 0.30.0** · [Architecture, game design and mobile versions](../guide/review-030.md) · [Trademark and licensing review](../guide/commercial-readiness.md)
 
 **Art workshop** · [Edit a mage, room and spell](../guide/handcraft.md) · [Adapt external scenes, models and animations](../guide/art-workshop.md) · [Preview a local GLB](../../tools/art-lab.html)
 
@@ -88,5 +90,11 @@ The ferry to Eirn, barge to Orsava and icebreaker to Norrveil are open. Find all
 | Choose English or Czech per device | [DD-061](../requirements/DD-061-languages.md) |
 | Keep shared identity and game data independent of language | [DD-062](../requirements/DD-062-words.md) |
 | Parry one direct spell and time a counterattack | [DD-063](../requirements/DD-063-counterplay.md) |
+| Keep castle ownership and persistence consistent | [DD-064](../requirements/DD-064-clan-save.md) |
+| Preserve loot across large roster checkpoints | [DD-065](../requirements/DD-065-dormant-loot.md) |
+| Recover an account with an offline code | [DD-066](../requirements/DD-066-offline-recovery.md) |
+| Prepare the returning character and recover texture uploads | [DD-067](../requirements/DD-067-return-loading.md) |
+| Animate a reviewed GLB alongside a procedural mage | [DD-068](../requirements/DD-068-prism.md) |
+| Understand the same world on different clients | [DD-069](../requirements/DD-069-return-client.md) |
 
 Use the [development guide](../workflow.md) for a change, the [architecture](../design/architecture.md) for boundaries and the [test record](../evidence/hour-without-stars.md) for release decisions.

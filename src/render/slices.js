@@ -9,17 +9,24 @@ export function finishNow(work) {
 
 // Use browser tasks, not microtasks, so the loading indicator, inputs and
 // image decoders can progress even on WebKit without requestIdleCallback.
-export function runSlices(work, milliseconds = 4) {
+export function runSlices(work, milliseconds = 4, current) {
   return new Promise((resolve, reject) => {
     const { port1, port2 } = new MessageChannel()
     port1.onmessage = port2.onmessage = ({ target }) => {
       try {
-        const end = performance.now() + milliseconds
-        let step
-        do step = work.next()
-        while (!step.done && performance.now() < end)
-        if (!step.done) return target.postMessage(null)
-        resolve(step.value)
+        if (current && !current()) {
+          // Closing a generator propagates through yield* and releases any
+          // temporary resources held by an abandoned character selection.
+          work.return()
+          resolve()
+        } else {
+          const end = performance.now() + milliseconds
+          let step
+          do step = work.next()
+          while (!step.done && performance.now() < end)
+          if (!step.done) return target.postMessage(null)
+          resolve(step.value)
+        }
       } catch (error) {
         reject(error)
       }

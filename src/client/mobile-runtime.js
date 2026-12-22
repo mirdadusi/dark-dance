@@ -1,3 +1,13 @@
+import pkg from '../../package.json' with { type: 'json' }
+
+// The original shells advertise their release line only. Newer clients may
+// supply a patch as well. This label is informational, never an access check.
+export function clientBuild(userAgent) {
+  const match = /(?:^|\s)DarkDance(Android|iOS)\/(\d{1,4}\.\d{1,4}(?:\.\d{1,4})?)(?=\s|$)/.exec(userAgent)
+  const release = match?.[2] === '0.11' ? '0.11.0' : match?.[2]
+  return { game: pkg.version, shell: match ? match[1] + ' ' + release : 'Web' }
+}
+
 // Device settings are carried over a small, first-party bridge. Never send
 // world state, chat, identity, or credentials to a native callback.
 export const qualities = [0.75, 1, 1.25, 2]

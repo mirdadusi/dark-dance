@@ -124,3 +124,24 @@
     margin-top: 10px;
   }
 }
+
+#panel .recovery {
+  text-align: center;
+}
+#panel .recovery .socialTabs button {
+  min-height: 44px;
+}
+#panel .recovery p {
+  text-wrap: pretty;
+}
+#panel .recovery #savedRecovery {
+  display: block;
+  margin: 16px 0;
+  padding: 14px;
+  color: var(--gold);
+  border: 1px solid #a48a5659;
+  background: #070e1696;
+  font: 17px/1.6 ui-monospace, monospace;
+  user-select: all;
+  -webkit-user-select: all;
+}

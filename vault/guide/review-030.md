@@ -7,7 +7,7 @@ status: active
 
 # Architecture and game design review · 0.30.0
 
-Reviewed commit `18e035e`. The most consequential issue is a clan change that can appear successful after a failed save. The most visible rendering risk is the first frame with an unfamiliar face, outfit or building. The checks below used local code and in-memory fixtures. No production players or saves were involved. The proposed fixes and acceptance tests are still open.
+Reviewed commit `18e035e`. The most consequential issue is a clan change that can appear successful after a failed save. The most visible rendering risk is the first frame with an unfamiliar face, outfit or building. The checks below used local code and in-memory fixtures. No production players or saves were involved. For subsequent implementation and open items see the [0.31 test record](../evidence/safe-return.md).
 
 ## Keep the shared rules
 

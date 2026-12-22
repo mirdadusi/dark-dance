@@ -37,7 +37,8 @@ export default defineConfig({
               includeDependenciesRecursively: false,
               test: /src\/render\/(cinder-ring|world\/(interiors|architecture|city|masonry))\.js$/,
             },
-            { name: 'three', test: /node_modules\/three\// },
+            // Keep the optional glTF parser out of the first render.
+            { name: 'three', test: /node_modules\/three\/build\//, includeDependenciesRecursively: false },
             // Isolate the newer city and chamber geometry without pulling
             // any simulation or chart code into the renderer's cache group.
             {

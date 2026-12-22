@@ -116,11 +116,12 @@ export function film(renderer, settings) {
         light.setSize(Math.ceil(w / 2), Math.ceil(h / 2))
         uniforms.pixel.value.set(1 / w, 1 / h)
       },
-      prepare(camera,scene) {
+      prepare(camera) {
+        // Full-screen passes draw without the world's fog and lights.
         renderer.setRenderTarget(light)
-        const bloom = renderer.compileAsync(gather, camera, scene)
+        const bloom = renderer.compileAsync(gather, camera)
         renderer.setRenderTarget(null)
-        const grade = renderer.compileAsync(develop, camera, scene)
+        const grade = renderer.compileAsync(develop, camera)
         return Promise.all([bloom,grade])
       },
       draw(scene, camera) {
@@ -174,7 +175,7 @@ export function film(renderer, settings) {
         renderer.setRenderTarget(frame?.world ?? null)
         const pass = renderer.compileAsync(next, camera, scene)
         if (!frame || frame.ready) return pass
-        frame.ready = frame.prepare(camera, scene)
+        frame.ready = frame.prepare(camera)
         return Promise.all([pass, frame.ready])
       } finally {
         renderer.setRenderTarget(previous)

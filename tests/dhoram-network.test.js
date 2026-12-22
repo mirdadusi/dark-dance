@@ -9,6 +9,7 @@ import { tmpdir } from 'node:os'
 import { attachRooms } from '../src/rooms.js'
 import { partyStore } from '../src/server/party-store.js'
 import { bells, cage } from '../src/expeditions/dhoram/dhoram-plan.js'
+import { ironPrompt, ironTask } from '../src/expeditions/dhoram/dhoram-ui.js'
 import {
   atVeyra,
   nearBell,
@@ -18,10 +19,25 @@ import {
 } from '../src/expeditions/dhoram/dhoram.js'
 import { enter } from './realm-client.js'
 
+async function czechAdapter() {
+  const saved = Object.getOwnPropertyDescriptor(globalThis, 'localStorage')
+  try {
+    Object.defineProperty(globalThis, 'localStorage', {
+      configurable: true,
+      value: { getItem: (key) => (key === 'dd.language' ? '"cs"' : null) },
+    })
+    return await import('../src/i18n/index.js?dhoram-cs')
+  } finally {
+    if (saved) Object.defineProperty(globalThis, 'localStorage', saved)
+    else delete globalThis.localStorage
+  }
+}
+
 test(
   'Two sockets split both Dhoram wards, restart during a high note and return the clapper together',
   { timeout: 60000 },
   async (t) => {
+    const cs = await czechAdapter()
     const dataDir = mkdtempSync(join(tmpdir(), 'dark-dance-dhoram-'))
     const store = partyStore(dataDir)
     const password = randomUUID()
@@ -76,6 +92,12 @@ test(
     }
     const quest = (n) => both((_, p) => p.dhoramQuest === n)
     const use = (c, i) => c.act(dhoramCommand(c.world(), i))
+    function cue(c, i, english, czech) {
+      const prompt = ironPrompt(c.world(), c.hero())
+      assert.deepEqual(prompt, [dhoramCommand(c.world(), i), english])
+      assert.equal(cs.message(prompt[1]), czech)
+      return prompt[0]
+    }
     async function move(client, i) {
       await client.until((_, p) => {
         const x = bells[i].x - p.x,
@@ -97,7 +119,9 @@ test(
       assert.equal(hp, maxHp)
       assert.equal(dhoramLord(a.world(), zone).id, id)
       await move(a, opener)
-      const stale = dhoramCommand(a.world(), opener)
+      const stale = zone === 1
+        ? cue(a, opener, 'Ring the low bell', 'Rozezvuč hluboký zvon')
+        : dhoramCommand(a.world(), opener)
       a.act(stale)
       await phase(zone === 1 ? 'high' : 'quench')
       const handoff = dhoramFight(b.world(), zone)
@@ -110,14 +134,17 @@ test(
         assert.equal(a.world().dhoram.choir.nonce, handoff.nonce)
         assert.equal(a.world().dhoram.choir.first, a.id)
         assert.equal(dhoramLord(a.world(), zone).id, id)
-      }
-      use(b, partner)
+        assert.equal(ironPrompt(a.world(), a.hero()), undefined)
+        assert.match(ironTask(a.world(), a.hero()).hint, /^Partner answers · /)
+        b.act(cue(b, partner, 'Answer high', 'Odpověz vysokým tónem'))
+      } else use(b, partner)
       await phase(zone === 1 ? 'echo' : 'steam')
       a.act(stale)
-      use(a, opener)
+      if (zone === 1) a.act(cue(a, opener, 'Echo the low bell', 'Zopakuj hluboký tón'))
+      else use(a, opener)
       await phase('strike')
       assert.equal(dhoramLord(a.world(), zone).hp, maxHp)
-      const kills = [a.hero().kills, b.hero().kills]
+      const before = [a, b].map((c) => ({ ...c.hero() }))
       await Promise.all(
         [a, b].map((client) =>
           client.until((w, p) => {
@@ -129,17 +156,19 @@ test(
         ),
       )
       for (const [k, c] of [a, b].entries()) {
-        assert.equal(c.hero().kills, kills[k] + 1)
+        assert.equal(c.hero().kills, before[k].kills + 1)
+        assert.ok(c.hero().gold > before[k].gold)
+        assert.ok(c.hero().xp > before[k].xp || c.hero().level > before[k].level)
         assert.ok(!c.world().completed && !c.world().won)
         assert.ok(!dhoramLord(c.world(), zone))
         assert.ok(dhoramFight(c.world(), zone).until > c.world().time)
         assert.equal(c.world().players[k ? a.id : b.id].dhoramQuest, undefined)
         const reward = zone === 1 ? 'The Hanging Choir · complete' : 'Black Crucible · complete'
-        assert.deepEqual(
-          c.log.filter((e) => e.name === reward).map((e) => e.id),
-          [c.id],
-        )
+        const awards = c.log.filter((e) => e.name === reward)
+        assert.deepEqual(awards.map((e) => e.id), [c.id])
+        if (zone === 1) assert.equal(cs.message(awards[0].name), 'The Hanging Choir · splněno')
       }
+      return stale
     }
 
     await boot()
@@ -152,7 +181,23 @@ test(
       if (i === 3) await both((_, p) => nearBell(p, 4))
       else await quest(i)
     }
-    await fight(1, 5, 6, 7, 3)
+    await t.test('Rejoin the bilingual Choir duet and credit each partner once across restarts', async () => {
+      const stale = await fight(1, 5, 6, 7, 3)
+      const credits = () => [a, b].map((c) => {
+        const { gold, xp, level, kills, dhoramQuest } = c.hero()
+        return { id: c.id, gold, xp, level, kills, dhoramQuest }
+      })
+      const awarded = credits()
+      await boot()
+      await quest(3)
+      a.act(stale)
+      await a.until(() => a.log.some((e) => e.message === 'Follow the current marker on the Dhoram chart.'))
+      assert.deepEqual(credits(), awarded)
+      for (const c of [a, b]) {
+        assert.ok(!dhoramLord(c.world(), 1))
+        assert.ok(!c.log.some((e) => e.name === 'The Hanging Choir · complete'))
+      }
+    })
     await boot(8)
     send('bell:8')
     await quest(4)
