@@ -1,6 +1,6 @@
 ---
 type: note
-project: '[[vault/projects/dark-dance]]'
+project: '[[vault/projects/velthrain]]'
 area: Engineering
 status: active
 ---
@@ -18,7 +18,7 @@ Use a development checkout with Node 22 or later. These tools listen only on loo
 | `node tests/realm-capacity.mjs 1000 60 30 --play --compare` | Real accounts on direct WebSockets, movement commands with client filtering, followed by every sample sent raw. |
 | `node tests/realm-capacity.mjs 1000 60 30 --tls --play --stages --compare` | Private Caddy TLS path with a ramp, a minute at 1,000 using client filtering, then a minute with raw inputs. |
 
-The default test ceiling is 1,000. Use `DARK_DANCE_REALM_SIZE=200 node tests/realm-capacity.mjs 200 60 30 --tls --play` to check the smaller admission limit and rejection of the 201st connection. Each test uses its own ephemeral ports. Never attach a load generator to the public game.
+The default test ceiling is 1,000. Use `VELTHRAIN_REALM_SIZE=200 node tests/realm-capacity.mjs 200 60 30 --tls --play` to check the smaller admission limit and rejection of the 201st connection. Each test uses its own ephemeral ports. Never attach a load generator to the public game.
 
 ## Read the result
 

@@ -104,7 +104,7 @@ test(
   'The legacy stream drops expedition guards after the last traveller sails home',
   { timeout: 15000 },
   async (t) => {
-    const dataDir = mkdtempSync(pathJoin(tmpdir(), 'dark-dance-old-stream-'))
+    const dataDir = mkdtempSync(pathJoin(tmpdir(), 'velthrain-old-stream-'))
     const server = createServer()
     const stop = attachRooms(server, { dataDir })
     t.after(() => {

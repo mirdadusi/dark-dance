@@ -1,13 +1,13 @@
 ---
 type: note
-project: '[[vault/projects/dark-dance]]'
+project: '[[vault/projects/velthrain]]'
 area: Engineering
 status: active
 ---
 
 # Follow one star, one lock and one glance
 
-Read [the route](../design/othrys.md) before opening the code. In VS Code use **Vaultbench → Projects → Dark Dance**. Open [DD-045](../requirements/DD-045-othrys.md) to start with the landscape, [DD-046](../requirements/DD-046-scale.md) for a quest, [DD-047](../requirements/DD-047-axle.md) for a fight or [DD-048](../requirements/DD-048-gaze.md) for the returning cast.
+Read [the route](../design/othrys.md) before opening the code. In VS Code use **Vaultbench → Projects → Velthrain**. Open [DD-045](../requirements/DD-045-othrys.md) to start with the landscape, [DD-046](../requirements/DD-046-scale.md) for a quest, [DD-047](../requirements/DD-047-axle.md) for a fight or [DD-048](../requirements/DD-048-gaze.md) for the returning cast.
 
 ## Trace a falling star
 

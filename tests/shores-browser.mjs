@@ -7,7 +7,7 @@ import { join } from 'node:path'
 import { chromium, webkit } from 'playwright'
 import { shores } from '../src/client/atlas/far-shores.js'
 
-const data = mkdtempSync(join(tmpdir(), 'dark-dance-shores-'))
+const data = mkdtempSync(join(tmpdir(), 'velthrain-shores-'))
 const safari = process.env.WEBKIT_BIN
 const port = safari ? '4995' : '4984'
 const prefix = safari ? 'test-results/dd020-webkit-' : 'test-results/dd020-shores-'
@@ -16,9 +16,9 @@ const server = spawn(process.execPath, ['server.js', ...process.argv.slice(2)], 
     ...process.env,
     PORT: port,
     HOST: '127.0.0.1',
-    DARK_DANCE_DATA_DIR: data,
-    DARK_DANCE_PUBLIC_URL: '',
-    DARK_DANCE_HOST_KEY: '',
+    VELTHRAIN_DATA_DIR: data,
+    VELTHRAIN_PUBLIC_URL: '',
+    VELTHRAIN_HOST_KEY: '',
   },
   stdio: ['ignore', 'pipe', 'inherit'],
 })

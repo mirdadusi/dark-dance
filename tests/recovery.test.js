@@ -10,7 +10,7 @@ import { market } from '../src/server/market.js'
 import { depart, partyStore } from '../src/server/party-store.js'
 
 async function account(t) {
-  const dir = mkdtempSync(join(tmpdir(), 'dark-dance-recovery-'))
+  const dir = mkdtempSync(join(tmpdir(), 'velthrain-recovery-'))
   t.after(() => rmSync(dir, { recursive: true, force: true }))
   const store = partyStore(dir)
   const open = () => {

@@ -3,7 +3,7 @@ import WebKit
 import SwiftUI
 
 @main
-final class DanceApp: UIResponder, UIApplicationDelegate {
+final class VelthrainApp: UIResponder, UIApplicationDelegate {
     func application(_ application: UIApplication,
                      configurationForConnecting session: UISceneSession,
                      options: UIScene.ConnectionOptions) -> UISceneConfiguration {
@@ -35,7 +35,11 @@ private final class GameBridge: NSObject, WKScriptMessageHandler {
 }
 
 final class GameController: UIViewController, WKNavigationDelegate, WKDownloadDelegate {
-    private static let endpoint = URL(string: "https://relax.inspaired.tech/dark-dance/")!
+    private static let endpoint = URL(string: "https://relax.inspaired.tech/velthrain/")!
+    private static let privacy = endpoint.absoluteString + "privacy.html"
+    private static let externalLinks: Set<String> = [
+        privacy, privacy + "#cs", privacy + "#en", "mailto:mirda.dusi@gmail.com"
+    ]
     private let ink = UIColor(red: 0.027, green: 0.063, blue: 0.090, alpha: 1)
     private let gold = UIColor(red: 0.894, green: 0.765, blue: 0.518, alpha: 1)
     private let cover = UIView()
@@ -61,15 +65,15 @@ final class GameController: UIViewController, WKNavigationDelegate, WKDownloadDe
         config.websiteDataStore = .default()
         config.allowsInlineMediaPlayback = true
         config.limitsNavigationsToAppBoundDomains = true
-        config.applicationNameForUserAgent = "DarkDanceiOS/0.11"
+        config.applicationNameForUserAgent = "VelthrainiOS/0.31.0"
         let bridge = GameBridge()
         bridge.owner = self
-        config.userContentController.add(bridge, name: "dance")
+        config.userContentController.add(bridge, name: "velthrain")
         let script = """
             if (location.href === '\(Self.endpoint.absoluteString)') {
-                Object.defineProperty(window, 'DarkDanceNative', {value(command) {
+                Object.defineProperty(window, 'VelthrainNative', {value(command) {
                     if (typeof command === 'string' && command.length <= 48)
-                        window.webkit.messageHandlers.dance.postMessage(command)
+                        window.webkit.messageHandlers.velthrain.postMessage(command)
                 }})
             }
             """
@@ -110,7 +114,7 @@ final class GameController: UIViewController, WKNavigationDelegate, WKDownloadDe
         let title = UILabel()
         title.textColor = gold
         title.font = UIFont(name: "Georgia", size: 28)
-        title.attributedText = NSAttributedString(string: "DARK DANCE", attributes: [.kern: 3])
+        title.attributedText = NSAttributedString(string: "VELTHRAIN", attributes: [.kern: 3])
         title.adjustsFontSizeToFitWidth = true
         progress.progressTintColor = gold
         progress.trackTintColor = .white.withAlphaComponent(0.14)
@@ -233,7 +237,18 @@ final class GameController: UIViewController, WKNavigationDelegate, WKDownloadDe
     func webView(_ webView: WKWebView, decidePolicyFor action: WKNavigationAction,
                  decisionHandler: @escaping (WKNavigationActionPolicy) -> Void) {
         let url = action.request.url
-        if action.shouldPerformDownload && webView.url == Self.endpoint &&
+        // Keep the game loaded and its bridge private when opening policy or contact links.
+        if action.navigationType == .linkActivated, action.sourceFrame.isMainFrame,
+           webView.url == Self.endpoint, let link = url, Self.externalLinks.contains(link.absoluteString) {
+            decisionHandler(.cancel)
+            UIApplication.shared.open(link) { [weak self] opened in
+                guard !opened, let self else { return }
+                let alert = UIAlertController(title: "No app can open this link.",
+                                              message: link.absoluteString, preferredStyle: .alert)
+                alert.addAction(UIAlertAction(title: "OK", style: .default))
+                self.present(alert, animated: true)
+            }
+        } else if action.shouldPerformDownload && webView.url == Self.endpoint &&
             url?.absoluteString.hasPrefix("blob:https://relax.inspaired.tech/") == true {
             decisionHandler(.download)
         } else {
@@ -288,7 +303,7 @@ final class GameController: UIViewController, WKNavigationDelegate, WKDownloadDe
 
     func download(_ download: WKDownload, decideDestinationUsing response: URLResponse,
                   suggestedFilename: String, completionHandler: @escaping (URL?) -> Void) {
-        guard suggestedFilename.range(of: #"^Dark-Dance-[A-Z]{5}\.mage\.json$"#,
+        guard suggestedFilename.range(of: #"^Velthrain-[A-Z]{5}\.mage\.json$"#,
                                       options: .regularExpression) != nil,
               response.expectedContentLength <= 1024 else { completionHandler(nil); return }
         let dir = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)

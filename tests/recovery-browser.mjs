@@ -11,7 +11,7 @@ import { chromium } from 'playwright'
 import { createServer as createVite } from 'vite'
 import { attachRooms } from '../src/rooms.js'
 
-const dataDir = mkdtempSync(join(tmpdir(), 'dark-dance-recovery-browser-'))
+const dataDir = mkdtempSync(join(tmpdir(), 'velthrain-recovery-browser-'))
 const password = randomUUID()
 const fresh = randomUUID()
 const name = 'Yara'

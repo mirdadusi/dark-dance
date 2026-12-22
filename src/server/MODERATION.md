@@ -10,7 +10,7 @@ Run the following command on the host from the Compose project. Use a private te
 docker compose exec game node src/server/moderate.js list
 ```
 
-For a local Node server, run `node src/server/moderate.js list` as the same user with the same `DARK_DANCE_DATA_DIR` as the game. The default directory is `~/.dark-dance/worlds`. Development mode uses `~/.dark-dance/dev-worlds`. All times in the output are Unix milliseconds.
+For a local Node server, run `node src/server/moderate.js list` as the same user with the same `VELTHRAIN_DATA_DIR` as the game. Existing installations can keep `DARK_DANCE_DATA_DIR` when `VELTHRAIN_DATA_DIR` is unset. The default directory is `~/.dark-dance/worlds`. Development mode uses `~/.dark-dance/dev-worlds`. All times in the output are Unix milliseconds.
 
 Match the case ID, target, reason and any reported message. A player report without a message is an allegation. Review available context before acting. Avoid copying chat or account details into public tickets, logs or screenshots.
 

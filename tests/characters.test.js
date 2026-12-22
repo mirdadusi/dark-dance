@@ -16,7 +16,7 @@ const id = 'p' + '1'.repeat(16)
 const create = (name) => ({ action: 'create', name })
 const select = (slot) => ({ action: 'enter', slot })
 function fixture(t) {
-  const dir = mkdtempSync(pathJoin(tmpdir(), 'dark-dance-roster-'))
+  const dir = mkdtempSync(pathJoin(tmpdir(), 'velthrain-roster-'))
   t.after(() => rmSync(dir, { recursive: true, force: true }))
   const store = partyStore(dir)
   const seed = store.realm()

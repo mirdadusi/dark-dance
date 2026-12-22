@@ -10,7 +10,7 @@ function run(action, id) {
     throw new Error('Use list, mute CASE, suspend CASE, dismiss CASE or restore PLAYER.')
   const store = partyStore()
   const inbox = reviewInbox(store.directory)
-  if (!inbox.existing()) throw new Error('No realm save here. Check DARK_DANCE_DATA_DIR.')
+  if (!inbox.existing()) throw new Error('No realm save here. Check VELTHRAIN_DATA_DIR or the legacy DARK_DANCE_DATA_DIR.')
   const room = store.realm()
   indexCitizens(room)
   pruneSafety(room)

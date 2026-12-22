@@ -1,6 +1,6 @@
-# Dark Dance 0.31.0 · Third-party notices
+# Velthrain 0.31.0 · Third-party notices
 
-The project MIT license covers original Dark Dance software. The components below retain their own licenses and copyright notices. Keep these notices with redistributed copies.
+The project MIT license covers original Velthrain software. The components below retain their own licenses and copyright notices. Keep these notices with redistributed copies.
 
 ## What ships with the game
 
@@ -29,15 +29,15 @@ Poly Haven provides these 1K color and normal maps under [CC0 1.0](https://polyh
 - [Rock Wall 08](https://polyhaven.com/a/rock_wall_08) — rock_wall_08_diff_1k.jpg, rock_wall_08_nor_gl_1k.jpg
 - [Wood Planks](https://polyhaven.com/a/wood_planks) — wood_planks_diff_1k.jpg, wood_planks_nor_gl_1k.jpg
 
-The following illustrations were generated for Dark Dance using OpenAI image generation. ARTWORK.md records their provenance. The game synthesizes music and effects using Web Audio.
+The following illustrations were generated for Velthrain using OpenAI image generation. ARTWORK.md records their provenance. The game synthesizes music and effects using Web Audio.
 
-atlas.webp, crowns.webp, dusk.webp, dwarf-faces.webp, eirn.webp, elf-graphite.webp, far-shores.webp, frontiers.webp, horizon.webp, hunts.webp, keepers.webp, meridian.webp, oaths.webp, relics.webp, sentries.webp, veil.webp, visages.webp
+atlas.webp, crowns.webp, dusk.webp, dwarf-faces.webp, eirn.webp, elf-graphite.webp, far-shores.webp, frontiers.webp, horizon.webp, hunts.webp, keepers.webp, meridian.webp, oaths.webp, relics.webp, sentries.webp, veil.webp, velthrain.webp, visages.webp
 
 The rift journal uses captures from the game engine. These show the original gates and scenery with the textures credited above. Files include rift-0.jpg, rift-1.jpg, rift-2.jpg.
 
-The mage portraits in src/portraits are rendered from the original Dark Dance character models.
+The mage portraits in src/portraits are rendered from the original Velthrain character models.
 
-The Dhoram prism collar and its PrismTilt animation in src/expeditions/dhoram/prism-collar.glb were created for Dark Dance using Blender and tools/prism-collar.py. No external model or animation pack was used.
+The Dhoram prism collar and its PrismTilt animation in src/expeditions/dhoram/prism-collar.glb were created for Velthrain using Blender and tools/prism-collar.py. No external model or animation pack was used.
 
 The project crest, rendered portraits and selected previews are listed with source records and SHA-256 digests in tools/asset-rights.json. The inventory records provenance and outstanding reviews. It grants no additional rights to game art or branding.
 

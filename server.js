@@ -10,11 +10,13 @@ import { execFile } from 'node:child_process'
 import { attachRooms } from './src/rooms.js'
 import { staticSite } from './src/server/static-site.js'
 
+// Read old hosting settings during an in-place upgrade. Existing worlds stay in their original directory.
+const setting = key => process.env['VELTHRAIN_' + key] ?? process.env['DARK_DANCE_' + key]
 const friends = process.argv.includes('--friends')
 const lan = !friends && process.argv.includes('--lan')
-const hostKey = friends ? randomBytes(32).toString('base64url') : process.env.DARK_DANCE_HOST_KEY
+const hostKey = friends ? randomBytes(32).toString('base64url') : setting('HOST_KEY')
 const published =
-  !friends && process.env.DARK_DANCE_PUBLIC_URL ? new URL(process.env.DARK_DANCE_PUBLIC_URL) : undefined
+  !friends && setting('PUBLIC_URL') ? new URL(setting('PUBLIC_URL')) : undefined
 if (
   published &&
   (published.protocol !== 'https:' ||
@@ -24,7 +26,7 @@ if (
     published.username ||
     published.password)
 )
-  throw new Error('DARK_DANCE_PUBLIC_URL must be an HTTPS address ending in /')
+  throw new Error('VELTHRAIN_PUBLIC_URL must be an HTTPS address ending in /')
 let publicOrigin = published?.href,
   stopTunnel
 const port = Number(process.env.PORT || (friends ? 4180 : lan ? 4178 : 4177))
@@ -43,7 +45,7 @@ function staticFile(req, res) {
   }
   if (req.url === '/health') {
     res.writeHead(200, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' })
-    return res.end(JSON.stringify({ game: 'dark-dance', version: pkg.version, online: true }))
+    return res.end(JSON.stringify({ game: pkg.name, version: pkg.version, online: true }))
   }
   return assets(req, res)
 }
@@ -70,7 +72,7 @@ const server = http.createServer((req, res) => {
   return staticFile(req, res)
 })
 const dataDir =
-  process.env.DARK_DANCE_DATA_DIR ||
+  setting('DATA_DIR') ||
   join(
     homedir(),
     '.dark-dance',
@@ -80,10 +82,10 @@ const stopRooms = attachRooms(server, {
   dataDir,
   hostKey,
   published,
-  capacity: process.env.DARK_DANCE_REALM_SIZE === undefined
+  capacity: setting('REALM_SIZE') === undefined
     ? undefined
-    : Number(process.env.DARK_DANCE_REALM_SIZE),
-  trustProxy: process.env.DARK_DANCE_TRUST_PROXY === '1',
+    : Number(setting('REALM_SIZE')),
+  trustProxy: setting('TRUST_PROXY') === '1',
   getOrigin: () => publicOrigin,
 })
 let stopping = false
@@ -133,7 +135,7 @@ function launch() {
     console.log('This host link is private. Share only the party invitation from inside the game.')
     console.log('To stop sharing, press Control-C here. Each new session has a new link.')
   }
-  console.log('Dark Dance • ' + start)
+  console.log('Velthrain • ' + start)
   if (lan) {
     console.log('Listening on all interfaces. Only host on a network you trust.')
     for (const a of addresses) console.log('  ' + a.name + '  ' + baseUrl(a.address))
@@ -146,7 +148,7 @@ server.on('error', async (error) => {
   if (!friends && error.code === 'EADDRINUSE' && process.argv.includes('--open')) {
     try {
       const response = await fetch(baseUrl('127.0.0.1'), { signal: AbortSignal.timeout(1500) })
-      if ((await response.text()).includes('<title>Dark Dance · ')) {
+      if ((await response.text()).includes('<title>Velthrain · ')) {
         launch()
         process.exit(0)
       }

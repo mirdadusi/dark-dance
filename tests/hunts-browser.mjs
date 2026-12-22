@@ -16,12 +16,12 @@ import { improvement, rates, scrolls } from '../src/core/rewards.js'
 const cwd = fileURLToPath(new URL('../', import.meta.url))
 const output = pathJoin(cwd, 'test-results')
 mkdirSync(output, { recursive: true })
-const data = mkdtempSync(pathJoin(tmpdir(), 'dark-dance-hunts-'))
+const data = mkdtempSync(pathJoin(tmpdir(), 'velthrain-hunts-'))
 const port = process.env.HUNTS_TEST_PORT || '4928'
 const root = 'http://127.0.0.1:' + port
 const server = spawn(process.execPath, ['server.js', '--dev'], {
   cwd,
-  env: { ...process.env, HOST: '127.0.0.1', PORT: port, DARK_DANCE_DATA_DIR: data },
+  env: { ...process.env, HOST: '127.0.0.1', PORT: port, VELTHRAIN_DATA_DIR: data },
   stdio: ['ignore', 'pipe', 'inherit'],
 })
 const stopped = once(server, 'exit')

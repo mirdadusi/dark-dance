@@ -1,13 +1,13 @@
 ---
 type: note
-project: '[[vault/projects/dark-dance]]'
+project: '[[vault/projects/velthrain]]'
 area: Engineering
 status: active
 ---
 
-# Dark Dance · Your first 3D game
+# Velthrain · Your first 3D game
 
-You can start with ordinary JavaScript. Imagine a small tabletop with a paper map, a clock and a list of pieces. In Dark Dance, the map is numeric, the clock advances in steps, and each piece has an entry in memory. The game decides where the pieces may go before drawing them. You can learn that half of the game with no graphics hardware at all.
+You can start with ordinary JavaScript. Imagine a small tabletop with a paper map, a clock and a list of pieces. In Velthrain, the map is numeric, the clock advances in steps, and each piece has an entry in memory. The game decides where the pieces may go before drawing them. You can learn that half of the game with no graphics hardware at all.
 
 **A small first project.** [Turn the meridian needle](lethra.md) in a temporary world. Follow the button through the simulation and save file to the compass on the screen and the brass marker in Halion.
 
@@ -15,7 +15,7 @@ You can start with ordinary JavaScript. Imagine a small tabletop with a paper ma
 
 ## Your first ten minutes
 
-1. Open the **dark-dance** directory in VS Code. It contains [package.json](../../package.json). Use Node.js 24 or 26. On a fresh checkout run `npm ci`. If dependencies are already installed, start at the next step. For a ready-to-play ZIP, install development dependencies before trying the labs.
+1. Open the **velthrain** directory in VS Code. It contains [package.json](../../package.json). Use Node.js 24 or 26. On a fresh checkout run `npm ci`. If dependencies are already installed, start at the next step. For a ready-to-play ZIP, install development dependencies before trying the labs.
 2. Run `npm run dev` and leave this terminal open. Open [the bridge lab](http://127.0.0.1:4177/tools/learning-lab.html). Use the address printed in the terminal if you changed the port. The lab is a local development page. The production server only serves the built game.
 3. Click **Step 50 ms**. The clock moves from 70.00 to 70.05. Click **Run clock**. Read the health change when lightning strikes at 72. Reset and click **Find shelter**. Position X increases past 5205 while health stays full. Try rotating 90° and holding the up arrow. A different direction in the world now feels forward on the screen.
 4. Open [learning-lab.js](../../tools/learning-lab.js). Find `tick`, set a breakpoint on `step` in the browser's Sources panel, and click **Step 50 ms**. Inspect `p.x`, `input` and `w.time`. Step over the line. The same object now contains the new values. The renderer reads those values in `show`. The golden capsule is a measurement aid. The real mage has a skeleton and armor.
@@ -85,6 +85,6 @@ Predict which row loses health before running it. Expect 22 HP lost at the centr
 
 ## Before your first change
 
-Select **Vaultbench → Projects → Dark Dance**. Open [DD-025](../requirements/DD-025-dhoram.md) and run **Terminal → Run Task → Dark Dance · Run open requirement**. Follow the links into the rules and tests. The first useful change can be an additional failing boundary example. Read [the testing sequence](../workflow.md) for the next steps.
+Select **Vaultbench → Projects → Velthrain**. Open [DD-025](../requirements/DD-025-dhoram.md) and run **Terminal → Run Task → Velthrain · Run open requirement**. Follow the links into the rules and tests. The first useful change can be an additional failing boundary example. Read [the testing sequence](../workflow.md) for the next steps.
 
 Use `node tools/code-atlas.mjs src/world/land.js` to print its imports and callers. After a source edit run `npm run guide:write` and review the generated changes. The guide checker reads actual code. Do not hand-edit its table.

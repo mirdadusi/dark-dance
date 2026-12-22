@@ -1,11 +1,19 @@
 ---
 type: note
-project: '[[vault/projects/dark-dance]]'
+project: '[[vault/projects/velthrain]]'
 area: Engineering
 status: active
 ---
 
 # A name for the Vale · 22 December 2026
+
+## Project decision
+
+The game is now **Velthrain**. Use **Velthrain** for the game title, spoken labels and store metadata in every language. In a wordmark, the **AI** pair can carry extra weight without changing the spelling. The [project in Vaultbench](../projects/velthrain.md) keeps existing DD requirement numbers so earlier releases remain traceable.
+
+The decision selects the name for development. The preliminary search below still leaves the similar-sounding **Veltrain** and the proposed lettering for review before commercial launch. The original shortlist and recommendation are preserved here for context.
+
+## Earlier shortlist
 
 **Advance MageRain to a professional search.** Say it “mage rain”. It immediately tells players who they play and suggests a storm of spells. It takes two syllables to call out in voice chat. The **AI** pair is already part of the word. MagesRain gives the title a more collective meaning, with a potential spelling cost. Keep the existing game name, identifiers, save keys and release URLs during review.
 
@@ -34,13 +42,13 @@ I used the [Czech Industrial Property Office database](https://isdv.upv.gov.cz/w
 - Expanded the search with the stems `velthr`, `vaelthr`, `veltrai`, `velthra`, `veyrd`, `veirdain` and `morthain`, plus Morvaine. Czech suffix wildcard queries returned zero. US expansion returned VELTHRONE. Searched `dark` together with `dainc` and the joined prefix `darkdainc` with no matches.
 - Checked indexed websites and results for Steam, itch.io, Apple’s App Store and Google Play. No exact game title surfaced for MageRain, MagesRain, GodsLaight or Velthrain. The near spelling Veltrain appeared on the open web. Store and registry search coverage differ. Dynamic search results can change. Re-run the terms before relying on them.
 
-## Lettering study
+## Earlier lettering study
 
 Set **MAGERAIN** or **MAGESRAIN** in slender silver capitals with wedge serifs on a dark blue-grey ground. Make the **A** and **I** heavier in antique gold, at the same cap height and baseline. Keep the R–A and I–N spacing close so “AI” stays inside the name. Use a drop-shaped crest with a star at its centre, a distant citadel and mist on the large title screen. For small sizes, use the untextured wordmark and test one-colour reproduction. Avoid a disconnected AI badge, artificial glow and a second subtitle in the smallest version. Use plain **MageRain** or **MagesRain** in store metadata and screen-reader labels.
 
 The private title study features an original landscape generated with OpenAI and the Cinzel typeface under SIL OFL 1.1. It compares all six candidates in landscape, phone and one-colour formats. A final wordmark would need a typeface license check, a new figurative search covering the lettering and emblem, and a distinct small application icon.
 
-## Limits before a decision
+## Limits of the preliminary search
 
 Spelling, pronunciation, meaning, visual impression and related products all matter. Emphasis on two letters cannot resolve those questions. See [USPTO comparison examples](https://www.uspto.gov/trademarks/search/likelihood-confusion) and [EU Trade Mark Regulation, Article 8](https://eur-lex.europa.eu/legal-content/en/ALL/?uri=CELEX%3A32017R1001).
 

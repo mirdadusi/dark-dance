@@ -7,8 +7,8 @@ import { tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
 
 checkAssets(process.cwd())
-const temp = mkdtempSync(join(tmpdir(), 'dark-dance-'))
-const game = join(temp, 'Dark Dance')
+const temp = mkdtempSync(join(tmpdir(), 'velthrain-'))
+const game = join(temp, 'Velthrain')
 try {
   for (const entry of [
     'Dockerfile',
@@ -36,7 +36,7 @@ try {
     'vite.config.js',
     'README.md',
     'ARTWORK.md',
-    'Play Dark Dance.command',
+    'Play Velthrain.command',
     'Host Co-op.command',
     'Host Friends Online.command',
     'node_modules/ws',
@@ -46,12 +46,12 @@ try {
       filter: path => !/(^|\/)(\.DS_Store|xcuserdata|DerivedData|build|\.env(\..*)?|local\.properties|.*\.(aab|apks|apk|pfx|jks|keystore|mobileprovision|p12|key|pem|mage\.json|dd-world\.json.*))$/.test(path),
     })
   }
-  for (const file of ['Dark-Dance-Android-debug.apk', 'Dark-Dance-iOS-Simulator.zip']) {
+  for (const file of ['Velthrain-Android-debug.apk', 'Velthrain-iOS-Simulator.zip']) {
     const entry = join('mobile-builds', file)
     if (existsSync(entry)) cpSync(entry, join(game, entry))
   }
-  execFileSync('/usr/bin/zip', ['-qr', join(temp, 'Dark-Dance.zip'), 'Dark Dance'], { cwd: temp })
-  cpSync(join(temp, 'Dark-Dance.zip'), resolve('Dark-Dance.zip'))
+  execFileSync('/usr/bin/zip', ['-qr', join(temp, 'Velthrain.zip'), 'Velthrain'], { cwd: temp })
+  cpSync(join(temp, 'Velthrain.zip'), resolve('Velthrain.zip'))
 } finally {
   rmSync(temp, { recursive: true, force: true })
 }

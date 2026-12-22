@@ -23,12 +23,12 @@ import {
 const cwd = fileURLToPath(new URL('../', import.meta.url))
 const output = joinPath(cwd, 'test-results')
 mkdirSync(output, { recursive: true })
-const data = mkdtempSync(joinPath(tmpdir(), 'dark-dance-expansion-'))
+const data = mkdtempSync(joinPath(tmpdir(), 'velthrain-expansion-'))
 const port = process.env.EXPANSION_TEST_PORT || '4792'
 const root = 'http://127.0.0.1:' + port
 const server = spawn(process.execPath, ['server.js', '--dev'], {
   cwd,
-  env: { ...process.env, PORT: port, HOST: '127.0.0.1', DARK_DANCE_DATA_DIR: data },
+  env: { ...process.env, PORT: port, HOST: '127.0.0.1', VELTHRAIN_DATA_DIR: data },
   stdio: ['ignore', 'pipe', 'inherit'],
 })
 const stopped = once(server, 'exit')

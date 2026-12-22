@@ -1,11 +1,11 @@
 {
   "scope": "Source and release inputs. Review indicates an unresolved rights question. These records grant no license.",
   "sources": {
-    "illustration": {"origin": "OpenAI image generation for Dark Dance", "evidence": "ARTWORK.md", "terms": "Check applicable account terms, inputs, human edits and third-party rights before claiming exclusive rights.", "commercial": "review", "redistribution": "review"},
+    "illustration": {"origin": "OpenAI image generation for Velthrain", "evidence": "ARTWORK.md", "terms": "Check applicable account terms, inputs, human edits and third-party rights before claiming exclusive rights.", "commercial": "review", "redistribution": "review"},
     "capture": {"origin": "In-engine rift journal captures", "evidence": "ARTWORK.md", "terms": "Project material. Review source permissions before relicensing or selling.", "commercial": "review", "redistribution": "review"},
     "portrait": {"origin": "Mage portraits rendered with project materials", "evidence": "tools/mage-portraits.mjs", "terms": "Project material. Review source permissions before relicensing or selling.", "commercial": "review", "redistribution": "review"},
     "crest": {"origin": "Web and native application marks", "evidence": "mobile/crest.swift and public/crest.svg", "terms": "Project branding. No separate trademark permission inferred.", "commercial": "review", "redistribution": "review"},
-    "preview": {"origin": "Selected Dark Dance publicity stills and video", "evidence": "ARTWORK.md", "terms": "Collection-level evidence only. Confirm all underlying rights for each campaign.", "commercial": "review", "redistribution": "review"},
+    "preview": {"origin": "Selected Velthrain publicity stills and video", "evidence": "ARTWORK.md", "terms": "Collection-level evidence only. Confirm all underlying rights for each campaign.", "commercial": "review", "redistribution": "review"},
     "prism": {"origin": "Original Dhoram prism collar and baked PrismTilt animation", "evidence": "tools/prism-collar.py", "terms": "Project-generated Blender asset. No outside model or clip. Confirm distribution terms with the project owner.", "commercial": "review", "redistribution": "review"},
     "clay_plaster": {"origin": "Poly Haven", "evidence": "https://polyhaven.com/a/clay_plaster", "terms": "CC0 1.0, https://polyhaven.com/license", "commercial": "documented", "redistribution": "documented"},
     "cobblestone_floor_08": {"origin": "Poly Haven", "evidence": "https://polyhaven.com/a/cobblestone_floor_08", "terms": "CC0 1.0, https://polyhaven.com/license", "commercial": "documented", "redistribution": "documented"},
@@ -17,6 +17,7 @@
     "wood_planks": {"origin": "Poly Haven", "evidence": "https://polyhaven.com/a/wood_planks", "terms": "CC0 1.0, https://polyhaven.com/license", "commercial": "documented", "redistribution": "documented"}
   },
   "assets": {
+    "public/assets/velthrain.webp": {"source": "illustration", "sha256": "96e5993ec16c3bfaf596d24bf555dca59a8cd032963a2ee20cb09b098a231f60"},
     "public/assets/atlas.webp": {"source": "illustration", "sha256": "04f656d5a8f590f75a7ed0a8412b30f338a5993a51779946d6cc705c9e0e1c95"},
     "public/assets/clay_plaster_diff_1k.jpg": {"source": "clay_plaster", "sha256": "82e43c68bddebb55a18577ae3cb0d01c02c23f086d342a854ff8a174d9f4fd73"},
     "public/assets/clay_plaster_nor_gl_1k.jpg": {"source": "clay_plaster", "sha256": "359f814292005ab16be86807678a4a51e8256a87c282ebf5f5333ce18c428fba"},

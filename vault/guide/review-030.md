@@ -1,6 +1,6 @@
 ---
 type: note
-project: '[[vault/projects/dark-dance]]'
+project: '[[vault/projects/velthrain]]'
 area: Engineering
 status: active
 ---
@@ -57,9 +57,13 @@ A support player may be in the wrong character slot, several zones away or readi
 
 Preserve the solo rehearsal and the cooperative timing challenge. For a wrong note, show which control to try next using shape, direction and localised text alongside colour and sound. Keep nonessential effects from covering this cue. Verify that a reconnect does not restart the player's quest or repeat the payout. These are proposed playtests. No player usability study was performed.
 
-## Why the mobile clients still say 0.11.0
+## Why 0.30.0 included 0.11.0 mobile test builds
 
-The [Android WebView](../../mobile/android/GameActivity.java#L31) and [iOS WKWebView](../../mobile/ios/DarkDance.swift#L38) open the hosted game. The [0.30.0 release](../../mobile/README.md) includes a test APK and iOS Simulator archive. Both shells retain their own package version, **0.11.0, build 1100** in the [Android manifest](../../mobile/android/AndroidManifest.xml#L3) and [iOS metadata](../../mobile/ios/Info.plist#L12). [Packaging](../../tools/package.mjs#L171) copies existing mobile builds if present. It does not rebuild them. A web update changes the downloaded game. A new endpoint, bridge, permission, SDK, signing or native UI change requires a new native build. Running `git diff 3ca44fe 18e035e -- mobile/android mobile/ios` returned no source changes. The [web bridge](../../src/client/mobile-runtime.js#L5) recognises 0.11 and later, then checks for the native callback.
+For the Velthrain 0.31 clients, see the [current platform guide](platforms.md#5-follow-the-native-loading-screens). The findings below describe the earlier packaging.
+
+The [0.30.0 release](https://github.com/mirdadusi/velthrain/releases/tag/v0.30.0) included a test APK and iOS Simulator archive. Both loaded the hosted game and retained their own package version, **0.11.0, build 1100**, in the [Android manifest](https://github.com/mirdadusi/velthrain/blob/v0.30.0/mobile/android/AndroidManifest.xml) and [iOS metadata](https://github.com/mirdadusi/velthrain/blob/v0.30.0/mobile/ios/Info.plist). Running `git diff 3ca44fe 18e035e -- mobile/android mobile/ios` returned no source changes. The web bridge at that revision recognised 0.11 and later, then checked for the native callback.
+
+[Packaging](../../tools/package.mjs) copies existing mobile builds if present. A web update changes the downloaded game. A new endpoint, bridge, permission, SDK, signing or native UI change requires a new native build.
 
 Show game and shell versions separately in diagnostics. When native behaviour or packaging changes, rebuild and test the new packages alongside the prior shell. Verify sign-in, recovery after interruption, haptics, saved settings and touch controls. Before selling persistent progression, address the [absence of password recovery](../../README.md#L434). Test optional recovery on a second device and confirm that all four characters and their market receipts stay with the same account.
 

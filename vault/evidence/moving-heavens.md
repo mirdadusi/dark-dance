@@ -1,13 +1,13 @@
 ---
 type: note
-project: '[[vault/projects/dark-dance]]'
+project: '[[vault/projects/velthrain]]'
 area: Engineering
 status: active
 ---
 
 # The Moving Heavens · 0.24.0
 
-[World proposal](../design/moving-heavens.md) · [Light and motion](../design/moving-sky.md) · [Vaultbench project](../projects/dark-dance.md)
+[World proposal](../design/moving-heavens.md) · [Light and motion](../design/moving-sky.md) · [Vaultbench project](../projects/velthrain.md)
 
 ## Playable boundary
 

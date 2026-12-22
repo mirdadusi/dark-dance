@@ -81,7 +81,7 @@ button svg {
 #home,
 #play,
 .cover,
-.ash,
+.rain,
 #hud,
 #realm,
 #labels,
@@ -101,50 +101,37 @@ button svg {
 }
 .cover {
   background:
-    linear-gradient(90deg, #0106093d 0%, transparent 54%),
-    linear-gradient(transparent 77%, #02070baf),
-    url(/assets/crowns.webp) center center/cover no-repeat;
+    radial-gradient(ellipse 32% 56% at 32% 61%, #030b1299, transparent),
+    linear-gradient(transparent 73%, #02070baf),
+    url(/assets/velthrain.webp) 79% top / cover no-repeat;
   z-index: -3;
 }
-.ash {
+.rain {
   z-index: -1;
   pointer-events: none;
 }
-.ash i {
+.rain i {
   position: absolute;
-  bottom: -4%;
-  width: 2px;
-  height: 3px;
-  border-radius: 100%;
-  background: #fdc578;
-  box-shadow: 0 0 5px 1px #ff832e;
-  animation: float var(--drift) linear infinite;
+  top: -30px;
+  width: 1px;
+  background: linear-gradient(transparent, #c0e0ec47);
+  animation: rainfall 2s linear infinite;
 }
-@keyframes float {
-  0% {
-    opacity: 0;
-    transform: translate(0, 0);
-  }
-  20%,
-  62% {
-    opacity: 0.65;
-  }
-  40% {
-    opacity: 0.19;
-  }
-  100% {
-    opacity: 0;
-    transform: translate(-9vw, -67vh) rotate(140deg);
-  }
+@keyframes rainfall {
+  from { transform: rotate(4deg) }
+  to { transform: translate(-8vh, calc(100vh + 36px)) rotate(4deg) }
+}
+@media (prefers-reduced-motion: reduce) {
+  .rain { display: none }
 }
 .intro {
   position: absolute;
-  width: 44%;
-  left: 2.7%;
+  width: 48%;
+  left: 9%;
   top: 48.6%;
   transform: translateY(-50%);
   text-align: center;
-  --title: min(5.46vw, 10.6vh);
+  --title: min(6.1vw, 11.6vh);
 }
 header {
   position: relative;
@@ -158,21 +145,38 @@ header {
   margin-bottom: calc(var(--title) * -0.08);
   filter: drop-shadow(0 1px 5px black);
 }
-h1 {
-  font: 530 var(--title)/1.07 var(--display);
-  letter-spacing: -0.023em;
+.wordmark {
+  --metal: linear-gradient(#8097a4 6%, #e8f4fc 20%, #fafbff 38%, #cbd9df 58%, #879fae 76%, #e1edf0 86%);
+  color: #e6eff5;
+  font: 540 var(--title)/1.1 var(--display);
+  letter-spacing: 0.045em;
   white-space: nowrap;
   margin: 0;
-  text-transform: uppercase;
-  background: linear-gradient(#fff5d5 12%, #ebdcc4 39%, #e0c599 58%, #b89563 73%, #e4d1aa 85%);
-  background-clip: text;
-  color: transparent;
-  filter: drop-shadow(1px 2px 0 #45311a) drop-shadow(0 4px 7px #000b);
+  text-shadow: none;
+  filter: drop-shadow(0 1px 0 #314552) drop-shadow(0 3px 4px #01060bd9);
 }
-h1 span {
-  font-size: 1.29em;
-  font-weight: 510;
-  letter-spacing: -0.035em;
+.wordmark b {
+  --metal: linear-gradient(#ae793c 6%, #f9d79c 20%, #ffebba 38%, #e4b46c 58%, #b17c3c 76%, #efcb90 86%);
+  font-weight: 840;
+  color: #f0c684;
+}
+@supports (background-clip: text) or (-webkit-background-clip: text) {
+  .wordmark,
+  .wordmark b {
+    background-image: var(--metal);
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+  }
+}
+@media (forced-colors: active) {
+  .wordmark, .wordmark b {
+    color: CanvasText;
+    filter: none;
+  }
+}
+.subtitle {
+  max-width: 100%;
 }
 .subtitle,
 .rule {
@@ -285,9 +289,9 @@ nav .primary {
 }
 footer {
   position: absolute;
-  left: 2.5vw;
-  right: 2.5vw;
-  bottom: 3.35vh;
+  left: max(2.5vw, env(safe-area-inset-left));
+  right: max(2.5vw, env(safe-area-inset-right));
+  bottom: max(3.35vh, env(safe-area-inset-bottom));
   display: flex;
   justify-content: space-between;
   align-items: center;
@@ -362,12 +366,12 @@ footer .tools button {
 }
 @media (max-aspect-ratio: 4/3) {
   .cover {
-    background-position: 57% center;
+    background-position: 85% top;
   }
   .intro {
-    left: 1%;
-    width: 49%;
-    --title: 6.4vw;
+    left: 4%;
+    width: 54%;
+    --title: 6.9vw;
   }
   nav button {
     width: 34vw;
@@ -382,16 +386,16 @@ footer .tools button {
 @media (max-aspect-ratio: 1/1) {
   .cover {
     background:
-      linear-gradient(transparent 19%, #050d124f 36%, #050b10e6 63%, #050b10 93%),
-      url(/assets/crowns.webp) 77% top/auto 68% no-repeat;
+      linear-gradient(transparent 16%, #050d1277 33%, #050b10e8 65%, #050b10 93%),
+      url(/assets/velthrain.webp) 96% top / auto 70% no-repeat;
   }
   .intro {
     top: auto;
-    bottom: 10vh;
+    bottom: max(10vh, calc(50px + max(3.35vh, env(safe-area-inset-bottom))));
     transform: none;
     width: 100%;
     left: 0;
-    --title: min(11.5vw, 7.8vh);
+    --title: min(12.6vw, 8vh);
   }
   header {
     margin-bottom: 5vh;
@@ -414,7 +418,7 @@ footer .tools button {
 }
 @media (max-height: 550px) and (orientation: landscape) {
   .intro {
-    --title: min(5.5vw, 10.8vh);
+    --title: min(6.2vw, 11.4vh);
     top: 47%;
   }
   header {
@@ -434,7 +438,7 @@ footer .tools button {
     width: 61vh;
   }
   footer {
-    bottom: 4vh;
+    bottom: max(4vh, env(safe-area-inset-bottom));
     font-size: 9px;
   }
   footer .tools button {

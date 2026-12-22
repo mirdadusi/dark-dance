@@ -116,13 +116,13 @@ export const returnSteps = {
     assert.equal(dhoramAction({}, c.hero, 1), 'Insert Sada’s prism')
   },
   'an existing iPhone launcher on the shared web build'(c) {
-    c.userAgent = 'Mobile Safari DarkDanceiOS/0.11'
+    c.userAgent = 'Mobile Safari VelthrainiOS/0.31.0'
   },
   'the player opens version diagnostics'(c) {
     c.build = clientBuild(c.userAgent)
   },
-  'the current game and the 0.11.0 shell are identified separately'(c) {
-    assert.deepEqual(c.build, { game: pkg.version, shell: 'iOS 0.11.0' })
+  'the current game and the 0.31.0 shell are identified separately'(c) {
+    assert.deepEqual(c.build, { game: pkg.version, shell: 'iOS 0.31.0' })
   },
   'a returning mage carrying a passage scroll during combat'(c) {
     c.world = createWorld()

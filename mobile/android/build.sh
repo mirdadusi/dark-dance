@@ -12,7 +12,7 @@ out="${DD_BUILD_DIR:-$mobile/../mobile-builds}"
 node ../../tools/housekeeping.mjs --build
 node ../../tools/notices.mjs --check
 mkdir -p "$out"
-tmp="$(mktemp -d "${TMPDIR:-/tmp}/dance-android.XXXXXXXX")"
+tmp="$(mktemp -d "${TMPDIR:-/tmp}/velthrain-android.XXXXXXXX")"
 trap 'rm -rf "$tmp"' EXIT
 sdk="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-}}"
 api="${ANDROID_JAR:-$sdk/platforms/android-36/android.jar}"
@@ -52,7 +52,7 @@ cp ../icons/crest-512.png "$tmp/res/drawable-nodpi/crest.png"
 "$aapt" link ${link_options[@]+"${link_options[@]}"} -I "$api" -A "$tmp/assets" --manifest AndroidManifest.xml --java "$tmp/gen" \
     -o "$tmp/base.apk" "$tmp/res.zip"
 javac -encoding UTF-8 --release 8 -classpath "$api" -d "$tmp/classes" \
-    GameActivity.java DeviceSettings.java "$tmp/gen/tech/inspaired/darkdance/R.java"
+    GameActivity.java DeviceSettings.java "$tmp/gen/tech/inspaired/velthrain/R.java"
 jar cf "$tmp/classes.jar" -C "$tmp/classes" .
 "${dex[@]}" --lib "$api" --min-api 26 --release --output "$tmp" "$tmp/classes.jar"
 if [[ "$mode" == --bundle ]]; then
@@ -67,7 +67,7 @@ if [[ "$mode" == --bundle ]]; then
     java -jar "$BUNDLETOOL_JAR" validate --bundle="$tmp/game.aab"
     java -jar "$BUNDLETOOL_JAR" dump manifest --bundle="$tmp/game.aab" > "$tmp/manifest.xml"
     python3 verify.py "$tmp/game.aab" "$tmp/manifest.xml"
-    cp "$tmp/game.aab" "$out/Dark-Dance-unsigned.aab"
+    cp "$tmp/game.aab" "$out/Velthrain-unsigned.aab"
     echo "Validated unsigned bundle. Sign with your Play upload key before submission."
     exit 0
 fi
@@ -82,12 +82,12 @@ key="${DD_DEBUG_KEYSTORE:-$tmp/development.jks}"
 if [[ ! -r "$key" ]]; then
     keytool -genkeypair -keystore "$key" -storepass android -keypass android \
         -alias androiddebugkey -keyalg RSA -keysize 2048 -validity 3650 \
-        -dname "CN=Android Debug,O=Dark Dance,C=US"
+        -dname "CN=Android Debug,O=Velthrain,C=US"
 fi
 "${sign[@]}" sign --ks "$key" --ks-key-alias androiddebugkey --ks-pass pass:android \
-    --out "$tmp/dance.apk" "$tmp/base.apk"
-"${sign[@]}" verify --verbose "$tmp/dance.apk"
-"$aapt" dump badging "$tmp/dance.apk" | grep -E "^(package:|sdkVersion|targetSdkVersion|uses-permission|launchable-activity)"
-python3 verify.py "$tmp/dance.apk"
-cp "$tmp/dance.apk" "$out/Dark-Dance-Android-debug.apk"
+    --out "$tmp/velthrain.apk" "$tmp/base.apk"
+"${sign[@]}" verify --verbose "$tmp/velthrain.apk"
+"$aapt" dump badging "$tmp/velthrain.apk" | grep -E "^(package:|sdkVersion|targetSdkVersion|uses-permission|launchable-activity)"
+python3 verify.py "$tmp/velthrain.apk"
+cp "$tmp/velthrain.apk" "$out/Velthrain-Android-debug.apk"
 echo "Android build complete."

@@ -11,15 +11,15 @@ import { randomBytes } from 'node:crypto'
 const port = '4973'
 const root = 'http://127.0.0.1:' + port + '/'
 const password = randomBytes(18).toString('base64url')
-const dir = mkdtempSync(join(tmpdir(), 'dark-dance-safety-'))
+const dir = mkdtempSync(join(tmpdir(), 'velthrain-safety-'))
 const env = {
   ...process.env,
   HOST: '127.0.0.1',
   PORT: port,
-  DARK_DANCE_DATA_DIR: dir,
-  DARK_DANCE_HOST_KEY: '',
-  DARK_DANCE_PUBLIC_URL: '',
-  DARK_DANCE_TRUST_PROXY: '0',
+  VELTHRAIN_DATA_DIR: dir,
+  VELTHRAIN_HOST_KEY: '',
+  VELTHRAIN_PUBLIC_URL: '',
+  VELTHRAIN_TRUST_PROXY: '0',
 }
 const server = spawn(process.execPath, ['server.js'], { env, stdio: ['ignore', 'pipe', 'inherit'] })
 const errors = []
@@ -37,7 +37,7 @@ async function page(mobile = false) {
           hasTouch: true,
           viewport: { width: 390, height: 844 },
           deviceScaleFactor: 1,
-          userAgent: 'Mobile Safari DarkDanceiOS/0.11',
+          userAgent: 'Mobile Safari VelthrainiOS/0.31.0',
         }
       : { viewport: { width: 1200, height: 840 } },
   )
@@ -46,7 +46,7 @@ async function page(mobile = false) {
   if (mobile)
     await p.addInitScript(() => {
       window.commands = []
-      window.DarkDanceNative = (command) => {
+      window.VelthrainNative = (command) => {
         commands.push(command)
         if (command === 'sync')
           window.dispatchEvent(
@@ -84,7 +84,7 @@ try {
   assert.equal(await a.inputValue('#volume'), '0.22')
   await a.selectOption('#quality', '1.25')
   await a.uncheck('#adaptive')
-  assert.match(await a.locator('#clientBuild').innerText(), /Game \d+\.\d+\.\d+ · Client iOS 0\.11\.0/)
+  assert.match(await a.locator('#clientBuild').innerText(), /Game \d+\.\d+\.\d+ · Client iOS 0\.31\.0/)
   await a.click('[data-do=nativeSettings]')
   assert.deepEqual(await a.evaluate(() => commands.slice(0, 3)), ['sync', 'prefs:1.25:0.22', 'settings'])
   await a.evaluate(() =>
@@ -150,6 +150,9 @@ try {
   assert.equal(await a.evaluate(() => localStorage.getItem('dd.accountName')), null)
   await a.goto(root + '?privacy=1')
   await see(a, '#heading', 'Privacy')
+  assert.equal(await a.getAttribute('#privacyPolicy', 'href'), './privacy.html')
+  assert.equal(await a.getAttribute('#privacyPolicy', 'target'), '_self')
+  assert.equal(await a.textContent('.safety a[href^="mailto:"]'), 'mirda.dusi@gmail.com')
   const c = await page()
   let webgl = false
   c.on('request', (req) => {

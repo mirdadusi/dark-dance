@@ -10,7 +10,7 @@ import { chromium } from 'playwright'
 import { attachRooms } from '../src/rooms.js'
 import { staticSite } from '../src/server/static-site.js'
 
-const dataDir = mkdtempSync(join(tmpdir(), 'dark-dance-roster-web-'))
+const dataDir = mkdtempSync(join(tmpdir(), 'velthrain-roster-web-'))
 const serve = staticSite(resolve('dist'))
 const http = createServer((req, res) => {
   if (req.url === '/realm-status') {

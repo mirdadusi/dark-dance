@@ -9,7 +9,7 @@ import { reachable, sourceGraph } from '../tools/code-atlas.mjs'
 import { checkAssets, checkComponents } from '../tools/rights.mjs'
 
 test('file rights reject missing, changed, unclassified and nested unreviewed content', t => {
-  const root = mkdtempSync(join(tmpdir(), 'dark-dance-art-'))
+  const root = mkdtempSync(join(tmpdir(), 'velthrain-art-'))
   t.after(() => rmSync(root, { force: true, recursive: true }))
   for (const dir of ['public/assets/demo', 'src/props', 'tools', 'vault', 'mobile', 'tests', 'previews'])
     mkdirSync(join(root, dir), { recursive: true })

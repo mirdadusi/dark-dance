@@ -16,7 +16,7 @@ test(
   'Two sockets split both Avara wards, restart during Vesper’s second handoff and register the tracing together',
   { timeout: 60000 },
   async (t) => {
-    const dataDir = mkdtempSync(join(tmpdir(), 'dark-dance-avara-'))
+    const dataDir = mkdtempSync(join(tmpdir(), 'velthrain-avara-'))
     const store = partyStore(dataDir)
     const password = randomUUID()
     let halt, a, b

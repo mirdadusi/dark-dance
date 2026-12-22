@@ -38,7 +38,7 @@ test(
   { timeout: 60000 },
   async (t) => {
     const cs = await czechAdapter()
-    const dataDir = mkdtempSync(join(tmpdir(), 'dark-dance-dhoram-'))
+    const dataDir = mkdtempSync(join(tmpdir(), 'velthrain-dhoram-'))
     const store = partyStore(dataDir)
     const password = randomUUID()
     let halt, a, b

@@ -16,7 +16,7 @@ test(
   'Two sockets take both handoffs, reconnect at the drain, defeat both full-strength bosses and keep their quest progress',
   { timeout: 50000 },
   async (t) => {
-    const dataDir = mkdtempSync(join(tmpdir(), 'dark-dance-selka-'))
+    const dataDir = mkdtempSync(join(tmpdir(), 'velthrain-selka-'))
     const store = partyStore(dataDir)
     const password = randomUUID()
     let halt, a, b

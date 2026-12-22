@@ -9,11 +9,11 @@ import { createWorld, join, saveWorld } from '../src/core/sim.js'
 
 const port = process.env.TEST_PORT || '4789'
 const root = 'http://127.0.0.1:' + port
-const dataDir = mkdtempSync(pathJoin(tmpdir(), 'dark-dance-browser-'))
+const dataDir = mkdtempSync(pathJoin(tmpdir(), 'velthrain-browser-'))
 let server
 async function startServer() {
   server = spawn(process.execPath, ['server.js'], {
-    env: { ...process.env, DARK_DANCE_DATA_DIR: dataDir, PORT: port, HOST: '127.0.0.1' },
+    env: { ...process.env, VELTHRAIN_DATA_DIR: dataDir, PORT: port, HOST: '127.0.0.1' },
     stdio: ['ignore', 'pipe', 'inherit'],
   })
   await once(server.stdout, 'data')
@@ -55,8 +55,25 @@ const expectText = (p, s, pattern) =>
 async function testSolo() {
   const p = await visit()
   await shot(p, 'title')
+  assert.equal(await p.getAttribute('link[rel=canonical]', 'href'), 'https://relax.inspaired.tech/velthrain/')
+  assert.equal(await p.getAttribute('h1', 'aria-label'), 'Velthrain')
+  assert.match(await p.locator('.cover').evaluate(el => getComputedStyle(el).backgroundImage), /velthrain\.webp/)
+  const viewport = p.viewportSize()
+  for (const [width, height] of [[320, 568], [568, 320], [390, 844], [844, 390], [768, 1024], [1440, 900]]) {
+    await p.setViewportSize({ width, height })
+    const legible = await p.locator('h1').evaluate(mark => {
+      const bounds = mark.getBoundingClientRect()
+      const ai = mark.querySelector('b')
+      return bounds.left >= 0 && bounds.right <= innerWidth && bounds.top >= 0 &&
+        bounds.bottom < document.querySelector('nav').getBoundingClientRect().top &&
+        ai.textContent === 'AI' && Number(getComputedStyle(ai).fontWeight) > Number(getComputedStyle(mark).fontWeight)
+    })
+    assert.ok(legible, 'title fits at ' + width + '×' + height)
+  }
+  await p.setViewportSize(viewport)
   await click(p, 'help')
   await p.click('#licenses > summary')
+  assert.equal(await p.getAttribute('#licenses a', 'href'), 'https://github.com/mirdadusi/velthrain')
   for (const [index, file] of ['LICENSE', 'PHILOSOPHY.md', 'THIRD_PARTY_NOTICES.md'].entries()) {
     const section = p.locator('#licenses details').nth(index)
     await section.locator('summary').click()

@@ -3,9 +3,9 @@ import assert from 'node:assert/strict'
 import { runInNewContext } from 'node:vm'
 import { readFileSync } from 'node:fs'
 
-const scope = 'https://relax.example.test/dark-dance/'
+const scope = 'https://relax.example.test/velthrain/'
 const code = readFileSync(new URL('../public/vale-worker.js', import.meta.url), 'utf8')
-const approved = { 'X-Dark-Dance-Asset': 'immutable', 'Cache-Control': 'no-cache' }
+const approved = { 'X-Velthrain-Asset': 'immutable', 'Cache-Control': 'no-cache' }
 const first = 'assets/view-BA32ks4N.js'
 const second = 'assets/view-aF94okZs.js'
 
@@ -85,7 +85,7 @@ test('Unversioned resources, credentials, other apps and forced reloads bypass t
   const { visit, hits, entries } = worker()
   for (const name of [
     '', 'realm-status', 'health', 'party?stream=2', 'vale-worker.js', 'assets/visages.webp',
-    first + '?party=ABCDE', '../' + first, 'https://another.example.test/dark-dance/' + first,
+    first + '?party=ABCDE', '../' + first, 'https://another.example.test/velthrain/' + first,
   ]) assert.equal(await visit(name), undefined, name)
   for (const options of [
     { method: 'POST' }, { cache: 'reload' }, { cache: 'no-store' },
@@ -111,6 +111,6 @@ test('Disconnected navigation returns a retry page without persisting an invitat
   const { entries, visit } = worker({ offline: true })
   const retry = await visit('?party=ABCDE', { mode: 'navigate' })
   assert.equal(retry.headers.get('cache-control'), 'no-store')
-  assert.match(await retry.text(), /Try again/)
+  assert.match(await retry.text(), /Velthrain.*Try again/)
   assert.equal(entries.size, 0)
 })

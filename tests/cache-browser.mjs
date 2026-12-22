@@ -11,10 +11,10 @@ import { existsSync } from 'node:fs'
 import { chromium, webkit } from 'playwright'
 import { staticSite } from '../src/server/static-site.js'
 
-const temp = await mkdtemp(join(tmpdir(), 'dark-dance-cache-browser-'))
+const temp = await mkdtemp(join(tmpdir(), 'velthrain-cache-browser-'))
 const dir = join(temp, 'site')
 const profile = join(temp, 'profile')
-const prefix = '/dark-dance'
+const prefix = '/velthrain'
 const serve = staticSite(dir)
 const log = []
 const server = createServer((req, res) => {
@@ -33,7 +33,7 @@ try {
   const atlas = '/assets/elf-graphite.webp'
   await mkdir(join(dir, 'assets'), { recursive: true })
   await copyFile(new URL('../public/vale-worker.js', import.meta.url), join(dir, 'vale-worker.js'))
-  await writeFile(join(dir, 'index.html'), '<!doctype html><title>Dark Dance</title>')
+  await writeFile(join(dir, 'index.html'), '<!doctype html><title>Velthrain</title>')
   await writeFile(join(dir, view), 'export default 1')
   await writeFile(join(dir, update), 'export default 2')
   await writeFile(join(dir, atlas), 'before')

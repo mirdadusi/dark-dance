@@ -8,12 +8,13 @@ import { resolve, dirname, join } from 'node:path'
 const root = fileURLToPath(new URL('../', import.meta.url))
 const vault = join(root, 'vault')
 const read = (file) => readFileSync(join(vault, file), 'utf8')
-const project = read('projects/dark-dance.md')
-const records = JSON.parse(read('projects/dark-dance.vaultbench.json'))
+const project = read('projects/velthrain.md')
+const records = JSON.parse(read('projects/velthrain.vaultbench.json'))
 const requirements = readdirSync(join(vault, 'requirements')).filter((x) => x.endsWith('.md'))
 
 test('Vaultbench has a project, requirement defaults and a unique ID per specification', () => {
   assert.match(project, /^type: project$/m)
+  assert.match(project, /^# Velthrain$/m)
   assert.equal(records.version, 1)
   assert.equal(records.creation.folder, 'vault/requirements')
   assert.equal(records.creation.prefix, 'DD')
@@ -26,7 +27,7 @@ test('Vaultbench has a project, requirement defaults and a unique ID per specifi
     ids.add(id)
     assert.match(text, /^type: requirement$/m, file)
     assert.ok(
-      text.includes('[[vault/projects/dark-dance]]') || records.documents['../requirements/' + file],
+      text.includes('[[vault/projects/velthrain]]') || records.documents['../requirements/' + file],
       file,
     )
     examples(text, file)

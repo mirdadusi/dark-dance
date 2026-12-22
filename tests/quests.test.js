@@ -212,7 +212,7 @@ test('Tideweave heals only on successful Blink and Sunward blocks an incoming pr
 })
 
 test('the party store restores partial journal marks and completed rewards across reconnects', () => {
-  const dir = mkdtempSync(pathJoin(tmpdir(), 'dark-dance-oaths-'))
+  const dir = mkdtempSync(pathJoin(tmpdir(), 'velthrain-oaths-'))
   try {
     const store = partyStore(dir)
     const room = store.create()

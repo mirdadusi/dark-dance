@@ -1,13 +1,13 @@
 ---
 type: note
-project: '[[vault/projects/dark-dance]]'
+project: '[[vault/projects/velthrain]]'
 area: Engineering
 status: active
 ---
 
 # An Hour Without Stars · 0.23.0
 
-[Play Lethra](../design/lethra.md) · [Meridian exercise](../guide/lethra.md) · [Project](../projects/dark-dance.md)
+[Play Lethra](../design/lethra.md) · [Meridian exercise](../guide/lethra.md) · [Project](../projects/velthrain.md)
 
 ## Scope and reproducible checks
 

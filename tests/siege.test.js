@@ -295,7 +295,7 @@ test('a siege abandoned by both clans returns an unclaimed castle to its garriso
 })
 
 test('active sieges, roster, timers and victory survive closing and reopening a saved world', (t) => {
-  const dir = mkdtempSync(pathJoin(tmpdir(), 'dark-dance-siege-'))
+  const dir = mkdtempSync(pathJoin(tmpdir(), 'velthrain-siege-'))
   t.after(() => rmSync(dir, { recursive: true, force: true }))
   const store = partyStore(dir)
   const room = store.create()

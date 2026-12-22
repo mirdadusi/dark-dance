@@ -1,15 +1,15 @@
 ---
 type: note
-project: '[[vault/projects/dark-dance]]'
+project: '[[vault/projects/velthrain]]'
 status: active
 area: World
 ---
 
 # Building a landscape you can walk through
 
-Stand on the [first suspension bridge](../../previews/dhoram-bridge.jpg). The boards support your feet, the roofs shelter the sides, and lightning can strike the middle. These three things come from different parts of Dark Dance. Follow this bridge from a few numbers in a file to a lit scene, then add a small landmark of your own.
+Stand on the [first suspension bridge](../../previews/dhoram-bridge.jpg). The boards support your feet, the roofs shelter the sides, and lightning can strike the middle. These three things come from different parts of Velthrain. Follow this bridge from a few numbers in a file to a lit scene, then add a small landmark of your own.
 
-In **Vaultbench → Projects → Dark Dance**, open [DD-025](../requirements/DD-025-dhoram.md) and follow its implementation and verification links. Keep the [source map](source-map.md) available while exploring. All commands below run in the directory containing the game's `package.json`.
+In **Vaultbench → Projects → Velthrain**, open [DD-025](../requirements/DD-025-dhoram.md) and follow its implementation and verification links. Keep the [source map](source-map.md) available while exploring. All commands below run in the directory containing the game's `package.json`.
 
 ## Start with a map
 

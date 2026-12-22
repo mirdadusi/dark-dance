@@ -1,13 +1,13 @@
 ---
 type: note
-project: '[[vault/projects/dark-dance]]'
+project: '[[vault/projects/velthrain]]'
 area: Engineering
 status: active
 ---
 
 # The Cinder Ring implementation guide
 
-Use [the Vaultbench project](../projects/dark-dance.md) to start with a behaviour. Open the corresponding requirement and run **Terminal → Run Task → Dark Dance · Run open requirement**. The runner reads the Given, When and Then lines straight from the note. Add a failing case in [the step definitions](../../tests/ring-steps.js), fix the smallest owning module and run the complete feature test before changing a view. Run `npm run guide:write` after adding modules and `npm run guide:check` before committing.
+Use [the Vaultbench project](../projects/velthrain.md) to start with a behaviour. Open the corresponding requirement and run **Terminal → Run Task → Velthrain · Run open requirement**. The runner reads the Given, When and Then lines straight from the note. Add a failing case in [the step definitions](../../tests/ring-steps.js), fix the smallest owning module and run the complete feature test before changing a view. Run `npm run guide:write` after adding modules and `npm run guide:check` before committing.
 
 ## Getting from the title to a street
 

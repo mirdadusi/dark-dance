@@ -3,6 +3,7 @@ dist
 .DS_Store
 test-results
 Dark-Dance*.zip
+Velthrain*.zip
 mobile-builds/
 previews/*
 !previews/age-moon.jpg
@@ -10,6 +11,7 @@ previews/*
 *.dd-world.json*
 *.mage.json*
 .dark-dance/
+.velthrain/
 .env
 .env.*
 *.p12

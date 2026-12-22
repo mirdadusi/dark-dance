@@ -17,7 +17,7 @@ test(
   'Two public mages relay the light, restart mid-dive and earn separate mantle rewards',
   { timeout: 50000 },
   async (t) => {
-    const dataDir = mkdtempSync(join(tmpdir(), 'dark-dance-norrveil-'))
+    const dataDir = mkdtempSync(join(tmpdir(), 'velthrain-norrveil-'))
     const store = partyStore(dataDir)
     const password = randomUUID()
     let halt, a, b

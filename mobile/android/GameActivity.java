@@ -1,4 +1,4 @@
-package tech.inspaired.darkdance;
+package tech.inspaired.velthrain;
 
 import android.app.Activity;
 import android.app.AlertDialog;
@@ -29,7 +29,9 @@ import org.json.JSONObject;
 /** The native client keeps the first-party HTTPS origin for WebSockets and storage. */
 public final class GameActivity extends Activity {
     private static final String ORIGIN = "https://relax.inspaired.tech";
-    private static final String GAME = ORIGIN + "/dark-dance/";
+    private static final String GAME = ORIGIN + "/velthrain/";
+    private static final String PRIVACY = GAME + "privacy.html";
+    private static final String SUPPORT = "mailto:mirda.dusi@gmail.com";
     private static final int OPEN = 1, SAVE = 2;
     private static final int INK = 0xff071017, GOLD = 0xffe4c384;
     private WebView game;
@@ -81,11 +83,21 @@ public final class GameActivity extends Activity {
         settings.setMixedContentMode(WebSettings.MIXED_CONTENT_NEVER_ALLOW);
         settings.setSupportZoom(false);
         settings.setUseWideViewPort(true);
-        settings.setUserAgentString(settings.getUserAgentString() + " DarkDanceAndroid/0.11");
+        settings.setUserAgentString(settings.getUserAgentString() + " VelthrainAndroid/0.31.0");
         CookieManager.getInstance().setAcceptThirdPartyCookies(game, false);
         game.setWebViewClient(new WebViewClient() {
             @Override public boolean shouldOverrideUrlLoading(WebView w, WebResourceRequest q) {
-                return !q.isForMainFrame() || !GAME.equals(q.getUrl().toString());
+                if (!q.isForMainFrame()) return true;
+                String url = q.getUrl().toString();
+                if (GAME.equals(url)) return false;
+                // Never attach the native bridge to a policy page or forward arbitrary URLs.
+                if (q.hasGesture() && !q.isRedirect() && GAME.equals(w.getUrl())) {
+                    if (PRIVACY.equals(url) || (PRIVACY + "#cs").equals(url) || (PRIVACY + "#en").equals(url))
+                        openExternal(new Intent(Intent.ACTION_VIEW, q.getUrl()).addCategory(Intent.CATEGORY_BROWSABLE));
+                    else if (SUPPORT.equals(url))
+                        openExternal(new Intent(Intent.ACTION_SENDTO, q.getUrl()));
+                }
+                return true;
             }
             @Override public void onPageStarted(WebView w, String url, Bitmap icon) {
                 closeSettingsPort();
@@ -189,7 +201,7 @@ public final class GameActivity extends Activity {
         crest.setClipToOutline(true);
         content.addView(crest, dp(112), dp(112));
         TextView heading = new TextView(this);
-        heading.setText("DARK DANCE");
+        heading.setText("VELTHRAIN");
         heading.setTextColor(GOLD);
         heading.setTextSize(28);
         heading.setLetterSpacing(0.13f);
@@ -275,7 +287,7 @@ public final class GameActivity extends Activity {
             "window.removeEventListener('message',receive);" +
             "if(location.href!=='" + GAME + "' || window!==window.top) return;" +
             "const port=e.ports[0];" +
-            "Object.defineProperty(window,'DarkDanceNative',{value(command){" +
+            "Object.defineProperty(window,'VelthrainNative',{value(command){" +
                 "if(typeof command==='string' && command.length<=48) port.postMessage(command)" +
             "}});" +
             "port.onmessage=event=>window.dispatchEvent(new CustomEvent('dd-native-settings'," +
@@ -331,13 +343,13 @@ public final class GameActivity extends Activity {
                     if (raw == null || raw.length() > 1024) throw new Exception();
                     JSONObject data = new JSONObject(raw);
                     String code = data.getString("code");
-                    if (!"dark-dance".equals(data.getString("game")) || data.getInt("version") != 1
+                    if (!"velthrain".equals(data.getString("game")) || data.getInt("version") != 1
                             || !code.matches("[A-Z]{5}") || !data.getString("token").matches("[A-Za-z0-9_-]{43}"))
                         throw new Exception();
                     pendingExport = raw.getBytes(StandardCharsets.UTF_8);
                     startActivityForResult(new Intent(Intent.ACTION_CREATE_DOCUMENT)
                         .addCategory(Intent.CATEGORY_OPENABLE).setType("application/json")
-                        .putExtra(Intent.EXTRA_TITLE, "Dark-Dance-" + code + ".mage.json"), SAVE);
+                        .putExtra(Intent.EXTRA_TITLE, "Velthrain-" + code + ".mage.json"), SAVE);
                 } catch (Exception e) { exportError(); }
             }
         });
@@ -352,6 +364,13 @@ public final class GameActivity extends Activity {
         cover.postDelayed(() -> {
             if (exportPort == ports[0]) { exportPort.close(); exportPort = null; exportError(); }
         }, 5000);
+    }
+    private void openExternal(Intent intent) {
+        try {
+            startActivity(intent);
+        } catch (android.content.ActivityNotFoundException | SecurityException unavailable) {
+            Toast.makeText(this, "No app can open this link.", Toast.LENGTH_LONG).show();
+        }
     }
     private void exportError() {
         pendingExport = null;

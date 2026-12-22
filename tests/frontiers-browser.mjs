@@ -2,7 +2,7 @@
 import { strict as assert } from 'node:assert'
 import { spawn } from 'node:child_process'
 import { once } from 'node:events'
-import { existsSync, mkdirSync, mkdtempSync, rmSync } from 'node:fs'
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { chromium } from 'playwright'
@@ -10,7 +10,7 @@ import { partyStore } from '../src/server/party-store.js'
 
 const port = process.env.TEST_WAR_PORT || '4916'
 const base = 'http://127.0.0.1:' + port
-const dir = mkdtempSync(join(tmpdir(), 'dark-dance-war-'))
+const dir = mkdtempSync(join(tmpdir(), 'velthrain-war-'))
 const hostKey = 'test-world-creator'
 const errors = []
 let processRef, browser, a, b
@@ -20,8 +20,8 @@ async function start() {
       ...process.env,
       HOST: '127.0.0.1',
       PORT: port,
-      DARK_DANCE_DATA_DIR: dir,
-      DARK_DANCE_HOST_KEY: hostKey,
+      VELTHRAIN_DATA_DIR: dir,
+      VELTHRAIN_HOST_KEY: hostKey,
     },
     stdio: ['ignore', 'pipe', 'inherit'],
   })
@@ -84,8 +84,10 @@ try {
   const pending = b.waitForEvent('download')
   await click(b, 'backupKey')
   const backup = await pending
+  assert.equal(backup.suggestedFilename(), 'Velthrain-' + code + '.mage.json')
   const path = join(dir, backup.suggestedFilename())
   await backup.saveAs(path)
+  assert.equal(JSON.parse(readFileSync(path, 'utf8')).game, 'velthrain')
   await b.keyboard.press('Escape')
   await clan(a, 'House of Dusk', '#75ceff')
   await clan(b, 'The Scarlet Oath', '#ef694a')

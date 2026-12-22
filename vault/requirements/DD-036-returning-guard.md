@@ -1,7 +1,7 @@
 ---
 id: DD-036
 type: requirement
-project: '[[vault/projects/dark-dance]]'
+project: '[[vault/projects/velthrain]]'
 area: Art
 status: active
 ---

@@ -8,7 +8,7 @@ import { join } from 'node:path'
 import { chromium } from 'playwright'
 import { WAYPOINTS } from '../src/world/places.js'
 
-const data = mkdtempSync(join(tmpdir(), 'dark-dance-camera-'))
+const data = mkdtempSync(join(tmpdir(), 'velthrain-camera-'))
 const port = '4938'
 const root = 'http://127.0.0.1:' + port + '/'
 const server = spawn(process.execPath, ['server.js'], {
@@ -16,9 +16,9 @@ const server = spawn(process.execPath, ['server.js'], {
     ...process.env,
     PORT: port,
     HOST: '127.0.0.1',
-    DARK_DANCE_DATA_DIR: data,
-    DARK_DANCE_PUBLIC_URL: '',
-    DARK_DANCE_HOST_KEY: '',
+    VELTHRAIN_DATA_DIR: data,
+    VELTHRAIN_PUBLIC_URL: '',
+    VELTHRAIN_HOST_KEY: '',
   },
   stdio: ['ignore', 'pipe', 'inherit'],
 })

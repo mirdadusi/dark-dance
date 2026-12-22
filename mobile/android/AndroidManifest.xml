@@ -1,10 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
-<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="tech.inspaired.darkdance"
-    android:versionCode="1100" android:versionName="0.11.0">
+<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="tech.inspaired.velthrain"
+    android:versionCode="3100" android:versionName="0.31.0">
     <uses-sdk android:minSdkVersion="26" android:targetSdkVersion="36"/>
     <uses-permission android:name="android.permission.INTERNET"/>
     <uses-feature android:glEsVersion="0x00030000" android:required="true"/>
-    <application android:appCategory="game" android:label="Dark Dance" android:icon="@drawable/crest"
+    <application android:appCategory="game" android:label="Velthrain" android:icon="@drawable/crest"
         android:usesCleartextTraffic="false" android:hardwareAccelerated="true"
         android:allowBackup="false" android:theme="@style/GameTheme"
         android:enableOnBackInvokedCallback="true">

@@ -10,7 +10,7 @@ import { chromium, webkit } from 'playwright'
 import { attachRooms } from '../src/rooms.js'
 import { staticSite } from '../src/server/static-site.js'
 
-const dataDir = mkdtempSync(join(tmpdir(), 'dark-dance-languages-web-'))
+const dataDir = mkdtempSync(join(tmpdir(), 'velthrain-languages-web-'))
 const serve = staticSite(resolve('dist'))
 const http = createServer((req, res) => {
   if (req.url === '/realm-status') {
@@ -67,7 +67,7 @@ try {
   assert.equal(await en.inputValue('#language'), 'en')
   assert.equal(await cs.inputValue('#language'), 'cs')
   assert.equal(await cs.getAttribute('html', 'lang'), 'cs')
-  assert.match(await cs.title(), /^Dark Dance/)
+  assert.match(await cs.title(), /^Velthrain/)
   assert.match(await cs.textContent('#heading'), /The Ashen Vale/)
   assert.equal(await cs.textContent('[data-lineage="elf"]'), 'Temný elf')
   await shot(cs, 'cs')
@@ -76,11 +76,21 @@ try {
   await shot(en, 'cs-phone')
   for (const [width, height] of [
     [390, 844],
+    [568, 320],
     [844, 390],
     [834, 1194],
     [1194, 834],
   ]) {
     await en.setViewportSize({ width, height })
+    const legible = await en.locator('.gateArt .wordmark').evaluate(mark => {
+      const bounds = mark.getBoundingClientRect()
+      const heading = document.querySelector('#heading').getBoundingClientRect()
+      const ai = mark.querySelector('b')
+      return (bounds.right <= heading.left || bounds.bottom <= heading.top) &&
+        mark.getAttribute('aria-label') === 'Velthrain' && ai.textContent === 'AI' &&
+        Number(getComputedStyle(ai).fontWeight) > Number(getComputedStyle(mark).fontWeight)
+    })
+    assert.ok(legible, 'gateway wordmark at ' + width + '×' + height)
     const overflow = await en.evaluate(() => {
       const panel = document.querySelector('#panel')
       return panel.scrollWidth - panel.clientWidth

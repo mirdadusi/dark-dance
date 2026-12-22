@@ -184,7 +184,7 @@ export function attachRooms(
   { dataDir, hostKey, getOrigin, published, trustProxy = false, capacity = REALM_SIZE } = {},
 ) {
   if (!Number.isInteger(capacity) || capacity < 1 || capacity > REALM_SIZE)
-    throw new RangeError('DARK_DANCE_REALM_SIZE must be an integer between 1 and ' + REALM_SIZE)
+    throw new RangeError('VELTHRAIN_REALM_SIZE must be an integer between 1 and ' + REALM_SIZE)
   const store = partyStore(dataDir)
   const inbox = reviewInbox(store.directory)
   const rooms = new Map(),
@@ -223,7 +223,7 @@ export function attachRooms(
       store.save(room)
     } catch (error) {
       if (!room.failed) {
-        console.error('Dark Dance could not save a party:', error.code || error.message)
+        console.error('Velthrain could not save a party:', error.code || error.message)
         for (const { ws } of room.members) notice(ws, 'Server save failed. Retrying shortly.')
       }
       room.failed = true
@@ -621,7 +621,7 @@ export function attachRooms(
       })
       reviewFailed = false
     } catch (error) {
-      if (!reviewFailed) console.error('Dark Dance could not process moderation decisions.', error.code || '')
+      if (!reviewFailed) console.error('Velthrain could not process moderation decisions.', error.code || '')
       reviewFailed = true
     }
   }, 1000).unref()

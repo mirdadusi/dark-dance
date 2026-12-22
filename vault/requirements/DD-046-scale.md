@@ -1,7 +1,7 @@
 ---
 id: DD-046
 type: requirement
-project: '[[vault/projects/dark-dance]]'
+project: '[[vault/projects/velthrain]]'
 area: Quests
 status: active
 ---

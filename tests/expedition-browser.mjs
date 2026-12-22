@@ -11,16 +11,16 @@ import { saveWorld } from '../src/core/sim.js'
 export async function testExpedition({ key, release, guide, ports, atlas = '[data-future]' }, journey) {
   const safari = process.env.WEBKIT_BIN
   const prefix = release + '-' + key + (safari ? '-safari' : '')
-  const data = mkdtempSync(join(tmpdir(), 'dark-dance-' + key + '-'))
+  const data = mkdtempSync(join(tmpdir(), 'velthrain-' + key + '-'))
   const port = safari ? ports[1] : ports[0]
   const server = spawn(process.execPath, ['server.js', ...process.argv.slice(2)], {
     env: {
       ...process.env,
       PORT: port,
       HOST: '127.0.0.1',
-      DARK_DANCE_DATA_DIR: data,
-      DARK_DANCE_PUBLIC_URL: '',
-      DARK_DANCE_HOST_KEY: '',
+      VELTHRAIN_DATA_DIR: data,
+      VELTHRAIN_PUBLIC_URL: '',
+      VELTHRAIN_HOST_KEY: '',
     },
     stdio: ['ignore', 'pipe', 'inherit'],
   })

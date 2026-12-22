@@ -1,13 +1,13 @@
 ---
 type: note
-project: '[[vault/projects/dark-dance]]'
+project: '[[vault/projects/velthrain]]'
 area: Engineering
 status: active
 ---
 
 # Words of the Vale verification
 
-[Development guide](../guide/languages.md) · [Vaultbench project](../projects/dark-dance.md)
+[Development guide](../guide/languages.md) · [Vaultbench project](../projects/velthrain.md)
 
 ## Loading and motion
 

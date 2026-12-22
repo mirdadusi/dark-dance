@@ -140,7 +140,7 @@ test('one kill can pay gold and leave gear, potion and scroll pickups across a s
 })
 
 test('a party keeps its upgrades and unclaimed scroll private when a disconnected mage returns', (t) => {
-  const dir = mkdtempSync(pathJoin(tmpdir(), 'dark-dance-rewards-'))
+  const dir = mkdtempSync(pathJoin(tmpdir(), 'velthrain-rewards-'))
   t.after(() => rmSync(dir, { recursive: true, force: true }))
   const store = partyStore(dir)
   const room = store.create()

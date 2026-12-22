@@ -11,7 +11,7 @@ import { partyStore } from '../src/server/party-store.js'
 
 const port = process.env.TEST_MARKET_PORT || '4922'
 const base = 'http://127.0.0.1:' + port
-const dir = mkdtempSync(join(tmpdir(), 'dark-dance-market-'))
+const dir = mkdtempSync(join(tmpdir(), 'velthrain-market-'))
 const errors = []
 let host, browser
 const auto = existsSync(chromium.executablePath()) ? {} : { channel: 'chrome' }
@@ -56,12 +56,12 @@ try {
   host = spawn(process.execPath, ['server.js'], {
     env: {
       ...process.env,
-      DARK_DANCE_HOST_KEY: '',
-      DARK_DANCE_PUBLIC_URL: '',
-      DARK_DANCE_TRUST_PROXY: '0',
+      VELTHRAIN_HOST_KEY: '',
+      VELTHRAIN_PUBLIC_URL: '',
+      VELTHRAIN_TRUST_PROXY: '0',
       PORT: port,
       HOST: '127.0.0.1',
-      DARK_DANCE_DATA_DIR: join(dir, 'worlds'),
+      VELTHRAIN_DATA_DIR: join(dir, 'worlds'),
     },
     stdio: ['ignore', 'pipe', 'inherit'],
   })

@@ -13,7 +13,7 @@ import { attachRooms } from '../src/rooms.js'
 // Listen only on a temporary loopback port. Queue packets immediately so tests
 // don't miss events if several frames arrive in the same socket read.
 function tempData(t) {
-  const dir = mkdtempSync(pathJoin(tmpdir(), 'dark-dance-tests-'))
+  const dir = mkdtempSync(pathJoin(tmpdir(), 'velthrain-tests-'))
   t.after(() => {
     t.shutdown?.()
     rmSync(dir, { recursive: true, force: true })

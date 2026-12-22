@@ -2,7 +2,7 @@
 set -e
 cd -- "${0:A:h}"
 export PATH="/opt/homebrew/bin:/usr/local/bin:$PATH"
-print 'Dark Dance · Friends playtest'
+print 'Velthrain · Friends playtest'
 print 'This shares the game through a temporary Cloudflare address until you stop the host.'
 print 'Only the host can create new worlds. Anyone with a full invite can join that world.'
 if ! command -v cloudflared >/dev/null; then

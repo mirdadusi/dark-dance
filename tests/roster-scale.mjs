@@ -59,7 +59,7 @@ function percentiles(values) {
   return { p50: at(0.5), p95: at(0.95), p99: at(0.99) }
 }
 
-const dir = mkdtempSync(pathJoin(tmpdir(), 'dark-dance-roster-scale-'))
+const dir = mkdtempSync(pathJoin(tmpdir(), 'velthrain-roster-scale-'))
 try {
   const store = partyStore(dir)
   let room = store.realm()

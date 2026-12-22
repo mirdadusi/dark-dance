@@ -3,7 +3,7 @@
 !package.json
 !server.js
 !src/
-!src/*.js
+!src/**
 !dist/
 !dist/**
 !node_modules/

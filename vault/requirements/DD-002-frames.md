@@ -1,7 +1,7 @@
 ---
 id: DD-002
 type: requirement
-project: '[[vault/projects/dark-dance]]'
+project: '[[vault/projects/velthrain]]'
 area: Realm
 status: active
 ---

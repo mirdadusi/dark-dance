@@ -16,12 +16,12 @@ import { quests, villagers } from '../src/core/quests.js'
 const cwd = fileURLToPath(new URL('../', import.meta.url))
 const output = pathJoin(cwd, 'test-results')
 mkdirSync(output, { recursive: true })
-const data = mkdtempSync(pathJoin(tmpdir(), 'dark-dance-oaths-'))
+const data = mkdtempSync(pathJoin(tmpdir(), 'velthrain-oaths-'))
 const port = process.env.OATHS_TEST_PORT || '4935'
 const root = 'http://127.0.0.1:' + port
 const server = spawn(process.execPath, ['server.js', '--dev'], {
   cwd,
-  env: { ...process.env, HOST: '127.0.0.1', PORT: port, DARK_DANCE_DATA_DIR: data },
+  env: { ...process.env, HOST: '127.0.0.1', PORT: port, VELTHRAIN_DATA_DIR: data },
   stdio: ['ignore', 'pipe', 'inherit'],
 })
 const stopped = once(server, 'exit')

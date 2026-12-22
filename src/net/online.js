@@ -1,5 +1,7 @@
 // A world invitation and a character's return key are separate capabilities.
 // Keep tokens in local storage and private backup files, never in party links.
+export const publicGame = 'https://relax.inspaired.tech/velthrain/'
+
 const fragment = new URLSearchParams(location.hash.slice(1))
 const entry = new URLSearchParams(location.search).get('party')
 export const invited = /^[A-Z]{5}$/i.test(entry || '') ? entry.toUpperCase() : ''
@@ -18,10 +20,10 @@ export function invitation(state) {
 }
 
 export function backupMage(code, token) {
-  const data = JSON.stringify({ game: 'dark-dance', version: 1, code, token })
+  const data = JSON.stringify({ game: 'velthrain', version: 1, code, token })
   const url = URL.createObjectURL(new Blob([data], { type: 'application/json' }))
   const link = document.createElement('a')
-  link.download = 'Dark-Dance-' + code + '.mage.json'
+  link.download = 'Velthrain-' + code + '.mage.json'
   link.href = url
   link.click()
   setTimeout(() => URL.revokeObjectURL(url), 2000)
@@ -31,7 +33,8 @@ export async function restoreMage(file) {
   if (!file || file.size > 1024) return
   const key = JSON.parse(await file.text())
   if (
-    key?.game === 'dark-dance' &&
+    // Keep previously exported private party keys readable.
+    (key?.game === 'velthrain' || key?.game === 'dark-dance') &&
     key.version === 1 &&
     typeof key.code === 'string' &&
     /^[A-Z]{5}$/.test(key.code) &&

@@ -1,7 +1,7 @@
 ---
 id: DD-047
 type: requirement
-project: '[[vault/projects/dark-dance]]'
+project: '[[vault/projects/velthrain]]'
 area: Combat
 status: active
 ---

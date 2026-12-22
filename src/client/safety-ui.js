@@ -1,4 +1,4 @@
-import { t as tr, message as systemText } from '../i18n/index.js'
+import { t as tr, message as systemText, language } from '../i18n/index.js'
 import { esc } from './expansion.js'
 import { isLocal } from '../net/online.js'
 import './styles/safety.css'
@@ -21,7 +21,7 @@ const options = (label, key, value) => `<label>${label}<select id="${key}">
     .map(([k, v]) => `<option value="${k}" ${k === value ? 'selected' : ''}>${v}</option>`)
     .join('')}
   </select></label>`
-export function privacyPanel(privacy) {
+export function privacyPanel(privacy, native = false) {
   return `<div class="safety">
   ${
     privacy
@@ -35,7 +35,10 @@ export function privacyPanel(privacy) {
   </form>`
       : ''
   }
-  <h3>${tr('entry.darkDancePrivacy')}</h3>
+  <h3>${tr('entry.gamePrivacy')}</h3>
+  <a id="privacyPolicy" href="./privacy.html${language === 'cs' ? '#cs' : ''}"
+     target="${native ? '_self' : '_blank'}" rel="noopener noreferrer">${tr('entry.fullPolicy')} ↗</a>
+  <p>${tr('entry.privacyContact')}<br>Miroslav Dusek · <a href="mailto:mirda.dusi@gmail.com">mirda.dusi@gmail.com</a></p>
   <p>${tr('entry.soloProgressGuideChoicesPreferencesPrivate')}</p>
   <p>${tr('entry.toSignYouInAndSave')}</p>
   <p>${tr('entry.recoveryPrivacy')}</p>
@@ -49,7 +52,7 @@ export function privacyPanel(privacy) {
 }
 export function deletePanel(name, signedIn) {
   return `<div class="safety">
-  <h3>Dark Dance · The Ashen Vale</h3>
+  <h3>Velthrain · The Ashen Vale</h3>
   <p>${tr('entry.thisPermanentlyRemovesEveryPublicCharacter')}</p>
   <form id="deletion" method="post">
     <label>${tr('entry.accountName')}<input id="deleteName" autocomplete="username" autocapitalize="off" spellcheck="false" minlength="3" maxlength="16" required ${

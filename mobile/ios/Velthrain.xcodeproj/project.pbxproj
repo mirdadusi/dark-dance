@@ -37,15 +37,15 @@
             buildPhases = (D00000000000000000000011, D00000000000000000000012, D00000000000000000000013);
             buildRules = ();
             dependencies = ();
-            name = DarkDance;
-            productName = DarkDance;
+            name = Velthrain;
+            productName = Velthrain;
             productReference = D00000000000000000000008;
             productType = "com.apple.product-type.application";
         };
-        D00000000000000000000005 = { isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DarkDance.swift; sourceTree = "<group>"; };
+        D00000000000000000000005 = { isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Velthrain.swift; sourceTree = "<group>"; };
         D00000000000000000000006 = { isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
         D00000000000000000000007 = { isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
-        D00000000000000000000008 = { isa = PBXFileReference; explicitFileType = wrapper.application; path = DarkDance.app; sourceTree = BUILT_PRODUCTS_DIR; };
+        D00000000000000000000008 = { isa = PBXFileReference; explicitFileType = wrapper.application; path = Velthrain.app; sourceTree = BUILT_PRODUCTS_DIR; };
         D00000000000000000000009 = { isa = PBXBuildFile; fileRef = D00000000000000000000005; };
         D00000000000000000000010 = { isa = PBXBuildFile; fileRef = D00000000000000000000007; };
         D00000000000000000000014 = { isa = PBXFileReference; lastKnownFileType = text.xml; path = PrivacyInfo.xcprivacy; sourceTree = "<group>"; };
@@ -102,8 +102,8 @@
         D00000000000000000000033 = {
             isa = XCBuildConfiguration; name = Debug;
             buildSettings = {
-                PRODUCT_BUNDLE_IDENTIFIER = tech.inspaired.darkdance;
-                PRODUCT_NAME = DarkDance;
+                PRODUCT_BUNDLE_IDENTIFIER = tech.inspaired.velthrain;
+                PRODUCT_NAME = Velthrain;
                 INFOPLIST_FILE = Info.plist;
                 TARGETED_DEVICE_FAMILY = "1,2";
                 CODE_SIGN_STYLE = Automatic;
@@ -113,8 +113,8 @@
         D00000000000000000000034 = {
             isa = XCBuildConfiguration; name = Release;
             buildSettings = {
-                PRODUCT_BUNDLE_IDENTIFIER = tech.inspaired.darkdance;
-                PRODUCT_NAME = DarkDance;
+                PRODUCT_BUNDLE_IDENTIFIER = tech.inspaired.velthrain;
+                PRODUCT_NAME = Velthrain;
                 INFOPLIST_FILE = Info.plist;
                 TARGETED_DEVICE_FAMILY = "1,2";
                 CODE_SIGN_STYLE = Automatic;

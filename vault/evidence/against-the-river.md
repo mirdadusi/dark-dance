@@ -1,13 +1,13 @@
 ---
 type: note
-project: '[[vault/projects/dark-dance]]'
+project: '[[vault/projects/velthrain]]'
 area: Engineering
 status: active
 ---
 
 # Against the River · 0.21.0
 
-Open the [project](../projects/dark-dance.md) in Vaultbench. The four Selka stories add nine executable examples for a total of 54 examples across 24 requirements. The [design](../design/selka.md) records the route, opening times, shared water clock and reward conditions.
+Open the [project](../projects/velthrain.md) in Vaultbench. The four Selka stories add nine executable examples for a total of 54 examples across 24 requirements. The [design](../design/selka.md) records the route, opening times, shared water clock and reward conditions.
 
 | Check | How to reproduce and what to inspect |
 | --- | --- |

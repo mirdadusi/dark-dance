@@ -1,22 +1,20 @@
-# Dark Dance · Safe Return to the Vale
+# Velthrain · Safe Return to the Vale
 
-Dark Dance is a dark fantasy action RPG for the browser, Android and iOS. Explore the Vale as a mage, learn one of six schools of magic and defend the cities when the blood moon rises. Play solo, invite a private party or meet other players in one persistent world.
+Velthrain is a dark fantasy action RPG for the browser, Android and iOS. Explore the Vale as a mage, learn one of six schools of magic and defend the cities when the blood moon rises. Play solo, invite a private party or meet other players in one persistent world.
 
-**[Play online](https://relax.inspaired.tech/dark-dance/)** · [Download version 0.30.0](https://github.com/mirdadusi/dark-dance/releases/tag/v0.30.0) · [Controls](#controls) · [Hosting](#host-online) · [Licenses and credits](#licenses-and-credits)
+**[Play online](https://relax.inspaired.tech/velthrain/)** · [Download version 0.31.0](https://github.com/mirdadusi/velthrain/releases/tag/v0.31.0) · [Privacy policy](https://relax.inspaired.tech/velthrain/privacy.html) · [Controls](#controls) · [Hosting](#host-online) · [Licenses and credits](#licenses-and-credits)
 
-## Safe Return to the Vale · 0.31.0 · local development
+## Safe Return to the Vale · 0.31.0
 
-Run `npm run dev` with dependencies installed and open [the local game](http://127.0.0.1:4177/). The release links above still point to 0.30.0.
+Download [Velthrain.zip](https://github.com/mirdadusi/velthrain/releases/download/v0.31.0/Velthrain.zip). Extract it, run `npm start` in the **Velthrain** folder with Node.js 24 LTS or 26 and open [the local game](http://127.0.0.1:4177/). The [Android and iOS test clients](mobile/README.md) load the same hosted game as the browser.
 
 - Sign out and open **Sign in → Account recovery** to create a one-time offline code while you know your password. Store it privately. Use it with your original account name to reset a forgotten password, then keep the replacement code.
 - A failed save now leaves your clan and castle intact. Large realms store dormant loot more compactly. **Back up the complete world before upgrading.** Older servers cannot read schema 3. Follow the [restore procedure](vault/guide/safe-return.md).
 - Character entry prepares equipped models and shadow shaders in stages. Look for an animated brass collar at Sada’s prism in Dhoram and an ornament on the questing mage’s staff. Castle and scroll notices now work in English and Czech.
 
-See the [local test results and limits](vault/evidence/safe-return.md) and [preliminary title study](vault/evidence/names.md). Public admission stays at 200.
+See the [local test results and limits](vault/evidence/safe-return.md). Public admission stays at 200.
 
 ## Words of the Vale · 0.30.0
-
-For local play, download [Dark-Dance.zip](https://github.com/mirdadusi/dark-dance/releases/download/v0.30.0/Dark-Dance.zip). Extract the archive and run `npm start` in the **Dark Dance** folder with Node.js 24 LTS or 26. The [mobile test clients](mobile/README.md) remain at 0.11.0 and load the live game.
 
 Choose **English** or **Čeština** at sign-in. In a journey, open **Settings → Language** and confirm **Save & return to title**. Names, places, signature spells, items and player chat stay recognizable across both languages. Each device remembers its own choice.
 
@@ -138,7 +136,7 @@ Open **World Map → Atlas → New Horizons** in the Vale. Select a numbered pin
 
 ### First time building a 3D game?
 
-Open the [beginner guide](vault/guide/start.md) in the [Vaultbench project](vault/projects/dark-dance.md). Start the local development server with `npm run dev` and open [the interactive bridge lab](http://127.0.0.1:4177/tools/learning-lab.html). Step the clock, rotate the camera and watch collision and damage in a disposable world. Follow the [architecture walkthrough](vault/guide/architecture.md) or look up a file in the [source map](vault/guide/source-map.md).
+Open the [beginner guide](vault/guide/start.md) in the [Vaultbench project](vault/projects/velthrain.md). Start the local development server with `npm run dev` and open [the interactive bridge lab](http://127.0.0.1:4177/tools/learning-lab.html). Step the clock, rotate the camera and watch collision and damage in a disposable world. Follow the [architecture walkthrough](vault/guide/architecture.md) or look up a file in the [source map](vault/guide/source-map.md).
 
 Use the [hands-on art guide](vault/guide/handcraft.md) to change a mesh, scene or spell. To compare a GLB with the existing mage, follow [the Blender and animation workshop](vault/guide/art-workshop.md) and open [the local preview](http://127.0.0.1:4177/tools/art-lab.html) with the development server running. See the [0.30.0 architecture review](vault/guide/review-030.md) and [commercial release review](vault/guide/commercial-readiness.md) before planning distribution.
 
@@ -157,7 +155,7 @@ Use the [hands-on art guide](vault/guide/handcraft.md) to change a mesh, scene o
 
 **Look up** by dragging upward with the right mouse button or swiping upward on open ground in either view. In landscape you can also hold **↑**. The bearing shows your elevation up to 86°. Press **Home** or tap the bearing to reset. Watch the wet hem rise on your mage’s cloak, Vessa brace into the current and Hadrun dive.
 
-[Selka design and quest rewards](vault/design/selka.md) · [Vaultbench project](vault/projects/dark-dance.md) · [Verification](vault/evidence/against-the-river.md)
+[Selka design and quest rewards](vault/design/selka.md) · [Vaultbench project](vault/projects/velthrain.md) · [Verification](vault/evidence/against-the-river.md)
 
 ![Selka in the Atlas](previews/shores-atlas.jpg)
 
@@ -175,7 +173,7 @@ In a [rehearsal](previews/shores-rehearsal.jpg), drag the boss to turn it or use
 
 In **Pause → Combat Codex**, select your portrait to [replay any of the five spells](previews/shores-casting.jpg) with your current gear. Toggle **½ speed** to study the timing. Previewing a locked spell leaves its unlock level unchanged.
 
-[Six existing mage looks](previews/shores-mages.jpg) · [Monster details](previews/shores-monsters.jpg) · [Armor study](previews/shores-armor.jpg) · [Vaultbench project](vault/projects/dark-dance.md) · [Expedition designs](vault/design/far-shores.md) · [Verification](vault/evidence/far-shores.md)
+[Six existing mage looks](previews/shores-mages.jpg) · [Monster details](previews/shores-monsters.jpg) · [Armor study](previews/shores-armor.jpg) · [Vaultbench project](vault/projects/velthrain.md) · [Expedition designs](vault/design/far-shores.md) · [Verification](vault/evidence/far-shores.md)
 
 ![Hushwater in Norrveil](previews/norrveil-hushwater.jpg)
 
@@ -189,7 +187,7 @@ Open **World Map → Norrveil** from a waystone. At **Stormglass Ridge** press *
 
 Choose a [human, dark elf or dwarf](previews/norrveil-mages.jpg) at creation or in **Character → Appearance**. Change the lighting and turn the model to inspect [armor](previews/norrveil-armor.jpg). The live characters and [monsters](previews/norrveil-bosses.jpg) use articulated 3D models. The showcase images use staged scenes from the game engine.
 
-[Vaultbench project](vault/projects/dark-dance.md) · [Architecture review](vault/design/ADR-004-expeditions.md) · [Release checks](vault/evidence/where-the-stars-fell.md)
+[Vaultbench project](vault/projects/velthrain.md) · [Architecture review](vault/design/ADR-004-expeditions.md) · [Release checks](vault/evidence/where-the-stars-fell.md)
 
 ![The copper market at Cinder Steps](previews/orsava-market.jpg)
 
@@ -247,7 +245,7 @@ The public world keeps its **200-player limit**. At 1,000 active players, the en
 
 ### Develop with Vaultbench
 
-Open this folder in VS Code and select **Vaultbench → Projects → Dark Dance**. Start with the [requirements](vault/projects/dark-dance.md), [architecture](vault/design/architecture.md) and [specification, behavior and test workflow](vault/workflow.md). Save a requirement and use **Terminal → Run Task → Dark Dance · Run open requirement**. The runner reads the examples directly from Markdown. Use `npm run check:vault`, `npm run test:bdd` and `npm test` to validate the whole change.
+Open this folder in VS Code and select **Vaultbench → Projects → Velthrain**. Start with the [requirements](vault/projects/velthrain.md), [architecture](vault/design/architecture.md) and [specification, behavior and test workflow](vault/workflow.md). Save a requirement and use **Terminal → Run Task → Velthrain · Run open requirement**. The runner reads the examples directly from Markdown. Use `npm run check:vault`, `npm run test:bdd` and `npm test` to validate the whole change.
 
 ![Facing the undead across the Sanctuary at sunset](previews/veil-of-ashes.jpg)
 
@@ -309,7 +307,7 @@ Your first mark equips automatically. Use **N** or **Spellbook → Rift marks** 
 - In the Android and iOS 0.11 apps, open **Settings → Device settings & haptics**. Set graphics, sound and combat feedback. See the [device guide](mobile/native.md) for hardware checks. Touch devices can adjust scene resolution during combat. Turn off **Adaptive resolution** to keep a fixed detail level.
 - Pair a standard controller supported by your browser or web view. Press a button, release it and open the **Controller guide** in Settings. Use the left stick to move and the right stick to look around. **RT** casts Arc Bolt, **A** interacts and **Menu** pauses or goes back.
 - Open **Friends → Privacy & safety** for chat and invitation controls. Use **Report** beside a message or player to send a private report. Blocking also hides that player’s messages. Server operators should monitor the [private review queue](src/server/MODERATION.md).
-- Read the [privacy information](https://relax.inspaired.tech/dark-dance/?privacy=1). To remove all public mages on this account, use **Settings → Privacy & safety → Delete public account** or the [web deletion page](https://relax.inspaired.tech/dark-dance/?delete=1). You need your password. This permanently deletes the public account, including equipment, progress, social links, listings and related reports. Private parties and solo saves remain separate.
+- Read the [privacy information](https://relax.inspaired.tech/velthrain/?privacy=1). To remove all public mages on this account, use **Settings → Privacy & safety → Delete public account** or the [web deletion page](https://relax.inspaired.tech/velthrain/?delete=1). You need your password. This permanently deletes the public account, including equipment, progress, social links, listings and related reports. Private parties and solo saves remain separate.
 
 ## The Long Roads · 0.10.0
 
@@ -341,7 +339,7 @@ Older saves migrate once. Mages resting at the former gates move with their dest
 
 ## Run locally
 
-Use Node.js 24 LTS or 26 and a browser with WebGL 2. For the ready-to-play **Dark-Dance.zip**, extract it, open the **Dark Dance** folder in a terminal and run `npm start`. For a Git checkout or GitHub's automatic source archives, use the following commands in the project directory.
+Use Node.js 24 LTS or 26 and a browser with WebGL 2. For the ready-to-play **Velthrain.zip**, extract it, open the **Velthrain** folder in a terminal and run `npm start`. For a Git checkout or GitHub's automatic source archives, use the following commands in the project directory.
 
 ```sh
 npm ci
@@ -349,7 +347,7 @@ npm run build
 npm start
 ```
 
-Open [the local game](http://127.0.0.1:4177/) and keep the terminal running. Local accounts are separate from those on [The Ashen Vale](https://relax.inspaired.tech/dark-dance/).
+Open [the local game](http://127.0.0.1:4177/) and keep the terminal running. Local accounts are separate from those on [The Ashen Vale](https://relax.inspaired.tech/velthrain/).
 
 ### Build storage
 
@@ -359,7 +357,7 @@ This cleanup excludes previews, Git history, releases, keys, world files, accoun
 
 ## Licenses and credits
 
-The original Dark Dance software is released under the [MIT License](LICENSE). [M.I.R.D.A.](PHILOSOPHY.md) explains the project's philosophy and adds no license conditions.
+The original Velthrain software is released under the [MIT License](LICENSE). [M.I.R.D.A.](PHILOSOPHY.md) explains the project's philosophy and adds no license conditions.
 
 The [third-party notices](THIRD_PARTY_NOTICES.md) list the shipped libraries, fonts, textures, development tools and platform dependencies. Included works keep their own terms. See [ARTWORK.md](ARTWORK.md) for asset provenance. You can also read the notices in the release build under **How to Play → Licenses & credits**.
 
@@ -367,7 +365,7 @@ The [third-party notices](THIRD_PARTY_NOTICES.md) list the shipped libraries, fo
 
 Use the same Ashen Vale sign-in in a browser, on Android or on iPhone and iPad. Leave the game before switching devices. Your public mage, school, quests, equipment and friends travel with your account. Solo saves and private-party return keys are local to the app or browser.
 
-- [Open the game](https://relax.inspaired.tech/dark-dance/) on your phone. On an iPhone use Safari’s Share menu to [add the game to your Home Screen](https://support.apple.com/guide/iphone/open-as-web-app-iphea86e5236/27/ios/27). On Android use [Chrome’s Install option](https://support.google.com/chrome/answer/9658361?hl=en&co=GENIE.Platform%3DAndroid).
+- [Open the game](https://relax.inspaired.tech/velthrain/) on your phone. On an iPhone use Safari’s Share menu to [add the game to your Home Screen](https://support.apple.com/guide/iphone/open-as-web-app-iphea86e5236/27/ios/27). On Android use [Chrome’s Install option](https://support.google.com/chrome/answer/9658361?hl=en&co=GENIE.Platform%3DAndroid).
 - The [mobile build guide](mobile/README.md) covers the test APK and Xcode project. The Android and iOS apps display the live game through their system web views. Both need an internet connection and WebGL 2. The Apple simulator app is for Apple Silicon Macs. Installing a device build requires signing it with your team.
 
 ## Choose a school
@@ -441,7 +439,7 @@ Shared characters start in landscape view. Solo and private games start overhead
 
 ## Join the public realm
 
-1. Open [The Ashen Vale](https://relax.inspaired.tech/dark-dance/). Choose **Create account** and review the realm rules. Pick a unique public mage name of 3–16 characters, starting with A–Z. Use letters, digits, underscores or dashes. Use a unique password of 12–128 characters and keep it somewhere safe. No email is collected. **Recovery in local version 0.31.0 only** · While you still know your password, sign out and choose **Sign in → Account recovery → Create new code**. Enter the original name and current password. Keep the one-time code somewhere safe offline. It appears once and replaces any previous code. To change a forgotten password, sign out everywhere, choose **Use saved code** and enter the original name, code and new password. Save the replacement code and sign in again. Without either your password or a saved code, self-service recovery is unavailable.
+1. Open [The Ashen Vale](https://relax.inspaired.tech/velthrain/). Choose **Create account** and review the realm rules. Pick a unique public mage name of 3–16 characters, starting with A–Z. Use letters, digits, underscores or dashes. Use a unique password of 12–128 characters and keep it somewhere safe. No email is collected. While you still know your password, sign out and choose **Sign in → Account recovery → Create new code**. Enter the original name and current password. Keep the one-time code somewhere safe offline. It appears once and replaces any previous code. To change a forgotten password, sign out everywhere, choose **Use saved code** and enter the original name, code and new password. Save the replacement code and sign in again. Without either your password or a saved code, self-service recovery is unavailable.
 2. Share the same URL with friends. Everyone who signs in meets in one world. The welcome screen shows the online count and the configured login limit. No invitation code is needed. A new mage starts at level 1. Each account holds up to four mages and can play from one device at a time.
 3. You start at the Sanctuary. Press **O** for **Friends & Realm**. Find a mage by name even when they are offline, or choose **Realm** to see who is online. A friendship begins when the other player accepts. The panel shows levels, presence and current destination. You can remove friends or block chat, friend requests, new trade invitations and market listings from a player.
 4. Press **Enter** to type in chat. Select **World** for everyone online, or join a clan with **G** and choose **Clan**. Only current members receive clan messages. Clans have open enrollment. Recent chat is held in memory. Reported messages can be kept for review for up to 30 days. Keep personal information out of chat. Press **Esc** to stop typing. On a phone tap the speech bubble.
@@ -462,7 +460,7 @@ Each dungeon has 3,432 square units of walkable floor, up from 1,248. The public
 
 ## Create a private party on inspaired.tech
 
-Open [Dark Dance multiplayer](https://relax.inspaired.tech/dark-dance/?online=1). Choose a name and **Create Party**. Click the party code under your portrait and **Copy link**. Share that full invitation privately. A friend opens it and selects **Join**. Meet at the Sanctuary, then press **V** to trade or **G** to found clans.
+Open [Velthrain multiplayer](https://relax.inspaired.tech/velthrain/?online=1). Choose a name and **Create Party**. Click the party code under your portrait and **Copy link**. Share that full invitation privately. A friend opens it and selects **Join**. Meet at the Sanctuary, then press **V** to trade or **G** to found clans.
 
 The game page is available to anyone with its address. New private worlds require an invitation or a private mage key to enter. You can play independently of the original creator. Each browser remembers its own mage. Use **Private Party → Resume** when you return, or choose **Save mage file** in the party panel before changing devices. Never share your mage file. The online host uses separate saves from solo play and the Mac launchers. It allows up to six new worlds per visitor address per hour.
 
@@ -478,7 +476,7 @@ The temporary address lasts only for the current host session. For a stable addr
 
 ## Start on macOS
 
-Double-click **Play Dark Dance.command**. Leave its Terminal window open during play. The game runs at [127.0.0.1 on port 4177](http://127.0.0.1:4177). You can also run `npm start` in the project directory and open that link.
+Double-click **Play Velthrain.command**. Leave its Terminal window open during play. The game runs at [127.0.0.1 on port 4177](http://127.0.0.1:4177). You can also run `npm start` in the project directory and open that link.
 
 Use Chrome with hardware acceleration for the tested experience. The game needs WebGL 2. Lower the graphics setting if frame rates drop on a high-resolution display. The audio starts with your first interaction. The release ZIP includes the built client and the WebSocket server dependency. Install Node.js separately.
 
@@ -637,22 +635,23 @@ On a touchscreen, use the lower-left stick or tap ground to move. Swipe to turn 
 - Public accounts and new parties start at level 1. The server owns combat, equipment and rewards. Legacy co-op profiles stay in browser storage and do not transfer to the new worlds.
 - **Private Party → Resume** reconnects to a saved mage at the same server address. The private mage file also works on another device connected to that world. Clearing site data without a backup loses the return key. A mage file cannot recover a deleted server world.
 - The host saves every three seconds, at milestones, on disconnection and on normal shutdown. Co-op menus leave the world running. Offline mages cannot be attacked or receive rewards. The world calendar advances between logins. Unfinished trades are discarded.
-- Local saves on 4177 use `~/.dark-dance/worlds`. LAN saves on 4178 use `~/.dark-dance/lan-worlds`. Friends sessions on 4180 use `~/.dark-dance/friends-worlds`. Development uses `~/.dark-dance/dev-worlds`. Override with `DARK_DANCE_DATA_DIR`. Run one writer per directory. Back up the directory with the host stopped.
+- Existing server directories keep their historical names. The host accepts earlier `DARK_DANCE_*` environment names when the corresponding `VELTHRAIN_*` variable is absent.
+- Local saves on 4177 use `~/.dark-dance/worlds`. LAN saves on 4178 use `~/.dark-dance/lan-worlds`. Friends sessions on 4180 use `~/.dark-dance/friends-worlds`. Development uses `~/.dark-dance/dev-worlds`. Override with `VELTHRAIN_DATA_DIR`. Run one writer per directory. Back up the directory with the host stopped.
 
 ## Host online
 
-For a stable address, run the included server on your own always-on machine. The public realm stores up to 2,048 accounts and 64 clans. Set `DARK_DANCE_REALM_SIZE` to an integer from 1 to 1000 to limit concurrent public logins. It defaults to 1000. Reducing the limit preserves offline accounts and private party slots. The sign-in screen and `/realm-status` report the configured ceiling. Measure your hardware before relying on that number. Each private world allows eight simultaneous mages, 64 saved characters and eight clans. A host allows 24 active and 256 saved private worlds.
+For a stable address, run the included server on your own always-on machine. The public realm stores up to 2,048 accounts and 64 clans. Set `VELTHRAIN_REALM_SIZE` to an integer from 1 to 1000 to limit concurrent public logins. The standalone server defaults to 1000. Docker Compose and the hosted realm default to 200. Reducing the limit preserves offline accounts and private party slots. The sign-in screen and `/realm-status` report the configured ceiling. Measure your hardware before relying on that number. Each private world allows eight simultaneous mages, 64 saved characters and eight clans. A host allows 24 active and 256 saved private worlds.
 
 The public realm simulates combat at 20 Hz. Above 128 players the host combines two ticks into each network update. Above 64, each client receives a local selection of up to 12 mages, plus nearby friends, active trade partners and siege participants. The online count, chat, clans, market and encounter progress stay global. Hostile projectiles and nearby enemies are independent of the player display limit. New clients use the version 2 stream. A client on the old protocol must refresh to join a busy realm.
 
 Allow enough file descriptors for active sockets, HTTP requests and private parties. The hosted service uses an 8,192 file descriptor limit and a 1 GiB memory ceiling. Measure CPU, memory and bandwidth on the target machine before planning an event. Client count alone does not determine server load.
 
-Set `DARK_DANCE_PUBLIC_URL` to your HTTPS URL ending in a slash and leave `DARK_DANCE_HOST_KEY` unset to enable public accounts behind a proxy. Only use `DARK_DANCE_TRUST_PROXY=1` when a loopback proxy overwrites `X-Real-IP`, as on inspaired.tech. For development the local loopback server also accepts accounts. Local accounts are separate. A host key limits the server to private parties.
+Set `VELTHRAIN_PUBLIC_URL` to your HTTPS URL ending in a slash and leave `VELTHRAIN_HOST_KEY` unset to enable public accounts behind a proxy. Only use `VELTHRAIN_TRUST_PROXY=1` when a loopback proxy overwrites `X-Real-IP`, as on inspaired.tech. For development the local loopback server also accepts accounts. Local accounts are separate. A host key limits the server to private parties.
 
 Public saves use `ashen-vale.dd-world.json` in the same private state directory as the party saves. This file includes account records, friends, blocks, characters, clan ownership and the market. Passwords are processed with [Node's asynchronous scrypt](https://nodejs.org/api/crypto.html#cryptoscryptpassword-salt-keylen-options-callback) with a per-account 16-byte salt, N = 32768, r = 8, p = 3, following the [OWASP scrypt parameters](https://cheatsheetseries.owasp.org/cheatsheets/Password_Storage_Cheat_Sheet.html#scrypt). Limiters allow six new accounts per address per hour and 12 account attempts per minute. Recovery attempts also have a six-per-minute budget by account name, cleared after valid proof. The server stores only a SHA-256 digest of each current 160-bit random code. Restoring an older backup can restore earlier credentials. Keep backups private and review password and code rotations before reopening after a rollback. The server has no email, payments or chat moderation staff.
 
 1. Copy the extracted release folder to a machine with Docker Compose. The release includes the built client and WebSocket dependency. For a source checkout, first run `npm ci` and `npm run build`.
-2. To limit world creation, set `DARK_DANCE_HOST_KEY` to a long randomly generated URL-safe value in the host’s private environment. Keep the same setting when recreating the container. Run `docker compose up -d --build` in the game directory. Check `docker compose ps` and [the local game](http://127.0.0.1:4179/). The container publishes only to the host loopback address. The named volume `campaigns` stores game data at `/worlds`.
+2. To limit world creation, set `VELTHRAIN_HOST_KEY` to a long randomly generated URL-safe value in the host’s private environment. Keep the same setting when recreating the container. Run `docker compose up -d --build` in the game directory. Check `docker compose ps` and [the local game](http://127.0.0.1:4179/). The container publishes only to the host loopback address. The named volume `campaigns` stores game data at `/worlds`.
 3. Point your game domain at the host. Configure an HTTPS proxy on the host for both the website and `/party` WebSocket path. The included [Caddy example](Caddyfile.example) uses port 4179. Replace the example hostname with yours. Preserve the request Host and Origin. The game uses secure WebSockets automatically on HTTPS.
 4. If you set a host key, open `https://your-domain.example/#host=YOUR_PRIVATE_KEY` yourself and create a party. Keep that URL private. Without a host key, visitors can create their own worlds. New HTTPS worlds require a complete invite or a returning mage key to join. Share only the link from the party panel. Old short-code worlds retain their original admission rules. Restrict access on the proxy if you want to limit access to the game client.
 5. Update the release with `docker compose up -d --build` from the same directory. To stop it, use `docker compose down`. Adding `-v` deletes the campaign volume. Back up this volume separately from the program files.
@@ -670,7 +669,7 @@ This project uses ES modules, Three.js, Vite, Web Audio, a Node server and WebSo
 - Run `npm run test:capacity` to register 1,000 WebSocket clients on a temporary loopback host, check the full-realm response, travel, cast spells, exchange world chat and reload the saved roster. For a sustained run use `node tests/realm-capacity.mjs 1000 60 30` for 60 seconds at a target of 30 input packets per player per second. This CPU-intensive test never contacts the live deployment. By default it measures the application without TLS, proxy load, mobile rendering or internet latency.
 - On Linux with Caddy and OpenSSL installed, use `node tests/realm-capacity.mjs 1000 60 30 --tls --stages` for an incremental encrypted test. It runs a temporary loopback proxy with its own local certificate, opens a different loopback source address for each player, and removes its files on exit. Allow time for gradual account creation. The simulation, proxy and clients all consume resources on the test machine. Use an isolated environment. The command exits unsuccessfully if any stage misses the target, after reporting the results and checking the saved roster.
 - After changing dependencies, fonts or textures, review their licenses, update the credits in `tools/` and run `npm run notices`. The build checks that the notices match the lockfile, license texts and assets.
-- Run `npm run package` on macOS to rebuild `Dark-Dance.zip`. The ZIP includes the server dependency and any [mobile test builds](mobile/README.md) you built in `mobile-builds/`. Install the development dependencies before rebuilding from the ZIP.
+- Run `npm run package` on macOS to rebuild `Velthrain.zip`. The ZIP includes the server dependency and any [mobile test builds](mobile/README.md) you built in `mobile-builds/`. Install the development dependencies before rebuilding from the ZIP.
 
 See [ARTWORK.md](ARTWORK.md) for asset provenance, generation prompts, texture links and licenses.
 
@@ -678,7 +677,7 @@ See [ARTWORK.md](ARTWORK.md) for asset provenance, generation prompts, texture l
 
 ### The Brine Bride
 
-Open the [Vaultbench project](vault/projects/dark-dance.md). Run `npm run check:vault` and `npm run test:bdd` for the 69 requirements and 140 scenarios. Run `node --test tests/eirn.test.js tests/eirn-network.test.js tests/ascent.test.js` for solo, staged two-client and progression checks. After building, run `node tests/eirn-browser.mjs` and `node tests/ascent-browser.mjs`. See [verification scope](vault/evidence/brine-bride.md). Public admission stays at 200.
+Open the [Vaultbench project](vault/projects/velthrain.md). Run `npm run check:vault` and `npm run test:bdd` for the 69 requirements and 140 scenarios. Run `node --test tests/eirn.test.js tests/eirn-network.test.js tests/ascent.test.js` for solo, staged two-client and progression checks. After building, run `node tests/eirn-browser.mjs` and `node tests/ascent-browser.mjs`. See [verification scope](vault/evidence/brine-bride.md). Public admission stays at 200.
 
 ### Drowned Horizon · 0.16
 
@@ -708,7 +707,7 @@ The baseline used the deployed 0.13 game server and Node 22.23.2. A separate loc
 
 A pass requires the simulation to advance more than 90% of real time and the 95th percentile update gap to stay below 200 ms. Each client must receive at least 15 updates per second up to 128 players, then at least eight. The generator must sustain at least 90% of the requested input rate, every client must receive chat and at least 95% must move and cast.
 
-These are isolated, lower-priority loopback tests on the actual host using disposable accounts. Both the generator and proxy shared its CPU with the simulation. The results exclude Internet latency, public bandwidth, actual mobile rendering and a single crowded boss battle. The 200-player limit is provisional. Test again with a separate generator and sustained busy encounters before increasing it. To test the release limit and rejection of the 201st connection on Linux, run `DARK_DANCE_REALM_SIZE=200 node tests/realm-capacity.mjs 200 60 30 --tls`.
+These are isolated, lower-priority loopback tests on the actual host using disposable accounts. Both the generator and proxy shared its CPU with the simulation. The results exclude Internet latency, public bandwidth, actual mobile rendering and a single crowded boss battle. The 200-player limit is provisional. Test again with a separate generator and sustained busy encounters before increasing it. To test the release limit and rejection of the 201st connection on Linux, run `VELTHRAIN_REALM_SIZE=200 node tests/realm-capacity.mjs 200 60 30 --tls`.
 
 With the limit set to 200 on the 0.14 release, the encrypted retest rejected the 201st client and passed a full minute of play. Every connected player moved, cast, received chat and got 572 updates. The simulation held 95.3% speed with a 136.5 ms 95th percentile update gap. All 200 characters reloaded. The server process peaked at 201 MiB and outgoing state data averaged 40.9 Mbps.
 

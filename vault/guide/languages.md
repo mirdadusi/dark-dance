@@ -1,13 +1,13 @@
 ---
 type: note
-project: '[[vault/projects/dark-dance]]'
+project: '[[vault/projects/velthrain]]'
 area: Engineering
 status: active
 ---
 
 # Words of the Vale
 
-Open this checkout as the VS Code workspace. In **Vaultbench → Projects → Dark Dance**, follow DD-059 through DD-063. Each requirement links its implementation and tests. The examples in Markdown run as part of `npm run test:bdd`. The [evidence](../evidence/words.md) distinguishes browser timings from unit checks.
+Open this checkout as the VS Code workspace. In **Vaultbench → Projects → Velthrain**, follow DD-059 through DD-063. Each requirement links its implementation and tests. The examples in Markdown run as part of `npm run test:bdd`. The [evidence](../evidence/words.md) distinguishes browser timings from unit checks.
 
 ## Follow one word
 
@@ -25,7 +25,7 @@ Write a failing example first. For a new translation, edit the appropriate JSON 
 
 Use `plural('game.points', n)` for quantities. English distinguishes one and other. Czech integers use one, few for 2–4 and other including 0, 5 and 21. Use a many form when introducing fractions. Never append a suffix to a translated label. Compare both [base catalogs](../../src/i18n/cs/base.json) and [grammar tests](../../tests/languages.test.js).
 
-For a third language, copy the structure of [the Czech registration](../../src/i18n/cs/index.js), register its literal dynamic import in the resolver, add the option in [the selector](../../src/client/language.js) and extend the parity tests. Choose a language tag accepted by Intl.PluralRules. Add its fonts and test small screens. Keep **Dark Dance**, **The Ashen Vale**, **The Cinder Ring**, character and location names, named spells and relics recognizable across a party. Use conversational singular Czech. Keep legal license text intact. Some older descriptions, combinations of system messages and artwork labels still use English. Move them into domain catalogs as they are edited.
+For a third language, copy the structure of [the Czech registration](../../src/i18n/cs/index.js), register its literal dynamic import in the resolver, add the option in [the selector](../../src/client/language.js) and extend the parity tests. Choose a language tag accepted by Intl.PluralRules. Add its fonts and test small screens. Keep **Velthrain**, **The Ashen Vale**, **The Cinder Ring**, character and location names, named spells and relics recognizable across a party. Use conversational singular Czech. Keep legal license text intact. Some older descriptions, combinations of system messages and artwork labels still use English. Move them into domain catalogs as they are edited.
 
 Run `npm run check:i18n`, then build and run `node tests/languages-browser.mjs`. That test signs up two disposable users named Friends and World and sends text that resembles game UI. The users must see their own language while both see the original chat. Use `WEBKIT_BIN` for the WebKit run. Set `DD_CAPTURES=1` for review images under test-results.
 

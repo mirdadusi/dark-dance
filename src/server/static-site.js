@@ -89,7 +89,7 @@ export function staticSite(root) {
         res.setHeader('ETag', 'W/' + entry.tag)
         if (tile ? entry.tag === '"' + url.search.slice(6) + '"' : cacheableAsset(path, Number(info.size))) {
           res.setHeader('Cache-Control', 'public, max-age=31536000, immutable')
-          res.setHeader('X-Dark-Dance-Asset', tile ? 'texture' : 'immutable')
+          res.setHeader('X-Velthrain-Asset', tile ? 'texture' : 'immutable')
         } else if (!tile) res.setHeader('Cache-Control', 'no-cache')
         if (matches(req.headers['if-none-match'], entry.tag)) return res.writeHead(304).end()
       }

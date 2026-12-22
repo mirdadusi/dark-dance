@@ -1,4 +1,4 @@
-// Dark Dance generates disposable screenshots, but test-results may also
+// Velthrain generates disposable screenshots, but test-results may also
 // contain hand-written diagnostics. Never recursively remove a directory.
 import { readdirSync, lstatSync, statfsSync, unlinkSync, rmdirSync } from 'node:fs'
 import { dirname, join, resolve } from 'node:path'

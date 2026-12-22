@@ -1,6 +1,6 @@
 ---
 type: note
-project: '[[vault/projects/dark-dance]]'
+project: '[[vault/projects/velthrain]]'
 status: active
 area: Combat
 ---

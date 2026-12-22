@@ -15,7 +15,7 @@ import { buildingAt, doorAt, WAYPOINTS } from '../src/world/places.js'
 import { speakers, storyProps } from '../src/world/stories.js'
 import { walkGuide, followGuide } from '../src/world/paths.js'
 
-const dataDir = mkdtempSync(join(tmpdir(), 'dark-dance-city-'))
+const dataDir = mkdtempSync(join(tmpdir(), 'velthrain-city-'))
 const http = createServer()
 http.listen(0, '127.0.0.1')
 await once(http, 'listening')

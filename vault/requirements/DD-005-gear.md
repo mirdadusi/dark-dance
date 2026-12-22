@@ -1,7 +1,7 @@
 ---
 id: DD-005
 type: requirement
-project: '[[vault/projects/dark-dance]]'
+project: '[[vault/projects/velthrain]]'
 area: Art
 status: active
 ---

@@ -304,7 +304,7 @@ test('Unanswered challenges cannot prevent a defender from deploying to a siege'
 })
 
 test('Private party checkpoints during a rematch restore the mark, real resources and return location', (t) => {
-  const directory = mkdtempSync(pathJoin(tmpdir(), 'dark-dance-duel-'))
+  const directory = mkdtempSync(pathJoin(tmpdir(), 'velthrain-duel-'))
   t.after(() => rmSync(directory, { recursive: true, force: true }))
   const store = partyStore(directory)
   const room = store.create()

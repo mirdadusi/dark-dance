@@ -4,6 +4,14 @@
   line-height: 1.4;
   user-select: text;
 }
+#panel .safety a {
+  color: var(--sky);
+  text-underline-offset: 0.18em;
+}
+#privacyPolicy {
+  display: inline-block;
+  padding: 10px 0;
+}
 #panel .safety h3 {
   color: var(--gold);
   line-height: 1.25;

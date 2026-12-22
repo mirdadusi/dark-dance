@@ -1,13 +1,13 @@
 ---
 type: note
-project: '[[vault/projects/dark-dance]]'
+project: '[[vault/projects/velthrain]]'
 area: Engineering
 status: active
 ---
 
 # A Bell in the Grass · 0.25.0
 
-[World and quest guide](../design/avara.md) · [Trace the flight](../guide/avara.md) · [Vaultbench project](../projects/dark-dance.md)
+[World and quest guide](../design/avara.md) · [Trace the flight](../guide/avara.md) · [Vaultbench project](../projects/velthrain.md)
 
 ## Results
 

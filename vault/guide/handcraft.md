@@ -1,6 +1,6 @@
 ---
 type: note
-project: "[[vault/projects/dark-dance]]"
+project: "[[vault/projects/velthrain]]"
 area: Art
 status: active
 ---
@@ -9,7 +9,7 @@ status: active
 
 [Start here](start.md) · [How characters work](characters.md) · [External models, scenes and clips](art-workshop.md)
 
-Dark Dance builds these shapes from JavaScript when it needs them. A line in a function can move both ears, a row of metal leaves or a whole circle of floor tiles. These four independent exercises use existing art and leave character stats, collision rules and spell timing alone.
+Velthrain builds these shapes from JavaScript when it needs them. A line in a function can move both ears, a row of metal leaves or a whole circle of floor tiles. These four independent exercises use existing art and leave character stats, collision rules and spell timing alone.
 
 ## Set up a comparison
 

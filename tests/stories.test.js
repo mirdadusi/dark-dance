@@ -249,7 +249,7 @@ test('old saves keep their oaths, invalid masks reset and a partial story surviv
   assert.deepEqual(mage.stories, [0, 0, 0, 0, 0, 0])
   assert.deepEqual(restoreStories([9, 3, -2, null, 5, 4]), [0, 0, 0, 0, 0, 4])
   assert.deepEqual(restoreStories([5, 4, -1, 3, 2, 1, 6]), [5, 4, -1, 3, 2, 1])
-  const dir = mkdtempSync(pathJoin(tmpdir(), 'dark-dance-stories-'))
+  const dir = mkdtempSync(pathJoin(tmpdir(), 'velthrain-stories-'))
   t.after(() => rmSync(dir, { recursive: true, force: true }))
   const store = partyStore(dir)
   const party = store.create()

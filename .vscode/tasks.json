@@ -2,14 +2,14 @@
   "version": "2.0.0",
   "tasks": [
     {
-      "label": "Dark Dance · Rebuild source map",
+      "label": "Velthrain · Rebuild source map",
       "type": "process",
       "command": "npm",
       "args": ["run", "guide:write"],
       "problemMatcher": []
     },
     {
-      "label": "Dark Dance · Test learning lab",
+      "label": "Velthrain · Test learning lab",
       "type": "process",
       "command": "npm",
       "args": ["run", "guide:lab"],
@@ -17,7 +17,7 @@
       "problemMatcher": []
     },
     {
-      "label": "Dark Dance · Check requirements",
+      "label": "Velthrain · Check requirements",
       "type": "process",
       "command": "npm",
       "args": ["run", "check:vault"],
@@ -25,7 +25,7 @@
       "problemMatcher": []
     },
     {
-      "label": "Dark Dance · Run examples",
+      "label": "Velthrain · Run examples",
       "type": "process",
       "command": "npm",
       "args": ["run", "test:bdd"],
@@ -33,7 +33,7 @@
       "problemMatcher": []
     },
     {
-      "label": "Dark Dance · Run open requirement",
+      "label": "Velthrain · Run open requirement",
       "type": "process",
       "command": "npm",
       "args": ["run", "test:bdd"],
@@ -46,7 +46,7 @@
       }
     },
     {
-      "label": "Dark Dance · Focused watch",
+      "label": "Velthrain · Focused watch",
       "type": "process",
       "command": "npm",
       "args": ["run", "test:watch"],
@@ -54,7 +54,7 @@
       "problemMatcher": []
     },
     {
-      "label": "Dark Dance · All tests",
+      "label": "Velthrain · All tests",
       "type": "process",
       "command": "npm",
       "args": ["test"],
@@ -62,7 +62,7 @@
       "problemMatcher": []
     },
     {
-      "label": "Dark Dance · Profile realm",
+      "label": "Velthrain · Profile realm",
       "type": "process",
       "command": "npm",
       "args": ["run", "profile:realm"],

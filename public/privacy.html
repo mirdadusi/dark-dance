@@ -1,0 +1,134 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="referrer" content="no-referrer">
+  <meta name="theme-color" content="#0b151c">
+  <title>Velthrain · Privacy policy · Zásady ochrany osobních údajů</title>
+  <style>
+    :root {
+      color-scheme: dark;
+      background: #0b151c;
+      color: #e0e8ec;
+      font: 106%/1.65 system-ui, sans-serif;
+    }
+    body {
+      max-width: 44rem;
+      margin: auto;
+      padding: 0 clamp(1rem, 5vw, 2rem) 2rem;
+      overflow-wrap: anywhere;
+    }
+    h1, h2, h3 { font-family: Georgia, serif; line-height: 1.18; text-wrap: balance }
+    h1 { font-size: 1.35rem; letter-spacing: .12em; text-transform: uppercase; margin: 0 }
+    h2 { font-size: clamp(2rem, 6vw, 3.2rem); margin: .55rem 0 }
+    h3 { font-size: 1.5rem; color: #efd39c; margin: 2rem 0 .6rem }
+    header, nav, footer { display: flex; flex-wrap: wrap; align-items: center; gap: .25rem 1.35rem }
+    header, footer { justify-content: space-between; padding: 1rem 0 }
+    header, article { border-bottom: 1px solid #475a61 }
+    h1, strong { color: #fff3da }
+    a { color: #9fdbeb; text-underline-offset: .22em; text-decoration-thickness: .075em }
+    a:hover { color: #fff }
+    a:focus-visible { outline: 3px solid #ffd381; outline-offset: 4px }
+    nav a, footer a { display: inline-block; padding-block: .6rem }
+    article { padding: 1rem 0 2rem }
+    .date { margin: 0; color: #c1cfd1; font-size: .95rem }
+    .actions { margin: 1rem 0 2rem; padding: .5rem 1rem; border-inline-start: .2rem solid #ddb675; background: #15252f }
+    p { margin: .65rem 0 1rem }
+    @media print {
+      :root { background: white; font-size: 11pt }
+      *, a { color: black !important }
+      header nav, nav.actions, footer { display: none }
+      h3 { break-after: avoid }
+      article + article { break-before: page }
+    }
+  </style>
+</head>
+<body>
+  <header id="top">
+    <h1>Velthrain</h1>
+    <nav aria-label="Language">
+      <a href="#en" lang="en">English</a>
+      <a href="#cs" lang="cs">Česky</a>
+    </nav>
+  </header>
+  <main>
+    <article id="en" aria-labelledby="policy-en" tabindex="-1">
+      <h2 id="policy-en">Privacy policy</h2>
+      <p class="date">Updated <time datetime="2026-12-22">22 December 2026</time></p>
+      <p><strong>Miroslav Dusek</strong> operates Velthrain on the web, Android and iOS, including The Ashen Vale at relax.inspaired.tech. For privacy requests or questions, email <a href="mailto:mirda.dusi@gmail.com">mirda.dusi@gmail.com</a>.</p>
+      <nav class="actions" aria-label="Privacy options">
+        <a href="./?privacy=1">Back to game settings</a>
+        <a href="#delete">How to delete your data</a>
+      </nav>
+
+      <h3>Playing solo and loading the game</h3>
+      <p>You can play solo without an account. Your browser or app stores solo progress, guide choices, language, device settings and the last sign-in name locally. It can cache game files for faster loading.</p>
+      <p>Even in solo mode, loading the hosted game and checking realm availability contact the server. To deliver the game, diagnose errors and limit abuse, the server processes your IP address. Web access logs include the IP address, time, requested URL and browser or app information. URLs can include a party code. Logs rotate at 20 MB and keep up to five older files. How long an entry stays depends on traffic.</p>
+
+      <h3>Accounts and multiplayer</h3>
+      <p>To play in The Ashen Vale, choose a mage name and password. Your first mage’s name is your sign-in name. No email is required. The server stores an account ID, a salted password verifier and, if you enable recovery, a hash of the current one-time code. The game shows each new code once. Keep it private.</p>
+      <p>To resume play across devices, the server keeps up to four characters, their progress, gear, clan membership, friends, requests, blocks, privacy choices, market listings and recent sales. Other players can see your active mage’s name, appearance, actions and clan. Your characters share a public player ID, friends, blocks and clan. Friends can see when you are online and where you are in the game. A market listing shows the seller’s mage name.</p>
+
+      <h3>Chat, reports and player safety</h3>
+      <p>World chat is public to players who can receive it. Clan chat goes to eligible clan members. You can filter incoming chat and invitations, block players and report conduct. Avoid sharing personal details. Recipients can copy messages.</p>
+      <p>The client and server keep up to 150 recent messages per session in memory. A report can save a selected message, its channel and time, together with the reason, report ID, player IDs and report time for private review. Reports expire after 30 days or earlier upon resolution or deletion of either account. The server separately keeps report-limit timestamps for an hour, mutes for 24 hours and suspensions for seven days unless lifted earlier.</p>
+
+      <h3>Private parties</h3>
+      <p>Your device remembers the party code and return key. An exported mage file contains both. The host uses the key to restore your mage and stores a hash of the key, the invitation if present, the roster and game progress. The host keeps this world separately until removed. For a party on another person’s server, ask that host about access, retention and deletion.</p>
+
+      <h3>Who handles your data</h3>
+      <p>The official service uses HTTPS and encrypted WebSockets. The Android and iOS apps open this policy in your browser. To resume an app session, switch back to Velthrain. The operator and hosting providers handle data to run and protect the service. Saved worlds are private to the server. The operator can review reports. If you email support, the operator and email providers process your address and message to handle the request.</p>
+
+      <h3 id="delete">Delete your account and data</h3>
+      <p>Public account data stays on the server until deletion. Signing out or removing the app leaves the account in place.</p>
+      <p><a href="https://relax.inspaired.tech/velthrain/?delete=1">Open the Velthrain account deletion form</a> or choose <strong>Settings → Privacy &amp; safety → Delete public account</strong>. Enter your first mage’s name and current password, check the confirmation box and confirm deletion. If you forgot the password, use a saved recovery code first or contact the operator for help.</p>
+      <p><strong>Deletion is permanent.</strong> On confirmation, the live realm removes your account, credentials, all its characters, social links, clan membership, marketplace records and reports involving the account. Shared clans and other players’ copies can remain. Access logs rotate separately. Restricted backups made for upgrades or rollback may contain earlier records until the backups are removed. Deleting the live account does not erase those copies immediately.</p>
+      <p>Clear browser site data or app storage to remove local saves and settings. This can destroy solo progress and party keys. Delete any exported files separately. To request removal of a private-party save hosted here, email the operator. Never send passwords, recovery codes or return keys by email.</p>
+
+      <h3>Requests and complaints</h3>
+      <p>Contact <a href="mailto:mirda.dusi@gmail.com">mirda.dusi@gmail.com</a> to request access, correction, deletion, a portable copy or a restriction on processing, to object to processing or to appeal a moderation decision. Requests may require identity verification. Where European data protection rules apply, you can also contact your data protection authority. See the <a href="https://commission.europa.eu/law/law-topic/data-protection/information-individuals_en">European Commission’s guide to your rights</a>.</p>
+      <footer><a href="#top">Back to top</a><a href="#cs" lang="cs">České znění</a></footer>
+    </article>
+
+    <article id="cs" lang="cs" aria-labelledby="policy-cs" tabindex="-1">
+      <h2 id="policy-cs">Zásady ochrany osobních údajů</h2>
+      <p class="date">Aktualizováno <time datetime="2026-12-22">22. prosince 2026</time></p>
+      <p>Hru Velthrain pro web, Android a iOS včetně světa The Ashen Vale na relax.inspaired.tech provozuje <strong>Miroslav Dusek</strong>. S dotazy a žádostmi ohledně osobních údajů se obraťte na <a href="mailto:mirda.dusi@gmail.com">mirda.dusi@gmail.com</a>.</p>
+      <nav class="actions" aria-label="Možnosti ochrany soukromí">
+        <a href="./?privacy=1">Zpět do nastavení hry</a>
+        <a href="#smazani">Jak smazat údaje</a>
+        <a href="#en" lang="en">English</a>
+      </nav>
+
+      <h3>Hra pro jednoho a načítání hry</h3>
+      <p>Hrát sólo můžete bez účtu. Prohlížeč nebo aplikace ukládá do zařízení postup v sólové hře, volby průvodce, jazyk, nastavení zařízení a poslední přihlašovací jméno. Pro rychlejší načítání může ukládat také soubory hry.</p>
+      <p>I při sólové hře se zařízení připojuje k serveru, aby načetlo hru a ověřilo dostupnost světa. Server zpracovává vaši IP adresu kvůli provozu hry, řešení chyb a prevenci zneužití. Záznamy o přístupu obsahují IP adresu, čas, požadovanou adresu URL a údaje o prohlížeči nebo aplikaci. Adresa může obsahovat kód družiny. Po dosažení 20 MB se začne zapisovat do nového souboru. Server uchovává nejvýše pět starších souborů. Doba uchování závisí na provozu.</p>
+
+      <h3>Účty a hra pro více hráčů</h3>
+      <p>Pro hru ve světě The Ashen Vale si zvolíte jméno mága a heslo. Přihlašujete se jménem prvního mága. E-mail není potřeba. Server ukládá identifikátor účtu a pro ověření hesla jeho otisk vytvořený s náhodně vygenerovanou solí. Pokud zapnete obnovu účtu, uloží se také otisk aktuálního jednorázového kódu. Každý nový kód uvidíte jen jednou. Uschovejte ho v soukromí.</p>
+      <p>Abyste mohli pokračovat na jiném zařízení, ukládá server až čtyři postavy, jejich postup, vybavení, členství v klanu, přátele, žádosti, blokované hráče, nastavení soukromí, nabídky na tržišti a poslední prodeje. Ostatní hráči vidí jméno, vzhled, činnost a klan aktivního mága. Všechny vaše postavy sdílejí veřejné ID hráče, přátele, blokované hráče a klan. Přátelé vidí, kdy jste online a kde se ve hře nacházíte. U nabídky na tržišti se zobrazuje jméno prodávajícího mága.</p>
+
+      <h3>Chat, hlášení a bezpečnost hráčů</h3>
+      <p>Zprávy ve světovém chatu jsou veřejné pro hráče, kteří je mohou přijímat. Klanové zprávy se doručují oprávněným členům klanu. Můžete omezit příjem zpráv a pozvánek, blokovat hráče a hlásit porušení pravidel. Nesdělujte v chatu osobní údaje. Příjemci si mohou zprávy zkopírovat.</p>
+      <p>Klient a server uchovávají v paměti až 150 posledních zpráv za jedno připojení. Pro neveřejné posouzení hlášení se ukládá důvod, číslo a čas hlášení, identifikátory hráčů a případně vybraná zpráva včetně kanálu a času. Hlášení se smaže po 30 dnech, případně dříve při vyřízení nebo smazání některého z obou účtů. Server zvlášť ukládá časy hlášení na hodinu kvůli omezení jejich počtu. Zákaz psaní trvá 24 hodin a pozastavení účtu sedm dní, pokud je provozovatel nezruší dříve.</p>
+
+      <h3>Soukromé družiny</h3>
+      <p>Zařízení si pamatuje kód družiny a klíč pro návrat. Oba údaje obsahuje i vyexportovaný soubor mága. Hostitel ověří klíč při návratu a ukládá jeho otisk, případnou pozvánku, seznam postav a postup ve hře. Tento svět uchovává odděleně až do jeho odstranění. Pokud družinu hostuje někdo jiný, obraťte se s dotazy na přístup, uchování a smazání údajů přímo na něj.</p>
+
+      <h3>Kdo zpracovává vaše údaje</h3>
+      <p>Oficiální služba používá HTTPS a šifrovaná spojení WebSocket. Aplikace pro Android a iOS otevírají tyto zásady v prohlížeči. Pokud chcete pokračovat v rozehrané hře, přepněte zpět do aplikace Velthrain. Provozovatel a poskytovatelé hostingu zpracovávají údaje kvůli provozu a ochraně služby. Uložené světy nejsou veřejně přístupné. Provozovatel může posuzovat hlášení. Pokud napíšete na podporu, provozovatel a poskytovatelé e-mailových služeb zpracují vaši adresu a zprávu za účelem vyřízení žádosti.</p>
+
+      <h3 id="smazani">Smazání účtu a údajů</h3>
+      <p>Údaje veřejného účtu zůstávají na serveru až do smazání účtu. Odhlášením ani odebráním aplikace účet nesmažete.</p>
+      <p>Otevřete <a href="https://relax.inspaired.tech/velthrain/?delete=1">formulář pro smazání účtu Velthrain</a> nebo ve hře zvolte <strong>Nastavení → Soukromí a bezpečnost → Smazat veřejný účet</strong>. Zadejte jméno prvního mága a současné heslo, zaškrtněte políčko a potvrďte smazání. Pokud neznáte heslo, použijte nejdřív uložený kód pro obnovu nebo požádejte o pomoc provozovatele.</p>
+      <p><strong>Smazání je nevratné.</strong> Po potvrzení se z aktivního světa odstraní účet, přihlašovací údaje, všechny jeho postavy, vazby na ostatní hráče, členství v klanu, záznamy na tržišti i hlášení týkající se účtu. Sdílené klany a kopie u jiných hráčů mohou zůstat. Záznamy o přístupech se obměňují nezávisle na účtu. V neveřejných zálohách pro aktualizace nebo návrat k předchozí verzi mohou starší údaje zůstat až do odstranění záloh. Smazáním účtu se tyto kopie nevymažou okamžitě.</p>
+      <p>Místní uložené hry a nastavení odstraníte vymazáním dat webu v prohlížeči nebo úložiště aplikace. Můžete tak přijít o postup v sólové hře a klíče pro návrat do družin. Vyexportované soubory smažte zvlášť. O odstranění údajů ze soukromé družiny na tomto serveru požádejte provozovatele e-mailem. Hesla, kódy pro obnovu ani klíče pro návrat e-mailem nikdy neposílejte.</p>
+
+      <h3>Žádosti a stížnosti</h3>
+      <p>Na adrese <a href="mailto:mirda.dusi@gmail.com">mirda.dusi@gmail.com</a> lze požádat o přístup k údajům, jejich opravu, smazání, přenosnou kopii nebo omezení zpracování, vznést námitku proti zpracování či se odvolat proti rozhodnutí o porušení pravidel. Může být nutné ověřit vaši totožnost. Pokud se na vás vztahují evropská pravidla ochrany osobních údajů, můžete se obrátit také na dozorový úřad. Více se dozvíte v <a href="https://commission.europa.eu/law/law-topic/data-protection/information-individuals_en">přehledu práv na webu Evropské komise (anglicky)</a>.</p>
+      <footer><a href="#cs">Zpět na začátek</a><a href="#en" lang="en">English</a></footer>
+    </article>
+  </main>
+</body>
+</html>

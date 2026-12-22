@@ -60,7 +60,7 @@ struct DeviceSheet: View {
                     HStack(spacing: 10) {
                         Image("Crest").resizable().frame(width: 40, height: 40)
                             .clipShape(Circle()).accessibilityHidden(true)
-                        Text("Dark Dance").font(.system(.title3, design: .serif)).tracking(2)
+                        Text("Velthrain").font(.system(.title3, design: .serif)).tracking(2)
                     }.foregroundStyle(gold)
                 } footer: {
                     Text("Choose Low for longer battery life. Combat haptics respond to spells, hits and level ups on supported devices.")

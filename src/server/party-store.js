@@ -172,7 +172,7 @@ function restore(code, file) {
 // A host runs one writer per data directory. At most MAX_WORLDS files can
 // be allocated, including archived parties. Full storage never evicts a save.
 export function partyStore(
-  dataDir = process.env.DARK_DANCE_DATA_DIR || pathJoin(homedir(), '.dark-dance', 'worlds'),
+  dataDir = process.env.VELTHRAIN_DATA_DIR || process.env.DARK_DANCE_DATA_DIR || pathJoin(homedir(), '.dark-dance', 'worlds'),
 ) {
   const root = fileURLToPath(new URL('../../', import.meta.url))
   const directory = resolve(dataDir)
@@ -180,7 +180,7 @@ export function partyStore(
   const dir = realpathSync(directory)
   for (const part of ['dist', 'public']) {
     const web = pathJoin(root, part)
-    if (dir === web || dir.startsWith(web + sep)) throw new Error('Store Dark Dance data outside web assets.')
+    if (dir === web || dir.startsWith(web + sep)) throw new Error('Store Velthrain data outside web assets.')
   }
   const codes = new Set()
   for (const file of readdirSync(dir)) {

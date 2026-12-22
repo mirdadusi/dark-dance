@@ -207,7 +207,7 @@ test('Independent attempts reset on retreat or defeat and leave no hostile shots
 })
 
 test('Party checkpoints restore a wave, contributor, and reward without preserving a partial combo', (t) => {
-  const dir = mkdtempSync(pathJoin(tmpdir(), 'dark-dance-rifts-'))
+  const dir = mkdtempSync(pathJoin(tmpdir(), 'velthrain-rifts-'))
   t.after(() => rmSync(dir, { recursive: true, force: true }))
   const store = partyStore(dir)
   const room = store.create()
@@ -255,7 +255,7 @@ test(
   'An older public checkpoint accepts a rift, streams its boss to both players and keeps rewards private',
   { timeout: 20000 },
   async (t) => {
-    const dir = mkdtempSync(pathJoin(tmpdir(), 'dark-dance-rift-stream-'))
+    const dir = mkdtempSync(pathJoin(tmpdir(), 'velthrain-rift-stream-'))
     const server = createServer()
     let stop
     t.after(() => {

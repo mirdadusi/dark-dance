@@ -9,16 +9,16 @@ import { createWorld, join as mage, saveWorld } from '../src/core/sim.js'
 import { reeds, selkaZone } from '../src/expeditions/selka/selka-plan.js'
 const safari = process.env.WEBKIT_BIN
 const prefix = safari ? 'dd021-safari' : 'dd021-selka'
-const data = mkdtempSync(join(tmpdir(), 'dark-dance-selka-'))
+const data = mkdtempSync(join(tmpdir(), 'velthrain-selka-'))
 const port = safari ? '4996' : '4985'
 const server = spawn(process.execPath, ['server.js', ...process.argv.slice(2)], {
   env: {
     ...process.env,
     PORT: port,
     HOST: '127.0.0.1',
-    DARK_DANCE_DATA_DIR: data,
-    DARK_DANCE_PUBLIC_URL: '',
-    DARK_DANCE_HOST_KEY: '',
+    VELTHRAIN_DATA_DIR: data,
+    VELTHRAIN_PUBLIC_URL: '',
+    VELTHRAIN_HOST_KEY: '',
   },
   stdio: ['ignore', 'pipe', 'inherit'],
 })

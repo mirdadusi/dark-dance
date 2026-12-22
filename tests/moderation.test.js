@@ -12,7 +12,7 @@ import { join, step } from '../src/core/sim.js'
 
 const random = (size) => randomBytes(size).toString('hex')
 function setup(t) {
-  const dir = mkdtempSync(pathJoin(tmpdir(), 'dark-dance-safety-'))
+  const dir = mkdtempSync(pathJoin(tmpdir(), 'velthrain-safety-'))
   t.after(() => rmSync(dir, { recursive: true, force: true }))
   const store = partyStore(dir)
   const room = store.realm()

@@ -20,7 +20,7 @@ const profile = () => ({
 for (const shared of [false, true]) {
   const title = shared ? 'realm' : 'private'
   test(title + ' clan changes survive failed writes, retries and restart without losing crowns', (t) => {
-    const dir = mkdtempSync(join(tmpdir(), 'dark-dance-clan-'))
+    const dir = mkdtempSync(join(tmpdir(), 'velthrain-clan-'))
     t.after(() => rmSync(dir, { recursive: true, force: true }))
     const store = partyStore(dir)
     const room = shared ? store.realm() : store.create()

@@ -160,7 +160,7 @@ export function documentGraph(graph) {
   const out = [
     '---',
     'type: note',
-    'project: "[[vault/projects/dark-dance]]"',
+    'project: "[[vault/projects/velthrain]]"',
     'area: Engineering',
     'status: active',
     '---',

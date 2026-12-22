@@ -44,7 +44,7 @@ test('cleanup protects recent results, symlinks, source, archives and save files
 })
 
 test('only abandoned Vite jobs expire, with no traversal of linked, shared or mixed directories', (t) => {
-  const dir = mkdtempSync(join(tmpdir(), 'dark-dance-hygiene-'))
+  const dir = mkdtempSync(join(tmpdir(), 'velthrain-hygiene-'))
   t.after(() => rmSync(dir, { recursive: true, force: true }))
   const modules = join(dir, 'node_modules')
   const now = Date.now(),

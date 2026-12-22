@@ -22,7 +22,7 @@ test(
   'Two sockets split both Lethra wards, restart during Azra’s second handoff and compare charts together',
   { timeout: 60000 },
   async (t) => {
-    const dataDir = mkdtempSync(join(tmpdir(), 'dark-dance-lethra-'))
+    const dataDir = mkdtempSync(join(tmpdir(), 'velthrain-lethra-'))
     const store = partyStore(dataDir)
     const password = randomUUID()
     let halt, a, b

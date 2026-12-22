@@ -297,7 +297,7 @@ test(
   'realm sockets save escrow across host restart and pay an offline seller before confirming',
   { timeout: 15000 },
   async (t) => {
-    const dataDir = mkdtempSync(pathJoin(tmpdir(), 'dark-dance-market-'))
+    const dataDir = mkdtempSync(pathJoin(tmpdir(), 'velthrain-market-'))
     const password = randomUUID()
     let server, close
     async function launch() {

@@ -1,4 +1,4 @@
-# M.I.R.D.A. in Dark Dance
+# M.I.R.D.A. in Velthrain
 
 **Mira’s Intellectual Resource Development Approach** is an invitation to learn by making things, testing them and sharing what you discover.
 
@@ -6,4 +6,4 @@ Try a spell that changes the way a party fights, draw a new road through the Val
 
 Forks, experiments, corrections and contributions are welcome. We appreciate credit for ideas and care for the people behind them.
 
-M.I.R.D.A. describes the project's values and adds no license conditions. The [MIT License](LICENSE) governs the original Dark Dance software. The [third-party notices](THIRD_PARTY_NOTICES.md) describe the separate terms for included works.
+M.I.R.D.A. describes the project's values and adds no license conditions. The [MIT License](LICENSE) governs the original Velthrain software. The [third-party notices](THIRD_PARTY_NOTICES.md) describe the separate terms for included works.

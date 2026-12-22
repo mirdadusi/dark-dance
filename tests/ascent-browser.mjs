@@ -8,16 +8,16 @@ import { chromium } from 'playwright'
 import { createWorld, join as joinWorld, saveWorld } from '../src/core/sim.js'
 import { rifts } from '../src/expeditions/rifts/rifts.js'
 
-const data = mkdtempSync(join(tmpdir(), 'dark-dance-ascent-'))
+const data = mkdtempSync(join(tmpdir(), 'velthrain-ascent-'))
 const port = '4964'
 const server = spawn(process.execPath, ['server.js', ...process.argv.slice(2)], {
   env: {
     ...process.env,
     PORT: port,
     HOST: '127.0.0.1',
-    DARK_DANCE_DATA_DIR: data,
-    DARK_DANCE_PUBLIC_URL: '',
-    DARK_DANCE_HOST_KEY: '',
+    VELTHRAIN_DATA_DIR: data,
+    VELTHRAIN_PUBLIC_URL: '',
+    VELTHRAIN_HOST_KEY: '',
   },
   stdio: ['ignore', 'pipe', 'inherit'],
 })

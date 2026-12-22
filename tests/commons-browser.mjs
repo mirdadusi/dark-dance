@@ -11,15 +11,15 @@ import { randomBytes } from 'node:crypto'
 const port = '4931'
 const root = 'http://127.0.0.1:' + port + '/'
 const password = randomBytes(18).toString('base64url')
-const dir = mkdtempSync(join(tmpdir(), 'dark-dance-citizens-'))
+const dir = mkdtempSync(join(tmpdir(), 'velthrain-citizens-'))
 const env = {
   ...process.env,
   HOST: '127.0.0.1',
   PORT: port,
-  DARK_DANCE_DATA_DIR: dir,
-  DARK_DANCE_HOST_KEY: '',
-  DARK_DANCE_PUBLIC_URL: '',
-  DARK_DANCE_TRUST_PROXY: '0',
+  VELTHRAIN_DATA_DIR: dir,
+  VELTHRAIN_HOST_KEY: '',
+  VELTHRAIN_PUBLIC_URL: '',
+  VELTHRAIN_TRUST_PROXY: '0',
 }
 let processRef, browser
 const errors = []

@@ -10,7 +10,7 @@ import { WEAPONS, ARMORS } from '../src/core/sim.js'
 
 const port = process.env.TEST_TRADE_PORT || '4843'
 const url = 'http://127.0.0.1:' + port
-const dataDir = mkdtempSync(join(tmpdir(), 'dark-dance-trade-browser-'))
+const dataDir = mkdtempSync(join(tmpdir(), 'velthrain-trade-browser-'))
 const errors = []
 let server, browser
 const shot = (page, name) =>
@@ -37,7 +37,8 @@ async function login(code, token, phone = false) {
   await page.setInputFiles('#mageFile', {
     name: 'Trade-test.mage.json',
     mimeType: 'application/json',
-    buffer: Buffer.from(JSON.stringify({ game: 'dark-dance', version: 1, code, token })),
+    // Verify a v1 backup from before the rename alongside a new export.
+    buffer: Buffer.from(JSON.stringify({ game: phone ? 'dark-dance' : 'velthrain', version: 1, code, token })),
   })
   await page.waitForSelector('#tradeTool:visible')
   return page
@@ -58,7 +59,7 @@ try {
   store.save(room)
   mkdirSync('test-results', { recursive: true })
   server = spawn(process.execPath, ['server.js'], {
-    env: { ...process.env, HOST: '127.0.0.1', PORT: port, DARK_DANCE_DATA_DIR: dataDir },
+    env: { ...process.env, HOST: '127.0.0.1', PORT: port, VELTHRAIN_DATA_DIR: dataDir },
     stdio: ['ignore', 'pipe', 'inherit'],
   })
   await once(server.stdout, 'data')

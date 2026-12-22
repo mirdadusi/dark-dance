@@ -17,7 +17,7 @@ test(
   'Two public mages cross the Fen, share three capstans and beat Vessa after a restart',
   { timeout: 35000 },
   async (t) => {
-    const dataDir = mkdtempSync(join(tmpdir(), 'dark-dance-eirn-'))
+    const dataDir = mkdtempSync(join(tmpdir(), 'velthrain-eirn-'))
     const store = partyStore(dataDir)
     const password = randomUUID()
     let halt

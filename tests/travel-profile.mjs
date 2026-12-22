@@ -9,17 +9,17 @@ import { randomBytes } from 'node:crypto'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import assert from 'node:assert/strict'
-const data = mkdtempSync(join(tmpdir(), 'dark-dance-frames-'))
+const data = mkdtempSync(join(tmpdir(), 'velthrain-frames-'))
 const port = 5041
 const server = spawn(process.execPath, ['server.js'], {
   env: {
     ...process.env,
     PORT: String(port),
     HOST: '127.0.0.1',
-    DARK_DANCE_DATA_DIR: data,
-    DARK_DANCE_HOST_KEY: '',
-    DARK_DANCE_PUBLIC_URL: '',
-    DARK_DANCE_TRUST_PROXY: '0',
+    VELTHRAIN_DATA_DIR: data,
+    VELTHRAIN_HOST_KEY: '',
+    VELTHRAIN_PUBLIC_URL: '',
+    VELTHRAIN_TRUST_PROXY: '0',
   },
   stdio: ['ignore', 'pipe', 'inherit'],
 })

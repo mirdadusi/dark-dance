@@ -1,15 +1,15 @@
 ---
 type: note
-project: '[[vault/projects/dark-dance]]'
+project: '[[vault/projects/velthrain]]'
 area: Engineering
 status: active
 ---
 
 # From specification to a working change
 
-Start with the [3D development course](guide/start.md) for your first change. The [architecture walkthrough](guide/architecture.md) and [source map](guide/source-map.md) show which files to open. After a code change run `npm run guide:write`, inspect the Markdown diff and check it with `npm run guide:check`. The VS Code task **Dark Dance · Rebuild source map** does the same generation. Run `npm run guide:lab` when changing the bridge exercise.
+Start with the [3D development course](guide/start.md) for your first change. The [architecture walkthrough](guide/architecture.md) and [source map](guide/source-map.md) show which files to open. After a code change run `npm run guide:write`, inspect the Markdown diff and check it with `npm run guide:check`. The VS Code task **Velthrain · Rebuild source map** does the same generation. Run `npm run guide:lab` when changing the bridge exercise.
 
-Open the folder containing `package.json` in VS Code. Select **Vaultbench → Projects → Dark Dance**. The project record puts new requirements under `vault/requirements` with prefix `DD`. The source, tests and vault live in the same workspace. Use **Connections** on a source file to find requirements affected by a change.
+Open the folder containing `package.json` in VS Code. Select **Vaultbench → Projects → Velthrain**. The project record puts new requirements under `vault/requirements` with prefix `DD`. The source, tests and vault live in the same workspace. Use **Connections** on a source file to find requirements affected by a change.
 
 For [Othrys](design/othrys.md), trace [one boss handoff](guide/othrys.md) through [DD-047](requirements/DD-047-axle.md), [its steps](../tests/othrys-steps.js) and [the two-account check](../tests/othrys-network.test.js). A chart, a rehearsal and a live room can use the same wording while observing different clocks. Check both versions after changing a cue.
 
@@ -29,7 +29,7 @@ Use **New requirement** in a category. Keep its generated ID and project referen
 
 Add a fenced `gherkin` example to the requirement. The repository runs a small, deliberately strict subset. Each scenario has a title and exactly one Given, When and Then. Separate scenarios with a blank line. The words after each keyword match a function in the [step definitions](../tests/behaviour.test.js). Each example gets a fresh context. Spell out distinct states in distinct steps. There is no separate copy of the scenario to keep in sync.
 
-Save the requirement, keep its editor active and choose **Terminal → Run Task → Dark Dance · Run open requirement**. The task only accepts files directly inside the requirements folder. Run `npm run test:bdd` for the whole vault. To select one story by ID in a terminal use `node --test --test-name-pattern=DD-003 tests/behaviour.test.js`. An unknown step identifies missing glue. Add the step, then verify the test fails for the intended behavior before implementing it.
+Save the requirement, keep its editor active and choose **Terminal → Run Task → Velthrain · Run open requirement**. The task only accepts files directly inside the requirements folder. Run `npm run test:bdd` for the whole vault. To select one story by ID in a terminal use `node --test --test-name-pattern=DD-003 tests/behaviour.test.js`. An unknown step identifies missing glue. Add the step, then verify the test fails for the intended behavior before implementing it.
 
 ## 3. Develop with tests
 

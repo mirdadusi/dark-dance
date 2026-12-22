@@ -2,10 +2,12 @@ services:
   game:
     build: .
     ports:
-      - "127.0.0.1:${DARK_DANCE_PORT:-4179}:4177"
+      - "127.0.0.1:${VELTHRAIN_PORT:-${DARK_DANCE_PORT:-4179}}:4177"
     environment:
-      DARK_DANCE_PUBLIC_URL: "${DARK_DANCE_PUBLIC_URL:-}"
-      DARK_DANCE_HOST_KEY: "${DARK_DANCE_HOST_KEY:-}"
+      VELTHRAIN_PUBLIC_URL: "${VELTHRAIN_PUBLIC_URL:-${DARK_DANCE_PUBLIC_URL:-}}"
+      VELTHRAIN_HOST_KEY: "${VELTHRAIN_HOST_KEY:-${DARK_DANCE_HOST_KEY:-}}"
+      VELTHRAIN_REALM_SIZE: "${VELTHRAIN_REALM_SIZE:-${DARK_DANCE_REALM_SIZE:-200}}"
+      VELTHRAIN_TRUST_PROXY: "${VELTHRAIN_TRUST_PROXY:-${DARK_DANCE_TRUST_PROXY:-0}}"
     volumes:
       - campaigns:/worlds
     restart: unless-stopped

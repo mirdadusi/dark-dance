@@ -1,6 +1,6 @@
 ---
 type: decision
-project: '[[vault/projects/dark-dance]]'
+project: '[[vault/projects/velthrain]]'
 area: World
 status: active
 ---
@@ -9,7 +9,7 @@ status: active
 
 **Available in 0.22.0** · Recommended levels 32–37 · Solo, private parties and the Ashen Vale
 
-[Project](../projects/dark-dance.md) · [Crossing](../requirements/DD-025-dhoram.md) · [Mechanisms](../requirements/DD-026-resonance.md) · [Character detail](../requirements/DD-028-foundry.md) · [Evidence](../evidence/unstruck-bell.md)
+[Project](../projects/velthrain.md) · [Crossing](../requirements/DD-025-dhoram.md) · [Mechanisms](../requirements/DD-026-resonance.md) · [Character detail](../requirements/DD-028-foundry.md) · [Evidence](../evidence/unstruck-bell.md)
 
 ![A bolt strikes the open deck. The roofs on either side mark safety.](../../previews/dhoram-bridge.jpg)
 

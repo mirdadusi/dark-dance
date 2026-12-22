@@ -4,8 +4,8 @@
 // Direct hosts already keep these files fresh in the normal HTTP cache.
 const scope = self.registration.scope
 const assets = new URL('assets/', scope).href
-const bucket = 'dark-dance-bundles:' + scope
-const tiles = 'dark-dance-tiles:' + scope
+const bucket = 'velthrain-bundles:' + scope
+const tiles = 'velthrain-tiles:' + scope
 
 async function retain(cache, url, response, limit) {
   // Save a bare URL. The original request can carry an invitation referrer.
@@ -29,7 +29,7 @@ async function bundle(request, tile) {
     cache &&
     response.status === 200 &&
     !response.redirected &&
-    response.headers.get('X-Dark-Dance-Asset') === (tile ? 'texture' : 'immutable') &&
+    response.headers.get('X-Velthrain-Asset') === (tile ? 'texture' : 'immutable') &&
     !/immutable|no-store|private/i.test(policy)
   ) {
     return { response, saved: retain(cache, request.url, response.clone(), tile ? 16 : 32) }
@@ -65,7 +65,7 @@ self.addEventListener('fetch', (event) => {
     fetch(request).catch(
       () =>
         new Response(
-          '<!doctype html><meta name="viewport" content="width=device-width, initial-scale=1"><title>Dark Dance</title><body style="color:#ead3a1;background:#080e13;text-align:center;padding:18vh 1rem;font-family:Georgia"><h1>The Ashen Vale</h1><p>Reconnect to the internet to open Dark Dance.</p><button style="padding:14px 36px;background:#1a2934;color:inherit;font:inherit;border:1px solid #8e7654" onclick="location.reload()">Try again</button></body>',
+          '<!doctype html><meta name="viewport" content="width=device-width, initial-scale=1"><title>Velthrain</title><body style="color:#ead3a1;background:#080e13;text-align:center;padding:18vh 1rem;font-family:Georgia"><h1>The Ashen Vale</h1><p>Reconnect to the internet to open Velthrain.</p><button style="padding:14px 36px;background:#1a2934;color:inherit;font:inherit;border:1px solid #8e7654" onclick="location.reload()">Try again</button></body>',
           { headers: { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store' } },
         ),
     ),

@@ -17,7 +17,7 @@ test(
     skip: process.platform === 'win32' || !existsSync('dist/index.html'),
   },
   async (t) => {
-    const dir = mkdtempSync(join(tmpdir(), 'dark-dance-friends-'))
+    const dir = mkdtempSync(join(tmpdir(), 'velthrain-friends-'))
     const check = createServer()
     check.listen(0, '127.0.0.1')
     await once(check, 'listening')
@@ -35,7 +35,7 @@ exec /bin/sleep 30
       { mode: 0o700 },
     )
     const ps = spawn(process.execPath, ['server.js', '--friends'], {
-      env: { ...process.env, PATH: dir, DARK_DANCE_DATA_DIR: dir, PORT: port, HOST: '0.0.0.0' },
+      env: { ...process.env, PATH: dir, VELTHRAIN_DATA_DIR: dir, PORT: port, HOST: '0.0.0.0' },
       stdio: ['ignore', 'pipe', 'inherit'],
     })
     const ended = once(ps, 'exit')

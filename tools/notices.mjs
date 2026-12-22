@@ -21,8 +21,8 @@ checkComponents(packages, inventory, bundled.keys())
 assert.deepEqual(JSON.parse(read('package.json')).dependencies, packages[''].dependencies, 'Update the dependency lock')
 const licenseText = text => '\n~~~text\n' + text + '\n~~~\n'
 const sections = [
-  '# Dark Dance ' + version + ' · Third-party notices',
-  'The project MIT license covers original Dark Dance software. The components below retain their own licenses and copyright notices. Keep these notices with redistributed copies.',
+  '# Velthrain ' + version + ' · Third-party notices',
+  'The project MIT license covers original Velthrain software. The components below retain their own licenses and copyright notices. Keep these notices with redistributed copies.',
   '## What ships with the game',
   'The browser downloads the renderer, icons, fonts, textures and preload helpers. The game archive also includes the server and ws. Android and iOS use system web views to load the same web client.',
 ]
@@ -80,11 +80,11 @@ sections.push(
   [...textures].map(([slug, name]) =>
     '- [' + name + '](https://polyhaven.com/a/' + slug + ') — ' + images.filter(f => f.startsWith(slug + '_')).join(', ')
   ).join('\n'),
-  'The following illustrations were generated for Dark Dance using OpenAI image generation. ARTWORK.md records their provenance. The game synthesizes music and effects using Web Audio.',
+  'The following illustrations were generated for Velthrain using OpenAI image generation. ARTWORK.md records their provenance. The game synthesizes music and effects using Web Audio.',
   illustrations.join(', '),
   'The rift journal uses captures from the game engine. These show the original gates and scenery with the textures credited above. Files include ' + captures.join(', ') + '.',
-  'The mage portraits in src/portraits are rendered from the original Dark Dance character models.',
-  'The Dhoram prism collar and its PrismTilt animation in src/expeditions/dhoram/prism-collar.glb were created for Dark Dance using Blender and tools/prism-collar.py. No external model or animation pack was used.',
+  'The mage portraits in src/portraits are rendered from the original Velthrain character models.',
+  'The Dhoram prism collar and its PrismTilt animation in src/expeditions/dhoram/prism-collar.glb were created for Velthrain using Blender and tools/prism-collar.py. No external model or animation pack was used.',
   'The project crest, rendered portraits and selected previews are listed with source records and SHA-256 digests in tools/asset-rights.json. The inventory records provenance and outstanding reviews. It grants no additional rights to game art or branding.',
   '## Tools and platform dependencies',
   'The table lists the rest of package-lock.json, including build tools, Playwright tests and optional binaries for other platforms. These packages are installed separately for development. They are excluded from the runtime archive. The links point to the exact versions, including their upstream license and notice files.',

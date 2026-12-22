@@ -56,7 +56,7 @@ import { createMarket } from './client/market-ui.js'
 import { deletionPending, conduct, privacyPanel, deletePanel, reportPanel, mountSafety } from './client/safety-ui.js'
 import { gateway, mountGateway, community } from './client/community.js'
 import { recoveryPanel, mountRecovery } from './client/recovery-ui.js'
-import { invited, inviteKey, hostKey, isLocal, invitation, backupMage, restoreMage } from './net/online.js'
+import { invited, inviteKey, hostKey, isLocal, publicGame, invitation, backupMage, restoreMage } from './net/online.js'
 import { questJournal } from './client/quest-ui.js'
 import { activeQuest, villagerAt } from './core/quests.js'
 import { createExchange } from './client/exchange.js'
@@ -275,17 +275,14 @@ function volume(n, sync = true) {
   save('settings', prefs)
   if (sync) bridge.save(prefs)
 }
-for (let n = 0; n < 41; n++) {
-  const ember = document.createElement('i')
-  ember.style.cssText =
-    'left:' +
-    Math.random() * 106 +
-    '%;--drift:' +
-    (6 + Math.random() * 14) +
-    's;animation-delay:-' +
-    Math.random() * 21 +
-    's'
-  $('.ash').append(ember)
+const rain = $('.rain')
+for (let n = 0; n < 30; n++) {
+  const drop = document.createElement('i')
+  drop.style.left = Math.random() * 108 + '%'
+  drop.style.height = 8 + Math.random() * 18 + 'px'
+  drop.style.animationDuration = 1.15 + Math.random() * 1.6 + 's'
+  drop.style.animationDelay = -Math.random() * 3 + 's'
+  rain.append(drop)
 }
 const actions = allSkills.map((s, i) => {
   const el = document.createElement('button')
@@ -509,7 +506,7 @@ function open(key, returnTo = '') {
   if (key === 'privacy') {
     heading = tr('game.privacySafety')
     mode = 'wide'
-    body = privacyPanel(shared() ? social.privacy() : null)
+    body = privacyPanel(shared() ? social.privacy() : null, device.native)
   }
   if (key === 'recovery' || key === 'issueRecovery') {
     heading = tr('entry.recovery')
@@ -582,7 +579,7 @@ function open(key, returnTo = '') {
       `<div class="restore"><input type="file" id="mageFile" accept=".json" hidden><button class="framed" data-do="restoreKey">${tr('game.restoreMageFile')}</button>` +
       `<small>${tr('game.returningOnANewAddressOr')}</small></div>` +
       (isLocal && !hostKey
-        ? `<small>${tr('game.theseWorldsStayOnThisComputer')}</small><a class="onlinePortal" href="https://relax.inspaired.tech/dark-dance/?online=1">${tr('game.playOnlineAtInspairedTech')}</a>`
+        ? `<small>${tr('game.theseWorldsStayOnThisComputer')}</small><a class="onlinePortal" href="${publicGame}?online=1">${tr('game.playOnlineAtInspairedTech')}</a>`
         : '')
   }
   if (key === 'settings') {
@@ -1027,7 +1024,7 @@ function open(key, returnTo = '') {
       const key = await restoreMage(file).catch(() => null)
       if (state.panel !== 'coop') return
       if (!key || (invited && key.code !== invited))
-        return put('.notice', tr('game.chooseADarkDanceMageFile'))
+        return put('.notice', tr('game.chooseMageFile'))
       if (realms()[key.code] && realms()[key.code].token !== key.token)
         return put('.notice', tr('game.thisBrowserAlreadyRemembersAnotherMage'))
       $('#code').value = key.code

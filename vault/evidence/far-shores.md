@@ -1,13 +1,13 @@
 ---
 type: note
-project: '[[vault/projects/dark-dance]]'
+project: '[[vault/projects/velthrain]]'
 area: Engineering
 status: active
 ---
 
 # The Far Shores · 0.20.0
 
-The [Vaultbench project](../projects/dark-dance.md) contains 20 requirements with 45 executable examples. Seven examples cover this milestone. The [expedition design](../design/far-shores.md) marks future geography and network rules separately from current features.
+The [Vaultbench project](../projects/velthrain.md) contains 20 requirements with 45 executable examples. Seven examples cover this milestone. The [expedition design](../design/far-shores.md) marks future geography and network rules separately from current features.
 
 | Question | Evidence and reproduction |
 | --- | --- |

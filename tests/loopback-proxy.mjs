@@ -51,7 +51,7 @@ export async function loopbackProxy(dir, game) {
   https://127.0.0.1:${port} {
     bind 127.0.0.1
     tls local.crt local.key
-    handle_path /dark-dance/* {
+    handle_path /velthrain/* {
       reverse_proxy ${game} {
         header_up X-Real-IP {remote_host}
       }

@@ -10,15 +10,15 @@ import { chromium, webkit } from 'playwright'
 
 const safari = process.env.WEBKIT_BIN
 const port = safari ? '5035' : '5034'
-const data = mkdtempSync(join(tmpdir(), 'dark-dance-controls-'))
+const data = mkdtempSync(join(tmpdir(), 'velthrain-controls-'))
 const server = spawn(process.execPath, ['server.js', ...process.argv.slice(2)], {
   env: {
     ...process.env,
     PORT: port,
     HOST: '127.0.0.1',
-    DARK_DANCE_DATA_DIR: data,
-    DARK_DANCE_HOST_KEY: '',
-    DARK_DANCE_PUBLIC_URL: '',
+    VELTHRAIN_DATA_DIR: data,
+    VELTHRAIN_HOST_KEY: '',
+    VELTHRAIN_PUBLIC_URL: '',
   },
   stdio: ['ignore', 'pipe', 'inherit'],
 })

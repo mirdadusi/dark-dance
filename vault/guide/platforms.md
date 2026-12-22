@@ -1,6 +1,6 @@
 ---
 type: note
-project: '[[vault/projects/dark-dance]]'
+project: '[[vault/projects/velthrain]]'
 area: Engineering
 status: active
 ---
@@ -20,7 +20,7 @@ The macOS launchers set the working directory to the project, extend the executa
 | Entry point | Default listener | What it serves | Default folder under `~/.dark-dance/` |
 |---|---|---|---|
 | `npm run dev` | `127.0.0.1:4177` | Vite middleware serving development source | `dev-worlds` |
-| `npm start` or [Play Dark Dance.command](../../Play%20Dark%20Dance.command) | `127.0.0.1:4177` | The built game in `dist/` | `worlds` |
+| `npm start` or [Play Velthrain.command](../../Play%20Velthrain.command) | `127.0.0.1:4177` | The built game in `dist/` | `worlds` |
 | `npm run lan` or [Host Co-op.command](../../Host%20Co-op.command) | `0.0.0.0:4178` | The built game on the host's network interfaces | `lan-worlds` |
 | `npm run friends` or [Host Friends Online.command](../../Host%20Friends%20Online.command) | `127.0.0.1:4180` | The built game through a temporary tunnel | `friends-worlds` |
 
@@ -35,13 +35,13 @@ curl -fsS http://127.0.0.1:4177/realm-status
 
 **When a page refuses to connect**, first identify the device. `127.0.0.1` points to the device running the browser. A phone using that address looks for a server on the phone. For an intentional trusted-network test, use the LAN command and the printed private network address in the phone's browser. The installed native apps load their configured HTTPS endpoint. They do not automatically follow the development server.
 
-If another process has the port, inspect its terminal before opening the game again. On macOS `--open` can recognize an existing Dark Dance page and reopen it. The original process may still be serving an earlier build. Use a separate port for an isolated development session.
+If another process has the port, inspect its terminal before opening the game again. On macOS `--open` can recognize an existing Velthrain page and reopen it. The original process may still be serving an earlier build. Use a separate port for an isolated development session.
 
 ```sh
 HOST=127.0.0.1 PORT=4277 npm run dev
 ```
 
-`DARK_DANCE_DATA_DIR` overrides the default room directory. Use a disposable directory and a separate browser profile for experiments. Keeping only the server directory separate still leaves browser saves on the same origin. Avoid sharing the development server. Friends mode uses [tunnel.js](../../src/server/tunnel.js) and prints a private host link. Share only the intended in-game party invitation. The launcher can also offer to install the tunnel tool when missing.
+`VELTHRAIN_DATA_DIR` overrides the default room directory. Use a disposable directory and a separate browser profile for experiments. Keeping only the server directory separate still leaves browser saves on the same origin. Avoid sharing the development server. Friends mode uses [tunnel.js](../../src/server/tunnel.js) and prints a private host link. Share only the intended in-game party invitation. The launcher can also offer to install the tunnel tool when missing.
 
 ### Follow one request to the first frame
 
@@ -51,7 +51,7 @@ HOST=127.0.0.1 PORT=4277 npm run dev
 4. For an online session, `connect()` builds a URL relative to the page, changes the protocol to `ws` or `wss` and connects to `party`. Account sessions request `stream=2`. The page expects a reply within eight seconds. [rooms.js](../../src/rooms.js) accepts the WebSocket upgrade at `/party`.
 5. The frame loop polls input and draws the scene. The solo branch also calls `step`. On a shared realm the client sends intent and receives state. After a socket close the user can sign back in or rejoin a party.
 
-[Vite configuration](../../vite.config.js) uses a relative base and separates Three.js into a reusable chunk. A page at `https://relax.inspaired.tech/dark-dance/` therefore resolves `party` to `/dark-dance/party`. A subdirectory deployment must route both HTTP assets and the upgraded connection to the server's root-relative paths. Preserve the final slash when generating URLs. `DARK_DANCE_PUBLIC_URL` validates a published HTTPS address, including that slash. It does not configure a reverse proxy.
+[Vite configuration](../../vite.config.js) uses a relative base and separates Three.js into a reusable chunk. A page at `https://relax.inspaired.tech/velthrain/` therefore resolves `party` to `/velthrain/party`. A subdirectory deployment must route both HTTP assets and the upgraded connection to the server's root-relative paths. Preserve the final slash when generating URLs. `VELTHRAIN_PUBLIC_URL` validates a published HTTPS address, including that slash. It does not configure a reverse proxy.
 
 The [Dockerfile](../../Dockerfile) copies an already built `dist/`, the server, source and `ws` runtime. It runs as the Node user with a writable `/worlds` volume. [Compose](../../compose.yaml) binds the container's 4177 to host loopback port 4179 by default and stores worlds in the `campaigns` volume. [Caddyfile.example](../../Caddyfile.example) shows a dedicated hostname. It contains no prefix rewrite for a path-mounted deployment. These files describe the example topology. Confirm a running deployment separately.
 
@@ -125,22 +125,26 @@ The frame loop uses `requestAnimationFrame`, converts elapsed milliseconds to se
 
 A browser profile, a web view and another device can hold separate local data. Clearing a site's storage to investigate caching can also lose a solo world or private rejoin token. Reproduce in a separate test profile first. A local save failure produces the **Saving unavailable** message. Keep private mage files, invitation links, host keys, cookies and passwords out of screenshots and logs.
 
+The title change to Velthrain retains the `dd.*` browser keys and the server's `~/.dark-dance/` directory. The host checks `VELTHRAIN_*` environment variables first and falls back to the older `DARK_DANCE_*` names. When checking the new path, keep the same browser profile, protocol, host and port. Use the same server data directory and one writer for the realm. Verify the selected character, private party and solo save separately before changing any old launch links.
+
 [manifest.webmanifest](../../public/manifest.webmanifest) defines a standalone launch with a relative start URL and scope. On a production HTTPS page with service-worker support, `main.js` registers [vale-worker.js](../../public/vale-worker.js) in the game directory. Navigation uses the network with a retry page if the request fails. An active worker also reuses fingerprinted public bundles that the [origin](../../src/server/static-site.js) marks immutable but a shared proxy asks to revalidate. Up to 32 entries of at most 1 MiB each are retained under the game scope. A full or disabled storage area falls back to the network. Accounts, game state, query strings, invites and mutable art stay outside the worker cache.
 
 When a release looks stale, compare the running `/health` version with [package.json](../../package.json). Inspect HTML asset names and the first missing response. The production server marks the root page, manifest, worker and mutable artwork `no-cache` with weak content validators. Fingerprinted bundles can stay immutable on a direct host. New builds use new names. Close existing tabs to let a waiting worker activate. A release must include the newly built `dist` directory.
 
 ## 5. Follow the native loading screens
 
-[GameActivity.java](../../mobile/android/GameActivity.java) and [DarkDance.swift](../../mobile/ios/DarkDance.swift) load the same configured endpoint, `https://relax.inspaired.tech/dark-dance/`. A test in a phone browser against a local checkout exercises different server content from an installed app pointed at this address.
+[GameActivity.java](../../mobile/android/GameActivity.java) and [Velthrain.swift](../../mobile/ios/Velthrain.swift) load the same configured endpoint, `https://relax.inspaired.tech/velthrain/`. A test in a phone browser against a local checkout exercises different server content from an installed app pointed at this address.
+
+The Android package and iOS bundle both use `tech.inspaired.velthrain`. Treat each as a fresh installation when moving from an earlier development build. Sign in to the same realm to recover server characters. A fresh installation can have a separate web view and local storage, so keep any prior test installation until you have checked its solo saves and exported its private party keys.
 
 1. The native view shows a cover, starts a 35-second timeout and opens the endpoint. Android uses a WebView with DOM storage and JavaScript enabled. iOS uses WKWebView with a persistent data store and the domain declared in [Info.plist](../../mobile/ios/Info.plist).
 2. The native navigation handlers check the game URL. Both clients test the page for `#panel button, #play:not([hidden])` before dismissing the cover. Renaming those elements can break native launch while a standalone browser still works. A connection error, timeout or terminated renderer takes the user to the native failure path.
-3. The settings bridge exchanges device preferences. Android transfers a dedicated message port. iOS installs a main-frame script at document start and validates the sending frame. These clients identify themselves as `DarkDanceAndroid/0.11` and `DarkDanceiOS/0.11`. That identifies the wrapper's capability. The deployed page has its own release version.
+3. The `VelthrainNative` bridge exchanges device preferences. Android transfers a dedicated message port. iOS installs a main-frame script at document start and validates the sending frame. The 0.31 clients identify themselves as `VelthrainAndroid/0.31.0` and `VelthrainiOS/0.31.0`. The deployed page has its own release version.
 4. The page listens for `dd-native-settings`. It accepts a quality value of 0.75, 1, 1.25 or 2, a volume from zero through one and a boolean haptics flag. The page can request `sync` or `settings`, save `prefs:1.25:0.45` and request feedback for `cast`, `hit`, `hurt` or `level`. Missing or late bridge support is tolerated. Keep this interface limited to device functions.
 5. [DeviceSettings.java](../../mobile/android/DeviceSettings.java) and [DeviceSettings.swift](../../mobile/ios/DeviceSettings.swift) maintain the native preferences. [Device checks](../../mobile/native.md) describe Apply, Cancel and physical feedback. Hidden pages and unrelated players' events should not trigger vibration.
 6. Android Back dispatches an Escape key event during gameplay. The activity forwards pause and resume, closes the message ports and destroys the web view during teardown. The iOS navigation delegate also handles web content termination. Check each system's actual background and relaunch behavior on hardware.
 
-Private mage file transfer uses a separate path. Android uses a document chooser and a one-use export port for an eligible game blob. iOS checks the download source and expected file name, stages a temporary file and presents a document picker. The expected name is `Dark-Dance-ABCDE.mage.json` with a five-letter party code. Keep the export private. A private party token is separate from shared-account sign-in.
+Private mage file transfer uses a separate path. Android uses a document chooser and a one-use export port for an eligible game blob. iOS checks the download source and expected file name, stages a temporary file and presents a document picker. A new export uses `Velthrain-ABCDE.mage.json` with a five-letter party code. The [importer](../../src/net/online.js) also accepts an earlier `Dark-Dance-ABCDE.mage.json` backup. Keep the export private. A private party token is separate from shared-account sign-in.
 
 ## 6. Run checks at the right level
 
@@ -177,11 +181,11 @@ npm run clean:preview
 | Command | Result | What the script verifies |
 |---|---|---|
 | `npm run build` | Production web files under `dist/` | The npm prebuild applies eligible capture cleanup and checks free space. Then notices are checked and Vite bundles the game. |
-| `mobile/android/build.sh --apk` | `mobile-builds/Dark-Dance-Android-debug.apk` | Android SDK tools compile the launcher, sign with a development identity and verify the resulting APK. |
-| `mobile/android/build.sh --bundle` | `mobile-builds/Dark-Dance-unsigned.aab` | Bundletool builds and validates the unsigned bundle. [verify.py](../../mobile/android/verify.py) checks packaged data and manifest expectations. |
-| `mobile/ios/build.sh` | `mobile-builds/Dark-Dance-iOS-Simulator.zip` | Xcode builds an arm64 simulator app. The script checks its resources, metadata and ad-hoc signature, then verifies the extracted archive. |
+| `mobile/android/build.sh --apk` | `mobile-builds/Velthrain-Android-debug.apk` | Android SDK tools compile the launcher, sign with a development identity and verify the resulting APK. |
+| `mobile/android/build.sh --bundle` | `mobile-builds/Velthrain-unsigned.aab` | Bundletool builds and validates the unsigned bundle. [verify.py](../../mobile/android/verify.py) checks packaged data and manifest expectations. |
+| `mobile/ios/build.sh` | `mobile-builds/Velthrain-iOS-Simulator.zip` | Xcode builds an arm64 simulator app. The script checks its resources, metadata and ad-hoc signature, then verifies the extracted archive. |
 | `mobile/ios/build.sh --check-device` | Simulator archive plus a temporary unsigned device compilation | Checks the device SDK target separately. An installable signed device release remains separate work. |
-| `npm run package` | `Dark-Dance.zip` | Rebuilds the web client and stages the project through [package.mjs](../../tools/package.mjs). |
+| `npm run package` | `Velthrain.zip` | Rebuilds the web client and stages the project through [package.mjs](../../tools/package.mjs). |
 
 The [Android script](../../mobile/android/build.sh) uses SDK platform 36 and direct build tools. [AndroidManifest.xml](../../mobile/android/AndroidManifest.xml) declares minimum SDK 26, target 36 and the Internet permission. For a bundle supply the configured `BUNDLETOOL_JAR`. The [iOS script](../../mobile/ios/build.sh) uses Xcode, verifies the app-bound domain and checks [PrivacyInfo.xcprivacy](../../mobile/ios/PrivacyInfo.xcprivacy). Both scripts use temporary build trees and support an absolute `DD_BUILD_DIR`. Read [mobile setup](../../mobile/README.md) for the expected tools.
 

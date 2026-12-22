@@ -36,10 +36,10 @@ test('native bridge joins late, rejects malformed settings and filters other mag
   const log = [],
     applied = []
   const win = new EventTarget()
-  Object.assign(win, { navigator: { userAgent: 'Test DarkDanceAndroid/0.11' }, document: { hidden: false } })
+  Object.assign(win, { navigator: { userAgent: 'Test VelthrainAndroid/0.31.0' }, document: { hidden: false } })
   const bridge = nativeBridge(win, (d) => applied.push(d))
   assert.equal(bridge.settings(), false)
-  win.DarkDanceNative = (x) => log.push(x)
+  win.VelthrainNative = (x) => log.push(x)
   bridge.settings()
   bridge.save({ quality: 1, volume: 0.45, name: 'Private' })
   const notify = (detail) => win.dispatchEvent(new CustomEvent('dd-native-settings', { detail }))
@@ -68,7 +68,7 @@ test('native bridge joins late, rejects malformed settings and filters other mag
     navigator: { userAgent: 'Macintosh', maxTouchPoints: 5 },
     matchMedia: () => ({ matches: false }),
   }
-  assert.deepEqual(mobileDevice({ navigator: { userAgent: 'DarkDanceAndroid/0.10.1' } }), {
+  assert.deepEqual(mobileDevice({ navigator: { userAgent: 'VelthrainAndroid/0.10.1' } }), {
     native: false,
     mobile: true,
   })

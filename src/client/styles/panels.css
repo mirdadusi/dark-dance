@@ -30,6 +30,11 @@
   text-align: left;
   margin-bottom: 12px;
 }
+#licenses a {
+  display: inline-block;
+  color: var(--sky);
+  padding: 4px 0 12px;
+}
 #licenses summary {
   color: var(--cream);
   padding: 10px 0;
@@ -168,8 +173,8 @@
   color: var(--gold);
   user-select: text;
 }
-#panel b,
-#panel strong {
+#panel b:not(:where(.wordmark b)),
+#panel strong:not(:where(.wordmark)) {
   color: var(--gold);
   font-weight: 500;
 }

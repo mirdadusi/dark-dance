@@ -20,7 +20,7 @@ test(
     skip: spawnSync('openssl', ['version']).status !== 0,
   },
   async (t) => {
-    const dir = mkdtempSync(join(tmpdir(), 'dark-dance-tls-'))
+    const dir = mkdtempSync(join(tmpdir(), 'velthrain-tls-'))
     writeFileSync(
       join(dir, 'cert.conf'),
       '[req]\ndistinguished_name=names\nx509_extensions=test\n[names]\n[test]\nsubjectAltName=IP:127.0.0.1\n',
@@ -53,7 +53,7 @@ test(
       s.listen(0, '127.0.0.1')
       await once(s, 'listening')
     }
-    const published = new URL('https://127.0.0.1:' + proxy.address().port + '/dark-dance/')
+    const published = new URL('https://127.0.0.1:' + proxy.address().port + '/velthrain/')
     const stop = attachRooms(app, {
       dataDir: dir,
       published,
@@ -69,7 +69,7 @@ test(
       rmSync(dir, { recursive: true, force: true })
     })
     proxy.on('upgrade', (req, socket, head) => {
-      if (req.url !== '/dark-dance/party') return socket.destroy()
+      if (req.url !== '/velthrain/party') return socket.destroy()
       const upstream = connect(app.address().port, '127.0.0.1')
       streams.add(socket)
       streams.add(upstream)
@@ -94,6 +94,7 @@ test(
     const bad = await enter('Stranger', m.code)
     assert.equal(bad.type, 'error')
     const b = await enter('Ariel', m.code, m.invite)
+    assert.equal(b.publicOrigin, published.href)
     assert.equal(b.type, 'welcome')
     assert.equal(Object.keys(b.world.players).length, 2)
   },

@@ -1,15 +1,15 @@
 ---
 type: note
-project: '[[vault/projects/dark-dance]]'
+project: '[[vault/projects/velthrain]]'
 area: Engineering
 status: active
 ---
 
 # Safe Return · local test record
 
-22 December 2026 · Development build 0.31.0 on macOS 26.7.3 arm64, Node 26.15.1. All worlds in the experiments were synthetic. No public traffic, production data or mobile packages were changed. See the [implementation and rollback procedure](../guide/safe-return.md), [name study](names.md) and [original priorities](../guide/review-030.md).
+22 December 2026 · Velthrain 0.31.0 on macOS 26.7.3 arm64, Node 26.15.1. All worlds in the experiments were synthetic. The measurements below used isolated test worlds. The separate release builds include Android and iOS 0.31.0 (3100), both with identifier `tech.inspaired.velthrain`. The [privacy policy](../../public/privacy.html) is available in English and Czech. See the [implementation and rollback procedure](../guide/safe-return.md), [name study](names.md) and [original priorities](../guide/review-030.md).
 
-All 840 tests passed, including 140 executable scenarios. In VS Code, Vaultbench 0.5.1 opened the project view with 69 requirements and links to all six new requirements, the implementation guide, this test record and the title study. The source map checked 653 entries. The production web build passed. Only the targeted browser journeys below were run.
+All 840 tests passed, including 140 executable scenarios. In VS Code, Vaultbench 0.5.1 opened the project view with 69 requirements and links to all six new requirements, the implementation guide, this test record and the title study. The source map checked 655 entries. The production web build passed. Only the targeted browser journeys below were run.
 
 ## What survives a failure
 
@@ -57,7 +57,7 @@ After `npm run build`, use the following targeted checks. The browser runs use t
 | `node tests/controls-browser.mjs` | Four desktop sizes and 15 phone/tablet sizes in WebKit, rotated screens, crowded HUD and spell input |
 | `node tests/mobile-safety-browser.mjs` | Shell and game labels, safety menu and account deletion |
 | `node mobile/checks/cross-platform.mjs` | Simulated iPhone 13 in WebKit and Pixel 5 in Chromium on one local realm. Chat, quest and resuming a character at the same waterfall on the other client |
-| `npm run notices:check` | 177 asset paths and digests, seven shipped packages and 43 tool packages. Open rights decisions remain visible in the [inventory](../../tools/asset-rights.json) |
+| `npm run notices:check` | 178 asset paths and digests, seven shipped packages and 43 tool packages. Open rights decisions remain visible in the [inventory](../../tools/asset-rights.json) |
 
 Set `WEBKIT_BIN` to an installed Playwright WebKit launcher for tests offering a WebKit option. The 81,592-byte GLB and the 45.49 kB loader are separate build artifacts. The loader is requested on a visit to Dhoram. No new character model or external art pack was introduced.
 

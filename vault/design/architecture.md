@@ -1,11 +1,11 @@
 ---
 type: note
-project: '[[vault/projects/dark-dance]]'
+project: '[[vault/projects/velthrain]]'
 area: Engineering
 status: active
 ---
 
-# How Dark Dance runs
+# How Velthrain runs
 
 For the reorganized source tree, start with the [0.22 walkthrough and review](../guide/architecture.md). Use the [source map](../guide/source-map.md) to find imports and test coverage. The [Dhoram design](dhoram.md) explains the fifth playable expedition and [timed ward tutorial](../guide/encounters.md) covers the common Selka and Dhoram machinery.
 

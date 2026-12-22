@@ -21,7 +21,7 @@ const files = {
   'assets/soil_1k.jpg': 'dirt',
 }
 async function site(t) {
-  const dir = await mkdtemp(join(tmpdir(), 'dark-dance-cache-'))
+  const dir = await mkdtemp(join(tmpdir(), 'velthrain-cache-'))
   await mkdir(join(dir, 'assets'))
   await Promise.all(Object.entries(files).map(([name, data]) => writeFile(join(dir, name), data)))
   const server = createServer(staticSite(dir))
@@ -54,7 +54,7 @@ test('Only fingerprinted chunks, fonts and portraits are immutable, even with am
     assert.equal(res.headers.get('x-content-type-options'), 'nosniff')
     if (name.endsWith('.glb')) assert.equal(res.headers.get('content-type'), 'model/gltf-binary')
     const fingerprint = name.startsWith('assets/') && !['assets/elf-graphite.webp', 'assets/soil_1k.jpg'].includes(name)
-    assert.equal(res.headers.get('x-dark-dance-asset'), fingerprint ? 'immutable' : null, name)
+    assert.equal(res.headers.get('x-velthrain-asset'), fingerprint ? 'immutable' : null, name)
     assert.equal(res.headers.get('cache-control'), fingerprint ? 'public, max-age=31536000, immutable' : 'no-cache', name)
   }
   for (const name of ['', 'index.html']) {
@@ -94,7 +94,7 @@ test('Invitations, missing assets and unsupported methods bypass static caches',
     assert.equal(res.status, 200)
     assert.equal(res.headers.get('cache-control'), 'no-store')
     assert.equal(res.headers.get('etag'), null)
-    assert.equal(res.headers.get('x-dark-dance-asset'), null)
+    assert.equal(res.headers.get('x-velthrain-asset'), null)
     await res.arrayBuffer()
   }
   for (const name of ['assets/missing.webp', '%', 'assets/', '.hidden', 'assets/%2e%2e%2f%2e%2e%2fsetup.js']) {

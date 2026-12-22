@@ -1,13 +1,13 @@
 ---
 type: note
-project: '[[vault/projects/dark-dance]]'
+project: '[[vault/projects/velthrain]]'
 area: Engineering
 status: active
 ---
 
 # Safe Return to the Vale · 0.31.0
 
-A returning player needs the right character, an intact quest and a responsive first frame. The [0.30 review](review-030.md) sets the priorities. See the [measurements and remaining checks](../evidence/safe-return.md) and [title review](../evidence/names.md). These changes are local.
+A returning player needs the right character, an intact quest and a responsive first frame. The [0.30 review](review-030.md) sets the priorities. See the [measurements and remaining checks](../evidence/safe-return.md) and [title review](../evidence/names.md). Use [the hosted game](https://relax.inspaired.tech/velthrain/) for play and isolated local worlds for development.
 
 ## Sign back in on a different device
 
@@ -25,7 +25,7 @@ Follow [DD-066](../requirements/DD-066-offline-recovery.md) through the [form](.
 
 ### Upgrade and rollback rehearsal
 
-- Stop writes, save the old program version and take a protected backup of the complete world directory. Use the actual host's `DARK_DANCE_DATA_DIR`. The container uses `/worlds`. Never commit saves or use them in a public test.
+- Stop writes, save the old program version and take a protected backup of the complete world directory. Check the actual host’s save location. It may use `VELTHRAIN_DATA_DIR`, the older `DARK_DANCE_DATA_DIR` setting or the default `~/.dark-dance/worlds`. The container uses `/worlds`. Never commit saves or use them in a public test.
 - Start 0.31 on an isolated copy with a separate port, loopback binding and no production clients. It reads schemas 1, 2 and 3. Check roster slots, unclaimed loot, crown, account login, friends, escrow and an offline payout. Save, stop and reopen the same copy. Verify the records again.
 - Earlier hosts cannot read schema 3. To roll back, stop the new host, preserve the newer state separately and restore the old program **and its matching pre-upgrade backup**. A backup restore loses later changes, including credential rotation. Reconcile later activity and restrict access until account changes are resolved. Never lower the schema number manually.
 - Keep the 200-player admission limit. A full roster test measures storage and synchronous checkpoint delays. It cannot certify network capacity. See the [results](../evidence/safe-return.md).
@@ -46,4 +46,4 @@ For a new localisable action, add a stable ID to [English](../../src/i18n/en/not
 
 ## Before distribution
 
-Check every new asset against [the manifest](../../tools/asset-rights.json). Record its origin, evidence, terms, review status for commercial use and redistribution, and SHA-256. Run `npm run notices:check`. A successful digest check proves which files were tested. Resolve each relevant **review** entry separately before distribution. The [commercial review](commercial-readiness.md) covers the earlier release. The [new name study](../evidence/names.md) changes no public title or identifier.
+Check every new asset against [the manifest](../../tools/asset-rights.json). Record its origin, evidence, terms, review status for commercial use and redistribution, and SHA-256. Run `npm run notices:check`. A successful digest check proves which files were tested. Resolve each relevant **review** entry separately before distribution. The [commercial review](commercial-readiness.md) covers the earlier release. The [title study](../evidence/names.md) records the choice of Velthrain and the remaining checks.

@@ -21,7 +21,7 @@ const sign = (name, action = 'register', pass = password) => ({
 })
 
 async function world(t, options = {}) {
-  const dataDir = mkdtempSync(join(tmpdir(), 'dark-dance-public-'))
+  const dataDir = mkdtempSync(join(tmpdir(), 'velthrain-public-'))
   let http, shutdown
   const stop = () => {
     shutdown()
@@ -299,7 +299,7 @@ test('privacy changes cancel unwanted contact, gate incoming chat and persist ac
 test('only delivered chat is reportable and private owner actions affect live and future sessions', { timeout: 20000 }, async (t) => {
   const r = await world(t)
   const admin = (...args) => execFileSync(process.execPath, ['src/server/moderate.js', ...args], {
-    env: { ...process.env, DARK_DANCE_DATA_DIR: r.dataDir }, encoding: 'utf8',
+    env: { ...process.env, VELTHRAIN_DATA_DIR: r.dataDir }, encoding: 'utf8',
   })
   const a = await r.client(sign('Caster')), b = await r.client(sign('Healer')), c = await r.client(sign('Bard'))
   a.send({ type: 'clan', action: 'create', name: 'North Watch', color: '#114973' })
@@ -397,7 +397,7 @@ test('password-confirmed deletion removes linked data atomically, through the la
 
 test('public capacity controls concurrent play independently of saved accounts', async (t) => {
   for (const capacity of [NaN, 0, 2.5, 1001])
-    assert.throws(() => attachRooms(createServer(), { capacity }), /DARK_DANCE_REALM_SIZE/)
+    assert.throws(() => attachRooms(createServer(), { capacity }), /VELTHRAIN_REALM_SIZE/)
   const r = await world(t, { capacity: 1 })
   assert.deepEqual(r.status(), { available: true, online: 0, capacity: 1 })
   const first = await r.client(sign('Vilma'))

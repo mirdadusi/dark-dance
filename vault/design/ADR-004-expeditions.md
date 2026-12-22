@@ -1,6 +1,6 @@
 ---
 type: decision
-project: '[[vault/projects/dark-dance]]'
+project: '[[vault/projects/velthrain]]'
 area: Engineering
 status: active
 ---
@@ -55,4 +55,4 @@ The catalog and handlers load together. Each new continent still needs an explic
 
 ## How to verify
 
-Open [DD-015](../requirements/DD-015-norrveil.md), [DD-016](../requirements/DD-016-dwarves.md) or [DD-017](../requirements/DD-017-expeditions.md) in Vaultbench. Choose **Terminal → Run Task → Dark Dance · Run open requirement**. The project examples run with `npm run test:bdd`. Use `npm test` to include real socket clients, malformed saves, combat, stream and animation tests. Review the [release evidence](../evidence/where-the-stars-fell.md).
+Open [DD-015](../requirements/DD-015-norrveil.md), [DD-016](../requirements/DD-016-dwarves.md) or [DD-017](../requirements/DD-017-expeditions.md) in Vaultbench. Choose **Terminal → Run Task → Velthrain · Run open requirement**. The project examples run with `npm run test:bdd`. Use `npm test` to include real socket clients, malformed saves, combat, stream and animation tests. Review the [release evidence](../evidence/where-the-stars-fell.md).

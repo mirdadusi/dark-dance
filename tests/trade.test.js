@@ -220,7 +220,7 @@ test(
   'socket protocol saves both mages before reporting success and cancels on peer loss',
   { timeout: 5000 },
   async (t) => {
-    const dataDir = mkdtempSync(pathJoin(tmpdir(), 'dark-dance-trade-'))
+    const dataDir = mkdtempSync(pathJoin(tmpdir(), 'velthrain-trade-'))
     const server = createServer()
     const stop = attachRooms(server, { dataDir })
     t.after(() => {

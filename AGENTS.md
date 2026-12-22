@@ -1,4 +1,4 @@
-# Dark Dance workspace care
+# Velthrain workspace care
 
 - Check free space before builds. Use the existing installation and cached browser binaries when possible. Keep only the current generated web bundle, package ZIP and mobile test builds locally.
 - Use `npm run clean:preview` to inspect the capture policy. Run builds through npm so the prebuild storage check runs. Generated captures belong in `test-results/`. Keep deliberate showcase images in `previews/`.

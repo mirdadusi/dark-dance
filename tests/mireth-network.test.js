@@ -22,7 +22,7 @@ test(
   'Two sockets light opposite lamps, split both Mireth wards and restart during Orren’s last graft',
   { timeout: 90000 },
   async (t) => {
-    const dataDir = mkdtempSync(join(tmpdir(), 'dark-dance-mireth-'))
+    const dataDir = mkdtempSync(join(tmpdir(), 'velthrain-mireth-'))
     const store = partyStore(dataDir)
     const password = randomUUID()
     let halt, a, b

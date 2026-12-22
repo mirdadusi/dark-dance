@@ -1,6 +1,6 @@
 ---
 type: note
-project: '[[vault/projects/dark-dance]]'
+project: '[[vault/projects/velthrain]]'
 area: Art
 status: active
 ---
@@ -107,7 +107,7 @@ A rigid attachment, a deforming garment and a recorded action need different han
 ## 5. From a successful preview to a release
 
 - **Record permission first.** For each model, embedded texture, reference, rig, clip and derivative, record source URL, author, receipt reference, license and version, modification and commercial scope, raw redistribution, web delivery, attribution, owner, output path and SHA-256. A license allowing inclusion in a finished game might prohibit a public repository or downloadable model. Keep private evidence outside the checkout. If unclear, use a cleared substitute. Follow the [commercial review](commercial-readiness.md).
-- **Load safely.** Keep [GLTFLoader](https://threejs.org/docs/pages/GLTFLoader.html) out of sign-in. Use a reviewed asset list and fingerprinted, subpath-safe build URLs. The exercise's root-relative URL works only in the local example. The [static server](../../src/server/static-site.js) now serves GLB as `model/gltf-binary`. Only fingerprinted GLBs within the size budget qualify for [worker caching](../../public/vale-worker.js). Check the [file manifest](../../tools/asset-rights.json), run `npm run notices:check` and test under both / and /dark-dance/ before shipping. Keep the procedural fallback through failure, cancellation and offline revisits.
+- **Load safely.** Keep [GLTFLoader](https://threejs.org/docs/pages/GLTFLoader.html) out of sign-in. Use a reviewed asset list and fingerprinted, subpath-safe build URLs. The exercise's root-relative URL works only in the local example. The [static server](../../src/server/static-site.js) now serves GLB as `model/gltf-binary`. Only fingerprinted GLBs within the size budget qualify for [worker caching](../../public/vale-worker.js). Check the [file manifest](../../tools/asset-rights.json), run `npm run notices:check` and test under both / and /velthrain/ before shipping. Keep the procedural fallback through failure, cancellation and offline revisits.
 - **Own resources.** Decode outside the frame loop, stage all texture channels including roughness, metalness and occlusion, then swap complete objects. A late load must check that its destination still exists. Keep an instance's skeleton and mixer separate from shared geometry and textures. On removal stop actions, uncache the root, detach it and release instance resources. Only the last owner should dispose shared surfaces and close image bitmaps. Extend [hall cleanup](../../src/render/world/architecture.js#L942) for added children. The short local exercise relies on a page reload to discard its preview.
 - **Verify.** Run the checks below. Repeat the same path with cold and warm caches, high and reduced detail, and on physical phones and tablets. Compare p95 and worst frame time, draw calls, decoded textures and memory after ten room changes. Verify that missing files leave the quest playable. Document the result in Vaultbench using the [workflow](../workflow.md).
 

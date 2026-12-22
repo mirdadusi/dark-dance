@@ -22,7 +22,7 @@ test(
   'Two accounts take the railway, split both wards and resume at the third lock after a restart',
   { timeout: 90000 },
   async (t) => {
-    const dataDir = mkdtempSync(join(tmpdir(), 'dark-dance-othrys-'))
+    const dataDir = mkdtempSync(join(tmpdir(), 'velthrain-othrys-'))
     const store = partyStore(dataDir)
     const password = randomUUID()
     let halt, a, b

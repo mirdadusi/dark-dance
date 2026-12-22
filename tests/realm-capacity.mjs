@@ -17,7 +17,7 @@ import { readState } from '../src/net/stream.js'
 import { REALM_SIZE } from '../src/server/citizens.js'
 import { partyStore } from '../src/server/party-store.js'
 
-const capacity = Number(process.env.DARK_DANCE_REALM_SIZE ?? REALM_SIZE)
+const capacity = Number(process.env.VELTHRAIN_REALM_SIZE ?? process.env.DARK_DANCE_REALM_SIZE ?? REALM_SIZE)
 assert.ok(Number.isInteger(capacity) && capacity >= 2 && capacity <= REALM_SIZE)
 
 async function serve(dataDir, tls) {
@@ -76,7 +76,7 @@ async function run(count, seconds, hz) {
   assert.ok(Number.isInteger(seconds) && seconds >= 10 && seconds <= 600)
   assert.ok([10, 20, 30].includes(hz))
   assert.ok(Number.isInteger(count) && count >= 2 && count <= capacity)
-  const dataDir = mkdtempSync(join(tmpdir(), 'dark-dance-capacity-'))
+  const dataDir = mkdtempSync(join(tmpdir(), 'velthrain-capacity-'))
   const child = fork(new URL(import.meta.url), ['--server', dataDir, tls ? '--tls' : '--direct'])
   const exits = once(child, 'exit')
   const clients = []
@@ -93,7 +93,7 @@ async function run(count, seconds, hz) {
     if (!host) throw Error('Local test server exited before listening.')
     const origin = 'https://' + host
     async function seat(i) {
-      const dest = tls ? 'wss://' + host + '/dark-dance/party?stream=2' : 'ws://' + host + '/party?stream=2'
+      const dest = tls ? 'wss://' + host + '/velthrain/party?stream=2' : 'ws://' + host + '/party?stream=2'
       // The TLS proxy obtains its peer address from a real loopback socket.
       const options = tls
         ? { ca, localAddress: '127.10.' + Math.floor(i / 250) + '.' + (1 + (i % 250)) }

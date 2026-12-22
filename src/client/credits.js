@@ -5,9 +5,14 @@ import philosophy from '../../PHILOSOPHY.md?raw'
 import notices from '../../THIRD_PARTY_NOTICES.md?raw'
 
 export function showCredits(target) {
-  target.replaceChildren()
+  const source = document.createElement('a')
+  source.href = 'https://github.com/mirdadusi/velthrain'
+  source.target = '_blank'
+  source.rel = 'noopener noreferrer'
+  source.textContent = tr('game.sourceCode')
+  target.replaceChildren(source)
   for (const [label, text] of [
-    ['Dark Dance · MIT', license],
+    ['Velthrain · MIT', license],
     ['M.I.R.D.A.', philosophy],
     [tr('map.notices'), notices],
   ]) {

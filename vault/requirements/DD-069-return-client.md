@@ -1,7 +1,7 @@
 ---
 id: DD-069
 type: requirement
-project: '[[vault/projects/dark-dance]]'
+project: '[[vault/projects/velthrain]]'
 area: Engineering
 status: active
 ---
@@ -16,7 +16,7 @@ Show both versions and deliver translatable feedback with a stable action ID. Cl
 Scenario: Wrapper version
   Given an existing iPhone launcher on the shared web build
   When the player opens version diagnostics
-  Then the current game and the 0.11.0 shell are identified separately
+  Then the current game and the 0.31.0 shell are identified separately
 
 Scenario: Combat travel
   Given a returning mage carrying a passage scroll during combat

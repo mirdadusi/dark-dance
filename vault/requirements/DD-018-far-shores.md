@@ -1,7 +1,7 @@
 ---
 id: DD-018
 type: requirement
-project: '[[vault/projects/dark-dance]]'
+project: '[[vault/projects/velthrain]]'
 area: World
 status: active
 ---

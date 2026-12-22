@@ -1,14 +1,16 @@
-# Dark Dance device settings
+# Velthrain device settings
 
-In the 0.11.0 (1100) Android and iOS apps, open **Device settings & haptics** from the game menu. Choose **Low**, **Balanced**, **High** or **Ultra** graphics, set game volume and switch combat haptics on or off. Tap **Apply** to save on this device. **Cancel** discards edits. The defaults are Balanced, 45% and haptics on. Feedback depends on device support and system settings.
+In the 0.31.0 (3100) Android and iOS apps, open **Device settings & haptics** from the game menu. Choose **Low**, **Balanced**, **High** or **Ultra** graphics, set game volume and switch combat haptics on or off. Tap **Apply** to save on this device. **Cancel** discards edits. The defaults are Balanced, 45% and haptics on. Feedback depends on device support and system settings.
 
-The loading screen shows web page progress. **Reconnect** retries failed loads. The [live game](https://relax.inspaired.tech/dark-dance/) must also serve the matching web code for the native menu and feedback to work.
+The loading screen shows web page progress. **Reconnect** retries failed loads. The [live game](https://relax.inspaired.tech/velthrain/) must also serve the matching web code for the native menu and feedback to work.
 
 ## Integration
 
 Both clients restrict the settings bridge to the main game document. Android transfers a dedicated message port to the game origin. iOS checks the sending frame and URL in WebKit. Neither client exposes general native method calls. The interface accepts one string of at most 48 characters.
 
-| Call to `window.DarkDanceNative` | Action |
+Tapping the [privacy policy](https://relax.inspaired.tech/velthrain/privacy.html) opens the system browser. The contact link opens a mail composer addressed to the published support address. These actions leave the game loaded and give neither destination a settings bridge. The launchers accept only those exact addresses, with optional English or Czech fragment on the policy.
+
+| Call to `window.VelthrainNative` | Action |
 | --- | --- |
 | `settings` | Open the native sheet or dialog |
 | `sync` | Request saved device preferences |
@@ -24,5 +26,6 @@ The game listens for `dd-native-settings` on `window` at startup. Startup, sync 
 3. Apply changes, toggle sound in the game and relaunch. Check both menus reflect the saved values.
 4. On supported hardware, cast, land a hit, take damage and level up. Disable haptics and repeat. Check that backgrounding suspends feedback.
 5. Export a private party mage with the system picker, then reopen settings. Check the two operations remain independent.
+6. Under **Privacy & safety**, open the policy in English and Czech. Return to the game. Open the support composer and cancel without sending. Confirm other outside links are blocked.
 
 See [mobile builds and verification](README.md) for SDK requirements and test artifacts.

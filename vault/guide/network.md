@@ -1,6 +1,6 @@
 ---
 type: note
-project: '[[vault/projects/dark-dance]]'
+project: '[[vault/projects/velthrain]]'
 status: active
 area: Engineering
 ---
@@ -167,7 +167,7 @@ To try the browser with a new local save directory on macOS or Linux, start in a
 ```sh
 sandbox=$(mktemp -d)
 printf '%s\n' "$sandbox"
-DARK_DANCE_DATA_DIR="$sandbox" HOST=127.0.0.1 PORT=4177 npm run dev
+VELTHRAIN_DATA_DIR="$sandbox" HOST=127.0.0.1 PORT=4177 npm run dev
 ```
 
 In a second terminal, check the loopback host.
@@ -177,7 +177,7 @@ curl -fsS http://127.0.0.1:4177/health
 curl -fsS http://127.0.0.1:4177/realm-status
 ```
 
-Open [the local game](http://127.0.0.1:4177/), sign in with a disposable local account and earn progress. Stop the host with Control-C and wait for it to exit. Restart with the same `DARK_DANCE_DATA_DIR="$sandbox" HOST=127.0.0.1 PORT=4177 npm run dev` in the original shell. Sign back in and compare progress. Remove only the test directory you created after stopping the host and finishing your checks.
+Open [the local game](http://127.0.0.1:4177/), sign in with a disposable local account and earn progress. Stop the host with Control-C and wait for it to exit. Restart with the same `VELTHRAIN_DATA_DIR="$sandbox" HOST=127.0.0.1 PORT=4177 npm run dev` in the original shell. Sign back in and compare progress. Remove only the test directory you created after stopping the host and finishing your checks.
 
 Use one writer per data directory. Keep the directory outside the web assets. The development default is `~/.dark-dance/dev-worlds` and the ordinary start command defaults to `~/.dark-dance/worlds`. Before a real upgrade, stop the writer cleanly, retain a private backup, and test restore in isolation. If a valid account appears missing, first check which mode, origin and directory you opened. A missing public save causes a fresh realm to be initialized.
 
@@ -190,4 +190,4 @@ Use one writer per data directory. Keep the directory outside the web assets. Th
 | A boss cue is missing after travel | Check the current expedition key, projected room slot, `patch.reset` and previous view. |
 | Progress is missing after restart | Check save warnings, free space, selected store and last successful checkpoint. Preserve the existing files for diagnosis. |
 
-The server's configured login ceiling is separate from the number of saved accounts and from measured throughput. `DARK_DANCE_REALM_SIZE` accepts 1 through 1,000 concurrent public logins. The public roster supports 2,048 saved accounts. A private party supports eight online and 64 saved mages. `/realm-status` reports the running process's current capacity. Measure throughput separately on the target hardware before changing that ceiling.
+The server's configured login ceiling is separate from the number of saved accounts and from measured throughput. `VELTHRAIN_REALM_SIZE` accepts 1 through 1,000 concurrent public logins. The public roster supports 2,048 saved accounts. A private party supports eight online and 64 saved mages. `/realm-status` reports the running process's current capacity. Measure throughput separately on the target hardware before changing that ceiling.

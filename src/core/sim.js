@@ -36,7 +36,7 @@ import {
 export { MAX_LEVEL, xpFor }
 import { BUILDINGS } from '../world/houses.js'
 import { restoreStories, validStoryAction, storyAction, storyKill, storyVisit } from '../world/stories.js'
-// Dark Dance combat rules. Both the local campaign and the host run this model.
+// Velthrain combat rules. Both the local campaign and the host run this model.
 // Distances use world units and all clock values are in simulation seconds.
 import { SITES, walkable, obstacle, actorRadius, clearShot } from '../world/land.js'
 import {

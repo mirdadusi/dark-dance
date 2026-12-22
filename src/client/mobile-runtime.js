@@ -1,11 +1,11 @@
 import pkg from '../../package.json' with { type: 'json' }
 
-// The original shells advertise their release line only. Newer clients may
-// supply a patch as well. This label is informational, never an access check.
+const shellVersion = /(?:^|\s)Velthrain(Android|iOS)\/(\d{1,4}\.\d{1,4}(?:\.\d{1,4})?)(?=\s|$)/
+
+// The installed shell can run a newer web build. Each reports its own version.
 export function clientBuild(userAgent) {
-  const match = /(?:^|\s)DarkDance(Android|iOS)\/(\d{1,4}\.\d{1,4}(?:\.\d{1,4})?)(?=\s|$)/.exec(userAgent)
-  const release = match?.[2] === '0.11' ? '0.11.0' : match?.[2]
-  return { game: pkg.version, shell: match ? match[1] + ' ' + release : 'Web' }
+  const match = shellVersion.exec(userAgent)
+  return { game: pkg.version, shell: match ? match[1] + ' ' + match[2] : 'Web' }
 }
 
 // Device settings are carried over a small, first-party bridge. Never send
@@ -13,8 +13,9 @@ export function clientBuild(userAgent) {
 export const qualities = [0.75, 1, 1.25, 2]
 
 export function mobileDevice(win) {
-  const version = /DarkDance(?:Android|iOS)\/(\d+)\.(\d+)/.exec(win.navigator.userAgent)
-  const native = !!version && (Number(version[1]) > 0 || Number(version[2]) >= 11)
+  const version = shellVersion.exec(win.navigator.userAgent)?.[2]
+  const [major, minor] = version?.split('.').map(Number) ?? []
+  const native = !!version && (major > 0 || minor >= 31)
   return {
     native,
     mobile:
@@ -29,9 +30,9 @@ export function nativeBridge(win, apply) {
   let haptics = true,
     last = -Infinity
   function send(command) {
-    if (!native || typeof win.DarkDanceNative !== 'function') return false
+    if (!native || typeof win.VelthrainNative !== 'function') return false
     try {
-      win.DarkDanceNative(command)
+      win.VelthrainNative(command)
       return true
     } catch {
       return false

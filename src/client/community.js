@@ -5,19 +5,18 @@ import { conduct } from './safety-ui.js'
 import { mageChoice } from './mage-choice.js'
 import { esc } from './expansion.js'
 import { ROOMS, interiorAt, VILLAGES } from '../world/places.js'
-import { isLocal } from '../net/online.js'
+import { isLocal, publicGame } from '../net/online.js'
 
 const $ = (s) => document.querySelector(s)
 const tab = (id, name, on) =>
   `<button type="button" data-channel="${id}" aria-pressed="${on}">${name}</button>`
 const entry = (id, label, who) =>
   `<button type="button" class="framed" data-social="${id}" data-person="${who}">${label}</button>`
-const serverURL = 'https://relax.inspaired.tech/dark-dance/?realm=1'
 
 export function gateway(last, login, saved, appearance, accepted, lineage) {
   return `<aside class="gateArt" data-lineage-art="${lineage}" data-mage="${
     appearance === 'woman' ? 'woman' : 'man'
-  }"><strong>Dark Dance</strong><span>A Nail for the Sky</span></aside>
+  }"><strong class="wordmark" role="img" aria-label="Velthrain">VELTHR<b>AI</b>N</strong><span>Safe Return to the Vale</span></aside>
   <div class="gateway">
     ${languageSelect()}
     <div class="census" role="status">${tr('entry.connectingToTheVale')}</div>
@@ -66,7 +65,7 @@ export function gateway(last, login, saved, appearance, accepted, lineage) {
           : ''
       }
     </form>
-    <a class="onlinePortal" href="${serverURL}" ${isLocal ? '' : 'hidden'}>${tr(
+    <a class="onlinePortal" href="${publicGame}?realm=1" ${isLocal ? '' : 'hidden'}>${tr(
     'entry.playOnInspairedTech',
   )}</a>
     <div class="otherModes"><button class="separate" data-do="enter">${

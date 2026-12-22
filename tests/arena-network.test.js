@@ -14,7 +14,7 @@ test(
   'Packed and standard clients exchange private challenges and respect invitation privacy and blocks',
   { timeout: 30000 },
   async (t) => {
-    const dataDir = mkdtempSync(join(tmpdir(), 'dark-dance-arena-'))
+    const dataDir = mkdtempSync(join(tmpdir(), 'velthrain-arena-'))
     const server = createServer()
     const stop = attachRooms(server, { dataDir })
     t.after(() => {

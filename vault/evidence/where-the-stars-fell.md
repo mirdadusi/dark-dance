@@ -1,6 +1,6 @@
 ---
 type: note
-project: '[[vault/projects/dark-dance]]'
+project: '[[vault/projects/velthrain]]'
 area: Engineering
 status: active
 ---
@@ -16,7 +16,7 @@ status: active
 | What did the architecture review uncover? | The [five projection regressions](../../tests/expedition-stream.test.js) exercise lantern priority in a crowd, travel during a cast, stale actors on the older protocol, world hunt news and spatial sound. The [review](../design/ADR-004-expeditions.md) records ownership, design patterns and remaining risks. |
 | Does the rig follow combat? | The [actor checks](../../tests/norrveil-actors.test.js) exercise grip and release timing, dwarf proportions, equipment, creature gaits and reconstructing a dive from a snapshot. |
 | Can the UI guide a player? | The [browser tour](../../tests/norrveil-browser.mjs) creates a dwarf, changes appearance, sails, walks to Yrsa, reloads and returns. Restored fixtures test Torven, both doors, all notes, the first relay handoff, summons and reward controls on desktop and phone layouts. |
-| Can a contributor trace each behavior? | [DD-015](../requirements/DD-015-norrveil.md), [DD-016](../requirements/DD-016-dwarves.md) and [DD-017](../requirements/DD-017-expeditions.md) add ten executable scenarios. The [project](../projects/dark-dance.md) now has 17 requirements and 38 scenarios. |
+| Can a contributor trace each behavior? | [DD-015](../requirements/DD-015-norrveil.md), [DD-016](../requirements/DD-016-dwarves.md) and [DD-017](../requirements/DD-017-expeditions.md) add ten executable scenarios. The [project](../projects/velthrain.md) now has 17 requirements and 38 scenarios. |
 
 ## Run again
 

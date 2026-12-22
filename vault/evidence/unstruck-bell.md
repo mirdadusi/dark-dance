@@ -1,13 +1,13 @@
 ---
 type: note
-project: '[[vault/projects/dark-dance]]'
+project: '[[vault/projects/velthrain]]'
 area: Engineering
 status: active
 ---
 
 # The Unstruck Bell · 0.22.0
 
-[Journey](../design/dhoram.md) · [Guide](../guide/start.md) · [Project](../projects/dark-dance.md)
+[Journey](../design/dhoram.md) · [Guide](../guide/start.md) · [Project](../projects/velthrain.md)
 
 ## What the tests exercise
 

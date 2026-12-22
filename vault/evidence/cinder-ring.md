@@ -1,13 +1,13 @@
 ---
 type: note
-project: '[[vault/projects/dark-dance]]'
+project: '[[vault/projects/velthrain]]'
 area: Engineering
 status: active
 ---
 
 # Cinder Ring verification
 
-[Release guide](../guide/cinder-ring.md) · [Executable requirements](../projects/dark-dance.md)
+[Release guide](../guide/cinder-ring.md) · [Executable requirements](../projects/velthrain.md)
 
 ## Two different measurements
 

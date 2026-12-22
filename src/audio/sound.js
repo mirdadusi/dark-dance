@@ -1,4 +1,4 @@
-// Dark Dance • a slow sarabande in D minor. Everything, including the
+// Velthrain • a slow sarabande in D minor. Everything, including the
 // stereo hall response and the bowed-string waveform, is made locally.
 import { createRiftSound } from './rift-sound.js'
 

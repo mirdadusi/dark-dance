@@ -7,16 +7,16 @@ import { join as path } from 'node:path'
 import { chromium } from 'playwright'
 import { createWorld, join, saveWorld, advanceTime } from '../src/core/sim.js'
 
-const data = mkdtempSync(path(tmpdir(), 'dark-dance-underking-'))
+const data = mkdtempSync(path(tmpdir(), 'velthrain-underking-'))
 const port = 5087
 const server = spawn(process.execPath, ['server.js', ...process.argv.slice(2)], {
   env: {
     ...process.env,
     PORT: String(port),
     HOST: '127.0.0.1',
-    DARK_DANCE_DATA_DIR: data,
-    DARK_DANCE_PUBLIC_URL: '',
-    DARK_DANCE_HOST_KEY: '',
+    VELTHRAIN_DATA_DIR: data,
+    VELTHRAIN_PUBLIC_URL: '',
+    VELTHRAIN_HOST_KEY: '',
   },
   stdio: ['ignore', 'pipe', 'inherit'],
 })

@@ -1,10 +1,10 @@
 {
-  "name": "dark-dance",
+  "name": "velthrain",
   "private": true,
   "version": "0.31.0",
   "license": "MIT",
-  "repository": "github:mirdadusi/dark-dance",
-  "homepage": "https://relax.inspaired.tech/dark-dance/",
+  "repository": "github:mirdadusi/velthrain",
+  "homepage": "https://relax.inspaired.tech/velthrain/",
   "type": "module",
   "scripts": {
     "dev": "node server.js --dev",

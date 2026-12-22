@@ -1,15 +1,15 @@
 ---
 type: note
-project: '[[vault/projects/dark-dance]]'
+project: '[[vault/projects/velthrain]]'
 area: Engineering
 status: active
 ---
 
 # Commercial release and name review · 0.30.0
 
-For the 0.31 follow-up, see the [new title study](../evidence/names.md) and [asset inventory](../../tools/asset-rights.json).
+This review covers **Dark Dance**, the title used for 0.30.0. The project has since adopted **Velthrain**. See the [title decision and remaining checks](../evidence/names.md) and [asset inventory](../../tools/asset-rights.json).
 
-22 December 2026 · Reviewed `18e035e` and the local [0.30.0 release](https://github.com/mirdadusi/dark-dance/releases/tag/v0.30.0) package. This is a preliminary risk assessment for a Czech developer considering EU and US distribution. It grants no rights, changes no license and cannot establish trademark priority.
+22 December 2026 · Reviewed `18e035e` and the local [0.30.0 release](https://github.com/mirdadusi/velthrain/releases/tag/v0.30.0) package. This is a preliminary risk assessment for a Czech developer considering EU and US distribution. It grants no rights, changes no license and cannot establish trademark priority.
 
 **Yes, we can keep the software open source and charge for it.** The most urgent decision concerns the product name. Another fantasy video game already uses the identical title. Get clearance for the current public use now and hold new store submissions, ad spend and merchandise under this name while evaluating a more distinctive replacement.
 

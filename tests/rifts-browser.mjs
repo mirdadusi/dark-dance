@@ -6,16 +6,16 @@ import { existsSync, mkdtempSync, mkdirSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { chromium } from 'playwright'
-const data = mkdtempSync(join(tmpdir(), 'dark-dance-rifts-'))
+const data = mkdtempSync(join(tmpdir(), 'velthrain-rifts-'))
 const root = 'http://127.0.0.1:5094/'
 const server = spawn(process.execPath, ['server.js', ...process.argv.slice(2)], {
   env: {
     ...process.env,
     PORT: '5094',
     HOST: '127.0.0.1',
-    DARK_DANCE_DATA_DIR: data,
-    DARK_DANCE_PUBLIC_URL: '',
-    DARK_DANCE_HOST_KEY: '',
+    VELTHRAIN_DATA_DIR: data,
+    VELTHRAIN_PUBLIC_URL: '',
+    VELTHRAIN_HOST_KEY: '',
   },
   stdio: ['ignore', 'pipe', 'inherit'],
 })

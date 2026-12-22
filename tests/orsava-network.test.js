@@ -17,7 +17,7 @@ test(
   'Two online mages share the mirrors, defeat both bosses and restore a live tether across a restart',
   { timeout: 50000 },
   async (t) => {
-    const dataDir = mkdtempSync(join(tmpdir(), 'dark-dance-orsava-'))
+    const dataDir = mkdtempSync(join(tmpdir(), 'velthrain-orsava-'))
     const store = partyStore(dataDir)
     const password = randomUUID()
     let halt, a, b

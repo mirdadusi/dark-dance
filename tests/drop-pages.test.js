@@ -10,7 +10,7 @@ import { PUBLIC_CODE } from '../src/server/citizens.js'
 import { PAGE_THRESHOLD, PAGE_SCHEMA } from '../src/server/drop-pages.js'
 
 test('a growing public roster upgrades and shrinks without mixing dormant drops, balances or owners', t => {
-  const dir = mkdtempSync(pathJoin(tmpdir(), 'dark-dance-pages-'))
+  const dir = mkdtempSync(pathJoin(tmpdir(), 'velthrain-pages-'))
   t.after(() => rmSync(dir, { recursive: true, force: true }))
   const file = pathJoin(dir, PUBLIC_CODE + '.dd-world.json')
   const store = partyStore(dir)
