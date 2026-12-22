@@ -11,7 +11,7 @@ status: active
 
 Generated with `npm run guide:write`. Run `npm run guide:check` after moving a file or changing an export.
 
-572 source, configuration and test files. The 361 files in src contain 83410 lines. Local imports include re-exports, literal dynamic imports and relative stylesheet references. Counts exclude third-party packages. A dash in the checks column means no test imports the file directly. Browser tests also exercise modules through the game.
+572 source, configuration and test files. The 361 files in src contain 83420 lines. Local imports include re-exports, literal dynamic imports and relative stylesheet references. Counts exclude third-party packages. A dash in the checks column means no test imports the file directly. Browser tests also exercise modules through the game.
 
 ## Where to start
 
@@ -208,7 +208,7 @@ Shared screen layout, typography, HUD and touch styling.
 | [base.css](../../src/client/styles/base.css) | 440 | 0 / 1 | — | — |
 | [frontiers.css](../../src/client/styles/frontiers.css) | 283 | 0 / 1 | — | — |
 | [hud.css](../../src/client/styles/hud.css) | 889 | 0 / 1 | — | — |
-| [panels.css](../../src/client/styles/panels.css) | 314 | 0 / 1 | — | — |
+| [panels.css](../../src/client/styles/panels.css) | 324 | 0 / 1 | — | — |
 | [safety.css](../../src/client/styles/safety.css) | 126 | 0 / 1 | — | — |
 | [shores.css](../../src/client/styles/shores.css) | 457 | 0 / 1 | — | — |
 
@@ -776,7 +776,7 @@ Node checks, executable specification steps, socket clients, load tools and brow
 | [combat-profile.mjs](../../tests/combat-profile.mjs) | 66 | 1 / 0 | [sim.js](../../src/core/sim.js) | — |
 | [commons-browser.mjs](../../tests/commons-browser.mjs) | 176 | 0 / 0 | — | — |
 | [commons.test.js](../../tests/commons.test.js) | 414 | 2 / 0 | [rooms.js](../../src/rooms.js), [citizens.js](../../src/server/citizens.js) | — |
-| [controls-browser.mjs](../../tests/controls-browser.mjs) | 206 | 0 / 0 | — | — |
+| [controls-browser.mjs](../../tests/controls-browser.mjs) | 207 | 0 / 0 | — | — |
 | [controls-input.test.js](../../tests/controls-input.test.js) | 182 | 1 / 0 | [controls.js](../../src/client/controls.js) | — |
 | [depths.test.js](../../tests/depths.test.js) | 230 | 3 / 0 | [sim.js](../../src/core/sim.js), [land.js](../../src/world/land.js), [places.js](../../src/world/places.js) | — |
 | [dhoram-art.test.js](../../tests/dhoram-art.test.js) | 162 | 11 / 0 | [masonry.js](../../src/render/world/masonry.js), [dhoram-cities.js](../../src/expeditions/dhoram/dhoram-cities.js), [dhoram-gorge.js](../../src/expeditions/dhoram/dhoram-gorge.js) | — |

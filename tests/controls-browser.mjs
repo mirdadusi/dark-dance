@@ -160,6 +160,7 @@ async function tour(touch) {
   await page.click('#panel [data-do="settings"]')
   await page.waitForSelector('#frameReport')
   assert.match(await page.innerText('#frameReport'), /fps .*longest frame .* px/)
+  assert.equal(await page.locator('#frameReport').evaluate(el => getComputedStyle(el).display), 'block')
   assert.equal(await page.isChecked('#adaptive'), true)
   await page.uncheck('#adaptive')
   for (const [quality, limit] of [
