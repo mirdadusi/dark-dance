@@ -28,6 +28,7 @@ try {
     'PHILOSOPHY.md',
     'THIRD_PARTY_NOTICES.md',
     '.gitignore',
+    'previews/cinder-ring.jpg',
     'previews/othrys-chalkhaven.jpg',
     'previews/othrys-highlands.jpg',
     'previews/othrys-starfall.jpg',

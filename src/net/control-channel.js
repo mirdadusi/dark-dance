@@ -9,7 +9,7 @@ export function controlChannel() {
     const dx = sample.x || 0,
       dz = sample.z || 0
     const moving = dx !== 0 || dz !== 0
-    if (!(sample.cast >= 0 || sample.action) && moving === (x !== 0 || z !== 0)) {
+    if (!(sample.jump || sample.cast >= 0 || sample.action) && moving === (x !== 0 || z !== 0)) {
       if (!moving) return false
       if ((dx - x) ** 2 + (dz - z) ** 2 < 0.04 && now - last < 160) return false
     }

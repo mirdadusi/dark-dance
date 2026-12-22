@@ -6,6 +6,7 @@ Dark-Dance*.zip
 mobile-builds/
 previews/*
 !previews/age-moon.jpg
+!previews/cinder-ring.jpg
 *.dd-world.json*
 *.mage.json*
 .dark-dance/

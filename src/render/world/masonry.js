@@ -1,15 +1,32 @@
 import * as T from 'three'
 import { weathering } from '../patina.js'
 import { flameAt } from './fire.js'
+import { finishNow } from '../slices.js'
 
 // Primitive templates are shared by all regions. Vertices are written straight
 // into the final per-material batches when a region first comes into view.
 const cube = new T.BoxGeometry(1, 1, 1)
 const fruit = new T.IcosahedronGeometry(1, 0)
 const round = new T.SphereGeometry(1, 10, 7)
+const triangle = new T.BufferGeometry()
+triangle.setAttribute('position', new T.BufferAttribute(new Float32Array(9), 3))
+triangle.setAttribute('uv', new T.BufferAttribute(new Float32Array(6), 2))
+const identity = new T.Quaternion()
 const drums = new Map()
 const up = new T.Vector3(0, 1, 0)
 const maxPlots = 128
+
+// Each preparation has its own queue so a teleport can finish a different
+// zone immediately. Geometry is private until the last material is complete.
+export function* stageMasonry(region, build) {
+  const jobs = []
+  const plan = build((x, z, interior) => region(x, z, interior, jobs))
+  const data = plan.next ? yield* plan : plan
+  yield
+  for (const job of jobs) yield* job
+  return data
+}
+
 const coverAt = `
   vec3 focusVS = (viewMatrix * vec4(hero,1.)).xyz;
   vec3 d = vViewPosition + focusVS;
@@ -185,15 +202,13 @@ export function masonryKit(surface, halo) {
     inHouse,
     sightline,
     opacities,
-    region(ox, oz, interior = false) {
+    region(ox, oz, interior = false, jobs = null) {
       const group = new T.Group()
       group.position.set(ox, 0, oz)
       const lamps = [],
         buckets = new Map(),
         tint = new T.Color()
-      const pos = new T.Vector3(),
-        normal = new T.Vector3(),
-        axis = new T.Vector3()
+      const basis = new T.Matrix4(), axis = new T.Vector3()
       const q = new T.Quaternion(),
         angles = new T.Euler()
       let plot = 0
@@ -207,7 +222,7 @@ export function masonryKit(surface, halo) {
       // Queue primitive transforms, then allocate exactly the storage needed by
       // each material once. A large cathedral used to grow six arrays of JS
       // numbers repeatedly before copying them all to the final GPU buffers.
-      function add(type, color, g, x, y, z, w, h, d, yaw = 0, roll = 0, pitch = 0, rotation = null) {
+      function add(type, color, g, x, y, z, w, h, d, yaw = 0, roll = 0, pitch = 0, rotation = null, points = null) {
         if (plot) plots[plot].top = Math.max(plots[plot].top, y + h * 0.5)
         if (!buckets.has(type)) buckets.set(type, { vertices: 0, count: 0, parts: [] })
         const bucket = buckets.get(type)
@@ -215,11 +230,12 @@ export function masonryKit(surface, halo) {
         bucket.count += g.index?.count ?? g.attributes.position.count
         const base = typeof interior === 'function' ? interior(z) - 0.1 : 0
         const code = interior && y + h * 0.5 <= base + 0.205 ? maxPlots : plot
-        const rot = rotation || q.setFromEuler(angles.set(pitch, yaw, roll, 'YZX'))
-        bucket.parts.push({ color, g, x, y, z, w, h, d, rot: rot.clone(), code })
+        const rot = rotation ? rotation.clone()
+          : yaw || roll || pitch ? new T.Quaternion().setFromEuler(angles.set(pitch, yaw, roll, 'YZX'))
+          : identity
+        bucket.parts.push({ color, g, x, y, z, w, h, d, rot, code, points })
       }
-      function batch(type, { vertices, count, parts }) {
-        const geometry = new T.BufferGeometry()
+      function* batch(geometry, type, { vertices, count, parts }) {
         const position = new Float32Array(3 * vertices)
         const normals = new Int16Array(3 * vertices)
         const uv = new Float32Array(2 * vertices)
@@ -227,8 +243,22 @@ export function masonryKit(surface, halo) {
         const ids = new Uint8Array(vertices)
         const indices = vertices < 65535 ? new Uint16Array(count) : new Uint32Array(count)
         const scale = maps[type][1]
-        let origin = 0, cursor = 0
-        for (const { color, g, x, y, z, w, h, d, rot, code } of parts) {
+        let origin = 0, cursor = 0, next = 1024
+        for (const { color, g, x, y, z, w, h, d, rot, code, points } of parts) {
+          if (origin >= next) {
+            next = origin + 1024
+            yield
+          }
+          // Each stained glass pane is consumed in one pass. Thousands of
+          // triangles can share a scratch template, even across staged jobs.
+          if (g === triangle) {
+            for (let i = 0; i < 3; ++i) {
+              const [x, y, z] = points[i]
+              g.attributes.position.setXYZ(i, x, y, z)
+              g.attributes.uv.setXY(i, x * 0.42 + z * 0.017, y * 0.42)
+            }
+            g.computeVertexNormals()
+          }
           const { position: p, normal: n, uv: t } = g.attributes
           const light = type === 'glow' ? 1 : 0.98 + Math.sin(7 * x + y + z * 2.7) * 0.064
           tint.set(color)
@@ -236,30 +266,40 @@ export function masonryKit(surface, halo) {
           const green = Math.min(255, Math.round(255 * light * tint.g))
           const blue = Math.min(255, Math.round(255 * light * tint.b))
           const sx = Math.max(1, (w * 6.28) / scale), sy = Math.max(1, h / scale)
+          // Rotate once per part. The inverse scale preserves normal direction
+          // on stretched drums and ellipsoids. Box normals are axial already.
+          const m = basis.makeRotationFromQuaternion(rot).elements
           for (let i = 0; i < p.count; i++) {
-            const a = p.getX(i) * w, b = p.getY(i) * h, c = p.getZ(i) * d
-            pos.set(a, b, c).applyQuaternion(rot)
-            if (g === cube) normal.fromBufferAttribute(n, i)
-            else normal.set(n.getX(i) / w, n.getY(i) / h, n.getZ(i) / d).normalize()
-            normal.applyQuaternion(rot)
+            const v = 3 * i
+            const a = p.array[v] * w, b = p.array[v + 1] * h, c = p.array[v + 2] * d
+            let nx = n.array[v], ny = n.array[v + 1], nz = n.array[v + 2]
+            if (g !== cube) {
+              nx /= w
+              ny /= h
+              nz /= d
+              const length = Math.sqrt(nx * nx + ny * ny + nz * nz) || 1
+              nx /= length
+              ny /= length
+              nz /= length
+            }
             const j = origin + i, k = 3 * j
-            position[k] = x + pos.x
-            position[k + 1] = y + pos.y
-            position[k + 2] = z + pos.z
+            position[k] = x + m[0] * a + m[4] * b + m[8] * c
+            position[k + 1] = y + m[1] * a + m[5] * b + m[9] * c
+            position[k + 2] = z + m[2] * a + m[6] * b + m[10] * c
             ids[j] = code
-            normals[k] = normal.x * 32767
-            normals[k + 1] = normal.y * 32767
-            normals[k + 2] = normal.z * 32767
+            normals[k] = (m[0] * nx + m[4] * ny + m[8] * nz) * 32767
+            normals[k + 1] = (m[1] * nx + m[5] * ny + m[9] * nz) * 32767
+            normals[k + 2] = (m[2] * nx + m[6] * ny + m[10] * nz) * 32767
             colors[k] = red
             colors[k + 1] = green
             colors[k + 2] = blue
             if (g === cube) {
-              const top = Math.abs(n.getY(i)) > 0.8
-              uv[j * 2] = (Math.abs(n.getX(i)) > 0.8 || (type === 'roof' && top) ? c + z : a + x) / scale
+              const top = Math.abs(ny) > 0.8
+              uv[j * 2] = (Math.abs(nx) > 0.8 || (type === 'roof' && top) ? c + z : a + x) / scale
               uv[j * 2 + 1] = (top ? (type === 'roof' ? a + x : -c - z) : b + y) / scale
             } else {
-              uv[j * 2] = t.getX(i) * sx
-              uv[j * 2 + 1] = t.getY(i) * sy
+              uv[j * 2] = t.array[2 * i] * sx
+              uv[j * 2 + 1] = t.array[2 * i + 1] * sy
             }
           }
           if (g.index) {
@@ -274,7 +314,12 @@ export function masonryKit(surface, halo) {
         geometry.setAttribute('uv', new T.BufferAttribute(uv, 2))
         geometry.setAttribute('color', new T.BufferAttribute(colors, 3, true))
         geometry.setIndex(new T.BufferAttribute(indices, 1))
-        return geometry
+        // Compute bounds before the first camera sees the mesh.
+        if (jobs) {
+          yield
+          geometry.computeBoundingSphere()
+          yield
+        }
       }
       const box = (type, c, x, y, z, w, h, d, yaw, roll, pitch) =>
         add(type, c, cube, x, y, z, w, h, d, yaw, roll, pitch)
@@ -302,6 +347,7 @@ export function masonryKit(surface, halo) {
         add(type, c, drums.get('pipe'), (X + x) / 2, (Y + y) / 2, (Z + z) / 2, r, h, r, 0, 0, 0, q)
       }
       function face(type, c, points) {
+        if (points.length === 3) return add(type, c, triangle, 0, 0, 0, 1, 1, 1, 0, 0, 0, null, points)
         const p = points.flat(),
           g = new T.BufferGeometry()
         g.setAttribute('position', new T.Float32BufferAttribute(p, 3))
@@ -331,7 +377,10 @@ export function masonryKit(surface, halo) {
       function finish() {
         let banner = null
         for (const [type, b] of buckets) {
-          const geometry = batch(type, b)
+          const geometry = new T.BufferGeometry()
+          const work = batch(geometry, type, b)
+          if (jobs) jobs.push(work)
+          else finishNow(work)
           let m = material(type)
           if (type === 'banner') {
             const source = m

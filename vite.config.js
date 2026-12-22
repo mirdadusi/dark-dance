@@ -1,8 +1,25 @@
 import { defineConfig } from 'vite'
+import { createHash } from 'node:crypto'
+import { readFileSync, readdirSync } from 'node:fs'
+
+// The same unmodified JPGs ship in web and native builds. Give the web
+// renderer a stable revision per file, independent of the app release.
+const art = new URL('./public/assets/', import.meta.url)
+const revisions = Object.fromEntries(
+  readdirSync(art)
+    .filter((name) => name.endsWith('_1k.jpg'))
+    .map((name) => [
+      name,
+      createHash('sha256')
+        .update(readFileSync(new URL(name, art)))
+        .digest('base64url'),
+    ]),
+)
 
 export default defineConfig({
   // The identical build serves both the local root and a reverse-proxied subdirectory.
   base: './',
+  define: { __TILE_REVISIONS__: JSON.stringify(revisions) },
   // The Three.js runtime only loads after entering the world.
   build: {
     // Keep the large stable renderer in a cacheable chunk across world updates.
@@ -11,6 +28,11 @@ export default defineConfig({
       output: {
         codeSplitting: {
           groups: [
+            {
+              name: 'halls',
+              includeDependenciesRecursively: false,
+              test: /src\/render\/(cinder-ring|world\/(interiors|architecture|city|masonry))\.js$/,
+            },
             { name: 'three', test: /node_modules\/three\// },
             // Isolate the newer city and chamber geometry without pulling
             // any simulation or chart code into the renderer's cache group.

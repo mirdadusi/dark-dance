@@ -9,7 +9,8 @@ export function shadowClock() {
   }
 }
 
-export function shadowSize(quality, mobile) {
+export function shadowSize(quality, mobile, override) {
+  if ([0, 1024, 1536, 2048].includes(override)) return override
   return quality < 1 ? 0 : quality >= 2 ? 2048 : quality >= 1.25 && !mobile ? 1536 : 1024
 }
 

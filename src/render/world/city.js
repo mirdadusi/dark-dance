@@ -3,7 +3,7 @@ import { people } from '../actors/people.js'
 import { breakables, REPAIR_SECONDS } from '../../core/breakables.js'
 import { BUILDINGS } from '../../world/houses.js'
 import { lantern } from './village.js'
-import { createActor } from '../actors/actors.js'
+import { createActor, stageResident } from '../actors/actors.js'
 import { residentFade } from '../camera.js'
 import { wards } from '../../world/plan.js'
 import { flyingButtresses, lanternTower } from './skyline.js'
@@ -462,7 +462,7 @@ export function cityZones(region) {
     x: ward.x,
     z: ward.z,
     skyline: ward.plots.some((plot) => plot[5] === 'cathedral'),
-    build: () => buildWard(region(0, 0), ward, region),
+    build: (makeRegion = region) => buildWard(makeRegion(0, 0), ward, makeRegion),
   }))
 }
 
@@ -538,24 +538,54 @@ export function streetLife(scene) {
   const residents = new Group()
   residents.name = 'City residents'
   scene.add(residents)
-  let last = 0,
-    time = 0
-  return (x, z, t, world, eye) => {
-    const dt = Math.min(0.1, t - last)
+  let last = 0, time = 0, pending, idle = false, inTown = false, started = false
+  function dress(i, actor) {
+    actor.pose = workingPose(actor, streetPeople[i].kind)
+    actor.root.visible = false
+    actor.root.scale.setScalar(0.97)
+    actor.lastNear = last
+    actors[i] = actor
+  }
+  function tailor() {
+    if (!pending) return
+    const step = pending.work.next()
+    if (step.done) {
+      dress(pending.i, step.value)
+      pending = null
+    }
+  }
+  // Return at most one dormant rig per frame to the byte-limited outfit
+  // cache. A quick step indoors should not require tailoring everyone again.
+  function retire(t) {
+    for (let i = 0; i < actors.length; i++) {
+      const actor = actors[i]
+      if (!actor || (t >= actor.lastNear && t - actor.lastNear < 8)) continue
+      actor.root.removeFromParent()
+      actor.dispose()
+      actors[i] = null
+      break
+    }
+  }
+  function update(x, z, t, world, eye) {
+    started = true
+    const dt = Math.max(0, Math.min(0.1, t - last))
     last = t
     // Interpolate between network updates, but snap to a newly joined world.
     const delta = world.time - time
     time = Math.abs(delta) > 0.42 ? world.time : time + dt + delta * Math.min(1, dt * 4)
     // Outdoor streets and the two evening meeting places are the only
     // populated zones. Skip schedule evaluation during dungeon fights.
-    const outdoors = z > -32 && z < 66 && ((x > -82 && x < 5) || (x > 34 && x < 122))
+    const outdoors = z > -49 && z < 83 && x > -99 && x < 139
     if (!outdoors && Math.abs(x - BUILDINGS[2].cx) > 23 && Math.abs(x - BUILDINGS[4].cx) > 23) {
       residents.visible = false
+      pending = null
+      inTown = false
+      retire(t)
       return
     }
     residents.visible = true
     // Pace skin creation on arrival, especially after waystone travel.
-    let budget = 1
+    let budget = 1, candidate, nearest = 36 ** 2
     const impacts = []
     for (const slot in world.broken) {
       const prop = breakables[slot]
@@ -566,24 +596,31 @@ export function streetLife(scene) {
     for (const [i, person] of streetPeople.entries()) {
       const p = streetPosition(i, time)
       const velocity = p.velocity
+      const distance2 = (x - p.x) ** 2 + (z - p.z) ** 2
       const visible =
-        !p.resting &&
-        (x - p.x) ** 2 + (z - p.z) ** 2 < 21 ** 2 &&
+        !p.resting && distance2 < 21 ** 2 &&
         (p.x - eye.x) ** 2 + (p.z - eye.z) ** 2 + (eye.y - 1) ** 2 > 2.7 ** 2
       if (!visible) {
-        if (actors[i]) actors[i].root.visible = false
+        if (actors[i]) {
+          if (actors[i].root.visible) actors[i].root.removeFromParent()
+          actors[i].root.visible = false
+          if (!p.resting && distance2 < 40 ** 2) actors[i].lastNear = t
+        } else if (!p.resting && distance2 < nearest) {
+          candidate = i
+          nearest = distance2
+        }
+        if (i === pending?.i && (p.resting || distance2 > 40 ** 2)) pending = null
         continue
       }
       if (!actors[i]) {
-        if (budget <= 0 && (x - p.x) ** 2 + (z - p.z) ** 2 > 4 ** 2) continue
+        if (budget <= 0 && distance2 > 4 ** 2) continue
         budget--
-        actors[i] = createActor(person.kind)
-        actors[i].pose = workingPose(actors[i], person.kind)
-        actors[i].root.visible = false
-        actors[i].root.scale.setScalar(0.97)
-        residents.add(actors[i].root)
+        if (pending?.i === i) while (pending) tailor()
+        else dress(i, createActor(person.kind))
       }
       const actor = actors[i]
+      actor.lastNear = t
+      if (!actor.root.parent) residents.add(actor.root)
       const turn = p.angle - actor.root.rotation.y
       actor.root.rotation.y = actor.root.visible
         ? actor.root.rotation.y + Math.atan2(sin(turn), cos(turn)) * Math.min(1, dt * 9)
@@ -599,5 +636,39 @@ export function streetLife(scene) {
       actor.animate(t, dt, { moving: velocity > 0, velocity, fade, gaze, talking: p.talking && !flinch })
       actor.pose(time + i * 2.7, p.work, flinch, distance < 12)
     }
+    retire(t)
+    // Work on a single approaching resident. Share the normal visibility
+    // budget and take only one step on browsers without idle callbacks.
+    if (budget > 0 && inTown && !idle) {
+      if (!pending && candidate != null)
+        pending = { i: candidate, work: stageResident(streetPeople[candidate].kind) }
+      if (pending && typeof requestIdleCallback === 'function') {
+        idle = true
+        requestIdleCallback((deadline) => {
+          idle = false
+          if (deadline.timeRemaining() > 3) tailor()
+        })
+      } else tailor()
+    }
+    inTown = true
   }
+  // Warm at most the first nearby resident of the starting day. Actual
+  // positions, shifts and visibility still come from the live world clock.
+  update.prepare = function* (x, z) {
+    for (let i = 0; i < streetPeople.length; i++) {
+      const p = streetPosition(i, 0)
+      if (p.resting || (x - p.x) ** 2 + (z - p.z) ** 2 >= 21 ** 2) continue
+      const work = stageResident(streetPeople[i].kind)
+      while (!started) {
+        const step = work.next()
+        if (step.done) {
+          dress(i, step.value)
+          return
+        }
+        yield
+      }
+      return
+    }
+  }
+  return update
 }

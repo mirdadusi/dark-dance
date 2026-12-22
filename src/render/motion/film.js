@@ -158,14 +158,14 @@ export function film(renderer, settings) {
         frame = null
       }
     },
-    prepare(scene, camera) {
+    prepare(scene, camera, next = scene) {
       environment(scene)
       // Compile against the same colour space and tone mapping as play.
       // No target can stay bound while waiting for the GPU.
       const previous = renderer.getRenderTarget()
       try {
         renderer.setRenderTarget(frame?.world ?? null)
-        return renderer.compileAsync(scene, camera)
+        return renderer.compileAsync(next, camera, scene)
       } finally {
         renderer.setRenderTarget(previous)
       }

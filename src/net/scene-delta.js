@@ -9,7 +9,7 @@ function rowJSON(entry, packed) {
   const row = entry.row
   if (
     packed &&
-    (entry.shot || (!row.kind && !row.sunMantle && !row.starMantle && !row.darkElf && !row.dwarf && !row.gust))
+    (entry.shot || (!row.kind && row.leap == null && !row.sunMantle && !row.starMantle && !row.darkElf && !row.dwarf && !row.gust))
   ) {
     return (entry.birth ??= JSON.stringify(entry.shot ? projectile(row) : equipped(row)))
   }

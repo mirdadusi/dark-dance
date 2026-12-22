@@ -695,6 +695,7 @@ export function createWilds(scene, camera, surfaceMap) {
   const blades = wildMaterial(leafOptions, focus, hunt, wind, true)
   const autumn = wildMaterial(leafOptions, focus, hunt, wind)
   const batches = []
+  const batchIds = new Map()
   function batch(geometry, material, name, size, shadow = false) {
     const mesh = new THREE.InstancedMesh(geometry, material, size)
     mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage)
@@ -705,6 +706,7 @@ export function createWilds(scene, camera, surfaceMap) {
     // Instances are preculled in camera-relative sectors below.
     mesh.frustumCulled = false
     scene.add(mesh)
+    batchIds.set(mesh, batches.length)
     batches.push(mesh)
     return mesh
   }
@@ -741,31 +743,41 @@ export function createWilds(scene, camera, surfaceMap) {
   // Each sector has its own random stream. Changing the order in which the
   // player discovers the forest never changes its layout.
   const sectors = new Map()
-  const dummy = new THREE.Object3D()
+  const position = new V(), slope = new V(), size = new V()
+  const spin = new THREE.Quaternion(), tilt = new THREE.Quaternion()
+  const matrix = new THREE.Matrix4(), sphere = new THREE.Sphere()
   const up = new V(0, 1, 0)
+  // Four possible placements per sample (plant, its shadow, shale, litter).
+  // Reuse a single work buffer. Retain only the populated prefix per sector,
+  // at GPU matrix precision and full world precision for culling.
+  const density = 21
+  let capacity = 0, ids, bounds, matrices
   function grow(sx, sz) {
     const sector = grove(sx, sz)
     const { grid, rand } = sector
-    const props = []
+    const limit = 4 * density ** 2 + 3 * sector.trees.length + sector.shrubs.length + 2 * sector.rocks.length
+    if (limit > capacity) {
+      capacity = limit + 128
+      ids = new Uint8Array(capacity)
+      bounds = new Float64Array(4 * capacity)
+      matrices = new Float32Array(16 * capacity)
+    }
+    let count = 0
     function place(mesh, x, y, z, az, w, h = w, d = w, follow = false) {
-      dummy.position.set(x, y, z)
-      dummy.rotation.set(0, 0, 0)
+      spin.setFromAxisAngle(up, az)
       if (follow) {
         const dx = height(x - 0.35, z) - height(x + 0.35, z)
         const dz = height(x, z - 0.35) - height(x, z + 0.35)
-        dummy.quaternion.setFromUnitVectors(up, new V(dx, 0.7, dz).normalize())
+        spin.premultiply(tilt.setFromUnitVectors(up, slope.set(dx, 0.7, dz).normalize()))
       }
-      dummy.rotateY(az)
-      dummy.scale.set(w, h, d)
-      dummy.updateMatrix()
+      matrix.compose(position.set(x, y, z), spin, size.set(w, h, d)).toArray(matrices, count * 16)
       const canopy = mesh.material === bark || mesh.material === foliage || mesh.material === autumn
-      const lift = canopy ? 3.8 * h : 0
-      const radius = canopy ? 4.65 * h + 1.22 : 1.29 + Math.max(w, h, d)
-      props.push({
-        mesh,
-        matrix: dummy.matrix.clone(),
-        bounds: new THREE.Sphere(new V(x, y + lift, z), radius),
-      })
+      const base = count * 4
+      bounds[base] = x
+      bounds[base + 1] = canopy ? y + 3.8 * h : y
+      bounds[base + 2] = z
+      bounds[base + 3] = canopy ? 4.65 * h + 1.22 : 1.29 + Math.max(w, h, d)
+      ids[count++] = batchIds.get(mesh)
     }
     function shadow(x, y, z, width) {
       place(shade, x, y + 0.038, z, 0, width, 1, width, true)
@@ -788,7 +800,7 @@ export function createWilds(scene, camera, surfaceMap) {
       shadow(x, y, z, (crag ? 2.16 : 3.36) * w)
     }
     const gate = riftSites.find(({ x, z }) => Math.abs(x - sx * sectorSize) < 23 && Math.abs(z - sz * sectorSize) < 23)
-    grid(21, (x, z) => {
+    grid(density, (x, z) => {
       // Worn ground around the seal leaves a clear view of incoming strikes.
       const distance = gate ? Math.hypot(x - gate.x, z - gate.z) : Infinity
       if (distance < 4.7 + 0.35 * Math.sin(x + z * 1.3)) return
@@ -817,7 +829,11 @@ export function createWilds(scene, camera, surfaceMap) {
         place(leaves, x, y + 0.048, z, rand() * PI2, 0.84 + rand() * 0.61, 1, 1, true)
       }
     })
-    return props
+    return {
+      ids: ids.slice(0, count),
+      bounds: bounds.slice(0, count * 4),
+      matrices: matrices.slice(0, count * 16),
+    }
   }
 
   const frustum = new THREE.Frustum(),
@@ -841,10 +857,12 @@ export function createWilds(scene, camera, surfaceMap) {
         if (distance > radius * radius) continue
         const key = sx + ',' + sz
         let cell = sectors.get(key)
-        if (!cell) {
+        if (cell) sectors.delete(key) // Keep recently visited sectors on backtracking.
+        else {
           const bounds = new THREE.Sphere(new V(mx, height(mx, mz) + 5, mz), 17)
-          sectors.set(key, cell = { sx, sz, bounds })
+          cell = { sx, sz, bounds }
         }
+        sectors.set(key, cell)
         cell.stamp = stamp
         cell.distance = distance
         active.push(cell)
@@ -915,18 +933,36 @@ export function createWilds(scene, camera, surfaceMap) {
     for (const mesh of batches) mesh.count = 0
     for (const cell of active) {
       if (!cell.visible || !cell.props) continue
-      for (const p of cell.props) {
-        const center = p.bounds.center
-        if ((center.x - x) ** 2 + (center.z - z) ** 2 > reach * reach) continue
-        if (camera && !frustum.intersectsSphere(p.bounds)) continue
-        const mesh = p.mesh
-        if (mesh.count < mesh.instanceMatrix.count) mesh.setMatrixAt(mesh.count++, p.matrix)
+      const { ids, bounds, matrices } = cell.props
+      for (let i = 0; i < ids.length; ++i) {
+        const base = i * 4
+        if ((bounds[base] - x) ** 2 + (bounds[base + 2] - z) ** 2 > reach * reach) continue
+        if (camera) {
+          sphere.center.fromArray(bounds, base)
+          sphere.radius = bounds[base + 3]
+          if (!frustum.intersectsSphere(sphere)) continue
+        }
+        const mesh = batches[ids[i]]
+        if (mesh.count >= mesh.instanceMatrix.count) continue
+        const dest = mesh.instanceMatrix.array
+        const offset = mesh.count++ * 16
+        for (let j = 0; j < 16; ++j) dest[offset + j] = matrices[i * 16 + j]
       }
     }
     for (const mesh of batches) {
+      if (!mesh.count) continue
       mesh.instanceMatrix.clearUpdateRanges()
-      if (mesh.count) mesh.instanceMatrix.addUpdateRange(0, mesh.count * 16)
+      mesh.instanceMatrix.addUpdateRange(0, mesh.count * 16)
       mesh.instanceMatrix.needsUpdate = true
+    }
+  }
+  update.prepare = function* (x, z) {
+    if (stamp) return
+    plan(x, z)
+    for (const cell of active) {
+      if (stamp !== 1 || cell.distance > 20 * 20) break
+      cell.props ??= grow(cell.sx, cell.sz)
+      yield
     }
   }
   if (!camera) update(0, 0, 0)

@@ -4,9 +4,11 @@ The previous [0.10.0 GitHub release](https://github.com/mirdadusi/dark-dance/rel
 
 Both app targets load the same live [Ashen Vale](https://relax.inspaired.tech/dark-dance/) as the browser. The Android app uses Android System WebView. The iPhone and iPad app uses WKWebView. The game downloads from the server at launch, so gameplay updates reach all three clients together. Each native app needs internet access and WebGL 2.
 
-Sign out before switching devices, then sign in with the same public mage name and password. Characters, progress, friends, clans and marketplace listings follow the account. Each app has its own persistent web storage for solo mages and private party return keys. Export a private party mage before removing the app. A solo save stays in the app on its original device.
+Sign out before switching devices, then sign in with the original public mage name and password. Characters, progress, friends, clans and marketplace listings follow the account. Each app has its own persistent web storage for solo mages and private party return keys. Export a private party mage before removing the app. A solo save stays in the app on its original device.
 
 The clients support portrait and landscape, safe areas and a retry screen for failed loads. A broken game socket returns the player to the game's sign-in flow. The clients do not collect credentials or request storage, camera, contact or location permissions. The Android back action opens the pause menu or backs out of the active panel.
+
+**0.29.0 · The Cinder Ring** adds a jump button to the right of the play area. Use a second finger to jump while steering. Choose **Menu → First steps** for an optional guide. The ring and roster work through the same HTTPS client. Use an account’s original name to sign in, then choose a character. Scene resolution and shadows are saved in that device’s web view. The service worker can reuse fingerprinted textures where supported. The clients still require a network connection to load the game.
 
 **0.28.0 · Steady Stride** changes the game delivered to the existing web views. Pinch or spread two fingers over the world to zoom. Try steering with one thumb and orbiting or casting with the other. Compare the recent frame readout in Settings after rotating the display. See the [device budget and test plan](../vault/guide/frame-time.md). The native launcher version remains separate from the game version.
 

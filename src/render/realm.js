@@ -8,8 +8,9 @@ import { createWilds } from './world/wilds.js'
 import { createArchitecture } from './world/architecture.js'
 import { caveTrail } from '../world/fallbanks.js'
 import { cataracts, surfaceCurrent } from './world/cascade.js'
-import { interiorAt } from '../world/places.js'
+import { WAYPOINTS, VILLAGES, interiorAt } from '../world/places.js'
 import { terrainCache } from './terrain-cache.js'
+import { runSlices } from './slices.js'
 import { waystones } from './world/waystones.js'
 
 const { sin, cos, PI, abs } = Math,
@@ -119,7 +120,9 @@ const maps = new Map()
 export function surface(name, normal = false) {
   const key = name + normal
   if (maps.has(key)) return maps.get(key)
-  const t = loader.load('./assets/' + name + (normal ? '_nor_gl' : '_diff') + '_1k.jpg')
+  const file = name + (normal ? '_nor_gl' : '_diff') + '_1k.jpg'
+  const hash = typeof __TILE_REVISIONS__ === 'undefined' ? null : __TILE_REVISIONS__[file]
+  const t = loader.load('./assets/' + file + (hash ? '?tile=' + hash : ''))
   t.wrapS = t.wrapT = T.RepeatWrapping
   t.anisotropy = 4
   if (!normal) t.colorSpace = T.SRGBColorSpace
@@ -127,10 +130,10 @@ export function surface(name, normal = false) {
   return t
 }
 
-// Decode and upload the two ground layers before play. The full catalog
+// Upload the ground layers and common masonry before play. The full catalog
 // includes cave interiors and later expeditions, so never upload it all.
 export function warmGround(renderer) {
-  for (const tile of ['forest_ground_04','cobblestone_floor_08']) {
+  for (const tile of ['forest_ground_04','cobblestone_floor_08','rock_wall_08','wood_planks']) {
     for (const normal of [false,true]) {
       const tex=surface(tile,normal)
       if (tex.image?.complete && tex.image.naturalWidth) renderer.initTexture(tex)
@@ -290,10 +293,10 @@ function landscape(scene, sky) {
     scene.remove(mesh)
     mesh.geometry.dispose()
     for (const child of mesh.children) child.geometry.dispose()
-  })
+  }, WAYPOINTS.slice(0, 1 + VILLAGES.length))
   const flowing = surfaceCurrent(soil, wind, age, sky)
   const falls = cataracts(scene, surface, glyph, halo, wind, age)
-  return (x, z, t, air) => {
+  function update(x, z, t, air) {
     weather.value.set(
       air.kind === 'storm' ? air.intensity : air.kind === 'rain' ? 0.86 * air.intensity : 0,
       air.kind === 'snow' ? air.intensity : 0,
@@ -304,6 +307,8 @@ function landscape(scene, sky) {
     falls(x, z, t)
     flowing.disturb(x, z, t)
   }
+  update.prepare = movePatch.prepare
+  return update
 }
 
 function ruins(scene) {
@@ -618,14 +623,14 @@ function ruins(scene) {
 }
 
 // A wedge of ruins fades when it would hide a player or their current target.
-export function createRealm(scene, camera, sky) {
+export function createRealm(scene, camera, sky, warm) {
   const outdoors = new T.Group()
   scene.add(outdoors)
   const land = landscape(outdoors, sky),
     fort = ruins(scene),
     forest = createWilds(outdoors, camera, surface),
-    buildings = createArchitecture(scene, surface, halo, glyph, camera)
-  return (x, z, t, world, hunt, hero, air, coastLamps) => {
+    buildings = createArchitecture(scene, surface, halo, glyph, camera, warm)
+  function update(x, z, t, world, hunt, hero, air, coastLamps) {
     outdoors.visible = interiorAt(x) === -1
     if (outdoors.visible) {
       land(x, z, t, air)
@@ -634,4 +639,14 @@ export function createRealm(scene, camera, sky) {
     const lamps = buildings(x, z, t, world, hero)
     fort(x, z, t, world, coastLamps ?? lamps)
   }
+  function* arrival(x, z) {
+    yield* buildings.prepare(x, z)
+    if (interiorAt(x) === -1) {
+      yield* land.prepare(x, z)
+      yield* forest.prepare(x, z)
+    }
+  }
+  let ready
+  update.prepare = (x = 0, z = 0) => (ready ??= runSlices(arrival(x, z)))
+  return update
 }

@@ -1,6 +1,7 @@
 // Shared trade rules keep the party screen and the world host in agreement.
 // The host always evaluates them again on its own copy of both inventories.
 import { isFighter } from './siege.js'
+import { dueling } from './arena.js'
 import { scrolls, SCROLL_CAP } from './rewards.js'
 import { WEAPONS, ARMORS } from './sim.js'
 
@@ -14,6 +15,7 @@ export function tradeBlock(world, a, b) {
   if (world.won) return 'Finish the victory celebration first.'
   if (a.hp <= 0 || b.hp <= 0) return 'Both mages must be alive.'
   if (a.gust || b.gust) return 'Land before trading.'
+  if (dueling(a) || dueling(b)) return 'Finish the duel first.'
   if (a.combat > 0 || b.combat > 0) return 'Wait for combat to end.'
   if (isFighter(world, a) || isFighter(world, b)) return 'Finish the siege first.'
   if (Math.hypot(a.x - b.x, a.z - b.z) > 6) return 'Move within six steps.'

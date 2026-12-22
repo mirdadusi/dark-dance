@@ -18,6 +18,8 @@ import { homedir } from 'node:os'
 import { join as pathJoin, resolve, sep } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { validMarket } from './market.js'
+import { validCharacters } from './characters.js'
+import { persistArena } from '../core/arena.js'
 import { PUBLIC_CODE, validProfile, MAX_ACCOUNTS } from './citizens.js'
 import { acceptableContent, validReports } from './moderation.js'
 import { clanLocked } from '../core/siege.js'
@@ -30,6 +32,9 @@ const DIGEST = /^[a-f0-9]{64}$/
 const PLAYER = /^p[a-f0-9]{16}$/
 const SUFFIX = '.dd-world.json'
 const SCHEMA = 1
+// Pre-roster hosts must refuse a multi-character checkpoint. Otherwise their
+// next save would silently drop every dormant character and its escrow.
+const ROSTER_SCHEMA = 2
 const MAX_WORLDS = 256
 const MAX_HEROES = 64
 const maxBytes = (code) => (code === PUBLIC_CODE ? 32 * 1024 * 1024 : 1024 * 1024)
@@ -58,13 +63,15 @@ function archive(room) {
     roster.push({
       hash,
       profile: entry.profile,
-      hero: current || entry.hero,
+      hero: persistArena(current || entry.hero),
+      slot: entry.slot,
+      bench: entry.bench,
       cycle: current ? world.cycle : entry.cycle,
     })
     if (!current && entry.cycle === world.cycle) snapshot.world.drops.push(...entry.drops)
   }
   return JSON.stringify({
-    schema: SCHEMA,
+    schema: roster.some((entry) => entry.bench !== undefined) ? ROSTER_SCHEMA : SCHEMA,
     code,
     savedAt: Date.now(),
     invite: room.invite,
@@ -82,7 +89,7 @@ function check(condition) {
 function restore(code, file) {
   const { schema, code: savedCode, snapshot, roster, savedAt, invite, market, reports } = JSON.parse(file)
   check(
-    schema === SCHEMA &&
+    (schema === SCHEMA || (schema === ROSTER_SCHEMA && code === PUBLIC_CODE)) &&
       savedCode === code &&
       Array.isArray(roster) &&
       (roster.length > 0 || code === PUBLIC_CODE) &&
@@ -98,16 +105,21 @@ function restore(code, file) {
     if (!byOwner.has(drop.owner)) byOwner.set(drop.owner, [])
     byOwner.get(drop.owner).push(drop)
   }
-  for (const { hash, hero, cycle, profile } of roster) {
+  for (const { hash, hero, cycle, profile, slot, bench } of roster) {
     check(DIGEST.test(hash) && !accounts.has(hash) && PLAYER.test(hero.id) && !heroes.has(hero.id))
     check(cleanName(hero.name, 16) && Number.isSafeInteger(cycle) && cycle >= 0 && cycle <= world.cycle)
-    if (!snapshot.world.expanse) migrateHero(hero,INTERIORS)
+    if (!snapshot.world.expanse) migrateHero(hero, INTERIORS)
     const drops = byOwner.get(hero.id) || []
+    const entry = { hero, cycle, drops, profile }
     if (code === PUBLIC_CODE) {
       check(validProfile(profile, hero.name) && !names.has(hero.name.toLowerCase()))
-      names.add(hero.name.toLowerCase())
-    }
-    accounts.set(hash, { hero, cycle, drops, profile })
+      if (slot !== undefined || bench !== undefined) {
+        check(schema === ROSTER_SCHEMA && Number.isSafeInteger(slot) && Array.isArray(bench))
+        Object.assign(entry, { slot, bench })
+      }
+      check(validCharacters(entry, names, world.cycle))
+    } else check(slot === undefined && bench === undefined)
+    accounts.set(hash, entry)
     heroes.set(hero.id, hero)
   }
   check(
@@ -257,6 +269,7 @@ export function depart(room, id, hash) {
   const drops = world.drops.filter((d) => d.owner === id)
   Object.assign(accounts.get(hash), { hero, drops, cycle: world.cycle })
   leave(world, id)
+  hero.leap = null
 }
 
 export function changeClan(world, hero, data) {

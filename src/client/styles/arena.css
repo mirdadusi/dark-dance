@@ -1,0 +1,42 @@
+#leap {
+  position: absolute;
+  right: var(--edge);
+  bottom: calc(var(--edge) + 52px);
+  display: grid;
+  place-items: center;
+  height: 44px;
+  width: 44px;
+  padding: 0;
+  color: #ffe7b0;
+  border-radius: 50%;
+  border: 1px solid #ba9564;
+  background: conic-gradient(#020716cf var(--delay, 0%), transparent 0), radial-gradient(#34404a, #0d1218 76%);
+  box-shadow: inset 0 0 0 3px #0f1418, inset 0 0 0 4px #a38c5955, 0 3px 12px #000b;
+  touch-action: none;
+}
+#leap svg {
+  width: 23px;
+}
+#leap:active {
+  color: white;
+  border-color: white;
+}
+#leap key {
+  position: absolute;
+  bottom: -6px;
+  right: 0;
+}
+@media (pointer: coarse) {
+  #leap {
+    bottom: calc(var(--thumb) + 6px);
+    right: calc(var(--east) + var(--unit) + 18px);
+  }
+  #leap key {
+    display: none;
+  }
+}
+@media (pointer: coarse) and (max-width: 635px) and (orientation: portrait) {
+  #leap {
+    right: calc(var(--east) + 54px);
+  }
+}

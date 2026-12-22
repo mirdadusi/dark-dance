@@ -27,6 +27,7 @@ import { vestures, heraldry } from './heraldry.js'
 import { deepCourt, courts } from './deep-court.js'
 import { celestialPlate, cuirass, hauberk } from './cuirass.js'
 import { patternCache } from './pattern-cache.js'
+import { finishNow } from '../slices.js'
 import { MeshBuffer } from './mesh-buffer.js'
 import { finishShader } from './surface-detail.js'
 import { sculpt } from './features.js'
@@ -1648,7 +1649,7 @@ const residents = {
   tovan: [0x79314e, 0x542441, 0x78442f, 0x271f1d, dawn],
 }
 
-function merchant(g, kind) {
+function* merchant(g, kind) {
   const [a, b, c, d, stone] = residents[kind]
   const coat = [a],
     cloth = [b],
@@ -1661,7 +1662,8 @@ function merchant(g, kind) {
     if (kind === 'sister' || kind === 'astronomer' || people[kind].elder)
       cloak(g, cloth, brass, true, false, false, false, stone, 0, true)
     torso(g, coat, brass, cloth, stone, true, false, false, false, 0, true)
-    for (const s of [-1, 1])
+    yield
+    for (const s of [-1, 1]) {
       limbs(
         g,
         s,
@@ -1676,12 +1678,18 @@ function merchant(g, kind) {
         0,
         kind !== 'armorer',
       )
-    craftsman(g, kind)
+      yield
+    }
+    yield* craftsman(g, kind)
     return
   }
   if (ysra || tovan) cloak(g, cloth, ysra ? bright : brass, true, false, false, false, stone, 0, true)
   torso(g, coat, brass, leather, stone, true, false, false, false, 0)
-  for (const s of [-1, 1]) limbs(g, s, cloth, brass, leather, stone, false, false, false, false, 0)
+  yield
+  for (const s of [-1, 1]) {
+    limbs(g, s, cloth, brass, leather, stone, false, false, false, false, 0)
+    yield
+  }
   g.bone = 'head'
   sculpt(g, {
     skin: c,
@@ -2221,6 +2229,23 @@ function headGeometry(lady, close, elf = false, dwarf = false) {
   return geometry
 }
 
+function outfitKey(kind, weapon, armor, hunt, dungeon, wing, cave, rift, abyss, rank = 0, sailor = false) {
+  return [kind, weapon, armor, hunt, dungeon, wing, cave, rift, abyss, rank].join('-') + (sailor ? '-coast' : '')
+}
+
+// Keep the suit private until complete. A portrait or another renderer can
+// populate this cache key while a street resident is being tailored.
+export function* stageResident(kind) {
+  const key = outfitKey(kind, 0, 0)
+  if (Object.hasOwn(residents, kind) && !patterns.has(key)) {
+    const g = new Suit()
+    yield* merchant(g, kind)
+    yield
+    if (!patterns.has(key)) patterns.set(key, g.geometry())
+  }
+  return createActor(kind)
+}
+
 function outfit(
   kind,
   weapon,
@@ -2235,26 +2260,7 @@ function outfit(
   rank = 0,
   sailor = false,
 ) {
-  const key =
-    kind +
-    '-' +
-    weapon +
-    '-' +
-    armor +
-    '-' +
-    (hunt ?? '') +
-    '-' +
-    (dungeon ?? '') +
-    '-' +
-    (wing ?? '') +
-    '-' +
-    (cave ?? '') +
-    '-' +
-    (rift ?? '') +
-    '-' +
-    (abyss ?? '') +
-    '-' +
-    rank + (sailor ? '-coast' : '')
+  const key = outfitKey(kind, weapon, armor, hunt, dungeon, wing, cave, rift, abyss, rank, sailor)
   if (patterns.has(key)) return patterns.get(key)
   const g = new Suit(rigNames(kind === 'mage', abyss))
   const north = kind === 'cantor' || kind === 'frost'
@@ -2262,7 +2268,7 @@ function outfit(
     if (north) northernSuit(g, kind === 'cantor', cloak, torso, limbs)
     else if (kind === 'kiln' || kind === 'azra') sunSuit(g, kind === 'azra', cloak, torso, limbs)
     else if (kind === 'vessa') brideSuit(g)
-    else merchant(g, kind)
+    else finishNow(merchant(g, kind))
     const geometry = g.geometry()
     patterns.set(key, geometry)
     return geometry
@@ -2991,6 +2997,17 @@ export function createActor(kind, hunt, accent, dungeon, wing, cave, rift, abyss
       sway.z = T.MathUtils.damp(sway.z, 0.17 * gait - 0.43 * turn + 0.05 * breeze, 10, dt)
       end.z = T.MathUtils.damp(end.z, sway.z * 1.7 + 0.026 * breath, 6, dt)
       end.x = T.MathUtils.damp(end.x, (dip - sway.x) * 0.81 + 0.105 * speed, 8, dt)
+    }
+    if (params.jump > 0) {
+      // Draw the lead knee up while the rear boot trails. Keep the casting hand free.
+      const tuck = params.jump * (0.65 + 0.35 * params.jump)
+      b.leg1.rotation.x -= 0.98 * tuck
+      b.knee1.rotation.x += 1.12 * tuck
+      b['leg-1'].rotation.x += 0.19 * tuck
+      b['knee-1'].rotation.x += 0.64 * tuck
+      b['arm-1'].rotation.z -= 0.54 * tuck
+      b.spine.rotation.x += 0.12 * tuck
+      b.head.rotation.x -= 0.09 * tuck
     }
     if (pendants) pendants(dt, fall)
     transition.finish(dt)

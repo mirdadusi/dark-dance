@@ -1,6 +1,7 @@
 // Run the real worker in a disposable browser profile. Model the Relax proxy's
 // no-cache override under its usual subdirectory without touching the live realm.
 import { strict as assert } from 'node:assert'
+import { createHash } from 'node:crypto'
 import { once } from 'node:events'
 import { copyFile, mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises'
 import { createServer } from 'node:http'
@@ -74,6 +75,17 @@ try {
     return (await cache.keys()).map((request) => request.url)
   })
   assert.ok(keys.every((url) => url === root + view.slice(1) || url === root + update.slice(1)))
+  const jpg = '/assets/basalt_diff_1k.jpg'
+  const url = (bytes) => jpg + '?tile=' + createHash('sha256').update(bytes).digest('base64url')
+  await writeFile(join(dir, jpg), 'matte')
+  assert.equal(await read(url('matte')), 'matte')
+  await page.waitForFunction(async (file) => !!(await caches.match(file)), '.' + url('matte'))
+  assert.equal(await read(url('matte')), 'matte')
+  assert.deepEqual(hits(url('matte')), [200])
+  assert.equal(await read(url('wrong')), 'matte')
+  assert.equal(await page.evaluate(async (file) => !!(await caches.match(file)), '.' + url('wrong')), false)
+  await writeFile(join(dir, jpg), 'polished')
+  assert.equal(await read(url('polished')), 'polished')
   console.log('Reused a module across visits, loaded a new release, revalidated and replaced an atlas.')
 } finally {
   await browser?.close()

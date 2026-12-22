@@ -9,6 +9,7 @@ import { orsavaZone } from '../expeditions/orsava/orsava-plan.js'
 import { onEirn } from '../expeditions/eirn/eirn-plan.js'
 import { biome } from '../world/frontier.js'
 import { caveAt } from '../world/caverns.js'
+import { arenaZone } from '../world/arena.js'
 import * as T from 'three'
 import { SITES } from '../world/land.js'
 import { interiorAt, INTERIORS } from '../world/places.js'
@@ -126,7 +127,8 @@ export function atmosphere(scene, key, sky, dust) {
       sky.intensity = civic ? 1.22 : room < 2 ? 1.31 : 1.32
       scene.background.setHex(building === 1 ? 0x091427 : 0x080a10)
       const deep = floorAt(x)
-      const hue =
+      const arena = arenaZone(x)
+      const hue = arena ? 0xffd9ab :
         ridge === 1 ? 0xffc898 : ridge === 2 ? 0xffe6bc :
         grove === 1 ? 0x9eeacf : grove === 2 ? 0xffcc88 :
         steppe === 1 ? 0xffc98d : steppe === 2 ? 0xffe6b8 :
@@ -139,7 +141,7 @@ export function atmosphere(scene, key, sky, dust) {
             ? [0xffdea6, 0xb8deff, 0xffcb95, 0xffe6c1, 0xc0ebe4, 0xffbe86][building]
             : [0xbba3ed, 0xffddb5, 0x82e0d1, 0xff7755][room]
       scene.fog.color.setHex(
-        ridge === 1 ? 0x431d21 : ridge === 2 ? 0x13182c :
+        arena ? 0x412432 : ridge === 1 ? 0x431d21 : ridge === 2 ? 0x13182c :
         grove === 1 ? 0x102e30 : grove === 2 ? 0x0e2839 :
         steppe === 1 ? 0x152832 : steppe === 2 ? 0x342739 :
         plateau === 1 ? 0x062938 : plateau === 2 ? 0x28213b :
@@ -154,7 +156,7 @@ export function atmosphere(scene, key, sky, dust) {
       key.color.setHex(hue)
       sky.color.setHex(civic ? (building === 1 ? 0x909cef : 0x9d9ed6) : room < 2 ? 0xcad3ec : 0x8c9aaa)
       dust.material.opacity = 0.81
-      dust.material.color.setHex(room === 3 ? 0xff7c1c : hue)
+      dust.material.color.setHex(room === 3 || arena ? 0xff7c1c : hue)
       dust.material.size = room === 3 ? 0.154 : 0.126
       for (const [i, o] of layers.entries()) {
         const dx = wrap(i * 9.217 + t * 0.29 - x, 36)

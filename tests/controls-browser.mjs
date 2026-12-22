@@ -51,11 +51,11 @@ function checkHud(touch) {
   for (const [i, [el, box]] of controls.entries()) {
     if (box.left < 0 || box.top < 0 || box.right > innerWidth || box.bottom > innerHeight)
       issues.push(name(el) + ' clipped')
-    if (touch && el.matches('.skill,#interact,#openVista,#ultimate') && Math.min(box.width, box.height) < 44)
+    if (touch && el.matches('.skill,#interact,#openVista,#ultimate,#leap') && Math.min(box.width, box.height) < 44)
       issues.push(name(el) + ' too small')
     if (
       touch &&
-      el.matches('.skill,#walk,#openVista,#interact,#ultimate') &&
+      el.matches('.skill,#walk,#openVista,#interact,#ultimate,#leap') &&
       !el.contains(document.elementFromPoint(box.x + box.width / 2, box.y + box.height / 2))
     )
       issues.push(name(el) + ' unreachable')

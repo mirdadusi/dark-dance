@@ -216,7 +216,7 @@ export function createMarket(state, send, toast, decorate) {
     const block = marketBlock(state.world, p)
     if (block) return block
     if (tab === 'sell')
-      return ownCount >= STALL_SIZE ? 'Collect returns or cancel an offer to make room.' : ''
+      return ownCount >= STALL_SIZE ? 'Collect returns or cancel an offer with the mage who posted it.' : ''
     if (item.mine && item.expires > now) return ''
     if (!item.mine && p.gold < item.price) return 'You need ' + (item.price - p.gold) + ' more gold.'
     return receiveBlock(state.world, p, item)
@@ -228,6 +228,7 @@ export function createMarket(state, send, toast, decorate) {
     const now = time()
     const p = player()
     const ownCount = snapshot.listings.filter((s) => s.mine).length
+    const accountSpaces = snapshot.accountSpaces ?? ownCount
     const list = items(now)
     let item = list.find((s) => key(s) === selected)
     if (selected && !item) {
@@ -253,14 +254,33 @@ export function createMarket(state, send, toast, decorate) {
       tab === 'browse'
         ? `<div class="marketFilters">
         <select id="marketKind" aria-label="Item type">${options(kinds, filter)}</select>
-        <select id="marketSort" aria-label="Sort listings">${options({ new: 'Newest', low: 'Lowest price', high: 'Highest price' }, order)}</select></div>`
-        : `<small class="marketLimit">${ownCount} / ${STALL_SIZE} spaces · ${tab === 'sell' ? 'Only spare gear can be listed.' : 'Listings and returns'}</small>`
+        <select id="marketSort" aria-label="Sort listings">${options(
+          { new: 'Newest', low: 'Lowest price', high: 'Highest price' },
+          order,
+        )}</select></div>`
+        : `<small class="marketLimit">${accountSpaces} / ${STALL_SIZE} account spaces · ${
+            tab === 'sell' ? 'Spare gear only' : 'This character’s offers'
+          }</small>`
     desk.classList.toggle('marketFocus', detailOpen && !!item)
     desk.classList.toggle('marketSplit', !!item)
     desk.innerHTML = `<div class="marketShelf">${tools}
-        ${item ? `<div class="marketList">${list.map((s) => row(s, s === item, now)).join('')}</div>` : empty(tab, filter !== 'all')}
+        ${
+          item
+            ? `<div class="marketList">${list.map((s) => row(s, s === item, now)).join('')}</div>`
+            : empty(tab, filter !== 'all')
+        }
         ${tab === 'mine' ? receipts(snapshot.sales) : ''}</div>
-        ${item ? detail(item, now, review, unavailable(item, p, ownCount, now), pending || !!(review && reviewDelay)) : ''}`
+        ${
+          item
+            ? detail(
+                item,
+                now,
+                review,
+                unavailable(item, p, accountSpaces, now),
+                pending || !!(review && reviewDelay),
+              )
+            : ''
+        }`
     if (item) desk.querySelector('.marketList').scrollTop = scroll
     const next = desk.querySelector('#marketPrice')
     if (oldInput && next && oldInput.dataset.key === selected) {
@@ -271,10 +291,7 @@ export function createMarket(state, send, toast, decorate) {
     }
     if (next) next.dataset.key = selected
     decorate()
-    timer = Math.min(
-      now + 60_000,
-      ...snapshot.listings.filter((s) => s.expires > now).map((s) => s.expires),
-    )
+    timer = Math.min(now + 60_000, ...snapshot.listings.filter((s) => s.expires > now).map((s) => s.expires))
   }
   function receive(m) {
     if (m.sold && !root()) toast('Marketplace', m.sold)

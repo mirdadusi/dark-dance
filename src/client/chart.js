@@ -1,4 +1,6 @@
 import { rifts, RIFT_RANGE } from '../expeditions/rifts/rifts.js'
+import { arenaZone, ring as arena } from '../world/arena.js'
+import { finishNow, runSlices } from '../render/slices.js'
 import { reaches } from '../world/frontier.js'
 import { vaultAt, vaultTask, vaultBoss } from '../expeditions/vaults/vaults.js'
 import { expeditionAt } from '../expeditions/regions.js'
@@ -36,7 +38,7 @@ import { blueprint, depthFloors, depthEdges, houses, stalls } from '../world/pla
 const TAU = Math.PI * 2
 const radius = LIMIT + 30
 const scale = 3
-let chart
+let chart, drawing, preparing
 
 function line(ctx, points, width, ink, closed = false, fill = null) {
   ctx.beginPath()
@@ -68,32 +70,52 @@ function ring(ctx, x, y, r, ink, width = 0, border = null) {
 // Ink the fixed terrain only once. The miniature and the atlas crop from the
 // same plate, so a change of map scale never moves a trail or river crossing.
 export function prepareChart() {
-  chart ??= makeChart()
+  if (chart || preparing) return preparing
+  drawing = makeChart()
+  preparing = runSlices(drawing).catch((error) => {
+    drawing = preparing = undefined
+    throw error
+  })
+  return preparing
 }
-function makeChart() {
-  const plate = document.createElement('canvas')
-  const s = (plate.width = plate.height = radius * 2 * scale)
-  const ctx = plate.getContext('2d')
-  let seed = 907184
-  const rand = () => (seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0) / 4294967296
-  const paper = ctx.createImageData(s, s)
-  const texture = paper.data
-  for (let y = 0; y < s; ++y) {
-    const grain = rand() * 2
-    for (let x = 0; x < s; ++x) {
-      const i = (x + y * s) * 4
-      const light = 22 + grain + (rand() - 0.5) * 15
+
+// Keep the high-volume paper grain loop out of the suspended iterator and
+// return the exact random state used for the rest of the terrain engraving.
+function grainRows(texture, width, row, end, seed) {
+  for (let y = row; y < end; ++y) {
+    seed = (Math.imul(seed, 1664525) + 1013904223) | 0
+    const grain = 22 + (seed >>> 0) * (2 / 4294967296)
+    const stop = (y + 1) * width * 4
+    for (let i = y * width * 4; i < stop; i += 4) {
+      seed = (Math.imul(seed, 1664525) + 1013904223) | 0
+      const light = grain + ((seed >>> 0) / 4294967296 - 0.5) * 15
       texture[i] = light
       texture[i + 1] = light + 8
       texture[i + 2] = light + 14
       texture[i + 3] = 255
     }
   }
+  return seed
+}
+
+function* makeChart() {
+  const plate = document.createElement('canvas')
+  const s = (plate.width = plate.height = radius * 2 * scale)
+  const ctx = plate.getContext('2d')
+  let seed = 907184
+  const rand = () => ((seed = (Math.imul(seed, 1664525) + 1013904223) | 0) >>> 0) / 4294967296
+  const paper = ctx.createImageData(s, s)
+  for (let y = 0; y < s; y += 24) {
+    yield
+    seed = grainRows(paper.data, s, y, Math.min(s, y + 24), seed)
+  }
   ctx.putImageData(paper, 0, 0)
+  yield
   ctx.translate(s / 2, s / 2)
   ctx.scale(scale, scale)
   ctx.lineJoin = ctx.lineCap = 'round'
   for (let i = 0; i < 850; ++i) {
+    if (i % 50 === 0) yield
     const x = (rand() * 2 - 1) * radius,
       z = (rand() * 2 - 1) * radius,
       r = 2 + rand() * 18
@@ -161,6 +183,7 @@ function makeChart() {
   }
 
   for (let z = -LIMIT - 4; z < LIMIT + 4; z += 3.78) {
+    yield
     for (let x = -LIMIT - 4; x < LIMIT + 4; x += 3.96) {
       const a = x + rand() * 1.64,
         b = z + rand() * 1.46
@@ -232,6 +255,7 @@ function makeChart() {
   }
 
   for (const road of roads) {
+    yield
     const edge = [road[0]]
     for (let k = 1; k < road.length; ++k) {
       const [x0, z0] = road[k - 1],
@@ -291,7 +315,8 @@ function makeChart() {
     true,
   )
   ctx.setLineDash([])
-  return plate
+  chart = plate
+  drawing = undefined
 }
 
 function marker(ctx, x, z, size, kind, done = false, accent) {
@@ -1066,6 +1091,18 @@ function interiorDestinations(world, index) {
   ]
 }
 
+function drawArena(ctx, x, z, unit) {
+  const radius = arena.radius * unit
+  ring(ctx, x, z, radius + unit, '#221c20', unit * 0.42, '#776364')
+  ring(ctx, x, z, radius, '#52352f', unit * 0.21, arena.color)
+  ring(ctx, x, z, radius - unit, '#2b2627', unit * 0.08, '#c57249')
+  ring(ctx, x, z, unit * 4, '#412e2b', unit * 0.12, '#a26545')
+  for (let i = 0; i < 16; ++i) {
+    const angle = (i * TAU) / 16
+    ring(ctx, x + Math.sin(angle) * radius, z + Math.cos(angle) * radius, 0.39 * unit, arena.color)
+  }
+}
+
 export function drawMap(canvas, world, id, big = false, cameraYaw = 0, town = -1) {
   const self = world?.players?.[id]
   if (!self) return
@@ -1082,9 +1119,10 @@ export function drawMap(canvas, world, id, big = false, cameraYaw = 0, town = -1
   const city = big && town >= 0 && town < 2 && !hall
   const vault = vaultAt(self)
   const deep = floorAt(self.x)
+  const training = arenaZone(self.x)
   const region = expeditionAt(self.x)
   const trip = region && journeys[region.key]
-  const zoom = trip ? (big ? region.zoom : 19) : deep && big ? 107 : vault
+  const zoom = training ? (big ? arena.radius + 6 : 16) : trip ? (big ? region.zoom : 19) : deep && big ? 107 : vault
     ? big
       ? 61
       : 14
@@ -1115,7 +1153,7 @@ export function drawMap(canvas, world, id, big = false, cameraYaw = 0, town = -1
     icon = side / (big ? (hall || city ? 42 : 52) : 21)
   const cx = falls ? FALLS[shore].x - 1 : city ? (town ? 76 : -37) : big ? hall?.cx || 0 : self.x,
     cz =
-      region && big ? region.chartZ : deep && big ? -66 : vault && big
+      training && big ? arena.z : region && big ? region.chartZ : deep && big ? -66 : vault && big
         ? -32
         : falls
           ? FALLS[shore].z - 5
@@ -1143,14 +1181,15 @@ export function drawMap(canvas, world, id, big = false, cameraYaw = 0, town = -1
   if (hall) {
     ctx.fillStyle = '#101b23'
     ctx.fillRect(0, 0, side, side)
-    if (trip) trip.draw(ctx, world, region.zone, mid + (hall.cx - cx) * unit, mid - cz * unit, unit, big)
+    if (training) drawArena(ctx, X(arena), Z(arena), unit)
+    else if (trip) trip.draw(ctx, world, region.zone, mid + (hall.cx - cx) * unit, mid - cz * unit, unit, big)
     else if (deep) drawAbyss(ctx, deep, mid + (hall.cx - cx) * unit, mid - cz * unit, unit)
     else if (c >= 0) caveMap(ctx, c, X, Z, unit)
     else if (vault) drawVault(ctx, vault, mid + (hall.cx - cx) * unit, mid - cz * unit, unit)
     else if (building) drawBuilding(ctx, building, mid + (hall.cx - cx) * unit, mid - cz * unit, unit)
     else drawFloor(ctx, index, mid + (hall.cx - cx) * unit, mid - cz * unit, unit)
   } else {
-    prepareChart()
+    if (!chart) finishNow(drawing || makeChart())
     ctx.drawImage(
       chart,
       (cx + radius - zoom) * scale,
@@ -1216,7 +1255,7 @@ export function drawMap(canvas, world, id, big = false, cameraYaw = 0, town = -1
       '#39181c',
     )
   }
-  const places = trip ? trip.places(world,self,big) : deep ? floorPlaces(world, self, big) : falls
+  const places = training ? [] : trip ? trip.places(world,self,big) : deep ? floorPlaces(world, self, big) : falls
     ? waterfallPlaces(shore)
     : c >= 0
       ? cavePlaces(world, self, c, index)

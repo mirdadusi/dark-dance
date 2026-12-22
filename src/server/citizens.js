@@ -3,7 +3,8 @@ import { mageLook } from '../core/lineage.js'
 // private mage file can never authenticate a citizen of the shared world.
 import { randomBytes, scrypt, timingSafeEqual } from 'node:crypto'
 import { promisify } from 'node:util'
-import { join, resumeHero } from '../core/sim.js'
+import { join } from '../core/sim.js'
+import { activeSlot, chooseCharacter, loginName, namePattern } from './characters.js'
 import { acceptableContent, validSafety } from './moderation.js'
 
 export const PUBLIC_CODE = 'ashen-vale'
@@ -11,7 +12,6 @@ export const REALM_SIZE = 1000
 export const MAX_ACCOUNTS = 2048
 const derive = promisify(scrypt)
 const settings = { N: 32768, r: 8, p: 3, maxmem: 48 * 1024 * 1024 }
-const namePattern = /^[a-zA-Z][a-zA-Z0-9_-]{2,15}$/
 const random = (length) => randomBytes(length).toString('hex')
 const key = (pass, salt) => derive(pass, Buffer.from(salt, 'hex'), 32, settings)
 const passwordOK = (pass) => typeof pass === 'string' && pass.trim().length >= 12 && pass.length <= 128
@@ -41,7 +41,7 @@ export function indexCitizens(room) {
   room.byName = new Map()
   room.byId = new Map()
   for (const [hash, entry] of room.accounts) {
-    room.byName.set(entry.hero.name.toLowerCase(), hash)
+    for (const { hero } of [entry, ...(entry.bench ?? [])]) room.byName.set(hero.name.toLowerCase(), hash)
     room.byId.set(entry.hero.id, entry)
   }
 }
@@ -59,7 +59,7 @@ export function admitCitizens(capacity = REALM_SIZE) {
     const create = data.action === 'register'
     const deleting = data.action === 'delete'
     // A connected player can only erase the account bound to this socket.
-    const input = peer.room ? room.byId.get(peer.id)?.hero.name : data.name
+    const input = peer.room ? loginName(room.byId.get(peer.id)) : data.name
     const name = typeof input === 'string' ? input.trim() : ''
     if (!namePattern.test(name))
       return { error: 'Use 3–16 letters, numbers, underscores or dashes. Start with a letter.' }
@@ -96,21 +96,29 @@ export function admitCitizens(capacity = REALM_SIZE) {
     // Re-read by immutable account key after scrypt. Deletion or re-registration
     // under the same name must invalidate any in-flight proof.
     const account = room.accounts.get(previous)
-    if (!create && (!account || !timingSafeEqual(proof, Buffer.from(account.profile.verifier, 'hex'))))
-      return { error: 'Check your mage name and password.' }
+    if (
+      !create &&
+      (!account ||
+        !timingSafeEqual(proof, Buffer.from(account.profile.verifier, 'hex')) ||
+        loginName(account).toLowerCase() !== canonical)
+    )
+      return { error: 'Check your account name and password.' }
     if (deleting) return { deleting: true, hash: previous, id: account.hero.id }
     if (!create && account.profile.suspendedUntil > Date.now())
       return { error: 'This account has been temporarily suspended for a conduct violation.' }
     if (room.members.size >= capacity) return { error: 'The Ashen Vale is full. Try again soon.' }
     const { world } = room
     if (!create) {
-      const { hero, drops } = account
-      if (world.players[hero.id]) return { error: 'Already playing. Sign out on your other device first.' }
-      const p = resumeHero(world, hero.id, hero)
-      if (!p) return { error: 'Could not restore this mage.' }
-      p.clan = hero.clan ?? null
-      world.drops.push(...drops)
-      return { id: hero.id, hash: previous }
+      if (data.characters === true) {
+        if (world.players[account.hero.id])
+          return { error: 'Already playing. Sign out on your other device first.' }
+        return { characters: true, hash: previous }
+      }
+      // Older bundles save the returned mage name as the next login. They
+      // must always receive the original mage so that credential stays valid.
+      const slot = data.characters === false ? activeSlot(account) : 0
+      const result = chooseCharacter(room, previous, { action: 'enter', slot }, capacity, checkpoint)
+      return result.retry ? { error: result.retry } : result
     }
     if (room.accounts.size >= MAX_ACCOUNTS || b.created >= 6)
       return { error: 'Registration is full. Try again later.' }
@@ -283,7 +291,8 @@ export function chat(peer, data) {
   const error = (message) => sendPeer(peer, { type: 'socialError', message })
   const channel = data.channel
   const { profile } = room.byId.get(id)
-  if (profile.mutedUntil > Date.now()) return error('Chat has been temporarily muted for a conduct violation.')
+  if (profile.mutedUntil > Date.now())
+    return error('Chat has been temporarily muted for a conduct violation.')
   if (profile.privacy?.chat === 'off') return error('Enable chat in privacy settings first.')
   if (channel !== 'world' && channel !== 'clan') return error('Choose World or Clan.')
   if (channel === 'clan' && !hero.clan) return error('Join a clan to use clan chat.')

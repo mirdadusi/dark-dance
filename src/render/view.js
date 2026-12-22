@@ -37,6 +37,10 @@ import { turnTowards } from './motion/pose-transition.js'
 import * as T from 'three'
 import { hunts, ranks } from '../core/almanac.js'
 import { scrolls } from '../core/rewards.js'
+import { finishNow } from './slices.js'
+import { cinderRing } from './cinder-ring.js'
+import { arenaZone } from '../world/arena.js'
+import { boltHeight, liftAt, peak } from '../core/leap.js'
 import { spellEffects, styleMissile } from './spells/spell-effects.js'
 import { skyCycle } from './sky-cycle.js'
 import { panorama } from './vista.js'
@@ -44,7 +48,7 @@ import { climate } from '../world/climate.js'
 import { fauna } from './world/fauna.js'
 import { film } from './motion/film.js'
 import { atmosphere } from './weather.js'
-import { createActor, dungeonColor } from './actors/actors.js'
+import { createActor, dungeonColor, stageResident } from './actors/actors.js'
 import { VILLAGES, INTERIORS, entrance, interiorAt, buildingAt, bossPoint } from '../world/places.js'
 import { hueColors, gearColors, castLight, spellColors } from './palette.js'
 import { height, clearShot } from '../world/land.js'
@@ -149,7 +153,10 @@ export function createView(canvas, labels, settings) {
   scene.fog = new T.Fog(0x42596b, 20, 45)
   const skyView = panorama(scene, moon)
   const lightState = {}
-  const terrain = createRealm(scene, camera, skyView.uniforms)
+  const arena = cinderRing(scene, camera)
+  // Compile detached architecture against the live light set and colour
+  // target while approaching the door, before the first indoor draw.
+  const terrain = createRealm(scene, camera, skyView.uniforms, group => lens.prepare(scene, camera, group))
   const grotto = createGrotto(scene, camera)
   const wildlife = fauna(scene)
   const wagon = createWagon(scene)
@@ -198,20 +205,23 @@ export function createView(canvas, labels, settings) {
     effects = []
   const ray = new T.Raycaster(),
     aimPos = new T.Vector3()
-  let lastWidth, lastHeight, lastDPR, lastQuality
+  let lastWidth, lastHeight, lastDPR, lastQuality, lastShadow, lastScale
   function resize() {
     if (!innerWidth || !innerHeight) return
     if (lastWidth === innerWidth && lastHeight === innerHeight &&
-        lastDPR === devicePixelRatio && lastQuality === settings.quality) return
+        lastDPR === devicePixelRatio && lastQuality === settings.quality &&
+        lastShadow === settings.shadow && lastScale === settings.resolution) return
     lastWidth = innerWidth
     lastHeight = innerHeight
     lastDPR = devicePixelRatio
     lastQuality = settings.quality
+    lastShadow = settings.shadow
+    lastScale = settings.resolution
     camera.aspect = innerWidth / innerHeight
     camera.updateProjectionMatrix()
-    const ratio = renderScale(settings.quality, innerWidth, innerHeight, devicePixelRatio, settings.mobile)
+    const ratio = renderScale(settings.quality, innerWidth, innerHeight, devicePixelRatio, settings.mobile, lastScale)
     renderer.setDrawingBufferSize(innerWidth, innerHeight, ratio)
-    const side = shadowSize(settings.quality, settings.mobile)
+    const side = shadowSize(settings.quality, settings.mobile, lastShadow)
     renderer.shadowMap.enabled = !!side
     if (side !== moon.shadow.mapSize.x) {
       moon.shadow.map?.dispose()
@@ -642,13 +652,8 @@ export function createView(canvas, labels, settings) {
     }
     let actor = indoorActors.get(index)
     if (!actor) {
-      actor = createActor(speaker.kind)
-      actor.root.position.copy(at(speaker.x, speaker.z))
-      const shade = new T.Mesh(shadeGeo, shadowMat)
-      shade.position.y = 0.065
-      actor.root.add(shade)
-      indoorActors.set(index, actor)
-      scene.add(actor.root)
+      actor = prepared(speaker.kind)
+      placeSpeaker(actor, speaker, index)
     }
     const distance = hypot(hero.x - speaker.x, hero.z - speaker.z)
     const angle = Math.atan2(hero.x - speaker.x, hero.z - speaker.z)
@@ -673,8 +678,68 @@ export function createView(canvas, labels, settings) {
   }
   const residents = [...VILLAGES, ...villagers]
   const merchants = []
-  function merchant(v, i) {
-    const a = createActor(v.trader ? (i ? 'orin' : 'mara') : v.name.toLowerCase())
+  const stallKind = (v, i) => v.trader ? (i ? 'orin' : 'mara') : v.name.toLowerCase()
+  // One partially tailored rig at a time. Prioritise stall keepers while
+  // approaching a town and the indoor speaker when approaching a door.
+  let tailoring
+  function prepared(kind) {
+    if (tailoring?.kind !== kind) return createActor(kind)
+    const actor = finishNow(tailoring.job)
+    tailoring = null
+    return actor
+  }
+  function approach(heroBusy) {
+    let candidate, nearest = 44
+    for (let i = 0; i < residents.length; i++) {
+      if (merchants[i]) continue
+      const v = residents[i]
+      const distance = hypot(cx - v.x, cz - v.z)
+      if (distance < nearest) {
+        candidate = { kind: stallKind(v,i), stall: i }
+        nearest = distance
+      }
+    }
+    for (let i = 0; i < BUILDINGS.length; i++) {
+      if (indoorActors.has(i)) continue
+      const door = BUILDINGS[i]
+      const distance = 25 + hypot(cx - door.x, cz - door.z)
+      if (distance < nearest) {
+        candidate = { kind: speakers[i].kind, room: i }
+        nearest = distance
+      }
+    }
+    // The four permanent stalls are also fast-travel destinations.
+    // Tailor one at a time in spare frames after the local doors.
+    if (!candidate && !heroBusy) {
+      const i = residents.findIndex((v, index) => !merchants[index])
+      if (i !== -1) candidate = {kind:stallKind(residents[i], i), stall:i}
+    }
+    if (!candidate) {
+      tailoring = null
+      return
+    }
+    if (tailoring?.kind !== candidate.kind) tailoring = { ...candidate, job: stageResident(candidate.kind) }
+    const next = tailoring.job.next()
+    if (!next.done) return
+    const a = next.value
+    lens.prepare(scene, camera, a.root)
+    a.root.visible = false
+    if (candidate.stall != null) merchants[candidate.stall] = merchant(residents[candidate.stall], candidate.stall, a)
+    else {
+      const speaker = speakers[candidate.room]
+      placeSpeaker(a, speaker, candidate.room)
+    }
+    tailoring = null
+  }
+  function placeSpeaker(actor, speaker, index) {
+    actor.root.position.copy(at(speaker.x, speaker.z))
+    const shade = new T.Mesh(shadeGeo, shadowMat)
+    shade.position.y = 0.065
+    actor.root.add(shade)
+    indoorActors.set(index, actor)
+    scene.add(actor.root)
+  }
+  function merchant(v, i, a = prepared(stallKind(v, i))) {
     a.root.position.copy(at(v.x, v.z))
     const shade = new T.Mesh(shadeGeo, shadowMat)
     shade.position.y = 0.065
@@ -804,7 +869,7 @@ export function createView(canvas, labels, settings) {
         f.position.y = 0.12 + 0.1 * sin(t * 2.7 + j * 2)
       })
     }
-    gateway.visible = !!door && !goal.visible && !expeditionAt(hero.x)
+    gateway.visible = !!door && !goal.visible && !arenaZone(hero.x) && !expeditionAt(hero.x)
     if (gateway.visible) {
       gateway.material.color.setHex(returnRift ? 0x55ffdc : 0xffcc88)
       gateway.position.copy(at(door.x, door.z, 0.09))
@@ -833,7 +898,10 @@ export function createView(canvas, labels, settings) {
     accent ??= rival ? '#ff8a7d' : hunt?.color || (p.rank > 0 ? rank.color : undefined)
     let a = actors.get(p.id)
     if (!a) {
-      a = createActor(
+      if (p.id === me && firstMage) {
+        a = firstMage
+        firstMage = null
+      } else a = createActor(
         p.kind || 'mage', p.hunt, accent, p.dungeon, p.wing, p.cave,
         p.riftBoss ? p.rift : undefined, abyss, p.rank, look.variant,
       )
@@ -876,10 +944,14 @@ export function createView(canvas, labels, settings) {
     if (!p.kind && interiorAt(pos.x) < 0) dest.y = Math.max(-0.73, height(pos.x, pos.z))
     if (p.gust) dest.y += airLift(p)
     a.shadow.visible = !p.gust
-    const d = here.distanceTo(dest)
+    const lift = liftAt(leapTime, p)
+    const d = Math.hypot(dest.x - here.x, dest.z - here.z)
     const movingAngle = Math.atan2(dest.x - here.x, dest.z - here.z)
     const moveFraction = network || d > (p.gust ? 9 : 3) ? 1 : 1 - Math.exp(-dt * (p.gust ? 12 : 21))
     here.lerp(dest, moveFraction)
+    if (lift || a.lift) here.y = dest.y + lift
+    a.lift = lift
+    a.shadow.position.y = 0.065 - lift
     // A monster may enter the visible area halfway through its wind-up.
     // Start a shortened gather if its original attack event was out of view.
     if (p.windup > 0 && !a.charging && t - a.cast > 0.15) {
@@ -914,7 +986,8 @@ export function createView(canvas, labels, settings) {
       cast: p.frozen > 0 ? 0 : p.kind ? telegraph : action,
       frozen: p.frozen > 0,
       hitAngle: a.hitAngle,
-      ground: !p.gust && (p.id === me || camera.position.distanceToSquared(here) < 121) ? height : null,
+      jump: lift / peak,
+      ground: !p.gust && !lift && (p.id === me || camera.position.distanceToSquared(here) < 121) ? height : null,
       hit: Math.max(0, 1 - (t - a.hit) * 6),
       dead: p.hp <= 0,
       weapon: p.weapon,
@@ -1071,6 +1144,7 @@ export function createView(canvas, labels, settings) {
     for (const a of actors.values()) discardActor(a)
     actors.clear()
     heroTrack = {}
+    aimedDuel = null
     for (const m of [shots, loot]) {
       for (const o of m.values()) destroy(scene, o)
       m.clear()
@@ -1083,9 +1157,22 @@ export function createView(canvas, labels, settings) {
     rig.reset()
   }
   const pile = new Map()
+  const arrowAxis = new T.Vector3(0, 1, 0), tangent = new T.Vector3()
   let heroTrack = {}, primed = false
+  let lastStamp, aimedDuel, firstMage, leapTime = 0
   function render(world, me, dt, events, hover, network = false) {
+    leapTime = network && world.time === lastStamp ? Math.min(world.time + 0.05, leapTime + dt) : world.time
+    lastStamp = world.time
     const hero = world.players[me]
+    const match = hero.duel
+    if (match?.phase !== 'fight') aimedDuel = null
+    else if (match.mode === 'ring' && match.id !== aimedDuel && world.players[match.peer]) {
+      // The ring puts one mage facing south. Frame both fighters on the cut,
+      // then hand the camera straight back to the player.
+      const other = world.players[match.peer]
+      rig.orbit(Math.atan2(other.x - hero.x, hero.z - other.z) - rig.yaw, 0, cinematic)
+      aimedDuel = match.id
+    }
     t += dt
     for (const e of events) if (hypot(e.x - hero.x, e.z - hero.z) < 31) respond(e, me)
     // Match the visible actor's XZ filtering. A teleport snaps all axes,
@@ -1201,6 +1288,11 @@ export function createView(canvas, labels, settings) {
     riverLight(water,air)
     grotto(cx, cz, t, world, hero)
     weather(cx, cz, t, world, low, settings.quality, cy, air)
+    if (arenaZone(cx)) {
+      scene.fog.near = 14
+      scene.fog.far = 63
+    }
+    arena(hero, t)
     skyView.update(camera, low, room, t, world, air)
     wildlife(hero, world, t, north >= 0 ? interiorAt(cx) : room, air)
     plates.length = companions.length = 0
@@ -1240,6 +1332,7 @@ export function createView(canvas, labels, settings) {
       glint.material.opacity = 0.58 + 0.25 * sin(t * 3)
     }
     landmarks(hero, dt, world)
+    if (room < 0 && !jumped && !region) approach(hero.combat || hero.hp <= 0)
     if (floor) for (const [j, point] of floor.points.entries()) {
       if (hypot(point.x - cx, point.z - cz) > 18 || j === 4 || (j === 2 && lord)) continue
       const state = world.abyss[floor.i]
@@ -1283,7 +1376,7 @@ export function createView(canvas, labels, settings) {
         if (caster && (!caster.kind || caster.kind === 'archer')) {
           const start = caster.root.position
           if (hypot(start.x - b.x, start.z - b.z) < 1.65) {
-            obj.userData.launch = caster.tip.getWorldPosition(new T.Vector3()).sub(at(b.x, b.z, 1.12))
+            obj.userData.launch = caster.tip.getWorldPosition(new T.Vector3()).sub(at(b.x, b.z, boltHeight(b)))
             obj.userData.fired = t
           }
         }
@@ -1292,7 +1385,13 @@ export function createView(canvas, labels, settings) {
       }
       obj.visible = true
       const flight = network ? present(obj.userData.flight ??= {}, b, world.time, dt, 7) : b
-      obj.position.copy(at(flight.x, flight.z, 1.12))
+      const remaining = b.life - (leapTime - world.time)
+      const altitude = boltHeight(b, remaining)
+      obj.position.copy(at(flight.x, flight.z, altitude))
+      if (b.kind === 'arrow') {
+        const rise = (boltHeight(b, remaining - 0.01) - altitude) * 100
+        obj.quaternion.setFromUnitVectors(arrowAxis, tangent.set(b.vx, rise, b.vz).normalize())
+      }
       if (obj.userData.launch) {
         const f = (t - obj.userData.fired) / 0.18
         if (f < 1) obj.position.addScaledVector(obj.userData.launch, 1 - T.MathUtils.smoothstep(f, 0, 1))
@@ -1389,7 +1488,8 @@ export function createView(canvas, labels, settings) {
   }
   return {
     portrait: conversation(),
-    prepare() {
+    prepare(spawn) {
+      const tiles = terrain.prepare(spawn?.x, spawn?.z)
       // Keep exactly one material instance per common missile variant.
       // This also keeps their GPU programs alive between casts. These
       // unplaced samples take part in compilation only, never drawing.
@@ -1402,7 +1502,12 @@ export function createView(canvas, labels, settings) {
         samples.add(sample)
       }
       scene.add(samples)
-      return lens.prepare(scene, camera)
+      const programs = lens.prepare(scene, camera)
+      const mage = tiles.then(() => {
+        firstMage = createActor('mage')
+        return lens.prepare(scene, camera, firstMage.root)
+      })
+      return Promise.all([mage, programs])
     },
     uploadTerrain() {
       warmGround(renderer)

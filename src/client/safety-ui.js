@@ -28,15 +28,15 @@ export function privacyPanel(privacy) {
     ${options('Read chat from', 'chatPrivacy', privacy.chat)}
     ${options('Allow invitations from', 'invitePrivacy', privacy.invites)}
     <small>World messages you send are public. Clan messages go to your clan. Choosing no one also turns off sending.</small>
-    <small>Friends only allows trades with friends and stops new friend requests. Restricting invitations can cancel pending requests and trades.</small>
+    <small>Friends only allows trades with friends and stops new friend requests. Invitation settings cover friend requests, trading and duels. Restricting them can cancel pending requests and trades.</small>
     <button class="framed" type="submit">Save privacy settings</button>
     <div role="status" id="safetyStatus"></div>
   </form>`
       : ''
   }
   <h3>Dark Dance · Privacy</h3>
-  <p>Solo progress, preferences, private party keys and the last public mage name stay on this device. The game contacts the host to load assets and check realm availability, even in solo play.</p>
-  <p>To sign you in and save your public mage, the realm stores your mage name, account ID, password verifier, progress, equipment, clan, social links and marketplace activity until you remove the account. Other players see your name and game actions. Friends can see where you play. The game uses network addresses for abuse prevention.</p>
+  <p>Solo progress, guide choices, preferences, private party keys and the last public account name stay on this device. The game contacts the host to load assets and check realm availability, even in solo play.</p>
+  <p>To sign you in and save your public characters, the realm stores your mage names, account ID, password verifier, progress, equipment, clan, social links and marketplace activity until you remove the account. Other players see your active name and game actions. All characters share a public player ID, friends, blocks and clan. Friends can see where you play. The game uses network addresses for abuse prevention.</p>
   <p>World and clan chat go to eligible players. Recent messages are held in memory. Reports include the accounts involved, reason and any reported message. Moderators can review them privately for up to 30 days or until resolved or either account is deleted.</p>
   <p>Private party hosts store separate characters and access records. Keep any exported mage file private. Deleting a public account leaves private parties, exported files and solo saves intact.</p>
   <h3>Realm rules</h3>
@@ -48,9 +48,9 @@ export function privacyPanel(privacy) {
 export function deletePanel(name, signedIn) {
   return `<div class="safety">
   <h3>Dark Dance · The Ashen Vale</h3>
-  <p>This permanently removes the public mage, sign-in record, gear, progress, social links, listings and associated reports from this realm. You will be signed out on every device. Solo saves and separate private parties stay intact.</p>
+  <p>This permanently removes every public character on this account, the sign-in record, gear, progress, social links, listings and associated reports from this realm. You will be signed out on every device. Solo saves and separate private parties stay intact.</p>
   <form id="deletion" method="post">
-    <label>Mage name<input id="deleteName" autocomplete="username" autocapitalize="off" spellcheck="false" minlength="3" maxlength="16" required ${
+    <label>Account name<input id="deleteName" autocomplete="username" autocapitalize="off" spellcheck="false" minlength="3" maxlength="16" required ${
       signedIn ? 'readonly' : ''
     } value="${esc(name || '')}"></label>
     <label>Password<input id="deletePass" type="password" maxlength="128" required autocomplete="current-password"></label>

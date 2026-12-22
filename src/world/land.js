@@ -22,6 +22,7 @@ import { CAVES, caveAt, registerCliffs } from './caverns.js'
 import { insideCave, registerCaveRocks } from './cave-floor.js'
 import { BUILDINGS, insideHouse, registerHouses } from './houses.js'
 import { blockers, sectorSize } from './grove.js'
+import { arenaZone, inArena } from './arena.js'
 import { LIMIT, INTERIORS, interiorAt } from './places.js'
 import { plinths } from './ranges.js'
 import { palaceFloors, insideFloor } from './palace-plan.js'
@@ -157,6 +158,7 @@ export function obstacle(x, z) {
 }
 
 export function walkable(x, z) {
+  if (arenaZone(x)) return inArena({ x, z })
   if (Math.abs(x) <= LIMIT && Math.abs(z) <= LIMIT) return !obstacle(x, z)
   const i = interiorAt(x)
   if (i < 0) return false

@@ -3,10 +3,12 @@ import { refreshMarket } from './market.js'
 import { CASTLES } from '../world/places.js'
 import { validWarSave } from '../core/siege.js'
 import { leave } from '../core/sim.js'
+import { copyArenaState } from '../core/arena.js'
 import { checkTrades } from './trade.js'
 
-function withdraw(world, hero) {
+function withdraw(world, hero, bench = []) {
   const { id, name } = hero
+  const names = new Set([name, ...bench.map((other) => other.hero.name)])
   leave(world, id)
   const clan = world.clans[hero.clan]
   if (clan) {
@@ -15,7 +17,7 @@ function withdraw(world, hero) {
   }
   world.crowns = world.crowns.map((crown) => {
     if (!crown || !world.clans[crown.clan]) return null
-    if (crown.by === name) crown.by = world.clans[crown.clan].name
+    if (names.has(crown.by)) crown.by = world.clans[crown.clan].name
     return crown
   })
   const { war } = world
@@ -47,7 +49,9 @@ export function deleteAccount(room, hash, checkpoint) {
   if (!room.world.publicRealm || !account) return false
   const { id } = account.hero
   const world = structuredClone(room.world)
-  withdraw(world, world.players[id] || account.hero)
+  world.players = Object.assign(Object.create(null), world.players)
+  copyArenaState(room.world, world)
+  withdraw(world, world.players[id] || account.hero, account.bench)
   const accounts = new Map(room.accounts)
   accounts.delete(hash)
   const linked = new Set()

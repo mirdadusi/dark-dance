@@ -9,7 +9,7 @@ tags: [dark-dance, sdd, bdd, tdd]
 
 Open the repository root in VS Code. In **Vaultbench → Projects → Dark Dance**, expand a requirement to follow its design, implementation and verification. Use **Connections** on a source file to trace a change back to its requirements.
 
-**Steady Stride · 0.28.0** has 111 executable examples across 53 requirements. Follow [a displayed frame](../guide/frame-time.md), the [comparison and limits](../evidence/steady-stride.md) or the [previous release](../evidence/nail-for-the-sky.md). To run one, open its Markdown file and choose **Terminal → Run Task → Dark Dance · Run open requirement**.
+**The Cinder Ring · 0.29.0** has 121 executable examples across 58 requirements. Start with [travel, character slots and duels](../guide/cinder-ring.md) and [the verification report](../evidence/cinder-ring.md). Follow [a displayed frame](../guide/frame-time.md), the [comparison and limits](../evidence/steady-stride.md) or the [previous release](../evidence/nail-for-the-sky.md). To run one, open its Markdown file and choose **Terminal → Run Task → Dark Dance · Run open requirement**.
 
 Board the cliff railway in Yewbridge, [Mireth](../design/mireth.md) for [Othrys](../design/othrys.md). Follow [one wheel lock](../guide/othrys.md) through the game and server. Find [all three routes](../design/moving-heavens.md) under **World Map → Atlas → New Horizons** in the Vale. Every dungeon offers a solo and an assisted rehearsal.
 
@@ -74,5 +74,10 @@ The ferry to Eirn, barge to Orsava and icebreaker to Norrveil are open. Find all
 | Which passes can share a shadow map? | [DD-051 · Keep the light and combat cues readable](../requirements/DD-051-lights.md) |
 | Which files survive a repeat visit? | [DD-052 · Reuse assets across visits](../requirements/DD-052-bundles.md) |
 | How do gestures and the frame report work? | [DD-053 · Keep movement and feedback consistent](../requirements/DD-053-handling.md) |
+| What gets prepared before entry? | [DD-054 · Prepare the next scene during exploration](../requirements/DD-054-streaming.md) |
+| How can players control the GPU budget? | [DD-055 · Keep player control of rendering detail](../requirements/DD-055-detail.md) |
+| How do saves and account identity interact? | [DD-056 · Keep four mages under one identity](../requirements/DD-056-characters.md) |
+| How do I practise and avoid a low arrow? | [DD-057 · Offer an optional in-world guide and timed jumps](../requirements/DD-057-first-steps.md) |
+| Which players can exchange damage? | [DD-058 · Fight by consent and train in the Cinder Ring](../requirements/DD-058-duels.md) |
 
 Use the [development guide](../workflow.md) for a change, the [architecture](../design/architecture.md) for boundaries and the [test record](../evidence/hour-without-stars.md) for release decisions.

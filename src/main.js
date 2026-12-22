@@ -123,6 +123,12 @@ import { horizonPanel, mountHorizon } from './client/atlas/horizon.js'
 import './client/atlas/horizon.css'
 import './client/styles/shores.css'
 import { SITES, river } from './world/land.js'
+import './client/styles/arena.css'
+import { firstSteps } from './client/first-steps.js'
+import { duelObjective, duelPanel, duelKey } from './client/arena-ui.js'
+import { inArena } from './world/arena.js'
+import { jumpDelay } from './core/leap.js'
+import { mountRoster } from './client/roster.js'
 import { controls, bindings } from './client/controls.js'
 import { audio } from './audio/sound.js'
 
@@ -200,6 +206,8 @@ const prefs = {
   volume: 0.45,
   quality: device.mobile ? 1 : 1.25,
   adaptive: true,
+  shadow: -1,
+  resolution: 100,
   ...read('settings'),
 }
 const governor = adaptiveGraphics()
@@ -211,7 +219,7 @@ function recentFrames() {
   return '<small id="frameReport">Recent play · ' + report.fps + ' fps · longest frame ' +
     report.worst + ' ms · ' + width + ' × ' + height + ' px</small>'
 }
-const graphics = { mobile: device.mobile, quality: governor.reset(prefs.quality) }
+const graphics = { mobile: device.mobile, shadow: prefs.shadow, resolution: prefs.resolution, quality: governor.reset(prefs.quality) }
 const newMage = () => (prefs.appearance === 'woman' ? 'woman' : 'man')
 const state = { panel: '', world: null, me: 'me', code: '', loading: false, view: null }
 const self = () => state.world?.players[state.me]
@@ -249,7 +257,9 @@ function toast(title, desc = '', delay = 2900) {
   noticeTimer = setTimeout(() => show('#toast', false), delay)
 }
 function updateGraphics(quality = governor.reset(prefs.quality)) {
-  if (graphics.quality === quality) return
+  if (graphics.quality === quality && graphics.shadow === prefs.shadow && graphics.resolution === prefs.resolution) return
+  graphics.shadow = prefs.shadow
+  graphics.resolution = prefs.resolution
   graphics.quality = quality
   state.view?.resize()
 }
@@ -330,6 +340,8 @@ const exchange = createExchange(
   decorate,
 )
 const control = controls(state, open, back)
+const lessons = firstSteps(read, save, toast)
+let lastDuelKey
 const send = (data) => {
   if (socket?.readyState === WebSocket.OPEN) socket.send(JSON.stringify(data))
 }
@@ -386,6 +398,11 @@ function settingsBody() {
       )
       .join('') +
     '</select></label>' +
+    [['resolution', 'Scene resolution', [[75,'75%'],[100,'100%'],[125,'125%']]],
+      ['shadow','Shadow detail',[[-1,'Automatic'],[0,'Off'],[1024,'Medium'],[1536,'High'],[2048,'Ultra']]]]
+      .map(([id,label,choices]) => '<label>'+label+'<select id="'+id+'">'+choices.map(([value,name]) =>
+        '<option value="'+value+'" '+(prefs[id]===value?'selected':'')+'>'+name+'</option>').join('')+'</select></label>').join('') +
+    '<small>Scene resolution scales the selected preset up to the device limit. Text and buttons stay sharp.</small>' +
     '<label>Adaptive resolution <input type="checkbox" id="adaptive" ' +
     (prefs.adaptive ? 'checked' : '') +
     '></label><small>Reduce rendering work during slowdowns and restore your chosen quality when motion is smooth.</small>' +
@@ -468,6 +485,16 @@ function open(key, returnTo = '') {
     mode = ''
   const p = self(),
     w = state.world
+  if (key === 'map') lessons.map()
+  if (key === 'tutorial') {
+    heading = 'First steps'
+    body = lessons.panel(cmd, lore)
+  }
+  if (key === 'arena') {
+    heading = 'The Cinder Ring'
+    lastDuelKey = duelKey(w, p)
+    body = duelPanel(w, p, online(), cmd, lore)
+  }
   if (gate(key)) {
     heading = 'The Ashen Vale'
     mode = 'gate'
@@ -480,12 +507,12 @@ function open(key, returnTo = '') {
   }
   if (key === 'deleteAccount') {
     heading = 'Delete account'
-    body = deletePanel(shared() ? self().name : read('accountName'), shared())
+    body = deletePanel(shared() ? state.accountName || self().name : read('accountName'), shared())
   }
   if (key === 'deleted') {
     heading = 'Account deleted'
     body =
-      lore('Your public mage and account have been removed from the realm.') +
+      lore('Your public characters and account have been removed from the realm.') +
       cmd('realmGate', 'Return to the Vale', 'primary')
   }
   if (key === 'reportPlayer' && reportedPlayer) {
@@ -597,6 +624,9 @@ function open(key, returnTo = '') {
           cmd('party', 'Party · ' + state.code)
         : '') +
       cmd('done', 'Resume', 'primary') +
+      cmd('arena', 'The Cinder Ring · Duels') +
+      cmd('tutorial', 'First steps · Optional guide') +
+      (shared() ? cmd('switchMage', 'Switch character') : '') +
       cmd('map', 'World Map') +
       cmd('hunts', 'World Hunts') +
       cmd('codex', 'Combat Codex') +
@@ -947,6 +977,13 @@ function open(key, returnTo = '') {
       bridge.save(prefs)
       save('settings', prefs)
     }
+    for (const setting of ['resolution', 'shadow']) {
+      $('#' + setting).onchange = (e) => {
+        prefs[setting] = +e.target.value
+        updateGraphics(graphics.quality)
+        save('settings', prefs)
+      }
+    }
     if ($('#adaptive'))
       $('#adaptive').onchange = (e) => {
         prefs.adaptive = e.target.checked
@@ -978,6 +1015,7 @@ function open(key, returnTo = '') {
 function refreshPanel() {
   const w = state.world
   if (state.panel === 'wagon' && !cartNear(w, self())) return open('')
+  if (state.panel === 'arena' && lastDuelKey !== duelKey(w, self())) return repaint()
   if (state.panel === 'trade') exchange.refresh()
   if (state.panel === 'market') market.refresh()
   social.update()
@@ -1077,9 +1115,9 @@ function deleted(name) {
       localStorage.removeItem('dd.accountName')
     } catch {}
   }
-  if (shared() && name?.toLowerCase() === self()?.name.toLowerCase()) home()
+  if (shared() && name?.toLowerCase() === (state.accountName || self()?.name)?.toLowerCase()) home()
   if (state.panel === 'deleteAccount' || !state.world) open('deleted')
-  else toast('Account deleted', 'Your public mage and account were removed.')
+  else toast('Account deleted', 'Your public characters and account were removed.')
 }
 function disconnect() {
   social.clear()
@@ -1116,19 +1154,30 @@ function home(message = '') {
   if (message && enteredName && $('#accountName')) $('#accountName').value = enteredName
   if (message) put('.notice', message)
 }
-async function initialize() {
+// Start the public renderer download while the user is entering credentials.
+// Never initialise WebGL or read form values in this path. Privacy, deletion
+// and data-saver visits incur no speculative work.
+let rendererModule
+const loadRenderer = () => rendererModule ??= import('./render/view.js')
+document.addEventListener('focusin', (event) => {
+  if (rendererModule || navigator.connection?.saveData || !event.target.matches('#accountForm input')) return
+  loadRenderer().catch(() => { rendererModule = null })
+  prepareChart()
+})
+
+async function initialize(spawn) {
   if (state.view) return
   state.loading = true
   show('#loading', true)
   try {
-    const { createView, assets } = await import('./render/view.js')
+    const chartReady = prepareChart()
+    const { createView, assets } = await loadRenderer()
     const ready = new Promise((resolve) => {
       assets.onLoad = resolve
     })
     const view = createView($('#realm'), $('#labels'), graphics)
-    const programs = view.prepare()
-    prepareChart()
-    await ready
+    const programs = view.prepare(spawn)
+    await Promise.all([chartReady, ready])
     assets.onLoad = undefined
     view.uploadTerrain()
     await programs
@@ -1148,7 +1197,7 @@ async function initialize() {
 }
 async function solo() {
   open('')
-  await initialize()
+  await initialize(saved?.players.me)
   const w = saved ?? createWorld()
   if (!saved) join(w, 'me', prefs.name, mageLook(prefs))
   w.players.me.name = prefs.name
@@ -1159,6 +1208,8 @@ function play(w, me, code) {
   state.riftGoal = null
   state.me = me
   state.code = code
+  const identity = shared() ? 'realm.' + me + '.' + state.characterSlot : code ? 'party' : 'solo'
+  lessons.start(identity, self())
   frameTime = performance.now()
   checkpoint = frameTime
   open('')
@@ -1169,7 +1220,7 @@ function play(w, me, code) {
   show('#communityTools', shared())
   $('#play').classList.toggle('citizen', shared())
   if (shared()) {
-    save('accountName', self().name)
+    save('accountName', state.accountName || self().name)
     social.update()
   }
   audio.playing(true)
@@ -1246,7 +1297,7 @@ async function connect(create, importedToken, account) {
     if (socket !== ws) return
     const m = JSON.parse(e.data)
     if (m.type === 'market') return market.receive(m)
-    if (m.type === 'accountDeleted') return deleted(self()?.name)
+    if (m.type === 'accountDeleted') return deleted(state.accountName || self()?.name)
     if (m.type === 'reported') {
       if (state.panel === 'reportPlayer') back()
       return toast(m.message)
@@ -1271,7 +1322,14 @@ async function connect(create, importedToken, account) {
       if (state.panel === 'clans') put('.notice', m.message)
       else toast(m.message)
     }
+    if (m.type === 'characters') {
+      state.accountName = m.accountName
+      clearTimeout(deadline)
+      return mountRoster($('#panel'), m, data => ws.send(JSON.stringify(data)))
+    }
     if (m.type === 'welcome') {
+      state.accountName = m.accountName
+      state.characterSlot = m.characterSlot ?? 0
       clearTimeout(deadline)
       token = m.token
       state.invite = m.invite
@@ -1501,6 +1559,16 @@ document.addEventListener('click', async (e) => {
   if (!id || state.loading) return
   audio.start()
   audio.ui()
+  if (id === 'jump') return control.jump()
+  if (id === 'beginSteps' || id === 'resumeSteps' || id === 'skipSteps') {
+    if (id === 'beginSteps') lessons.begin(self())
+    if (id === 'skipSteps') lessons.skip()
+    return open('')
+  }
+  if (id.startsWith('duel:')) {
+    open('')
+    return act(id)
+  }
   if (id.startsWith('riftTab:')) {
     selectedRift = Number(id.split(':')[1])
     return open('rifts', backTo)
@@ -1520,6 +1588,10 @@ document.addEventListener('click', async (e) => {
   if (id === 'north') return state.view.center()
   if (id === 'enter') return solo()
   if (id === 'back' || id === 'done') return back()
+  if (id === 'switchMage') {
+    home()
+    return open('login')
+  }
   if (id === 'home') return home()
   if (id === 'backupKey') return backupMage(state.code, token)
   if (id === 'restoreKey') return $('#mageFile').click()
@@ -1571,6 +1643,7 @@ document.addEventListener('click', async (e) => {
       control.reset()
       return
     }
+    if (self().duel || inArena(self())) return open('arena')
     const target = interaction(self(), state.world)?.[0]
     if (!target) return
     return ['map', ...books, 'rifts', 'wagon', 'shop', 'clans', 'quests', 'dialogue', 'street', 'elder', 'pilgrims'].includes(
@@ -1624,6 +1697,7 @@ function feedback(e, events) {
   // out of dungeon rooms where they mask the next attack or station cue.
   if ((e.type === 'hunt' || e.type === 'hunted') && expeditionAt(self().x)?.zone > 0) return
   const mine = e.id === state.me
+  if (mine && e.type === 'cast') lessons.cast()
   const close = Math.hypot(e.x - self().x, e.z - self().z) < 23
   if (mine && e.type === 'travel' && (buildingAt(e.x) >= 0 || buildingAt(e.fromX) >= 0))
     audio.event({ type: 'door', room: buildingAt(e.x) })
@@ -1766,6 +1840,12 @@ function hud() {
     me = state.me
   const cap = (x) => Math.ceil(x)
   const threshold = xpFor(p.level)
+  const leap = $('#leap')
+  const lock = Math.max(0, (p.jumpReady || 0) - w.time)
+  if (lock || leap.dataset.cool) {
+    leap.dataset.cool = lock ? '1' : ''
+    leap.style.setProperty('--delay', 100 * lock / jumpDelay + '%')
+  }
   put('#level', p.level)
   put('#coins', p.gold + ' gold')
   put('#heroName', p.name)
@@ -1805,13 +1885,16 @@ function hud() {
   const room = interiorAt(p.x)
   ultimateButton($('#ultimate'), p, isFighter(w, p))
   const nearby = ROOMS[room] || [...VILLAGES, ...INTERIORS].find((s) => dist(s) < 11)
-  const boss = w.enemies.find((e) => e.kind === 'warden' && dist(e) < (e.sunBoss || e.northBoss || e.selkaBoss || e.dhoramBoss || e.lethraBoss || e.avaraBoss || e.mirethBoss || e.othrysBoss ? 32 : e.vessa ? 25 : 18))
+  const rival = p.duel?.phase === 'fight' && w.players[p.duel.peer]
+  const boss = rival || w.enemies.find((e) => e.kind === 'warden' && dist(e) < (e.sunBoss || e.northBoss || e.selkaBoss || e.dhoramBoss || e.lethraBoss || e.avaraBoss || e.mirethBoss || e.othrysBoss ? 32 : e.vessa ? 25 : 18))
   $('#play').classList.toggle('lordRevealed', boss?.intro > 0.63 && boss.act === 0 && p.hp > 0 && p.z < -117)
   const ring = nearRift(p)
   const encounter = w.rifts[ring]
   const fightingRift = activeRift(encounter) && p.level >= riftLevel(ring, encounter)
   const foesLeft = fightingRift && w.enemies.filter((e) => e.rift === ring && e.hp > 0).length
-  const extra = fightingRift
+  const duel = duelObjective(w, p)
+  const lesson = !duel && !fightingRift && !boss && !isFighter(w,p) && lessons.goal(p)
+  const extra = duel || lesson || (fightingRift
     ? [
         rifts[ring].name,
         encounter.phase === 'opening'
@@ -1822,8 +1905,8 @@ function hud() {
           ? '1 enemy left'
           : foesLeft + ' enemies left',
       ]
-    : objective(w, p)
-  $('#quest').dataset.do = fightingRift
+    : objective(w, p))
+  $('#quest').dataset.do = duel ? 'arena' : lesson ? 'tutorial' : fightingRift
     ? 'rifts'
     : buildingAt(p.x) >= 0 || caveAt(p.x) >= 0 || fallAt(p) >= 0
     ? 'map'
@@ -1880,7 +1963,7 @@ function hud() {
   const edge = room < 0 && Math.max(Math.abs(p.x), Math.abs(p.z)) > LIMIT - 1
   if (state.departure && performance.now() > state.departure.until) state.departure = null
   const guide = state.guide || state.departure
-  const interact = guide ? ['stop', 'Stop walking · ' + guide.name] : interaction(p, w)
+  const interact = guide ? ['stop', 'Stop walking · ' + guide.name] : p.duel || inArena(p) ? ['arena', p.duel?.phase === 'received' ? 'Review challenge' : p.duel ? 'Duel options' : 'Duels & return'] : interaction(p, w)
   $('#interact').classList.toggle('walking', !!guide)
   show('#interact', !!interact)
   if (interact) put('#interact span', interact[1])

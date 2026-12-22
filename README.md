@@ -1,8 +1,22 @@
-# Dark Dance · Steady Stride
+# Dark Dance · The Cinder Ring
 
 Dark Dance is a dark fantasy action RPG for the browser, Android and iOS. Explore the Vale as a mage, learn one of six schools of magic and defend the cities when the blood moon rises. Play solo, invite a private party or meet other players in one persistent world.
 
 **[Play online](https://relax.inspaired.tech/dark-dance/)** · [Download version 0.10.0](https://github.com/mirdadusi/dark-dance/releases/tag/v0.10.0) · [Controls](#controls) · [Hosting](#host-online) · [Licenses and credits](#licenses-and-credits)
+
+## The Cinder Ring · 0.29.0
+
+![The Cinder Ring in the Vale](previews/cinder-ring.jpg)
+
+**First steps** is an optional four-part guide under the map and in the game menu. Walk three metres, jump, cast and open the map. A level-one public mage with no kills can practise safely within six metres of the centre of Sanctuary. Step outside to fight monsters.
+
+**Z** or the double chevron jumps. Time the apex to clear a low arrow or a light strike. Walk out of heavy slams and fire blasts. Use **F2** or **Menu → The Cinder Ring** to visit from the open Vale while out of combat. In the ring, tap **Duels & return** to leave. The round map and free camera still work.
+
+To train with a friend, both enter the ring, move within 15 m, and issue and accept a challenge. You have 30 seconds to accept, three seconds to get ready and 90 seconds to fight. Health, mana and cooldowns return to their pre-duel values. There is no loot, XP or penalty in training. In a consensual field duel in the open Vale, a finishing blow marks the winner’s account for two minutes and reduces outgoing damage by 25% outside training and sieges. Decline an invitation or yield from the same menu.
+
+**Characters.** Sign in with the first mage’s name. Choose **Choose or create a character** for up to four mages per public account, or enter normally to resume the last one. Use **Menu → Switch character** to sign out and choose again. Each mage has separate progress, gear, gold and market receipts. Friends, clan, blocks, restrictions and the limit of one active connection stay with the account. Account deletion covers every public mage. Solo journeys and private parties keep their existing saves.
+
+**Settings** adds separate scene resolution and shadow controls. Start with 100% and automatic shadows. Try 75% for a slower device, or 125% up to the device and pixel limits. Adaptive resolution is optional. [Developer guide](vault/guide/cinder-ring.md) · [Measurements and limitations](vault/evidence/cinder-ring.md).
 
 ## Steady Stride · 0.28.0
 
@@ -273,7 +287,7 @@ Your first mark equips automatically. Use **N** or **Spellbook → Rift marks** 
 - In the Android and iOS 0.11 apps, open **Settings → Device settings & haptics**. Set graphics, sound and combat feedback. See the [device guide](mobile/native.md) for hardware checks. Touch devices can adjust scene resolution during combat. Turn off **Adaptive resolution** to keep a fixed detail level.
 - Pair a standard controller supported by your browser or web view. Press a button, release it and open the **Controller guide** in Settings. Use the left stick to move and the right stick to look around. **RT** casts Arc Bolt, **A** interacts and **Menu** pauses or goes back.
 - Open **Friends → Privacy & safety** for chat and invitation controls. Use **Report** beside a message or player to send a private report. Blocking also hides that player’s messages. Server operators should monitor the [private review queue](src/server/MODERATION.md).
-- Read the [privacy information](https://relax.inspaired.tech/dark-dance/?privacy=1). To remove your public mage, use **Settings → Privacy & safety → Delete public account** or the [web deletion page](https://relax.inspaired.tech/dark-dance/?delete=1). You need your password. This permanently deletes the public account, including equipment, progress, social links, listings and related reports. Private parties and solo saves remain separate.
+- Read the [privacy information](https://relax.inspaired.tech/dark-dance/?privacy=1). To remove all public mages on this account, use **Settings → Privacy & safety → Delete public account** or the [web deletion page](https://relax.inspaired.tech/dark-dance/?delete=1). You need your password. This permanently deletes the public account, including equipment, progress, social links, listings and related reports. Private parties and solo saves remain separate.
 
 ## The Long Roads · 0.10.0
 
@@ -562,6 +576,8 @@ Open **G** in multiplayer and either found a clan or join an existing one. The l
 | Hold left mouse | Arc Bolt toward the cursor |
 | Right click | Fireball |
 | Q | Frost Nova. Frozen enemies take double damage from the next Arc Bolt. |
+| Z | Jump over a low shot or light strike |
+| F2 | Open practice and field duels |
 | Space | Blink in the direction of movement or toward the cursor |
 | E | Tempest at the cursor, unlocked at level 2 |
 | 1 through 5 | Trigger the five spells in order, with automatic targeting |
@@ -640,7 +656,7 @@ See [ARTWORK.md](ARTWORK.md) for asset provenance, generation prompts, texture l
 
 ### The Brine Bride
 
-Open the [Vaultbench project](vault/projects/dark-dance.md). Run `npm run check:vault` and `npm run test:bdd` for the 53 requirements and 111 scenarios. Run `node --test tests/eirn.test.js tests/eirn-network.test.js tests/ascent.test.js` for solo, staged two-client and progression checks. After building, run `node tests/eirn-browser.mjs` and `node tests/ascent-browser.mjs`. See [verification scope](vault/evidence/brine-bride.md). Public admission stays at 200.
+Open the [Vaultbench project](vault/projects/dark-dance.md). Run `npm run check:vault` and `npm run test:bdd` for the 58 requirements and 121 scenarios. Run `node --test tests/eirn.test.js tests/eirn-network.test.js tests/ascent.test.js` for solo, staged two-client and progression checks. After building, run `node tests/eirn-browser.mjs` and `node tests/ascent-browser.mjs`. See [verification scope](vault/evidence/brine-bride.md). Public admission stays at 200.
 
 ### Drowned Horizon · 0.16
 

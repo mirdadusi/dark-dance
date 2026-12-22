@@ -1,7 +1,22 @@
 // Floor tiles are 24 m square. Precompute past the visible radius so crossing
 // a tile boundary is only a visibility change. The queue lives in world space,
 // independent of yaw, and drops abandoned jobs after fast travel.
-export function terrainCache(makeTile, dispose) {
+export function terrainCache(makeTile, dispose, waystones = []) {
+  // Town arrivals can be instantaneous. Spend spare slots only after
+  // covering the full local view, under the same hard ceiling of 42.
+  const popular = []
+  for (const { x, z } of waystones) {
+    for (let i = Math.floor((x - 23) / 24); i <= Math.floor((x + 23) / 24); i++) {
+      for (let j = Math.floor((z - 23) / 24); j <= Math.floor((z + 23) / 24); j++) {
+        const d = Math.hypot(
+          Math.max(0, Math.abs(24 * i + 12 - x) - 12),
+          Math.max(0, Math.abs(24 * j + 12 - z) - 12),
+        )
+        if (d < 23) popular.push({ key: i + ',' + j, i, j, distance: Infinity, priority: d })
+      }
+    }
+  }
+  popular.sort((a, b) => a.priority - b.priority)
   const tiles = new Map()
   let queue = []
   let previousX = Infinity
@@ -25,8 +40,14 @@ export function terrainCache(makeTile, dispose) {
     }
     queue = []
     for (const ticket of desired.values()) {
-      if (tiles.has(ticket.key)) tiles.get(ticket.key).visible = ticket.distance < 46
-      else queue.push(ticket)
+      const tile = tiles.get(ticket.key)
+      if (!tile) queue.push(ticket)
+      else {
+        tile.visible = ticket.distance < 46
+        // Oldest unused tiles leave first, even after turning back on a trail.
+        tiles.delete(ticket.key)
+        tiles.set(ticket.key, tile)
+      }
     }
     queue.sort((a, b) => a.distance - b.distance)
     const unused = []
@@ -42,10 +63,16 @@ export function terrainCache(makeTile, dispose) {
       dispose(tiles.get(key))
       tiles.delete(key)
     }
+    for (const ticket of popular) {
+      if (tiles.size + queue.length >= 42) break
+      if (desired.has(ticket.key) || tiles.has(ticket.key)) continue
+      desired.set(ticket.key, ticket)
+      queue.push(ticket)
+    }
     if (work && !desired.has(work.key)) work = undefined
   }
 
-  return function movePatch(x, z) {
+  function movePatch(x, z, staging = false) {
     if (Math.abs(x - previousX) > 2 || Math.abs(z - previousZ) > 2) plan(x, z)
     while (queue.length) {
       // Always cover what's underfoot after a teleport. Otherwise spend at
@@ -55,13 +82,22 @@ export function terrainCache(makeTile, dispose) {
       const next = queue[index]
       if (work?.key !== next.key) work = { key: next.key, iterator: makeTile(next.i, next.j) }
       let part = work.iterator.next()
-      if (next.distance < 38) while (!part.done) part = work.iterator.next()
+      if (!staging && next.distance < 38) while (!part.done) part = work.iterator.next()
       if (!part.done) break
       part.value.visible = next.distance < 46
       tiles.set(next.key, part.value)
       queue.splice(index, 1)
       work = undefined
-      if (!close) break
+      if (staging || !close) break
     }
   }
+  movePatch.prepare = function* (x, z) {
+    if (previousX !== Infinity) return
+    plan(x, z)
+    while (previousX === x && previousZ === z && queue[0]?.distance < 23) {
+      movePatch(x, z, true)
+      yield
+    }
+  }
+  return movePatch
 }

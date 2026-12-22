@@ -5,6 +5,7 @@ import { storyMask } from '../../world/stories.js'
 import { windowLight, nightDome } from '../daylight.js'
 import { palace, cathedralTheme } from './palace.js'
 import { palaceHeight } from '../../world/palace-plan.js'
+import { finishNow } from '../slices.js'
 
 const { sin, cos, PI } = Math
 const TAU = 2 * PI
@@ -187,13 +188,14 @@ function votive(b, x, z, alt) {
         candle(b, x + side * (1.15 + j * 0.25), 1.62, z + 0.27 * sin(j), 0.25 + j * 0.082)
 }
 
-function cathedral(b, hall) {
+function* cathedral(b, hall) {
   const { box, beam, drum } = b
   box('tile', 0x9095a0, 0, 0, 0.25, 24.01, 0.2, 38.5)
   for (const s of sides) {
     box('tile', 0x9095a0, s * 15.5, 0, -4, 7, 0.2, 11)
     const end = frontage(b, s * 19.33, -4, (-s * PI) / 2)
     rose(frontage(b, s * 18.81, -4, (-s * PI) / 2), 9.84, 1.99)
+    yield
     for (const x of sides) {
       end.box('stone', pale, x * 4.45, 5.6, 0.18, 0.64, 11.4, 0.74)
       if (x > 0) for (const z of [-9.64, 1.64]) box('stone', stone, s * 15.97, 6, z, 7.88, 12, 0.54)
@@ -211,6 +213,7 @@ function cathedral(b, hall) {
           lancet(face, u + sign * 0.91, 1.93, 0.035, 1.46, 7.65, sign === s ? 0x4f90eb : 0xbc3568)
         face.box('stone', pale, u, 10.22, 0.13, d / count, 0.32, 0.71)
         rose(frontage(b, s * 12.27, z + s * u, (-s * PI) / 2), 11.97, 1.31)
+        yield
       }
     }
     const apse = frontage(b, 0, s * 19.47, s < 0 ? 0 : PI)
@@ -220,6 +223,7 @@ function cathedral(b, hall) {
       for (const side of sides) apse.box('stone', ash, side * 11.2, 7.91, -0.44, 3.41, 16.2, 0.85)
     }
     rose(apse, 9.1, 4.71, 0.12)
+    yield
     for (const side of sides) {
       for (let i = s < 0 ? 2 : 0; i < 3; i++)
         lancet(apse, side * (7 + i * 1.97), 1.8, 0.06, 1.44, 9 - i * 0.93, i === 1 ? 0xad284a : azure)
@@ -261,6 +265,7 @@ function cathedral(b, hall) {
     box('metal', bronze, s * 7.9, 0.12, 0, 0.11, 0.015, 38)
     box('metal', gold, s * 9.08, 0.12, 0, 0.049, 0.015, 38)
     for (const z of [-15, -10, 2, 9, 16]) box('metal', bronze, s * 9.81, 0.12, z, 5.07, 0.015, 0.11)
+    yield
   }
   door(b, hall, 19.36)
   runner(b, 0, 3.45, 3.63, 31.43, scarlet)
@@ -282,6 +287,7 @@ function cathedral(b, hall) {
     }
   }
   for (const z of [-13, -4, 5, 12]) chandelier(b, z, 7.16, 1.76)
+  yield
   for (const r of [3.38, 3.74, 4.85]) band(b, 'metal', gold, 0, 0.18, -4, r, 0.097, 0.022, 64)
   for (let i = 0; i < 16; i++) {
     const a = (TAU * i) / 16
@@ -700,10 +706,15 @@ function visions(region, root, index) {
 }
 
 export function furnish(region, hall, index, glyph) {
+  return finishNow(furnishSteps(region, hall, index, glyph))
+}
+
+export function* furnishSteps(region, hall, index, glyph) {
   const b = region(hall.cx, 0, index === 0 ? palaceHeight : true)
-  if (index === 0) cathedral(b, hall)
+  if (index === 0) yield* cathedral(b, hall)
   else if (index === 1) observatory(b, hall)
   else shop(b, hall, index)
+  yield
   const data = b.finish()
   const root = data.group
   const shafts = windowLight(root, index)

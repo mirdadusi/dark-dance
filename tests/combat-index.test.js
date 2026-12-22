@@ -132,9 +132,11 @@ test('Given an exact tie across sectors the last living mage wins, including dea
 test('Given a shared victory, unclaimed gear only blocks duplicates for its owner', () => {
   const w = skirmish(90)
   const { p0, p1 } = w.players
-  Object.assign(p1, { x: 0.8, z: 0 })
+  // Keep the new mages just outside Sanctuary's six-metre practice area.
+  Object.assign(p0, { x: 7, z: 0 })
+  Object.assign(p1, { x: 7.8, z: 0 })
   const foe = w.enemies[0]
-  Object.assign(foe, { x: 3, z: 0, frozen: 1, hp: 1, rank: 0 })
+  Object.assign(foe, { x: 10, z: 0, frozen: 1, hp: 1, rank: 0 })
   w.drops = Object.keys(w.players)
     .filter((id) => id !== p1.id)
     .map((id) => ({

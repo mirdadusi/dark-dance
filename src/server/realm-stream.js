@@ -78,6 +78,7 @@ export function publicMage(p) {
     forged,
   } = p
   return {
+    ...(p.leap != null ? { leap: p.leap } : {}),
     id,
     name,
     x,
@@ -175,6 +176,7 @@ function staticFields(row, shot) {
   if (!row.kind) {
     const { name, level, maxHp, weapon, armor, clan, school, appearance, echo, forged } = row
     return JSON.stringify([
+      row.leap,
       name,
       level,
       maxHp,
@@ -316,6 +318,7 @@ export function realmBroadcast(room, events) {
     }
     if (crowded) {
       include(peer.id)
+      if (hero.duel) include(hero.duel.peer)
       include(tradePartner(room, peer.id))
       // The relay light is attached to its carrier, even in a dense party.
       if (scene.region?.key === 'norrveil' && scene.region.zone === 2) {

@@ -5,6 +5,7 @@ import { gamepad, shortcuts, spells, stick as analog } from './gamepad.js'
 // Canonical input for both the solo simulation and the co-op server.
 const hotkeys = { Digit1: 0, Digit2: 1, Digit3: 2, Digit4: 3, Digit5: 4, KeyQ: 2, Space: 3, KeyE: 4 }
 const menus = {
+  F2: 'arena',
   KeyY: 'schools',
   KeyN: 'rifts',
   KeyO: 'friends',
@@ -134,7 +135,9 @@ export function controls(state, open, back) {
     if (hit(2)) padAction = 'potion'
     if (hit(3)) padAction = 'ultimate'
   }
+  let jump = false
   function reset() {
+    jump = false
     pad.reset()
     clearPad()
     releaseGesture()
@@ -200,6 +203,10 @@ export function controls(state, open, back) {
       target = { x: p.x + (x * 10) / d, z: p.z + (z * 10) / d }
     }
     const data = { x, z, cast, action: action || padAction, auto: !target, ax: target?.x, az: target?.z }
+    if (jump) {
+      data.jump = true
+      jump = false
+    }
     action = padAction = pending = null
     return data
   }
@@ -246,6 +253,7 @@ export function controls(state, open, back) {
     keys.add(e.code)
     if (e.code in hotkeys) press(e.code, hotkeys[e.code], e.code.startsWith('Digit'))
     if (e.code === 'KeyT') document.querySelector('#interact:not([hidden])')?.click()
+    if (e.code === 'KeyZ') jump = true
     if (e.code === 'KeyX') action = 'ultimate'
     if (e.code === 'KeyF') action = 'potion'
     if (e.code === 'KeyR') action = 'pickup'
@@ -418,6 +426,7 @@ export function controls(state, open, back) {
     input,
     update,
     reset,
+    jump: () => { if (playing()) jump = true },
     pollPad,
     padSettings: pad.settings,
     get hover() {

@@ -1,0 +1,65 @@
+#panel.gate :is(#chooseCharacters, #addCharacter) {
+  width: 100%;
+  min-height: 44px;
+  margin: 0 0 4px;
+  font-size: 15px;
+}
+.rosterTitle {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  color: var(--cream);
+  font: 500 21px var(--display);
+  margin: 18px 0 14px;
+}
+.rosterTitle span {
+  color: var(--gold);
+  font-size: 15px;
+}
+.rosterList {
+  display: grid;
+  gap: 8px;
+  margin-bottom: 12px;
+}
+#panel.gate .rosterRow {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  text-align: left;
+  gap: 12px;
+  padding: 10px 12px;
+  border: 1px solid #87999a66;
+  background: linear-gradient(90deg, #22415680, #070e15b3);
+  color: #bcd1da;
+  font-size: 14px;
+  margin: 0;
+}
+.rosterRow i {
+  width: 48px;
+}
+.rosterRow b {
+  display: block;
+  color: var(--cream);
+  font: 500 17px var(--display);
+  overflow-wrap: anywhere;
+}
+.rosterRow strong {
+  color: var(--gold);
+  font: 500 15px var(--display);
+}
+#panel.gate .rosterRow:is([aria-current='true'], :hover, :focus-visible) {
+  border-color: #c29959;
+  background: linear-gradient(100deg, #744e2380, #36271860);
+}
+@media (max-width: 385px), (max-height: 520px) {
+  #panel.gate .rosterRow {
+    padding: 7px;
+    gap: 7px;
+  }
+  .rosterRow i {
+    width: 38px;
+  }
+  .rosterRow strong {
+    font-size: 14px;
+  }
+}

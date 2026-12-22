@@ -1,4 +1,7 @@
+import { airborne, tickLeap, sweepContact } from './leap.js'
 import { mageNeighborhood, stationaryTargets } from './battle-grid.js'
+import { arenaZone } from '../world/arena.js'
+import { dueling, duelAction, endDuel, endedThisStep, persistArena, recoverArena, tickDuel, validDuelAction } from './arena.js'
 import { repairBreakables, restoreBreakables, shatterBolt, shatterArea } from './breakables.js'
 import { restoreVows, vaults, vaultAction, applyVows, vaultDefeat, vaultVolley } from '../expeditions/vaults/vaults.js'
 import { appearanceChange, mageLook } from './lineage.js'
@@ -232,6 +235,7 @@ const passages = new Set(WAYPOINTS.flatMap((_, i) => [`travel:${i}`, `scroll:1:$
 export const validAction = (action) =>
   typeof action === 'string' &&
   (actions.test(action) ||
+    validDuelAction(action) ||
     doors.has(action) ||
     !!expeditionCommand(action) ||
     /^(cache:[0-2]|supply:[01]|hidden:0)$/.test(action) ||
@@ -797,6 +801,7 @@ export function join(w, id, name, profile = {}) {
 export function leave(w, id) {
   const p = w.players[id]
   if (p) {
+    if (p.duel) endDuel(w, p, [], '')
     releaseLantern(w, p)
     p.weaveUntil = 0
   }
@@ -889,6 +894,12 @@ function awardLoot(w, p, e, events, unclaimed) {
   for (const item of drops) drop(w, p, e, item.slot, item.tier, unclaimed)
 }
 
+// The first six metres in public Sanctuary are a safe place to learn controls.
+// Keep the full cast animation, but a practice spell cannot start a real fight.
+const sheltered = (w, p) =>
+  w.publicRealm && p?.level === 1 && !p.kind && !p.kills && p.x * p.x + p.z * p.z <= 36
+const practiceSpell = (w, p) => sheltered(w, p) && !dueling(p)
+
 function defeat(w, e, events) {
   const players = mages(w)
   // Rift waves pay on completion only. A rift warden must never advance
@@ -904,8 +915,10 @@ function defeat(w, e, events) {
       else pending.set(item.owner, [item])
     }
   }
-  const award = (world, hero, foe, log) =>
-    awardLoot(world, hero, foe, log, pending ? pending.get(hero.id) ?? [] : world.drops)
+  const award = (world, hero, foe, log) => {
+    if (!dueling(hero) && !sheltered(world, hero))
+      awardLoot(world, hero, foe, log, pending ? pending.get(hero.id) ?? [] : world.drops)
+  }
   const expedition = expeditionBoss(e)
   if (expedition) return expedition.defeat(w, e, events, award, gainXP)
   if (e.vault != null) return vaultDefeat(w, e, events, award)
@@ -1000,8 +1013,11 @@ const mages = (w) => liveMages.get(w) ?? Object.values(w.players)
 function damage(w, a, power, events, source) {
   if (!alive(a) || a.safe > 0 || w.won) return
   if (a.intro > 0) return
+  if (a.kind && sheltered(w, source)) return
+  if (!source && dueling(a)) endDuel(w, a, events, 'A monster interrupted the duel.')
   const duel = !a.kind && source
   if (duel && !opponent(w, source, a)) return
+  if (source?.markUntil > w.time && source.duel?.mode !== 'ring' && !isFighter(w, source)) power *= 0.75
   if (a.rift != null) {
     if (!inRift(source, a.rift, w.rifts[a.rift])) return
     source.riftRun = w.rifts[a.rift].run
@@ -1058,6 +1074,7 @@ function damage(w, a, power, events, source) {
     events.push(event('summon', a, { radius: 4.2 }))
   }
   if (!alive(a)) {
+    if (duel && dueling(source)) return endDuel(w, a, events, '', source)
     if (duel) {
       w.war.kills[source.clan === w.war.attack ? 0 : 1]++
       a.respawn = 8
@@ -1129,6 +1146,7 @@ function shoot(w, a, kind, dir, speed, range, power, hue = 0, style = 0) {
     style,
     power,
     hostile: Boolean(a.kind),
+    ...(dueling(a) ? { duel: a.duel.id } : sheltered(w, a) ? { practice: true } : {}),
     ...(a.rift != null ? { rift: a.rift } : {}),
     vx: dir.x * speed,
     vz: dir.z * speed,
@@ -1139,14 +1157,20 @@ function shoot(w, a, kind, dir, speed, range, power, hue = 0, style = 0) {
 }
 
 function targets(w, p, enemies = w.enemies) {
+  if (dueling(p)) {
+    const peer = w.players[p.duel.peer]
+    return dueling(peer) && peer.duel.id === p.duel.id ? [peer] : []
+  }
   if (isFighter(w, p)) return mages(w).filter((q) => opponent(w, p, q))
   if (!w.rifts.some((state) => state?.phase === 'wave')) return enemies
   return enemies.filter((e) => e.rift == null || inRift(p, e.rift, w.rifts[e.rift]))
 }
 
 function blast(w, p, type, target, radius, power, events, hue, style = 0) {
-  shatterArea(w, p, target, radius, events)
+  const practice = target.practice || practiceSpell(w, p)
+  if (!practice && !dueling(p)) shatterArea(w, p, target, radius, events)
   events.push(event(type, p, { x: target.x, z: target.z, radius, hue, style }))
+  if (practice) return
   for (const e of [...targets(w, p)]) {
     if (!alive(e) || dist(e, target) > radius || e.safe > 0) continue
     const expedition = expeditionBoss(e)
@@ -1184,10 +1208,11 @@ function cast(w, p, input, events, byAim) {
   p.yaw = Math.atan2(dir.x, dir.z)
   p.mp -= spell.cost
   p.cd[i] = spell.cd
-  recordSpell(w, p, i)
+  const practice = dueling(p) || sheltered(w, p)
+  if (!practice) recordSpell(w, p, i)
   const { hue, style } = spell
   // Snapshot relative strength here. Gear swaps cannot amplify a flying bolt.
-  const power = (p.power * spell.multiplier) / (isFighter(w, p) ? p.power + 20 : 1)
+  const power = (p.power * spell.multiplier) / (practice || isFighter(w, p) ? p.power + 20 : 1)
   events.push(event('cast', p, { spell: i, yaw: p.yaw, hue, style, rune: spell.rune }))
   relicCast(p, i, events, shoot.bind(null, w, p), dir, power, hue, style)
   if (i === 0) shoot(w, p, 'arcane', dir, 26, spell.range, power, hue, style)
@@ -1219,7 +1244,7 @@ function cast(w, p, input, events, byAim) {
       hue,
       style,
     )
-  if (!isFighter(w, p)) weave(w, p, i, events, { shoot, blast, dir, power, hue, style, range })
+  if (!practice && !isFighter(w, p)) weave(w, p, i, events, { shoot, blast, dir, power, hue, style, range })
 }
 
 const refuges = [...WILDS, ...FALLS, ...reaches]
@@ -1294,6 +1319,8 @@ function buy(w, p, index, notice, events) {
 
 function interact(w, p, action, events) {
   if (!validAction(action)) return
+  if (action.startsWith('duel:')) return duelAction(w, p, action, events, landing)
+  if (dueling(p)) return
   if (action.startsWith('appearance:')) {
     Object.assign(p, appearanceChange(action))
     return
@@ -1301,6 +1328,8 @@ function interact(w, p, action, events) {
   const notice = (message) => events.push(event('notice', p, { message }))
   if (w.publicRealm && (action === 'restart' || action === 'continue'))
     return notice('The realm renews its encounters automatically.')
+  if (arenaZone(p.x) && (action.startsWith('scroll:') || action === 'exit'))
+    return notice('Leave the Cinder Ring from the arena menu.')
   if (action.startsWith('war:')) return warAction(w, p, action, events, notice)
   if (action === 'continue' && w.won) {
     w.won = false
@@ -1309,6 +1338,7 @@ function interact(w, p, action, events) {
   }
   if (action === 'restart' && (w.won || w.completed)) {
     if (w.war) return notice('Resolve the clan war before starting another journey.')
+    if (mages(w).some((q) => dueling(q))) return notice('Finish all duels before starting another journey.')
     w.cycle++
     w.won = false
     w.completed = false
@@ -1325,6 +1355,8 @@ function interact(w, p, action, events) {
     w.bolts = []
     w.enemies = []
     for (const player of Object.values(w.players)) {
+      if (player.duel) endDuel(w, player, events, 'Challenge ended for a new journey.')
+      delete player.arenaReturn
       Object.assign(player, spawnState(w, player))
       player.potions = Math.max(3, player.potions)
     }
@@ -1504,8 +1536,11 @@ function interact(w, p, action, events) {
 }
 
 function tickPlayer(w, p, input, dt, events, first, byAim) {
+  if (p.duel || p.markUntil) tickDuel(w, p, events)
   if (first && input.action && !p.gust) interact(w, p, input.action, events)
+  if (endedThisStep(events, p)) return
   const fighter = isFighter(w, p)
+  if (dueling(p) && p.duel.starts > w.time) return
   if (fighter) p.echo = null
   if (fighter || !alive(p) || p.weaveUntil <= w.time) p.weaveUntil = 0
   if (p.signatureCd || p.echo) pulseRite(w, p, dt, events, damage)
@@ -1527,6 +1562,7 @@ function tickPlayer(w, p, input, dt, events, first, byAim) {
     }
     return
   }
+  tickLeap(w, p, first && input.jump === true)
   p.safe = Math.max(0, p.safe - dt)
   p.combat = Math.max(0, p.combat - dt)
   p.hurt = Math.max(0, p.hurt - dt)
@@ -1534,7 +1570,7 @@ function tickPlayer(w, p, input, dt, events, first, byAim) {
   p.potionCd = Math.max(0, p.potionCd - dt)
   for (let i = 0; i < p.cd.length; i++) p.cd[i] = Math.max(0, p.cd[i] - dt)
   p.mp = Math.min(p.maxMp, p.mp + dt * p.mpRegen)
-  if (p.hp !== p.maxHp) {
+  if (!dueling(p) && p.hp !== p.maxHp) {
     const resting = expeditionRest(p) || Math.hypot(p.x, p.z) < 3 || villageAt(p) >= 0 || atRefuge(p)
     if (resting || !p.hurt) p.hp = Math.min(p.maxHp, p.hp + dt * (resting ? 12 : 2))
   }
@@ -1548,7 +1584,9 @@ function tickPlayer(w, p, input, dt, events, first, byAim) {
     move(p, x * scale, z * scale)
     p.yaw = Math.atan2(x, z)
   }
-  if (input.cast >= 0 && !w.won) cast(w, p, input, events, byAim)
+  const practice = dueling(p)
+  if (input.cast >= 0 && !w.won && !(practice && p.frozen)) cast(w, p, input, events, byAim)
+  if (practice) return
   if (!w.publicRealm) {
     const radius = first && input.action === 'pickup' ? 3.5 : 1.5
     for (let i = w.drops.length - 1; i >= 0; i--) {
@@ -1574,7 +1612,7 @@ function release(w, e, players, events) {
     const shelter = expeditionBoss(e)?.shelter
     events.push(event('slam', e, { ...aim, radius: e.radius }))
     for (const p of players) {
-      if (dist(p, aim) <= e.radius && !shelter?.(p) && (e.kind === 'warden' || clearShot(e, p))) damage(w, p, power, events)
+      if (dist(p, aim) <= e.radius && !shelter?.(p) && (e.kind === 'warden' || (!airborne(w, p) && clearShot(e, p)))) damage(w, p, power, events)
     }
     return
   }
@@ -1736,34 +1774,40 @@ function tickEnemy(w, e, players, dt, events, nearby) {
 
 function tickBolt(w, b, dt, events, pass) {
   if (b.life <= 0) return false
-  const { players, byBolt, nearby, riftWave } = pass
+  const { players, byBolt, byMage, riftWave } = pass
   const owner = w.players[b.owner]
+  if (b.duel != null && (!dueling(owner) || owner.duel.id !== b.duel)) return false
   if (isFighter(w, owner) && w.war.paused) return true
   const delta = Math.min(b.life, dt)
   if (b.reflections) followReflection(b, delta)
   const next = { x: b.x + b.vx * delta, z: b.z + b.vz * delta }
   const blocked = !clearShot(b, next)
+  let contact
   if (!blocked) {
-    b.x = next.x
-    b.z = next.z
-    shatterBolt(w, b, events)
+    // At most a half-metre either side of the midpoint for ordinary shots.
+    // Longer segments skip the narrow-phase candidate grid.
+    const short = (next.x - b.x) ** 2 + (next.z - b.z) ** 2 <= 1
+    const mid = short && (byBolt || byMage) ? { x: (next.x + b.x) / 2, z: (next.z + b.z) / 2 } : null
+    let foes
+    if (b.hostile) {
+      foes = byMage && mid ? byMage(players, mid) : players
+      if (b.rift != null) foes = foes.filter((p) => inRift(p, b.rift, w.rifts[b.rift]))
+    } else {
+      const candidates = byBolt && mid ? byBolt(w.enemies, mid) : w.enemies
+      foes = riftWave || dueling(owner) || isFighter(w, owner) ? targets(w, owner, candidates) : candidates
+    }
+    const hit = sweepContact(foes, b, next.x, next.z, b.hostile ? 0.62 : 0.8, w.time - dt, delta)
+    contact = hit?.actor
+    b.x += (next.x - b.x) * (hit?.fraction ?? 1)
+    b.z += (next.z - b.z) * (hit?.fraction ?? 1)
+    if (!b.practice && !dueling(owner) && !sheltered(w, owner)) shatterBolt(w, b, events)
   }
   b.life = blocked ? 0 : b.life - delta
-  let contact
-  if (!blocked && b.hostile) {
-    if (b.rift != null) {
-      contact = nearest(players.filter((p) => inRift(p, b.rift, w.rifts[b.rift])), b, 0.62)
-    } else contact = nearby ? nearby.closest(b, 0.62) : nearest(players, b, 0.62)
-  } else if (!blocked) {
-    const candidates = byBolt ? byBolt(w.enemies, b) : w.enemies
-    const foes = riftWave || isFighter(w, owner) ? targets(w, owner, candidates) : candidates
-    contact = nearest(foes, b, 0.8)
-  }
   if (!contact && b.life > 0) return true
   if (b.kind === 'fire') {
     const source = w.players[b.owner]
     if (source) blast(w, source, 'fire', b, 3.5, b.power, events, b.hue || 0, b.style || 0)
-  } else if (contact) {
+  } else if (contact && !b.practice && !practiceSpell(w, owner)) {
     const shatter = contact.frozen > 0 && b.kind === 'arcane'
     if (shatter) contact.frozen = 0
     damage(w, contact, b.power * (shatter ? 2 : 1), events, b.hostile ? null : w.players[b.owner])
@@ -1841,7 +1885,7 @@ function collectDrops(w, inputs, first, events) {
   for (let j = w.drops.length - 1; j >= 0; j--) {
     const d = w.drops[j]
     const owner = w.players[d.owner]
-    if (!owner || owner.gust || !alive(owner) || isFighter(w, owner)) continue
+    if (!owner || owner.gust || !alive(owner) || dueling(owner) || isFighter(w, owner)) continue
     const radius = first && inputs[owner.id]?.action === 'pickup' ? 3.5 : 1.5
     if (Math.abs(d.x - owner.x) > radius || Math.abs(d.z - owner.z) > radius) continue
     if (dist(d, owner) <= radius && grant(owner, d.slot, d.tier, events)) w.drops.splice(j, 1)
@@ -1864,17 +1908,25 @@ export function step(w, inputs = {}, dt = 1 / 60) {
     const byAim = players.length > 64 ? stationaryTargets(w.enemies, aimRange) : null
     for (const p of players) tickPlayer(w, p, inputs[p.id] || {}, delta, events, i === 0, byAim)
     if (w.publicRealm) collectDrops(w, inputs, i === 0, events)
-    const nearby = players.length > 64 ? mageNeighborhood(players) : null
-    for (const e of w.enemies) tickEnemy(w, e, players, delta, events, nearby)
+    // Exclude sheltered beginners from both threat and projectile searches.
+    // Nearby veterans remain targetable, even if a beginner is closer.
+    const exposed = w.publicRealm ? players.filter((p) => !sheltered(w, p)) : players
+    const nearby = exposed.length > 64 ? mageNeighborhood(exposed) : null
+    for (const e of w.enemies) tickEnemy(w, e, exposed, delta, events, nearby)
     // Enemy positions are now final. Use a much smaller contact radius.
     if (w.bolts.length) {
       const pass = {
-        players,
-        nearby,
-        byBolt: w.bolts.length > 64 ? stationaryTargets(w.enemies, 0.81) : null,
+        players: exposed,
+        byMage: nearby ? stationaryTargets(exposed, 1.35) : null,
+        byBolt: w.bolts.length > 64 ? stationaryTargets(w.enemies, 1.35) : null,
         riftWave: w.rifts.some((s) => s?.phase === 'wave'),
       }
-      w.bolts = w.bolts.filter((b) => !w.won && tickBolt(w, b, delta, events, pass))
+      const shots = w.bolts
+      const survivors = shots.filter((b) => !w.won && tickBolt(w, b, delta, events, pass))
+      // A late hit can end a duel and cancel shots already kept by filter().
+      w.bolts = shots === w.bolts
+        ? survivors
+        : survivors.filter((b) => b.duel == null || w.players[b.owner]?.duel?.id === b.duel)
     }
     w.enemies = w.enemies.filter(alive)
     tickRifts(w, players, events, spawn, damage, gainXP)
@@ -1888,10 +1940,24 @@ export function step(w, inputs = {}, dt = 1 / 60) {
 // A checkpoint preserves active projectiles, attack timers and drops so that
 // loading in the middle of a fight resumes the same encounter.
 export function saveWorld(w) {
-  return { version: 2, world: structuredClone(w) }
+  const world = structuredClone(w)
+  for (const p of Object.values(w.players)) {
+    if (p.duel) world.players[p.id] = structuredClone(persistArena(p))
+  }
+  world.bolts = world.bolts.filter((b) => b.duel == null)
+  return { version: 2, world }
 }
 
 const position = (a) => Number.isFinite(a?.x) && Number.isFinite(a?.z)
+export function validDrop(d) {
+  return (
+    position(d) &&
+    ['potion', 'armor', 'weapon', 'scroll'].includes(d.slot) &&
+    Number.isInteger(d.tier) &&
+    d.tier >= 0 &&
+    d.tier < (d.slot === 'scroll' ? scrolls.length : WEAPONS.length)
+  )
+}
 const numbers = (a, keys) => keys.every((k) => Number.isFinite(a?.[k]))
 const flags = (list, size) =>
   Array.isArray(list) && list.length === size && list.every((v) => typeof v === 'boolean')
@@ -1945,6 +2011,7 @@ export function resumeHero(w, id, player) {
   if (w.rifts.some((state) => state?.run && state.run === player.riftRun)) hero.riftRun = player.riftRun
   resumeExpeditions(w, hero, player)
   resumeSiege(w, hero, player)
+  recoverArena(w, hero, player)
   return hero
 }
 
@@ -1998,14 +2065,7 @@ export function loadWorld(snapshot, { party = false } = {}) {
     !validRifts(w) ||
     !validAbyss(w) ||
     !validExpeditions(w) ||
-    !w.drops.every(
-      (d) =>
-        position(d) &&
-        ['potion', 'armor', 'weapon', 'scroll'].includes(d.slot) &&
-        Number.isInteger(d.tier) &&
-        d.tier >= 0 &&
-        d.tier < (d.slot === 'scroll' ? scrolls.length : WEAPONS.length),
-    )
+    !w.drops.every(validDrop)
   )
     return null
   if (

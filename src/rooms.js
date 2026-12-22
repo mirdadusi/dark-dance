@@ -12,9 +12,12 @@ import { trade, trading, checkTrades } from './server/trade.js'
 import { WebSocket, WebSocketServer } from 'ws'
 import { market, refreshMarket } from './server/market.js'
 import { deleteAccount } from './server/account-deletion.js'
+import { activeSlot, characterList, chooseCharacter, loginName } from './server/characters.js'
 import { moderate, pruneSafety, reportPlayer } from './server/moderation.js'
 import { reviewInbox } from './server/review-inbox.js'
 import {
+  acceptsInvite,
+  hiddenFrom,
   admitCitizens,
   chat,
   friendship,
@@ -26,6 +29,7 @@ import {
   sendPeer,
 } from './server/citizens.js'
 import { advanceTime, step } from './core/sim.js'
+import { dueling, endDuel } from './core/arena.js'
 import { acceptInput, inputForStep } from './server/realm-input.js'
 import { changeClan, depart, enterParty, partyStore } from './server/party-store.js'
 
@@ -75,12 +79,41 @@ function battlefield(world, id) {
   }
 }
 
+// Social preferences and trade sessions live outside the deterministic world.
+// Check the original invite direction again on acceptance and after blocking.
+function checkDuel(room, peer, input) {
+  const { world } = room
+  const p = world.players[peer.id]
+  if (!p) return
+  if (world.publicRealm && p.duel) {
+    const other = p.duel.peer
+    const blocked = dueling(p)
+      ? hiddenFrom(room, p.id, other)
+      : p.duel.phase === 'received' && !acceptsInvite(room, other, p.id)
+    if (blocked) endDuel(world, p, [], '')
+  }
+  if (!input.action?.startsWith('duel:')) return
+  const [, verb, arg] = input.action.split(':')
+  if (verb === 'decline' || verb === 'yield') return
+  const target = verb === 'ask' ? arg : verb === 'accept' ? p.duel?.peer : null
+  let message
+  if (verb === 'ask' && world.publicRealm && !acceptsInvite(room, p.id, target))
+    message = 'Mage unavailable.'
+  else if (trading(room, p.id) || (target && trading(room, target)))
+    message = 'Finish trading before visiting the ring or duelling.'
+  if (message) {
+    input.action = undefined
+    notice(peer.ws, message)
+  }
+}
+
 function tick(room, now, steps, deadline) {
   const inputs = Object.create(null)
   let events
   for (let i = 0; i < steps; i++) {
     for (const peer of room.members) {
       const input = inputForStep(peer, now)
+      if (room.world.players[peer.id]?.duel || input.action?.startsWith('duel:')) checkDuel(room, peer, input)
       if (input.action && crossing(input.action) && trading(room, peer.id)) {
         input.action = undefined
         notice(peer.ws, 'Finish the trade before boarding or passing a gate.')
@@ -157,6 +190,7 @@ export function attachRooms(
     attempts = new Map()
   const createTimes = new Map()
   const authenticate = admitCitizens(capacity)
+  const choosing = new Set()
   const realmEnabled = !hostKey && (!!published || !trustProxy)
   let realm
   httpServer.realmStatus = () => ({
@@ -223,11 +257,18 @@ export function attachRooms(
     const fail = (message) =>
       peer.room ? sendPeer(peer, { type: 'socialError', message }) : reject(ws, message)
     if (result.error) return fail(result.error)
-    const { id, hash } = result
+    const { hash } = result
     if (result.deleting) {
       const signedIn = !!peer.room
       if (!deleteAccount(realm, hash, checkpoint))
         return fail('Could not delete the account. Try again later.')
+      // A roster picker is authenticated but has no in-world player to
+      // disconnect. Close these sockets too, only after the save succeeds.
+      for (const pending of choosing) {
+        if (pending.choice.hash !== hash || pending.ws.readyState !== WebSocket.OPEN) continue
+        pending.ws.send(JSON.stringify({ type: 'accountDeleted' }))
+        pending.ws.close(1000)
+      }
       // deleteAccount already notified and closed the signed-in socket.
       if (!signedIn) {
         ws.send(JSON.stringify({ type: 'accountDeleted' }))
@@ -235,6 +276,25 @@ export function attachRooms(
       }
       return
     }
+    if (result.characters) {
+      // The socket holds the proof. Neither the password nor a bearer token
+      // is needed for selection, and a pending choice takes no world slot.
+      peer.choice = { hash, stream: data.stream, packed: data.packed }
+      choosing.add(peer)
+      peer.choiceTimeout = setTimeout(
+        () => reject(ws, 'Character selection expired. Sign in again.'),
+        180_000,
+      ).unref()
+      return sendPeer(peer, characterList(realm.accounts.get(hash)))
+    }
+    welcomeCitizen(peer, result, data)
+  }
+
+  function welcomeCitizen(peer, { id, hash }, data) {
+    const { ws } = peer
+    const account = realm.accounts.get(hash)
+    const accountName = loginName(account)
+    const characterSlot = activeSlot(account)
     Object.assign(peer, {
       room: realm,
       id,
@@ -246,9 +306,10 @@ export function attachRooms(
     const world = battlefield(realm.world, id)
     world.players[id] = realm.world.players[id]
     world.drops = realm.world.drops.filter((d) => d.owner === id)
-    ws.send(JSON.stringify({ type: 'welcome', code: PUBLIC_CODE, id, world, capacity }), {
-      compress: false,
-    })
+    ws.send(
+      JSON.stringify({ type: 'welcome', code: PUBLIC_CODE, id, world, capacity, accountName, characterSlot }),
+      { compress: false },
+    )
     presence(realm, id)
   }
 
@@ -384,7 +445,19 @@ export function attachRooms(
         return reject(ws, 'Invalid JSON.')
       }
       if (peer.authorizing) return reject(ws, 'Sign in once.')
-      if (data?.type === 'account' && !peer.room) {
+      if (peer.choice) {
+        if (data?.type !== 'character' || ++changes > 5) return reject(ws, 'Choose one character at a time.')
+        const choice = peer.choice
+        if (choice.stream !== 2 && realm.members.size >= 64)
+          return reject(ws, 'Refresh the game to join a busy realm.')
+        const result = chooseCharacter(realm, choice.hash, data, capacity, checkpoint)
+        if (result.error) return reject(ws, result.error)
+        if (result.retry) return sendPeer(peer, characterList(realm.accounts.get(choice.hash), result.retry))
+        clearTimeout(peer.choiceTimeout)
+        choosing.delete(peer)
+        delete peer.choice
+        welcomeCitizen(peer, result, choice)
+      } else if (data?.type === 'account' && !peer.room) {
         peer.authorizing = true
         enterRealm(peer, data)
           .catch(() => reject(ws, 'The shared world could not be opened. Try again later.'))
@@ -443,6 +516,8 @@ export function attachRooms(
     })
     ws.on('close', () => {
       clearTimeout(deadline)
+      clearTimeout(peer.choiceTimeout)
+      choosing.delete(peer)
       const room = peer.room
       if (!room) return
       room.members.delete(peer)

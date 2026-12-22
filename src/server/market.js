@@ -1,6 +1,7 @@
 import { randomUUID } from 'node:crypto'
 import { hiddenFrom, sendPeer } from './citizens.js'
 import { checkTrades } from './trade.js'
+import { activeSlot, characterAt } from './characters.js'
 import {
   itemInfo,
   LISTING_DAYS,
@@ -13,6 +14,10 @@ import {
 
 const MAX_ACTIVE = 192
 const HISTORY = 3
+// Pre-roster listings belong to the first character. Keep the six-space
+// limit per account, but settle and disclose receipts only to the posting mage.
+const sellerSlot = ({ sellerSlot = 0 }) => sellerSlot
+const mine = (lot, id, slot) => lot.seller === id && sellerSlot(lot) === slot
 const validDate = (t) => Number.isSafeInteger(t) && t >= 0 && t <= 8.64e15
 
 // Escrow is saved alongside both inventories, never in the broadcast world.
@@ -22,20 +27,22 @@ export function validMarket(data, accounts) {
   if (data === undefined) return true
   const { lots, sales } = data ?? {}
   if (!Array.isArray(lots) || !Array.isArray(sales)) return false
-  const owners = new Set(Array.from(accounts.values(), ({ hero }) => hero.id))
+  const owners = new Map(Array.from(accounts.values(), (entry) => [entry.hero.id, entry]))
   const ids = new Set()
   for (const entries of [lots, sales]) {
     const totals = new Map()
     const active = entries === lots
     for (const item of entries) {
       if (!validLot(item) || !owners.has(item.seller)) return false
-      const count = (totals.get(item.seller) || 0) + 1
+      const character = characterAt(owners.get(item.seller), sellerSlot(item))
+      if (!character) return false
+      const key = active ? item.seller : character
+      const count = (totals.get(key) || 0) + 1
       if (count > (active ? STALL_SIZE : HISTORY)) return false
-      totals.set(item.seller, count)
+      totals.set(key, count)
       if (!validDate(active ? item.expires : item.soldAt)) return false
       if (active) {
-        if (typeof item.id !== 'string' || !/^[a-f0-9-]{36}$/.test(item.id) || ids.has(item.id))
-          return false
+        if (typeof item.id !== 'string' || !/^[a-f0-9-]{36}$/.test(item.id) || ids.has(item.id)) return false
         ids.add(item.id)
       }
     }
@@ -49,14 +56,21 @@ function send(peer, packet) {
 
 function report(peer, board, room, now, result) {
   const listings = []
+  let accountSpaces = 0
+  const slot = activeSlot(room.byId.get(peer.id))
   for (const lot of board.lots) {
-    const mine = lot.seller === peer.id
-    if (!mine && (lot.expires <= now || hiddenFrom(room, peer.id, lot.seller))) continue
-    const { seller, ...item } = lot
-    listings.push({ ...item, seller: room.byId.get(seller).hero.name, mine })
+    const own = lot.seller === peer.id
+    if (own) accountSpaces++
+    if (own && sellerSlot(lot) !== slot) continue
+    if (!own && (lot.expires <= now || hiddenFrom(room, peer.id, lot.seller))) continue
+    const { seller, sellerSlot: posting = 0, ...item } = lot
+    const name = characterAt(room.byId.get(seller), posting).hero.name
+    listings.push({ ...item, seller: name, mine: own })
   }
-  const sales = board.sales.filter((s) => s.seller === peer.id).map(({ seller, ...sale }) => sale)
-  send(peer, { listings, sales, now, nonce: peer.marketNonce, ...result })
+  const sales = board.sales
+    .filter((s) => mine(s, peer.id, slot))
+    .map(({ seller, sellerSlot, ...sale }) => sale)
+  send(peer, { listings, sales, accountSpaces, now, nonce: peer.marketNonce, ...result })
 }
 
 export function refreshMarket(room, affected) {
@@ -86,9 +100,7 @@ function transfer(p, { slot, tier, count, rank }, sign) {
 // checkpoint restores every touched field before the next socket can act.
 function commit(room, board, changes, checkpoint) {
   const before = room.market
-  const restore = changes.map(([p, patch]) =>
-    Object.fromEntries(Object.keys(patch).map((k) => [k, p[k]])),
-  )
+  const restore = changes.map(([p, patch]) => Object.fromEntries(Object.keys(patch).map((k) => [k, p[k]])))
   room.market = board
   for (const [p, patch] of changes) Object.assign(p, patch)
   try {
@@ -121,16 +133,18 @@ export function market(room, player, data, checkpoint) {
   if (action === 'open') return report(peer, board, room, now)
   const reason = marketBlock(world, p)
   if (reason) return warn(reason)
-  if (data.nonce !== peer.marketNonce)
-    return warn('That request is out of date. Review the listing again.')
+  if (data.nonce !== peer.marketNonce) return warn('That request is out of date. Review the listing again.')
 
   const changes = []
+  const posting = activeSlot(room.byId.get(player))
   let { lots, sales } = board
   let message, sold, seller
   if (action === 'list') {
     if (!validLot(data)) return warn('Check the item, quantity and price.')
     if (lots.filter((lot) => lot.seller === player).length >= STALL_SIZE)
-      return warn('All six spaces are in use. Collect returns or cancel an offer.')
+      return warn(
+        'All six account spaces are in use. Collect returns or cancel an offer on the listing character.',
+      )
     if (lots.filter((lot) => lot.expires > now).length >= MAX_ACTIVE)
       return warn('The marketplace is full. Try again after a sale.')
     const { slot, tier, rank, count, price } = data
@@ -140,6 +154,7 @@ export function market(room, player, data, checkpoint) {
     const lot = {
       id: randomUUID(),
       seller: player,
+      sellerSlot: posting,
       expires: now + LISTING_DAYS * 86_400_000,
       slot,
       tier,
@@ -161,7 +176,9 @@ export function market(room, player, data, checkpoint) {
       if (!active || data.price !== lot.price) return warn('That offer has changed or expired.')
       if (block) return warn(block)
       if (p.gold < lot.price) return warn('You need more gold.')
-      seller = world.players[lot.seller] ?? room.byId.get(lot.seller).hero
+      const owner = room.byId.get(lot.seller)
+      const character = characterAt(owner, sellerSlot(lot))
+      seller = character === owner ? world.players[lot.seller] ?? owner.hero : character.hero
       if (!seller || !Number.isSafeInteger(seller.gold) || seller.gold + lot.price > 1e9)
         return warn('The seller cannot receive that much gold.')
       lots = lots.filter((s) => s !== lot)
@@ -172,13 +189,13 @@ export function market(room, player, data, checkpoint) {
       const { slot, tier, rank, count, price } = lot
       let kept = 1
       sales = [
-        { seller: lot.seller, slot, tier, rank, count, price, soldAt: now },
-        ...sales.filter((s) => s.seller !== lot.seller || kept++ < HISTORY),
+        { seller: lot.seller, sellerSlot: sellerSlot(lot), slot, tier, rank, count, price, soldAt: now },
+        ...sales.filter((s) => !mine(s, lot.seller, sellerSlot(lot)) || kept++ < HISTORY),
       ]
       message = 'Purchased ' + name + ' × ' + count + ' for ' + price + ' gold.'
       sold = name + ' × ' + count + ' sold for ' + price + ' gold.'
     } else {
-      if (lot.seller !== player || action !== (active ? 'cancel' : 'collect'))
+      if (!mine(lot, player, posting) || action !== (active ? 'cancel' : 'collect'))
         return warn('That action is unavailable.')
       if (block && !active) return warn(block)
       if (block) {
@@ -199,7 +216,7 @@ export function market(room, player, data, checkpoint) {
   peer.marketNonce = randomUUID()
   checkTrades(room)
   for (const other of room.members) {
-    const receipt = other.id === seller?.id ? { sold } : {}
+    const receipt = seller === world.players[other.id] && sold ? { sold } : {}
     if (other.marketNonce) {
       const result = other === peer ? { complete: action, message } : receipt
       report(other, next, room, now, result)

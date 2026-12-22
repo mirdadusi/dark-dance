@@ -2,25 +2,13 @@ import * as T from 'three'
 import { CAVES, caveMask, caveAt } from '../../world/caverns.js'
 import { caveWidth, caveRocks } from '../../world/cave-floor.js'
 import { stream } from '../../world/grove.js'
-import { halo, glyph, glowMap } from '../realm.js'
+import { halo, glyph, glowMap, surface as load } from '../realm.js'
 import { patina } from '../patina.js'
 
 const { sin, cos, abs, PI, max, min, hypot } = Math
 const TAU = 2 * PI
 const smooth = T.MathUtils.smoothstep
 const color = (h) => new T.Color(h)
-const textures = new Map()
-function load(key, normal = false) {
-  const file = key + (normal ? '_nor_gl' : '_diff')
-  if (!textures.has(file)) {
-    const tex = new T.TextureLoader().load('./assets/' + file + '_1k.jpg')
-    if (!normal) tex.colorSpace = T.SRGBColorSpace
-    tex.wrapS = tex.wrapT = T.RepeatWrapping
-    tex.anisotropy = 4
-    textures.set(file, tex)
-  }
-  return textures.get(file)
-}
 
 // A grid can describe a wall, a fracture, a pointed crystal or a scalloped
 // mushroom cap. Batch surfaces by material to keep the halls inexpensive.

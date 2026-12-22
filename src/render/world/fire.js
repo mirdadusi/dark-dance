@@ -17,11 +17,11 @@ export const turbulence = `
 // survive above the main flame until they cool to wisps of smoke.
 const plane = new T.PlaneGeometry(1.53, 2.22)
 const clock = { value: 0 }
-export function flameAt(scene, x, y, z) {
+export function flameAt(scene, x, y, z, reach = 34) {
   const fire = new T.Mesh(
     plane,
     new T.ShaderMaterial({
-      uniforms: { time: clock, seed: { value: x * 2.35 + z * 0.55 } },
+      uniforms: { time: clock, reach: { value: reach }, seed: { value: x * 2.35 + z * 0.55 } },
       transparent: true,
       depthWrite: false,
       vertexShader: `
@@ -36,6 +36,7 @@ export function flameAt(scene, x, y, z) {
       }
     `,
       fragmentShader: `
+      uniform float reach;
       varying vec2 st;
       varying float depth;
       uniform float time, seed;
@@ -55,7 +56,7 @@ ${turbulence}
         vec3 color=mix(vec3(.86,.06,.008),vec3(1.,.51,.053),smoothstep(.061,.32,jet));
         color=mix(color,vec3(1.,.96,.68),smoothstep(.29,.64,jet));
         float smoke=.23*smoothstep(.36,.79,heat)*(1.-a);
-        gl_FragColor=vec4(mix(vec3(.22,.19,.18),color,a),(a+smoke)*edge*(1.-smoothstep(19.,34.,depth)));
+        gl_FragColor=vec4(mix(vec3(.22,.19,.18),color,a),(a+smoke)*edge*(1.-smoothstep(reach-15.,reach,depth)));
       }
     `,
     }),

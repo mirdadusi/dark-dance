@@ -74,15 +74,22 @@ export function staticSite(root) {
       const info = await stat(file, { bigint: true })
       if (!info.isFile()) return res.writeHead(404).end('Missing resource')
       let body
-      if (!url.search) {
+      // Only a matching build digest can opt in a material. Never turn
+      // arbitrary query strings (including invitations) into cache keys.
+      const tile =
+        /^\/assets\/\w+_1k\.jpg$/.test(path) &&
+        /^\?tile=[\w-]{43}$/.test(url.search) &&
+        info.size > 0n &&
+        info.size <= 1572864n
+      if (!url.search || tile) {
         const entry = revision(file, info)
         body = await entry.pending
         // The proxy can compress text. A weak validator covers either representation.
         res.setHeader('ETag', 'W/' + entry.tag)
-        if (cacheableAsset(path, Number(info.size))) {
+        if (tile ? entry.tag === '"' + url.search.slice(6) + '"' : cacheableAsset(path, Number(info.size))) {
           res.setHeader('Cache-Control', 'public, max-age=31536000, immutable')
-          res.setHeader('X-Dark-Dance-Asset', 'immutable')
-        } else res.setHeader('Cache-Control', 'no-cache')
+          res.setHeader('X-Dark-Dance-Asset', tile ? 'texture' : 'immutable')
+        } else if (!tile) res.setHeader('Cache-Control', 'no-cache')
         if (matches(req.headers['if-none-match'], entry.tag)) return res.writeHead(304).end()
       }
       if (res.destroyed) return

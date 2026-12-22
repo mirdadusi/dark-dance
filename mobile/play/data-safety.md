@@ -1,6 +1,6 @@
 # Dark Dance · Google Play review worksheet
 
-Internal draft for `tech.inspaired.darkdance`. This source review covers the Android client and the 0.28.0 game it loads. Recheck the live service, service providers and final bundle before submitting any declarations.
+Internal draft for `tech.inspaired.darkdance`. This source review covers the Android client and the 0.29.0 game it loads. Recheck the live service, service providers and final bundle before submitting any declarations.
 
 ## What crosses the device boundary
 
@@ -8,8 +8,8 @@ Google’s [Data safety instructions](https://support.google.com/googleplay/andr
 
 | Feature | Observed behavior | Data safety review |
 | --- | --- | --- |
-| Launch and solo | The Android app loads the game over HTTPS from `relax.inspaired.tech`. The start screen fetches realm status. Solo progress, preferences and the last public mage name stay in WebView local storage. | Internet access is required even for solo. Exclude data that only stays on the device. |
-| Public accounts | The client sends a mage name and password over WSS. The server persists the name, player ID, salt and password verifier. Other players see the mage name. | Review **User IDs** and **Name** for account management and app functionality. Include authentication handling in the privacy policy. |
+| Launch and solo | The Android app loads the game over HTTPS from `relax.inspaired.tech`. The start screen fetches realm status. Solo progress, guide choices, preferences and the last public account name stay in WebView local storage. | Internet access is required even for solo. Exclude data that only stays on the device. |
+| Public accounts | The client sends a mage name and password over WSS. The server persists a login name, up to four mage names, one account ID, salt and password verifier. Other players see the mage name. | Review **User IDs** and **Name** for account management and app functionality. Include authentication handling in the privacy policy. |
 | Online play | Server checkpoints hold characters, progress, equipment, clans, friend requests, blocks, listings and recent sales. Participants receive game state. | Review **Other actions** for gameplay, **Contacts** for the in-game social graph and **Other user-generated content** for clan names. No address book permission is requested. |
 | World and clan chat | The server relays messages to eligible players. Clients and active server sessions keep up to 150 recent messages in memory. A report can save a delivered message for review. | Include **Other in-app messages** for app functionality. Account for retained reports when evaluating processing. |
 | Reports and restrictions | The host stores a report ID, player IDs, time, reason and optional selected message. Cases expire after 30 days or earlier upon resolution or account deletion. Mutes and suspensions are separate. | Review moderation access, content, identifiers, retention and handling of appeals. |

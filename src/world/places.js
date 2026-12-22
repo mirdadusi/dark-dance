@@ -4,6 +4,7 @@ import { floors } from '../expeditions/abyss/abyss-plan.js'
 import { reaches, reachName } from './frontier.js'
 import { CAVES, FALLS } from './caverns.js'
 import { BUILDINGS } from './houses.js'
+import { arenaZone, ring } from './arena.js'
 // Coordinate contract used by simulation, rendering, map and network.
 // Each interior has its own x range beyond the edge of the outdoor region.
 export { LIMIT }
@@ -44,6 +45,7 @@ export const ROOMS = [
   ...CAVES,
   ...floors.map((f) => ({ ...DUNGEONS[Number(f.fire)], ...f })),
   ...expeditions,
+  ring,
 ]
 export const buildingAt = (x) => BUILDINGS.findIndex((b) => Math.abs(x - b.cx) < 39)
 export const doorAt = (p) => BUILDINGS.findIndex((b) => Math.hypot(p.x - b.x, p.z - b.z) <= 2.65)
@@ -82,7 +84,7 @@ export const wingPoint = (i, wing) => ({ x: DUNGEONS[i].cx + (wing ? 26 : -26), 
 // the interaction prompt, map button and server-authoritative exit action.
 export function atExit(w, p, hall) {
   const near = (a) => Math.hypot(p.x - a.x, p.z - a.z) <= 4
-  if (expeditionAt(p.x)) return false // Expeditions use their own gates.
+  if (arenaZone(p.x) || expeditionAt(p.x)) return false // Expeditions use their own gates.
   const floor = ROOMS[hall]
   if (floor?.points)
     return near(floor.points[4]) || (floor.depth === 2 && w.abyss[floor.i]?.done && near(floor.points[3]))

@@ -944,7 +944,7 @@ function headwear(g, p, id) {
   }
 }
 
-export function craftsman(g, id) {
+export function* craftsman(g, id) {
   const p = people[id]
   g.bone = 'spine'
   g.shell(
@@ -970,9 +970,11 @@ export function craftsman(g, id) {
     24,
   )
   const at = sculpt(g, p, !!p.mage)
+  yield
   coiffure(g, p, p.cut ?? id, at)
   if (p.dwarf) dwarfGroom(g, false, false, at, true)
   headwear(g, p, p.hat ?? id)
+  yield
   attire(g, p.dress ?? id, p)
   if (p.elder && !p.dwarf) regalia(g, p, id === 'elderTide')
   else tool(g, p.tool ?? id, p)

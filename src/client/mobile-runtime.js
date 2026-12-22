@@ -105,7 +105,7 @@ export function adaptiveGraphics() {
   return { reset, sample }
 }
 
-export function renderScale(quality, width, height, dpr, mobile) {
+export function renderScale(quality, width, height, dpr, mobile, percent = 100) {
   // CSS size and mouse/touch coordinates stay independent of these limits.
   // Even the lowest tiers need distinct budgets on a large Retina display.
   const budget = mobile
@@ -127,5 +127,7 @@ export function renderScale(quality, width, height, dpr, mobile) {
     : quality >= 0.75
     ? 1180000
     : 760000
-  return Math.min(quality, dpr, Math.sqrt(budget / Math.max(1, width * height)))
+  const scale = percent === 125 ? 1.25 : percent === 75 ? 0.75 : 1
+  const pixels = Math.min(mobile ? 3000000 : 6000000, budget * scale ** 2)
+  return Math.min(quality * scale, dpr, Math.sqrt(pixels / Math.max(1, width * height)))
 }
