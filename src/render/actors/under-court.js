@@ -1,3 +1,4 @@
+import { starFittings } from './othrys-regalia.js'
 import { orchardFittings } from './mireth-regalia.js'
 import { fittings } from './avara-regalia.js'
 import { inaraFittings } from './foundry-regalia.js'
@@ -580,4 +581,5 @@ export function abyssSuit(g, index) {
     }
   }
   if (index === 4) inaraFittings(g, palette)
+  if (index === 4 || index === 5) starFittings(g, index === 4, palette)
 }

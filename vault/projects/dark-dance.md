@@ -9,9 +9,9 @@ tags: [dark-dance, sdd, bdd, tdd]
 
 Open the repository root in VS Code. In **Vaultbench → Projects → Dark Dance**, expand a requirement to follow its design, implementation and verification. Use **Connections** on a source file to trace a change back to its requirements.
 
-**The Orchard Below · 0.26.0** has 94 executable examples across 44 requirements. See the [release checks](../evidence/orchard-below.md). To run one, open its Markdown file and choose **Terminal → Run Task → Dark Dance · Run open requirement**.
+**A Nail for the Sky · 0.27.0** has 103 executable examples across 48 requirements. See the [release checks](../evidence/nail-for-the-sky.md). To run one, open its Markdown file and choose **Terminal → Run Task → Dark Dance · Run open requirement**.
 
-Sail to [Mireth](../design/mireth.md) on the reed barge from Tarnholt in [Avara](../design/avara.md). [Trace one reflected bolt](../guide/mireth.md) from aim to impact. Find both routes and the [Othrys preview](../design/moving-heavens.md) under **World Map → Atlas → New Horizons** in the Vale. Every dungeon offers a solo and an assisted rehearsal.
+Board the cliff railway in Yewbridge, [Mireth](../design/mireth.md) for [Othrys](../design/othrys.md). Follow [one wheel lock](../guide/othrys.md) through the game and server. Find [all three routes](../design/moving-heavens.md) under **World Map → Atlas → New Horizons** in the Vale. Every dungeon offers a solo and an assisted rehearsal.
 
 **New to 3D development?** Open [Your first 3D game](../guide/start.md), [turn the meridian needle](../guide/lethra.md), [architecture and code review](../guide/architecture.md) or the [source map](../guide/source-map.md). The [interactive lab](../../tools/learning-lab.html) runs under the development server.
 
@@ -65,5 +65,9 @@ The ferry to Eirn, barge to Orsava and icebreaker to Norrveil are open. Find all
 | When can I open the silver pear? | [DD-042 · Orchard](../requirements/DD-042-orchard.md) |
 | Who answers each cue? | [DD-043 · Reflections](../requirements/DD-043-reflections.md) |
 | How do I recognise the returning cast? | [DD-044 · Silver](../requirements/DD-044-silver.md) |
+| When do stars strike the high road? | [DD-045 · Othrys](../requirements/DD-045-othrys.md) |
+| What survives a return to Halion? | [DD-046 · Scale and chart](../requirements/DD-046-scale.md) |
+| Which player can turn the die? | [DD-047 · Forge and axle](../requirements/DD-047-axle.md) |
+| What makes a gaze convincing? | [DD-048 · Existing cast](../requirements/DD-048-gaze.md) |
 
 Use the [development guide](../workflow.md) for a change, the [architecture](../design/architecture.md) for boundaries and the [test record](../evidence/hour-without-stars.md) for release decisions.

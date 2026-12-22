@@ -11,6 +11,8 @@ Start with the [3D development course](guide/start.md) for your first change. Th
 
 Open the folder containing `package.json` in VS Code. Select **Vaultbench → Projects → Dark Dance**. The project record puts new requirements under `vault/requirements` with prefix `DD`. The source, tests and vault live in the same workspace. Use **Connections** on a source file to find requirements affected by a change.
 
+For [Othrys](design/othrys.md), trace [one boss handoff](guide/othrys.md) through [DD-047](requirements/DD-047-axle.md), [its steps](../tests/othrys-steps.js) and [the two-account check](../tests/othrys-network.test.js). A chart, a rehearsal and a live room can use the same wording while observing different clocks. Check both versions after changing a cue.
+
 To work on [Mireth](design/mireth.md), start with [the street register](requirements/DD-042-orchard.md). Follow [its steps](../tests/mireth-steps.js), [the engineering walkthrough](guide/mireth.md) and [the verification notes](evidence/orchard-below.md). Use the two-client checks for changes to cue timing.
 
 For a complete expedition, start with [A Bell in the Grass](design/avara.md). Follow [a gust from the server to the screen](guide/avara.md), compare [the eight scenarios](../tests/avara-steps.js) with their requirements, then run the [two-client and browser checks](evidence/bell-in-the-grass.md).

@@ -88,6 +88,7 @@ export const people = {
     nose: 0.94,
   },
   astronomer: {
+    mage: 'man',
     cloth: 0x262445,
     lining: 0x372740,
     skin: 0xab7357,
@@ -144,6 +145,7 @@ export const people = {
     nose: 0.98,
   },
   armorer: {
+    mage: 'man',
     cloth: 0x382f2f,
     lining: 0x43241c,
     skin: 0x824c39,
@@ -523,7 +525,67 @@ const rim = (g, m, x, y, z, r, w, n = 20) =>
     w,
     5,
   )
-function coiffure(g, p, id) {
+// Root each lock on the same cheek surface as the mouth. The tips
+// follow the jaw while the moustache stays with the upper lip.
+function tradeBeard(g, p, at, side, smith) {
+  const tone = [p.hair, 0.022, -3]
+  const end = smith ? 1.779 : 1.705
+  const curl = smith ? 0.009 : 0.014
+  g.bone = 'jaw'
+  g.oval(tone, 0, 1.836, 0.121, 0.078, 0.037, 0.041, 16, 10)
+  for (let j = 0; j < 93; j++) {
+    const u = (j + 0.5) / 93,
+      grain = sin(17.31 * j + side),
+      brush = cos(2.26 * j)
+    const startX = u * 0.124
+    const startY = 1.862 + 0.088 * u ** 2.5 + 0.007 * grain + 0.023 * Math.exp(-((u - 0.39) ** 2) / 0.012)
+    const startZ = at(startX, startY) + 0.002
+    const finish = end + (0.054 + (smith ? 0.01 : 0)) * u ** 2 + 0.009 * grain + 0.006 * brush
+    const coarse = j % 3 === 0,
+      width = coarse ? 0.008 : 0.00174
+    g.cord(
+      tone,
+      path(9, (t) => {
+        const arc = sin(t * PI),
+          tip = t * t
+        return [
+          side *
+            (startX * (1 - (smith ? 0.22 : 0.37) * tip) + 0.0065 * arc * sin(3 * u - 1) + 0.003 * grain * t),
+          startY + (finish - startY) * t,
+          startZ +
+            (smith ? 0.028 : 0.067) * t +
+            0.017 * arc +
+            curl * arc * brush -
+            0.048 * u * u * t +
+            0.004 * sin(4 * t + 12 * u) +
+            (coarse ? 0 : 0.008),
+          width * (0.33 + arc * 0.81) * (1 - 0.9 * tip ** 2),
+          0.81 + 0.17 * brush + 0.18 * grain + 0.13 * t,
+        ]
+      }),
+      width,
+      4,
+    )
+  }
+  g.bone = 'head'
+  for (let i = 0; i < 31; i++) {
+    const u = i / 31,
+      tilt = 0.006 * sin(7.43 * i + side)
+    g.cord(
+      tone,
+      path(8, (t) => [
+        side * (0.002 + (0.052 + 0.016 * u) * t + 0.001 * cos(5 * t + i)),
+        1.915 - 0.012 * u - 0.033 * t * t + tilt * t,
+        0.166 + 0.009 * sin(PI * t) - 0.021 * t * t + 0.004 * cos(6 * u) + 0.003 * sin(5 * t + i),
+        (0.00165 + 0.0011 * sin(i * 2.35) ** 2) * (1 - 0.94 * t ** 3),
+        0.87 + 0.26 * sin(5.1 * i) + 0.1 * t,
+      ]),
+      0.002,
+      4,
+    )
+  }
+}
+function coiffure(g, p, id, at) {
   const hair = [p.hair, 0.035, -3],
     cut = id === 'innkeeper' || id === 'armorer'
   const bald = id === 'astronomer' || id === 'armorer'
@@ -613,7 +675,9 @@ function coiffure(g, p, id) {
           5,
         )
       }
-    if (cut || bald) {
+    if (bald && p.mage === 'man' && !p.dwarf) {
+      tradeBeard(g, p, at, s, id === 'armorer')
+    } else if (cut || bald) {
       // Split beard following the lower jaw with a clear mouth opening.
       g.bone = 'jaw'
       g.oval(hair, 0, 1.841, 0.115, 0.085, 0.042, 0.063, 12, 8)
@@ -906,7 +970,7 @@ export function craftsman(g, id) {
     24,
   )
   const at = sculpt(g, p, !!p.mage)
-  coiffure(g, p, p.cut ?? id)
+  coiffure(g, p, p.cut ?? id, at)
   if (p.dwarf) dwarfGroom(g, false, false, at, true)
   headwear(g, p, p.hat ?? id)
   attire(g, p.dress ?? id, p)

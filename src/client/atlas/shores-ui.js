@@ -224,7 +224,9 @@ export function mountShores(panel, studio) {
       planned && !entry.live
         ? `${entry.quest} · ${entry.passage} from ${entry.origin} · ${entry.cycle}s cycle · Travel unavailable`
         : planned
-        ? i === 1
+        ? i === 2
+          ? 'Open · Lethra → Avara → Mireth → Cliff railway at Yewbridge'
+          : i === 1
           ? 'Open · Norrveil → Lethra → Avara → Reed barge at Tarnholt'
           : 'Open · Norrveil → Lethra → Halion → Kite ferry to Avara'
         : `Open · ${entry.via} → ${entry.origin} → ${entry.name}`
@@ -286,6 +288,6 @@ export function shorePanel() {
   return `<section class="farAtlas" hidden>
     <div class="farPages" role="group" aria-label="Atlas pages"></div>
     <div class="farContent"></div>
-    <div class="farCaption">Expedition plans · Travel unavailable</div>
+    <div class="farCaption">Expedition charts</div>
   </section>`
 }

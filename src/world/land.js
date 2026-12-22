@@ -1,4 +1,6 @@
 // Stable surface API for movement, visuals and navigation. North points toward -Z.
+import { othrysZone } from '../expeditions/othrys/othrys-plan.js'
+import { othrysObstacles, insideOthrys } from '../expeditions/othrys/othrys-obstacles.js'
 import { mirethZone } from '../expeditions/mireth/mireth-plan.js'
 import { mirethObstacles, insideMireth } from '../expeditions/mireth/mireth-obstacles.js'
 import { avaraZone } from '../expeditions/avara/avara-plan.js'
@@ -118,6 +120,7 @@ function buildGrid() {
   lethraObstacles.forEach(add)
   avaraObstacles.forEach(add)
   mirethObstacles.forEach(add)
+  othrysObstacles.forEach(add)
   return add
 }
 
@@ -157,6 +160,8 @@ export function walkable(x, z) {
   if (Math.abs(x) <= LIMIT && Math.abs(z) <= LIMIT) return !obstacle(x, z)
   const i = interiorAt(x)
   if (i < 0) return false
+  const highlands = othrysZone(x)
+  if (highlands >= 0) return insideOthrys(highlands, x, z) && !obstacle(x, z)
   const forest = mirethZone(x)
   if (forest >= 0) return insideMireth(forest, x, z) && !obstacle(x, z)
   const steppe = avaraZone(x)

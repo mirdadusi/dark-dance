@@ -6,6 +6,7 @@ import { lethraHeight } from './lethra-terrain.js'
 import { ice, gold, armillary } from './lethra-instruments.js'
 import { reach } from './lethra-lake.js'
 import { cities } from './lethra-cities.js'
+import { originalChart } from '../othrys/connecting-ports.js'
 import { kiteWharf } from './kite-wharf.js'
 import { ferry } from '../avara/avara-plan.js'
 import { hall } from './lethra-halls.js'
@@ -31,6 +32,7 @@ const roster = [
 function exterior(root, piece, surface, sky) {
   const ground = reach(root, piece, surface, sky)
   const wharf = kiteWharf(piece)
+  const chart = originalChart(piece, lethraHeight)
   const groups = [...ground.groups, ...cities(piece), wharf.fixed, wharf.kite]
   const heliocentre = piece((b) => armillary(b, 0, 0, 0, 6.9), 0, -319)
   heliocentre.position.y = lethraHeight(lethraCenters[0], -319) + 19
@@ -57,6 +59,7 @@ function exterior(root, piece, surface, sky) {
     for (let i = 0; i < groups.length; i++) groups[i].visible = cameraPlanes.intersectsBox(boxes[i])
     heliocentre.rotation.y = w.time * 0.068
     pointer.rotation.y = (-(p.lethraQuest >= 5 ? 7 : p.bearing || 0) * Math.PI) / 4
+    chart(p, w.time)
     wharf.tick(w.time)
     ground.update(w.time)
   }

@@ -1,4 +1,6 @@
 // Elevation and clearings must be computable before a forest sector is populated.
+import { othrysZone } from '../expeditions/othrys/othrys-plan.js'
+import { othrysHeight } from '../expeditions/othrys/othrys-terrain.js'
 import { mirethZone } from '../expeditions/mireth/mireth-plan.js'
 import { mirethHeight } from '../expeditions/mireth/mireth-terrain.js'
 import { avaraZone } from '../expeditions/avara/avara-plan.js'
@@ -261,6 +263,7 @@ export function river(z) {
 export function height(x, z, road) {
   if (x > INTERIORS[0].cx - 39) {
     if (onEirn(x)) return shoreHeight(x, z)
+    if (othrysZone(x) >= 0) return othrysHeight(x, z)
     if (mirethZone(x) >= 0) return mirethHeight(x, z)
     if (avaraZone(x) >= 0) return avaraHeight(x, z)
     if (lethraZone(x) >= 0) return lethraHeight(x, z)

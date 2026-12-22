@@ -10,6 +10,7 @@ const slots = {
   lethra: ['parallax', 'crown'],
   mireth: ['grove', 'nursery'],
   avara: ['gaol', 'basilica'],
+  othrys: ['forge', 'axis'],
 }
 export function regionState(world, region) {
   const state = world[region.key]

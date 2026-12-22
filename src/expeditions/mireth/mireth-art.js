@@ -1,3 +1,5 @@
+import { railway } from '../othrys/connecting-ports.js'
+import { rail } from '../othrys/othrys-plan.js'
 import * as T from 'three'
 import { surface } from '../../render/realm.js'
 import { expeditionArt, expeditionWaymarks } from '../expedition-art.js'
@@ -30,13 +32,14 @@ export function mirethArt(scene, sky, shade) {
     zoneAt: mirethZone,
     centers: mirethCenters,
     height: mirethHeight,
-    stops: roots,
+    stops: [...roots, { ...rail, zone: 0, i: roots.length }],
     roster,
     exterior(root, piece, surface) {
       const river = canals(root, piece, surface, sky)
       const woods = submergedForest(root, surface)
       const towns = cities(root, piece)
-      const pieces = [...river.groups, ...woods.pieces, ...towns.groups]
+      const { platform, clock } = railway(piece, mirethHeight)
+      const pieces = [platform, clock, ...river.groups, ...woods.pieces, ...towns.groups]
       root.updateMatrixWorld(true)
       const boxes = pieces.map((p) => new T.Box3().setFromObject(p).expandByScalar(1.7))
       const frustum = new T.Frustum(),
@@ -48,6 +51,7 @@ export function mirethArt(scene, sky, shade) {
         for (let i = 0; i < pieces.length; i++)
           pieces[i].visible =
             boxes[i].distanceToPoint(camera.position) < 145 && frustum.intersectsBox(boxes[i])
+        clock.rotation.z = w.time * 0.32
         river.flow(t)
         woods.tick(t, p)
         towns.tick(w, p, t)
@@ -55,7 +59,7 @@ export function mirethArt(scene, sky, shade) {
     },
     interior: (zone, root, piece) => halls(zone, root, piece, surface),
     waymarks: expeditionWaymarks,
-    action: mirethAction,
+    action: (w, p, i) => i === roots.length || mirethAction(w, p, i),
     tint: mint,
   })
 }

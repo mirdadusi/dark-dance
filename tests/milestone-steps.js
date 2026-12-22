@@ -94,7 +94,7 @@ export const milestoneSteps = {
     }
   },
   'the room catalog for all open crossings'(c) {
-    assert.deepEqual(regionKeys, ['eirn', 'orsava', 'norrveil', 'selka', 'dhoram', 'lethra', 'avara', 'mireth'])
+    assert.deepEqual(regionKeys, ['eirn', 'orsava', 'norrveil', 'selka', 'dhoram', 'lethra', 'avara', 'mireth', 'othrys'])
     c.catalog = expeditions
   },
   'the map and the simulation look up every entrance'(c) {

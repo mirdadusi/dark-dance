@@ -1571,9 +1571,10 @@ function release(w, e, players, events) {
     (e.wards?.[0] === false ? 0.7 : e.wing != null ? 0.8 : 1) *
     (e.rift == null ? 1 : e.riftBoss ? [0.35, 0.65, 0.9][e.rift] : [0.7, 0.9, 1][e.rift])
   if (e.radius > 0) {
+    const shelter = expeditionBoss(e)?.shelter
     events.push(event('slam', e, { ...aim, radius: e.radius }))
     for (const p of players) {
-      if (dist(p, aim) <= e.radius && (e.kind === 'warden' || clearShot(e, p))) damage(w, p, power, events)
+      if (dist(p, aim) <= e.radius && !shelter?.(p) && (e.kind === 'warden' || clearShot(e, p))) damage(w, p, power, events)
     }
     return
   }
@@ -1707,8 +1708,9 @@ function tickEnemy(w, e, players, dt, events, nearby) {
     expedition?.mark?.(e, fan ? target : null)
     e.windup = fan ? 0.65 : spec.delay
     e.radius = fan ? 0 : e.hunt === 0 ? 4.1 : spec.radius
-    e.tx = target.x
-    e.tz = target.z
+    const aim = expedition?.aim?.(e, target) ?? target
+    e.tx = aim.x
+    e.tz = aim.z
     events.push(event('attack', e, { tx: e.tx, tz: e.tz, radius: e.radius, delay: e.windup }))
     return
   }

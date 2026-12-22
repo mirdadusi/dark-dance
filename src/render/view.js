@@ -1,5 +1,6 @@
 import { expeditionCast } from './actors/expedition-cast.js'
 import { orsavaArt } from '../expeditions/orsava/orsava-art.js'
+import { othrysArt } from '../expeditions/othrys/othrys-art.js'
 import { mirethArt } from '../expeditions/mireth/mireth-art.js'
 import { avaraArt } from '../expeditions/avara/avara-art.js'
 import { airLift } from '../expeditions/avara/avara-plan.js'
@@ -563,7 +564,7 @@ export function createView(canvas, labels, settings) {
     depthWrite: false,
   })
   const shadeGeo = new T.PlaneGeometry(3.1, 2.21).rotateX(-PI / 2)
-  const landscapes = [eirnCoast, orsavaArt, norrveilArt, selkaArt, dhoramArt, lethraArt, avaraArt, mirethArt].map(build =>
+  const landscapes = [eirnCoast, orsavaArt, norrveilArt, selkaArt, dhoramArt, lethraArt, avaraArt, mirethArt, othrysArt].map(build =>
     build(scene, skyView.uniforms, () => new T.Mesh(shadeGeo, shadowMat), p => actors.get(p.id)?.root.position))
   const targetRing = flat(circle, 0xff562e, 0.73)
   scene.add(targetRing)
@@ -791,9 +792,9 @@ export function createView(canvas, labels, settings) {
     const rank = ranks[p.rank || 0]
     const look = expeditionCast(p)
     const abyss = look.abyss ?? p.abyss
-    const origin = p.mirethBoss ? world.mireth : p.avaraBoss ? world.avara : p.lethraBoss ? world.lethra : p.dhoramBoss ? world.dhoram : world.selka
+    const origin = look.ward && world[expeditionAt(p.x)?.key]
     const ward = look.ward && origin?.[look.ward]
-    const regionalBoss = p.sunBoss || p.northBoss || p.selkaBoss || p.dhoramBoss || p.lethraBoss || p.avaraBoss || p.mirethBoss
+    const regionalBoss = p.sunBoss || p.northBoss || p.selkaBoss || p.dhoramBoss || p.lethraBoss || p.avaraBoss || p.mirethBoss || p.othrysBoss
     const regent = p.kind === 'warden' &&
       (p.abyss != null || p.dungeon != null || p.cave != null || p.riftBoss || p.vessa || regionalBoss)
     let accent = look.accent
@@ -900,6 +901,7 @@ export function createView(canvas, labels, settings) {
       lunar: p.lethraBoss ? ward : null,
       avara: p.avaraBoss ? ward : null,
       mireth: p.mirethBoss ? ward : null,
+      othrys: p.othrysBoss ? ward : null,
       phase: p.act,
       unveiled: p.selkaBoss === 1 ? Number(world.selka?.mill.phase === 'strike') : p.unveiled,
       intro: p.intro,
@@ -1070,8 +1072,8 @@ export function createView(canvas, labels, settings) {
     const lord =
       floor && world.enemies.find((e) => e.abyss === floor.i && e.kind === 'warden' && hypot(e.x - cx, e.z - cz) < 18)
     const hunt = lord || world.enemies.find((e) => e.hunt != null && hypot(e.x - hero.x, e.z - hero.z) < 18)
-    const focus = hunt || ((hero.northQuest >= 3 || hero.selkaQuest >= 2 || hero.dhoramQuest >= 2 || hero.lethraQuest >= 2 || hero.avaraQuest >= 2 || hero.mirethQuest >= 2) && world.enemies.find(
-      e => (e.northBoss || e.selkaBoss || e.dhoramBoss || e.lethraBoss || e.avaraBoss || e.mirethBoss) && e.hp > 0 && hypot(e.x - hero.x, e.z - hero.z) < 18,
+    const focus = hunt || ((hero.northQuest >= 3 || hero.selkaQuest >= 2 || hero.dhoramQuest >= 2 || hero.lethraQuest >= 2 || hero.avaraQuest >= 2 || hero.mirethQuest >= 2 || hero.othrysQuest >= 2) && world.enemies.find(
+      e => (e.northBoss || e.selkaBoss || e.dhoramBoss || e.lethraBoss || e.avaraBoss || e.mirethBoss || e.othrysBoss) && e.hp > 0 && hypot(e.x - hero.x, e.z - hero.z) < 18,
     ))
     const dx = focus ? focus.x - hero.x : 0,
       dz = focus ? focus.z - hero.z : 0
@@ -1085,6 +1087,7 @@ export function createView(canvas, labels, settings) {
     const shore = region?.key === 'eirn'
     const zone = region?.key === 'orsava' ? region.zone : -1
     const north = region?.key === 'norrveil' ? region.zone : -1
+    const highlands = region?.key === 'othrys' ? region.zone : -1
     const wetland = region?.key === 'mireth' ? region.zone : -1
     const steppe = region?.key === 'avara' ? region.zone : -1
     const plateau = region?.key === 'lethra' ? region.zone : -1
@@ -1095,7 +1098,7 @@ export function createView(canvas, labels, settings) {
     const mode = T.MathUtils.smoothstep(tilt, 0, 1)
     const low = rig.landscapeMix(mode)
     const blend = (from, to) => T.MathUtils.lerp(from, to, low)
-    const horizon = wetland >= 0 ? (wetland ? 120 : 198) : steppe >= 0 ? (steppe ? 126 : 305) : plateau >= 0 ? (plateau ? 122 : 260) : gorge === 0 ? 205 : valley === 0 ? 194 : north === 0 ? 160 : 92
+    const horizon = highlands >= 0 ? (highlands ? 124 : 274) : wetland >= 0 ? (wetland ? 120 : 198) : steppe >= 0 ? (steppe ? 126 : 305) : plateau >= 0 ? (plateau ? 122 : 260) : gorge === 0 ? 205 : valley === 0 ? 194 : north === 0 ? 160 : 92
     if (camera.fov !== blend(39, 55) || camera.far !== horizon) {
       camera.far = horizon
       camera.fov = blend(39, 55)
@@ -1152,6 +1155,10 @@ export function createView(canvas, labels, settings) {
     moon.position.set(Math.round(cx) - 16, 26, Math.round(cz) - 15)
     moon.target.position.set(Math.round(cx), Math.round(cy), Math.round(cz))
     const air = climate(world, hero)
+    if (highlands >= 0) {
+      scene.fog.near = highlands ? 15 : air.near
+      scene.fog.far = highlands ? 94 : air.far
+    }
     if(wetland>=0){
       scene.fog.near=wetland?12:air.near
       scene.fog.far=wetland?78:air.far

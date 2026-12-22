@@ -114,14 +114,14 @@ export const pigments = `
     float front = smoothstep(.07,.127,vBind.z);
     // Keep the mobile lids and brows free of any baked-in eye shapes.
     vec2 socket=(vec2(cheekX,vBind.y)-vec2(.051,1.985))/vec2(.03,.0155);
-    float blink=smoothstep(.87,1.32,length(socket));
+    float blink=smoothstep(.737,1.207,length(socket));
     float orbit=(1.-smoothstep(.009,.021,abs(vBind.y-2.011)))*smoothstep(.009,.025,cheekX);
     float hairline=1.-smoothstep(2.037,2.079,vBind.y+1.6*cheekX*cheekX);
     float edge=1.-smoothstep(.088,.125,cheekX);
     float lower=smoothstep(1.806,1.835,vBind.y-.98*cheekX*cheekX);
     float beard=1.-(1.-elf)*man*(1.-smoothstep(1.875,1.928,vBind.y-4.*cheekX*cheekX));
-    float skinPrint=blink*(1.-.91*orbit)*front*hairline*edge*lower*beard;
-    float inkWeight=step(.0001,dye.r)*mix((.73-.11*elf)*skinPrint,.5,lips);
+    float skinPrint=blink*(1.-.739*orbit)*front*hairline*edge*lower*beard;
+    float inkWeight=step(.0001,dye.r)*mix((.891-.129*elf)*skinPrint,.282,lips);
     vec3 base=mix(vec3(.54,.312,.227),vec3(.43,.222,.145),man);
     vec3 complexion=mix(base,vec3(.29,.113,.11),lips);
     vec3 moonBase=mix(vec3(.059,.059,.063),vec3(.054,.054,.058),man);
@@ -129,7 +129,7 @@ export const pigments = `
     vec3 albedo=clamp(dye/complexion,.19,2.);
     vec3 neutral=vec3(dot(albedo,vec3(.39,.46,.15)));
     albedo=mix(neutral,albedo,.44+.216*elf+.09*dwarf);
-    albedo=pow(albedo,vec3(.63-elf*.065+.055*dwarf));
+    albedo=pow(albedo,vec3(.818-elf*.12-.009*dwarf));
     diffuseColor.rgb*=mix(vec3(1.),albedo,inkWeight);
     // Cool the shadows just below the orbit and soften the saturated
     // colours on the cheeks. Keep this response in head space so a turn
@@ -141,11 +141,11 @@ export const pigments = `
     diffuseColor.rgb*=1.+skin*(1.-elf)*(
       vec3(-.055,.046,.128)*cheekbone+vec3(-.024,.075,.149)*underEye
       +vec3(-.029,.11,.21)*dwarf);
-    diffuseColor.rgb*=mix(vec3(1.),vec3(1.,1.05,1.27),lips*(1.-elf));
+    diffuseColor.rgb*=mix(vec3(1.),vec3(1.,1.102,1.22),lips*(1.-elf));
     // Ash skin has little natural redness. Desaturate only albedo,
     // preserving illumination from the environment, torches and spells.
     vec3 ash = vec3(dot(diffuseColor.rgb,vec3(.31,.48,.21)));
-    diffuseColor.rgb=mix(diffuseColor.rgb,ash*vec3(.976,1.014,1.055),elf*(.93-.54*lips));
+    diffuseColor.rgb=mix(diffuseColor.rgb,ash*vec3(1.038,1.082,1.133),elf*(.93-.54*lips));
     // The true microrelief stays attached while a broader response in
     // roughness makes a highlight break up over a pore or a healed cut.
     float valley=clamp(1.-dot(albedo,vec3(.3,.55,.15)),-.6,.6);
@@ -154,7 +154,7 @@ export const pigments = `
     // Raised vermilion catches a narrow, broken reflection. Preserve
     // vertical furrows in the normal and leave the lip corners matte.
     float softLip=1.-smoothstep(.018,.045,cheekX);
-    roughnessFactor-=lips*(.097+.104*softLip+.043*grain.y);
+    roughnessFactor-=lips*(.024+.117*softLip+.031*grain.y);
     roughnessFactor+=skin*underEye*.069;
   }
 `

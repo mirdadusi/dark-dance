@@ -1,5 +1,6 @@
 // Append-only geographic catalog. The simulation owns mutable state. A region
 // holds only static routing, encounter scope and map framing information.
+import { rail, stations, othrysCenters, othrysWidths } from './othrys/othrys-plan.js'
 import { barge, roots, mirethCenters, mirethWidths } from './mireth/mireth-plan.js'
 import { ferry, lines, avaraCenters, avaraWidths } from './avara/avara-plan.js'
 import { skiff, dials, lethraCenters, lethraWidths } from './lethra/lethra-plan.js'
@@ -49,6 +50,7 @@ export const expeditions = Object.freeze([
   ...rooms('lethra', 'Lethra', skiff, lethraCenters, lethraWidths, dials, [0, 4, 11], [727, 57, 57]),
   ...rooms('avara', 'Avara', ferry, avaraCenters, avaraWidths, lines, [0, 4, 11], [727, 57, 57]),
   ...rooms('mireth', 'Mireth', barge, mirethCenters, mirethWidths, roots, [0, 4, 11], [707, 57, 57]),
+  ...rooms('othrys', 'Othrys', rail, othrysCenters, othrysWidths, stations, [0, 4, 11], [775, 57, 57]),
 ])
 export const regionKeys = [...new Set(expeditions.map((r) => r.key))]
 const first = expeditions[0].cx - expeditions[0].halfWidth

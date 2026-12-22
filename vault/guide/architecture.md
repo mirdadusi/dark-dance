@@ -82,19 +82,21 @@ Use the [two-socket test](../../tests/dhoram-network.test.js) when stepping thro
 
 **Registries.** [Regions](../../src/expeditions/regions.js) maps world positions to rooms. [Journeys](../../src/expeditions/expedition-ui.js) resolves interface behavior. Preserve historical room numbers, item slots, player fields and station IDs. They appear in saves and messages far beyond the file where they were first declared.
 
-## Repository review at 0.26
+## Repository review at 0.27
 
 [The generated map](source-map.md) inventories all application modules and styles, plus tests, tools, launchers and mobile sources. The generator parses JavaScript, checks literal local imports, lists exports and links directly importing tests. The following counts are reachability through imports in this revision. A dynamically loaded module counts once, regardless of how often the game uses it.
 
 | Starting point | Files reached under src |
 | --- | ---: |
-| Browser entry | 320 |
-| HTTP host | 98 |
-| Shared by both paths | 83 |
-| Simulation alone | 79 |
+| Browser entry | 338 |
+| HTTP host | 103 |
+| Shared by both paths | 88 |
+| Simulation alone | 84 |
 | Independent moderation CLI | 1 additional |
 
-The two entry paths and [moderation CLI](../../src/server/moderate.js) account for all 336 runtime files. There is no remaining JavaScript import cycle in this scan. This is a structural audit. It cannot prove a code path executes or determine what a computed URL will resolve to. Templates, native calls, CSS selectors, shader strings and every line of gameplay still need focused reviews and runtime checks.
+The two entry paths and [moderation CLI](../../src/server/moderate.js) account for all 354 runtime files. There is no remaining JavaScript import cycle in this scan. This is a structural audit. It cannot prove a code path executes or determine what a computed URL will resolve to. Templates, native calls, CSS selectors, shader strings and every line of gameplay still need focused reviews and runtime checks.
+
+For [Othrys](othrys.md), the district geometry sits in its own cacheable bundle. It excludes transitive dependencies because collision, the map and the simulation also use the district coordinates. A shared import of the plan must never preload Three.js before the player starts. The [browser test](../../tests/mobile-safety-browser.mjs) checks the deletion page for every rendering bundle.
 
 In [Mireth](mireth.md), pathfinding and collision use a single list of canal cuts. Keep the rendering imports on the browser side of that boundary. Manual chunks in [the Vite build](../../vite.config.js) can pull an entire renderer into an unrelated page through one shared module. The [mobile safety check](../../tests/mobile-safety-browser.mjs) records script requests during account deletion so that page stays independent of WebGL.
 

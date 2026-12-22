@@ -1,8 +1,26 @@
-# Dark Dance · The Orchard Below
+# Dark Dance · A Nail for the Sky
 
 Dark Dance is a dark fantasy action RPG for the browser, Android and iOS. Explore the Vale as a mage, learn one of six schools of magic and defend the cities when the blood moon rises. Play solo, invite a private party or meet other players in one persistent world.
 
 **[Play online](https://relax.inspaired.tech/dark-dance/)** · [Download version 0.10.0](https://github.com/mirdadusi/dark-dance/releases/tag/v0.10.0) · [Controls](#controls) · [Hosting](#host-online) · [Licenses and credits](#licenses-and-credits)
+
+## A Nail for the Sky · 0.27.0
+
+![The fractured moon over the covered gallery](previews/othrys-highlands.jpg)
+
+**Othrys is open.** Board the free cliff railway in Yewbridge, Mireth. Read Bram’s scale in [Chalkhaven](previews/othrys-chalkhaven.jpg), then take the lift into [the Falling Forge](previews/othrys-forge.jpg). Find the missing tooth on the rooftops of [Redwatch](previews/othrys-redwatch.jpg) and open [the Broken Axis](previews/othrys-axis.jpg). Levels 56–61 are recommended. A casting of the seed is available to first visitors.
+
+When the dust rises, you have twelve seconds before [starfall](previews/othrys-starfall.jpg). Pick **Covered gallery** on the railway chart. Choose your next stop from this side to walk under the roof. The eastern road remains exposed.
+
+Bring a friend to turn the die for Inara and catch each of Kharon’s three locks. Playing alone, use the western handle when **solo lever** appears. Both encounters have entrance controls for practice. Rehearse from the Vale under **World Map → Atlas → New Horizons → Othrys**.
+
+[Watch the journey](previews/othrys-journey.mp4) · [Combat motion](previews/othrys-motion.mp4) · [Wardens](previews/othrys-combat.jpg) · [Armor](previews/othrys-armor.jpg)
+
+![The six returning mages](previews/othrys-cast.jpg)
+
+Open **Appearance** and turn a mage in portrait view to see the revised eyelids, cheek contours and gaze. Look for the changes to Bram and Soren during their conversations.
+
+[Route and quest guide](vault/design/othrys.md) · [Engineering walkthrough](vault/guide/othrys.md) · [Checks and limits](vault/evidence/nail-for-the-sky.md)
 
 ## The Orchard Below · 0.26.0
 
@@ -38,7 +56,7 @@ Meet at the winches to fight Varro or at the sheets to face Vesper. A partner an
 
 The [sky changes with realm time](previews/heavens-sky.mp4). From the same stretch of shore, watch [dawn over the mountains](previews/heavens-dawn.jpg), [a cloud cross the sun](previews/heavens-clouds.jpg) and [the eclipse](previews/heavens-eclipse.jpg). Moving clouds soften the direct light on the ground and water. At [sunset in the Vale](previews/heavens-vale.jpg), face west to see the last light through the city towers.
 
-Open **World Map → Atlas → New Horizons** in the Vale. Select a numbered pin and choose **Rehearse** at either dungeon. In **Solo**, play every cue. In **Duo · simulated**, your partner takes the answering cues and you land the strike. You can practise at any level. [Othrys](vault/design/moving-heavens.md) is a preview.
+Open **World Map → Atlas → New Horizons** in the Vale. Select a numbered pin and choose **Rehearse** at either dungeon. In **Solo**, play every cue. In **Duo · simulated**, your partner takes the answering cues and you land the strike. You can practise at any level. [Othrys](vault/design/othrys.md) is the third playable crossing.
 
 | Chart | Cities | Dungeon rehearsals |
 | --- | --- | --- |
@@ -616,7 +634,7 @@ See [ARTWORK.md](ARTWORK.md) for asset provenance, generation prompts, texture l
 
 ### The Brine Bride
 
-Open the [Vaultbench project](vault/projects/dark-dance.md). Run `npm run check:vault` and `npm run test:bdd` for the 44 requirements and 94 scenarios. Run `node --test tests/eirn.test.js tests/eirn-network.test.js tests/ascent.test.js` for solo, staged two-client and progression checks. After building, run `node tests/eirn-browser.mjs` and `node tests/ascent-browser.mjs`. See [verification scope](vault/evidence/brine-bride.md). Public admission stays at 200.
+Open the [Vaultbench project](vault/projects/dark-dance.md). Run `npm run check:vault` and `npm run test:bdd` for the 48 requirements and 103 scenarios. Run `node --test tests/eirn.test.js tests/eirn-network.test.js tests/ascent.test.js` for solo, staged two-client and progression checks. After building, run `node tests/eirn-browser.mjs` and `node tests/ascent-browser.mjs`. See [verification scope](vault/evidence/brine-bride.md). Public admission stays at 200.
 
 ### Drowned Horizon · 0.16
 

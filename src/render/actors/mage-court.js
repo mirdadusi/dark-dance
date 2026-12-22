@@ -10,7 +10,7 @@ const woman = {
   skin: 0xc9967d,
   hair: 0x442018,
   iris: 0x5c8876,
-  jaw: 0.884,
+  jaw: 0.968,
   brow: 0.86,
   age: 0.42,
   nose: 0.88,
@@ -469,20 +469,21 @@ export function mageHead(g, lady, close, elf = false, dwarf = false) {
     ? {
         mage: human.mage,
         darkElf: true,
-        skin: lady ? 0x81868a : 0x777d81,
+        skin: lady ? 0x84898d : 0x7d8387,
         hair: 0x75797c,
         iris: lady ? 0xffca7c : 0xedb568,
-        jaw: lady ? 0.838 : 1.012,
+        jaw: lady ? 0.903 : 1.031,
         age: lady ? 0.19 : 0.33,
-        brow: lady ? 0.69 : 0.866,
-        nose: lady ? 0.751 : 0.879,
+        brow: lady ? 0.841 : 0.947,
+        nose: lady ? 0.801 : 0.911,
       }
     : human
   g.bone = 'spine'
   g.shell([p.skin, 0.03, -2], 0, 0, [
-    [1.63, 0.12],
-    [1.84, 0.092],
-    [1.95, 0.09],
+    [1.63, 0.12, 0.082, 0, -0.024, 0.58],
+    [1.76, 0.084, 0.073, 0, -0.018, 0.48],
+    [1.834, 0.075, 0.078, 0, -0.005, 0.25],
+    [1.95, 0.086, 0.076, 0, 0, 0.49],
   ])
   const at = sculpt(g, p, !close)
   if (close) flyaways(g, p)
@@ -514,7 +515,7 @@ export function mageHead(g, lady, close, elf = false, dwarf = false) {
           points(18, (f) => {
             const x = 0.098 - 0.024 * f + d + 0.0012 * sin(f * 9),
               y = 1.979 - 0.062 * f
-            return [x, y, at(x, y) + 0.00088, 0.00036 + 0.0011 * sin(PI * f)]
+            return [x, y, at(x, y) + 0.00088, 0.00025 + 0.00077 * sin(PI * f)]
           }),
           0.001,
           4,

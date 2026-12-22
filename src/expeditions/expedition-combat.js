@@ -1,4 +1,15 @@
 import {
+  inOthrysArena,
+  pausedOthrys,
+  canHitOthrys,
+  hitOthrys,
+  helpedOthrys,
+  othrysVolley,
+  pressAim,
+  underRib,
+} from './othrys/othrys-encounters.js'
+import { othrysDefeat } from './othrys/othrys.js'
+import {
   inMirethArena,
   pausedMireth,
   canHitMireth,
@@ -160,6 +171,18 @@ const roots = encounters({
 roots[1].mark = markReflection
 roots[1].sample = sampleReflection
 roots[1].volleyFirst = roots[2].volleyFirst = true
+const wheels = encounters({
+  contains: inOthrysArena,
+  paused: pausedOthrys,
+  canHit: canHitOthrys,
+  hit: hitOthrys,
+  active: helpedOthrys,
+  defeat: othrysDefeat,
+  volley: othrysVolley,
+})
+wheels[1].aim = pressAim
+wheels[1].shelter = underRib
+wheels[2].volleyFirst = true
 export function expeditionBoss(e) {
   if (e.kind !== 'warden') return null
   if (e.vessa) return bride
@@ -169,5 +192,6 @@ export function expeditionBoss(e) {
   if (e.dhoramBoss) return bells[e.dhoramBoss]
   if (e.lethraBoss) return dials[e.lethraBoss]
   if (e.avaraBoss) return lines[e.avaraBoss]
-  return roots[e.mirethBoss]
+  if (e.mirethBoss) return roots[e.mirethBoss]
+  return wheels[e.othrysBoss]
 }

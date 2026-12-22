@@ -117,6 +117,7 @@ import './expeditions/dhoram/dhoram.css'
 import './expeditions/lethra/lethra.css'
 import './expeditions/avara/avara.css'
 import './expeditions/mireth/mireth.css'
+import './expeditions/othrys/othrys.css'
 import { horizonPanel, mountHorizon } from './client/atlas/horizon.js'
 import './client/atlas/horizon.css'
 import './client/styles/shores.css'
@@ -1431,6 +1432,8 @@ function act(action) {
   const tuning = state.panel === 'resonance' && (action === 'bell:17' || action === 'bell:18')
   const turning = state.panel === 'orrery' && (action === 'dial:21' || action === 'dial:22')
   const weaving = state.panel === 'spindle' && /^line:(28|29|30)$/.test(action)
+  const weighing = state.panel === 'astrolabe' && /^cog:2[4-6]$/.test(action)
+  if (weighing) audio.event({type: 'pitch', high: action === 'cog:26'})
   if (weaving) audio.event({type: 'pitch', high: action !== 'line:28'})
   if (tuning) audio.event({ type: 'pitch', high: action === 'bell:18' })
   if (online()) {
@@ -1466,11 +1469,11 @@ function act(action) {
       }
     } else queue.push(...events)
     persist()
-    if (tuning || turning || weaving) repaint()
+    if (tuning || turning || weaving || weighing) repaint()
   }
   if (
     ['revive', 'restart', 'continue', 'exit'].includes(action) ||
-    (expeditionCommand(action) && !tuning && !turning && !weaving) || /^(abyss|bind|rift|travel|enter|scroll|door|grotto|hidden):/.test(action)
+    (expeditionCommand(action) && !tuning && !turning && !weaving && !weighing) || /^(abyss|bind|rift|travel|enter|scroll|door|grotto|hidden):/.test(action)
   )
     open('')
 }
@@ -1635,7 +1638,7 @@ function feedback(e, events) {
   }
   // The boss bar and live phase prompt already announce this fight. Keep
   // the centre of the arena clear for the opening wind-up on short screens.
-  if (mine && e.type === 'quest' && !state.world.enemies.some(b => (b.northBoss || b.selkaBoss || b.dhoramBoss || b.lethraBoss || b.avaraBoss || b.mirethBoss) && b.name === e.name))
+  if (mine && e.type === 'quest' && !state.world.enemies.some(b => (b.northBoss || b.selkaBoss || b.dhoramBoss || b.lethraBoss || b.avaraBoss || b.mirethBoss || b.othrysBoss) && b.name === e.name))
     toast(e.name, e.message)
   if (e.type === 'war') {
     if (state.panel === 'clans') put('.notice', e.message)
@@ -1782,7 +1785,7 @@ function hud() {
   const room = interiorAt(p.x)
   ultimateButton($('#ultimate'), p, isFighter(w, p))
   const nearby = ROOMS[room] || [...VILLAGES, ...INTERIORS].find((s) => dist(s) < 11)
-  const boss = w.enemies.find((e) => e.kind === 'warden' && dist(e) < (e.sunBoss || e.northBoss || e.selkaBoss || e.dhoramBoss || e.lethraBoss || e.avaraBoss || e.mirethBoss ? 32 : e.vessa ? 25 : 18))
+  const boss = w.enemies.find((e) => e.kind === 'warden' && dist(e) < (e.sunBoss || e.northBoss || e.selkaBoss || e.dhoramBoss || e.lethraBoss || e.avaraBoss || e.mirethBoss || e.othrysBoss ? 32 : e.vessa ? 25 : 18))
   $('#play').classList.toggle('lordRevealed', boss?.intro > 0.63 && boss.act === 0 && p.hp > 0 && p.z < -117)
   const ring = nearRift(p)
   const encounter = w.rifts[ring]

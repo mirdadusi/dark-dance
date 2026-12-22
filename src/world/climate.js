@@ -1,3 +1,4 @@
+import { othrysZone, starfallAt } from '../expeditions/othrys/othrys-plan.js'
 import { mirethZone } from '../expeditions/mireth/mireth-plan.js'
 import { mirethAir } from '../expeditions/mireth/mireth-air.js'
 import { avaraZone, windAt } from '../expeditions/avara/avara-plan.js'
@@ -43,6 +44,13 @@ export function climate(w, p) {
   if (p && inOrsava(p.x) && kind !== 'blood') kind = 'clear'
   if (p && selkaZone(p.x) === 0 && kind !== 'blood') {
     if (kind === 'snow' || waterPhase(w.time) !== 'low') kind = 'rain'
+  }
+  if (p && othrysZone(p.x) === 0) {
+    const { t } = starfallAt(w.time)
+    const glow = Math.max(0, Math.min(1, (t - 132) / 12, (180 - t) / 5))
+    const starGlow = glow * glow * (3 - 2 * glow)
+    return { kind: 'clear', intensity: 0, near: 54 - starGlow * 10, far: 204 - starGlow * 32,
+      starGlow, until, strike: 0, flash: 0 }
   }
   if (p && mirethZone(p.x) === 0) return { ...mirethAir(w.time,p.x,p.z),until }
   if (p && avaraZone(p.x) === 0 && kind !== 'blood') {

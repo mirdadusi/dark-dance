@@ -1,3 +1,4 @@
+import { rail } from '../othrys/othrys-plan.js'
 import { mirethZone, mirethCenters, roots, beds, rooted, falsePool, fogAt } from './mireth-plan.js'
 import { cityCuts, cityPiers, crosslinks, mirethLots, mirethWidth } from './mireth-obstacles.js'
 import { mirethLord, mirethFight } from './mireth.js'
@@ -145,6 +146,15 @@ export function orchardPlaces(w, p, big) {
       accent: i === next ? '#ffda80' : lit ? '#ffecc0' : '#a4edd3',
     }
   })
+  if (!z && (big || Math.hypot(p.x - rail.x, p.z - rail.z) < 20))
+    pins.push({
+      ...rail,
+      kind: 'exit',
+      name: big ? 'Othrys' : 'Railway',
+      labelSize: big ? 0.032 : undefined,
+      label: big ? [8, 0] : [3, 0],
+      accent: '#ffc289',
+    })
   const boss = z && mirethLord(w, z)
   if (boss)
     pins.push({

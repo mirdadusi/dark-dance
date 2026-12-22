@@ -1,3 +1,4 @@
+import { othrysZone } from '../expeditions/othrys/othrys-plan.js'
 import { mirethZone } from '../expeditions/mireth/mireth-plan.js'
 import { avaraZone } from '../expeditions/avara/avara-plan.js'
 import { lethraZone } from '../expeditions/lethra/lethra-plan.js'
@@ -49,6 +50,7 @@ export function atmosphere(scene, key, sky, dust) {
   const nightSky = new T.Color(0x12213c)
   const highSky = new T.Color(0x5d849f)
   const horizon = new T.Color(0xd98068)
+  const chalkMist = new T.Color(0xb9bace)
   const nightMist = new T.Color(0x233555)
   const daylight = new T.Color(0xc0e1fc)
   const ambient = new T.Color(0x98b7ef)
@@ -107,13 +109,14 @@ export function atmosphere(scene, key, sky, dust) {
     const gorge = dhoramZone(x)
     const plateau = lethraZone(x)
     const steppe = avaraZone(x)
+    const ridge = othrysZone(x)
     const grove = mirethZone(x)
-    const room = grove === 0 || steppe === 0 || plateau === 0 || gorge === 0 || riverZone === 0 || north === 0 || onEirn(x) || desert === 0 ? -1 : interiorAt(x)
+    const room = ridge === 0 || grove === 0 || steppe === 0 || plateau === 0 || gorge === 0 || riverZone === 0 || north === 0 || onEirn(x) || desert === 0 ? -1 : interiorAt(x)
     particles(x, z, t, ground, room < 0 ? air : { kind: 'clear', intensity: 0 }, quality)
     beams(x, z, t, room, quality)
     dust.visible = room >= 0 || !['rain', 'storm', 'snow', 'blood'].includes(air.kind)
     if (room >= 0) {
-      scene.environmentIntensity = grove > 0 || steppe > 0 || plateau > 0 || gorge > 0 || riverZone > 0 || north > 0 || desert > 0 ? 0.29 : 0.165
+      scene.environmentIntensity = ridge > 0 || grove > 0 || steppe > 0 || plateau > 0 || gorge > 0 || riverZone > 0 || north > 0 || desert > 0 ? 0.29 : 0.165
       scene.environmentRotation.y = 0
       sky.groundColor.setHex(0x664a41)
       const building = room - INTERIORS.length
@@ -124,6 +127,7 @@ export function atmosphere(scene, key, sky, dust) {
       scene.background.setHex(building === 1 ? 0x091427 : 0x080a10)
       const deep = floorAt(x)
       const hue =
+        ridge === 1 ? 0xffc898 : ridge === 2 ? 0xffe6bc :
         grove === 1 ? 0x9eeacf : grove === 2 ? 0xffcc88 :
         steppe === 1 ? 0xffc98d : steppe === 2 ? 0xffe6b8 :
         plateau === 1 ? 0xabedff : plateau === 2 ? 0xffc97f :
@@ -135,6 +139,7 @@ export function atmosphere(scene, key, sky, dust) {
             ? [0xffdea6, 0xb8deff, 0xffcb95, 0xffe6c1, 0xc0ebe4, 0xffbe86][building]
             : [0xbba3ed, 0xffddb5, 0x82e0d1, 0xff7755][room]
       scene.fog.color.setHex(
+        ridge === 1 ? 0x431d21 : ridge === 2 ? 0x13182c :
         grove === 1 ? 0x102e30 : grove === 2 ? 0x0e2839 :
         steppe === 1 ? 0x152832 : steppe === 2 ? 0x342739 :
         plateau === 1 ? 0x062938 : plateau === 2 ? 0x28213b :
@@ -232,6 +237,18 @@ export function atmosphere(scene, key, sky, dust) {
       sky.color.copy(ambient).lerp(frost, day * 0.77)
       key.color.copy(night).lerp(frost, 0.38 + day * 0.57).lerp(lowSun, sunWarmth * 0.27)
       scene.environmentIntensity += 0.055
+    }
+    if (ridge === 0) {
+      // The white cliff face bounces light into shadow. Dust catches the
+      // rusty glow of the fragments before they reach the ridge.
+      const dustLight = air.starGlow
+      key.color.copy(night).lerp(sun, day).lerp(lowSun, 0.4 * sunWarmth + 0.2 * dustLight)
+      scene.fog.color.copy(nightMist).lerp(chalkMist, 0.11 + 0.68 * day)
+        .lerp(horizon, 0.23 * twilight + 0.19 * dustLight)
+      sky.color.copy(ambient).lerp(daylight, 0.76 * day)
+      sky.groundColor.copy(duskSoil).lerp(chalkMist, 0.15 + 0.52 * day).lerp(lowSun, 0.12 * dustLight)
+      scene.environmentIntensity += 0.07
+      dust.visible = false
     }
     if (grove === 0) {
       key.color.copy(night).lerp(sun,day).lerp(lowSun,0.42*sunWarmth)

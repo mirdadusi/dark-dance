@@ -20,34 +20,34 @@ const lidMargin = (width) => 0.00055 + 0.00298 * width ** 0.62
 function mageEye(g, side, p, distant, at) {
   const high = p.mage === 'woman'
   const half = p.darkElf ? 0.0289 : 0.0278
-  const irisRadius = p.darkElf ? 0.0125 : 0.01212
-  const aperture = (high ? 0.0216 : 0.0205) + (p.darkElf ? 0.00072 : 0)
+  const irisRadius = p.darkElf ? 0.01247 : 0.01206
+  const aperture = (high ? 0.02195 : 0.0209) + (p.darkElf ? 0.00072 : 0)
   const eye = (u, v) => {
     const dx = (2 * u - 1) * half
     const x = side * (axis + dx)
     const width = sin(u * PI)
-    const tilt = p.darkElf ? 0.0072 : high ? 0.0047 : 0.0027
+    const tilt = p.darkElf ? 0.0058 : high ? 0.0032 : 0.0016
     // A rounder lower lid falls gently below the inner corner and rises
     // to the lateral canthus. The upper arc peaks closer to the nose.
     const inner = bell((u - 0.109) / 0.092)
     const hood = bell((u - 0.847) / 0.119)
-    const line = 1.98499 + tilt * (u - 0.5) + 0.00025 * side * width - 0.00075 * inner
+    const line = 1.98484 + tilt * (u - 0.5) + 0.00041 * side * width - 0.00148 * inner
     // The lid wraps around a globe. Round both canthi instead of
     // joining two straight lines at a point. The overhanging outer
     // fold is a little heavier on the dwarf's broader brow.
     const upper =
-      0.523 * (1.137 - 0.274 * u - 0.407 * inner - (p.dwarf ? 0.282 : 0.173) * hood) * width ** 0.689
-    const lower = 0.465 * (0.767 + 0.466 * u - 0.45 * inner) * width ** 0.73
+      0.502 * (1.113 - 0.226 * u - 0.451 * inner - (p.dwarf ? 0.181 : 0.085) * hood) * width ** 0.772
+    const lower = 0.49 * (0.768 + 0.464 * u - 0.45 * inner) * width ** 0.689
     const y = line + aperture * (upper * v - lower * (1 - v))
     const z = max(dome(dx, y - center), at(x, y) + 0.00043)
     // The upper lid occludes skylight. Keep some warm light in the sclera
     // and tint the corner beside the tear duct separately.
-    const shade = (0.126 + 0.451 * width) * (1 - 0.77 * v ** 1.29) * (1 - 0.31 * hood)
-    const pink = 0.27 * bell((u - 0.055) / 0.218) + 0.189 * bell((u - 1) / 0.215)
+    const shade = (0.211 + 0.648 * width) * (1 - 0.655 * v ** 1.85) * (1 - 0.215 * hood)
+    const pink = 0.24 * bell((u - 0.055) / 0.218) + 0.119 * bell((u - 1) / 0.215)
     return [x, y, z, [shade * (1 + pink), shade * (1 - pink), shade * (1 - 0.51 * pink)]]
   }
   g.bone = 'lids'
-  g.grid([0xc3bcb0, 0.03, -5], distant ? 12 : 24, distant ? 4 : 8, eye)
+  g.grid([0xdbd6c9, 0.03, -5], distant ? 12 : 24, distant ? 4 : 8, eye)
   const [x, y, z] = eye(0.047, 0.46)
   g.oval(
     [p.darkElf ? 0x7d5952 : 0x9e5e52, 0.03, -5],
@@ -72,15 +72,15 @@ function mageEye(g, side, p, distant, at) {
     const bands = 0.054 * sin(13 * a) + 0.027 * cos(9 * a + 3 * r)
     const glow = bell((r - 0.526 + bands) / 0.125)
     const streak = 0.115 * sin(19 * a + 0.43 * cos(3 * r)) + 0.09 * cos(11 * a - 2 * r) + 0.061 * sin(6 * a)
-    const mask = Math.min(1, max(0, (r - 0.426) * 15)) * (1 - 0.98 * r ** 7)
+    const mask = Math.min(1, max(0, (r - 0.46) * 17)) * (1 - 0.98 * r ** 7)
     const shade =
-      (p.darkElf ? 0.668 : 0.84) *
+      (p.darkElf ? 0.374 : 0.592) *
       (0.009 + mask * (0.515 + streak - 0.213 * cos(a))) *
       (1 - 0.58 * max(0, cos(a)))
     return [
-      side * axis + dx,
+      side * (axis - 0.00029) + dx,
       center + dy,
-      dome(side * dx, dy) + 0.00115 + 0.00148 * (1 - r * r),
+      dome(side * dx - 0.00029, dy) + 0.00115 + 0.00148 * (1 - r * r),
       [shade * (1 + (p.darkElf ? 0.17 : 1.27) * glow), shade, shade * (1 - 0.62 * glow)],
     ]
   })
@@ -89,8 +89,8 @@ function mageEye(g, side, p, distant, at) {
   // Stay below the 0.9 school dye threshold to keep reflected light neutral.
   if (!distant) {
     for (const [dx, dy, rad] of [
-      [-0.0034, 0.0028, 0.00158],
-      [-0.0058, 0.002, 0.00066],
+      [-0.0036, 0.003, 0.00169],
+      [-0.0061, 0.0015, 0.00069],
     ]) {
       g.oval(
         [0xf3ebd5, 0.087, 0.89],
@@ -135,28 +135,41 @@ export function paintEyes(g, s, p, skin, distant, at, profile) {
   const lady = p.mage === 'woman'
   g.bone = 'lids'
   for (const upper of [false, true]) {
-    g.grid(skin, p.mage && !distant ? 28 : 16, p.mage && !distant ? 10 : 6, (u, v) => {
+    // Close the visible gap between the cornea and the lashes. The moist
+    // margin is thicker in the middle and tapers into each canthus. Its
+    // inner edge follows the same samples as the white of the eye so
+    // a sideways glance never reveals a hole through to the socket.
+    const sections = p.mage ? (distant ? 12 : 24) : 16
+    if (p.mage) {
+      const lining = p.darkElf ? 0x997d80 : 0xb7786e
+      g.grid([lining, 0.032, -5], sections, 1, (u, v) => {
+        const [x, y, z] = eye(u, Number(upper))
+        const width = sin(u * PI)
+        return [x, y, z + lidMargin(width) * v, (upper ? 0.39 : 0.64) + v * 0.18]
+      })
+    }
+    g.grid(skin, sections, p.mage && !distant ? 10 : 6, (u, v) => {
       const [x, y, z] = eye(u, Number(upper))
       const width = sin(u * PI)
-      const spread = (0.0004 + (p.mage ? 0.018 : 0.017) * width ** 0.6) * (upper ? 1 : p.mage ? -0.91 : -0.62)
+      const spread = (0.0004 + (p.mage ? 0.022 : 0.017) * width ** 0.6) * (upper ? 1 : p.mage ? -0.91 : -0.62)
       const yy = y + spread * v
       // Ease into the surrounding skin at both margins. Follow the
       // globe through the tarsal plate, then dip into the orbital fold.
       const crease = bell((v - (upper ? 0.417 + 0.195 * u : 0.57 + 0.22 * u)) * 8.9) * width
       const surface = at(x, yy)
       const curvature = 1 - v * v * (3 - 2 * v)
-      const creaseDepth = p.mage ? (upper ? 0.00122 : 0.00021) : upper ? 0.0015 : 0.00031
+      const creaseDepth = p.mage ? (upper ? 0.00131 : 0.00021) : upper ? 0.0015 : 0.00031
       const cushion = p.mage
-        ? width * (upper ? 0.00183 * bell((v - 0.66) / 0.194) : 0.00057 * bell((v - 0.35) / 0.24))
+        ? width * (upper ? 0.00166 * bell((v - 0.66) / 0.194) : 0.00057 * bell((v - 0.35) / 0.24))
         : 0
       const depth = p.mage
         ? surface +
-          (z + lidMargin(width) - surface) * (1 - v) ** (upper ? 1.49 : 2.28) * (1 + 0.77 * v) -
+          (z + lidMargin(width) - surface) * (1 - v) ** (upper ? 1.92 : 2.12) * (1 + 1.58 * v) -
           0.00048 * v +
           cushion
         : surface + (z + 0.0025 - at(x, y)) * curvature - 0.00067 * v + 0.00069 * width * sin(PI * v)
       const shade = p.mage
-        ? max(0.19, (upper ? 0.53 : 0.797) + 0.257 * v - (0.196 + 0.108 * p.age) * crease)
+        ? max(0.19, (upper ? 0.409 : 0.684) + 0.257 * v - (0.311 + 0.101 * p.age) * crease)
         : (upper ? 0.32 : 0.84) + 0.21 * v - (0.08 + 0.12 * p.age) * crease
       // Fade the tarsal plate back into the real orbital pigmentation
       // at its attachment instead of leaving a sharp ring on the face.
@@ -173,8 +186,8 @@ export function paintEyes(g, s, p, skin, distant, at, profile) {
       Array.from({ length: 18 }, (_, j) => {
         const [x, y, z] = eye(j / 17, Number(upper))
         const width = sin((PI * j) / 17)
-        const thick = 0.00012 + (p.mage ? 0.00091 * (0.57 + (0.927 * j) / 17) : 0.00125) * width ** 0.71
-        const lash = p.mage ? (lady ? 1.19 : 0.94) : 0.73
+        const thick = 0.00012 + (p.mage ? 0.0011 * (0.57 + (0.927 * j) / 17) : 0.00125) * width ** 0.71
+        const lash = p.mage ? (lady ? 1.2 : 0.95) : 0.73
         return [x, y, z + (p.mage ? lidMargin(width) + 0.00009 : 0.0028), thick * (upper ? lash : 0.53)]
       }),
       0.0016,
@@ -198,14 +211,14 @@ export function paintEyes(g, s, p, skin, distant, at, profile) {
     for (let i = 0; i < 11; i++) {
       const u = 0.22 + 0.063 * (i + 0.31 * sin(i * 7.24 + s))
       const [x, y, z] = eye(u, 0)
-      const reach = 0.0031 + 0.0012 * cos(4.3 * i + s) + 0.001 * u
+      const reach = 0.0023 + 0.001 * cos(4.3 * i + s) + 0.001 * u
       const curl = s * reach * (u - 0.28 + 0.12 * sin(1.7 * i))
       const root = z + lidMargin(sin(u * PI))
       g.cord(
         soot,
         [
-          [x, y - 0.00045, root, 0.00038],
-          [x + 0.35 * curl, y - 0.00135, root + 0.002, 0.00026],
+          [x, y - 0.00032, root, 0.00026],
+          [x + 0.35 * curl, y - 0.00135, root + 0.002, 0.00017],
           [x + curl, y - 0.73 * reach, root + reach, 0.00004],
         ],
         0.0003,
@@ -222,7 +235,7 @@ export function paintEyes(g, s, p, skin, distant, at, profile) {
     g.cord(
       soot,
       [
-        [x, y, z + (p.mage ? lidMargin(sin(u * PI)) : 0.0028), p.mage ? 0.00051 : 0.00054],
+        [x, y, z + (p.mage ? lidMargin(sin(u * PI)) : 0.0028), p.mage ? 0.00042 : 0.00054],
         [x + 0.29 * f, y + 0.0003, z + 0.0047, 0.00034],
         [x + f, y + (0.23 + 0.39 * u) * len, z + 0.003 + len, 0.00006],
       ],
@@ -234,19 +247,19 @@ export function paintEyes(g, s, p, skin, distant, at, profile) {
 
 export function paintBrow(g, s, p, at, distant) {
   const strand = [
-    p.darkElf ? 0x6d7071 : p.dwarf ? 0x733e29 : p.brine ? 0x283137 : p.mage === 'woman' ? 0x623d30 : 0x4f3d37,
+    p.darkElf ? 0x686b6b : p.dwarf ? 0x733e29 : p.brine ? 0x283137 : p.mage === 'woman' ? 0x623d30 : 0x4f3d37,
     0.03,
     -3,
   ]
   const line = (u, v) => {
     const x = s * ((p.darkElf ? 0.021 : 0.017) + 0.082 * u + 0.0017 * v)
     const y =
-      (p.mage === 'man' ? 2.002 : 2.005) +
+      (p.mage === 'man' ? 2.0041 : 2.0069) +
       (p.darkElf ? 0.0018 : 0) +
-      (0.0105 + 0.00114 * s) * sin(u * PI * 0.76) +
+      (0.00825 + 0.00121 * s) * sin(u * PI * 0.809) +
       0.0012 * u * s -
-      0.0112 * u ** 4
-    const width = 0.00035 + 0.00865 * p.brow * (1 - u ** 1.92) * Math.min(1, 0.067 + 5.2 * u)
+      0.0106 * u ** 6
+    const width = 0.00035 + 0.01053 * p.brow * (1 - u ** 2.24) * Math.min(1, 0.18 + 5.6 * u)
     return [x, y + (v - 0.35) * width]
   }
   g.bone = 'brow'
@@ -256,7 +269,7 @@ export function paintBrow(g, s, p, at, distant) {
       x,
       y,
       at(x, y) + 0.00088 + 0.0007 * sin(v * PI),
-      0.78 + 0.66 * v + 0.96 * (1 - sin(PI * v)) + 0.6 * (1 - u) ** 4,
+      0.73 + 0.6 * v + 0.92 * (1 - sin(PI * v)) + 0.6 * (1 - u) ** 4,
     ]
   })
   const count = distant ? 12 : 56

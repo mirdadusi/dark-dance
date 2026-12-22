@@ -1,4 +1,7 @@
 // Client adapters stay outside the rules and replication dependency trees.
+import { stations, chart, rail, othrysRegion } from './othrys/othrys-plan.js'
+import { ridgePrompt, ridgeObjective, ridgeBook, ridgeRoutes, ridgeSpeaker, ridgeSignature, ridgeUpdate } from './othrys/othrys-ui.js'
+import { drawOthrys, ridgePlaces } from './othrys/othrys-map.js'
 import { barge, roots, mirethRegion } from './mireth/mireth-plan.js'
 import {
   orchardPrompt,
@@ -198,7 +201,7 @@ export const journeys = {
     objective: lunarObjective,
     routes: lunarRoutes,
     guide: 'dial',
-    points: [...dials, ferry],
+    points: [...dials, ferry, chart],
     panel: 'orrery',
     title: 'The Lunar Charts',
     book: lunarBook,
@@ -230,7 +233,7 @@ export const journeys = {
     objective: orchardObjective,
     routes: orchardRoutes,
     guide: 'root',
-    points: roots,
+    points: [...roots, rail],
     panel: 'orchard',
     title: 'The Orchard Below',
     book: orchardBook,
@@ -239,6 +242,22 @@ export const journeys = {
     places: orchardPlaces,
     signature: orchardSignature,
     update: orchardUpdate,
+  },
+  othrys: {
+    region: othrysRegion,
+    prompt: ridgePrompt,
+    objective: ridgeObjective,
+    routes: ridgeRoutes,
+    guide: 'cog',
+    points: stations,
+    panel: 'astrolabe',
+    title: 'A Nail for the Sky',
+    book: ridgeBook,
+    speaker: ridgeSpeaker,
+    draw: drawOthrys,
+    places: ridgePlaces,
+    signature: ridgeSignature,
+    update: ridgeUpdate,
   },
 }
 // The Far Shores connect through another port. Only departures from a

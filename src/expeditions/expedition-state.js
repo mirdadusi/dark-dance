@@ -1,3 +1,5 @@
+import { createOthrys, validOthrys, wakeOthrys, othrysRest, tickOthrys } from './othrys/othrys.js'
+import { restoreOthrysRun } from './othrys/othrys-encounters.js'
 import { createMireth, validMireth, wakeMireth, mirethRest, tickMireth } from './mireth/mireth.js'
 import { restoreMirethRun } from './mireth/mireth-encounters.js'
 import { createAvara, validAvara, wakeAvara, avaraRest, tickAvara } from './avara/avara.js'
@@ -37,6 +39,7 @@ export function createExpeditions(previous) {
     lethra: createLethra(previous?.lethra),
     avara: createAvara(previous?.avara),
     mireth: createMireth(previous?.mireth),
+    othrys: createOthrys(previous?.othrys),
   }
 }
 export const validExpeditions = (w) =>
@@ -47,7 +50,8 @@ export const validExpeditions = (w) =>
   validDhoram(w) &&
   validLethra(w) &&
   validAvara(w) &&
-  validMireth(w)
+  validMireth(w) &&
+  validOthrys(w)
 export function restoreExpeditions(w, party) {
   w.eirn ??= createCoast()
   w.orsava ??= createOrsava()
@@ -57,6 +61,7 @@ export function restoreExpeditions(w, party) {
   w.lethra ??= createLethra()
   w.avara ??= createAvara()
   w.mireth ??= createMireth()
+  w.othrys ??= createOthrys()
   if (party) releaseLantern(w)
 }
 
@@ -64,6 +69,7 @@ export function restoreExpeditions(w, party) {
 // are derived, and combat credit is restored separately on the same world.
 const stage = (n, max = 6) => (Number.isInteger(n) && n >= 0 && n <= max ? n : 0)
 export function expeditionProgress(profile) {
+  const othrysQuest = stage(profile?.othrysQuest, 8)
   const mirethQuest = stage(profile?.mirethQuest, 8)
   return {
     eirnQuest: stage(profile?.eirnQuest),
@@ -76,6 +82,8 @@ export function expeditionProgress(profile) {
     bearing: profile?.lethraQuest === 4 ? stage(profile.bearing, 7) : 0,
     avaraQuest: stage(profile?.avaraQuest, 8),
     knots: profile?.avaraQuest === 4 ? stage(profile.knots, 2) : 0,
+    othrysQuest,
+    weights: othrysQuest === 1 && profile.weights !== 6 ? stage(profile.weights, 7) : 0,
     mirethQuest,
     lamps: mirethQuest >= 2 ? 3 : mirethQuest === 1 ? stage(profile.lamps, 2) : 0,
   }
@@ -96,6 +104,7 @@ export const emptyRuns = Object.freeze({
   lethraRun: 0,
   avaraRun: 0,
   mirethRun: 0,
+  othrysRun: 0,
   gust: 0,
   drill: 0,
   tether: false,
@@ -115,6 +124,8 @@ export function resumeExpeditions(w, hero, player) {
   restoreAvaraRun(w, hero, player)
   wakeMireth(w, hero)
   restoreMirethRun(w, hero, player)
+  wakeOthrys(w, hero)
+  restoreOthrysRun(w, hero, player)
   if (player.gust && validFlight(player)) hero.gust = player.gust
 }
 
@@ -123,6 +134,7 @@ export const expeditionRest = (p) =>
   lethraRest(p) ||
   avaraRest(p) ||
   mirethRest(p) ||
+  othrysRest(p) ||
   selkaRest(p) ||
   northRest(p) ||
   sunRest(p) ||
@@ -138,4 +150,5 @@ export function tickExpeditions(w, players, dt, events, damage, spawn) {
   tickLethra(w, players, dt, events, damage, spawn)
   tickAvara(w, players, dt, events, damage, spawn)
   tickMireth(w, players, dt, events, damage, spawn)
+  tickOthrys(w, players, dt, events, damage, spawn)
 }

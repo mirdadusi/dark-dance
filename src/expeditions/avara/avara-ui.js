@@ -62,6 +62,7 @@ export function windTask(w, p) {
   const go = (i, hint, name = chapters[chapter(q)][0]) => ({ i, hint, name })
   if (!z) {
     if (p.gust) return go(p.gust > 0 ? 19 : 18, 'Landing in ' + seconds(Math.abs(p.gust)), 'Above the ravine')
+    if (p.othrysQuest === 7) return q>=4 && p.z<0 ? go(16,'Sail car to Kestrel Rise','Return to Halion') : go(0,'Kite ferry to Halion','Return to Halion')
     if (q >= 8)
       return p.z < 0
         ? go(16, 'Sail car to Kestrel Rise', 'Channel charted')

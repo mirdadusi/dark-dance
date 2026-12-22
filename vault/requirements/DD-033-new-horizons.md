@@ -8,7 +8,7 @@ status: active
 
 # Chart the three voyages after Lethra
 
-Follow Avara, Mireth and Othrys in the Atlas. Avara and Mireth link to the icebreaker route. Othrys remains a survey plan. Boarding always requires a visit to a port.
+Follow Avara, Mireth and Othrys in the Atlas. All three connect to the icebreaker route. Reach Othrys by rail from Yewbridge. Boarding always requires a visit to a port.
 
 ## Acceptance criteria
 

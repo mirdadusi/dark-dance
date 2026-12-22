@@ -8,7 +8,7 @@ Sign out before switching devices, then sign in with the same public mage name a
 
 The clients support portrait and landscape, safe areas and a retry screen for failed loads. A broken game socket returns the player to the game's sign-in flow. The clients do not collect credentials or request storage, camera, contact or location permissions. The Android back action opens the pause menu or backs out of the active panel.
 
-In **0.26.0 · The Orchard Below**, tap Mireth on the Avara map and board the reed barge in Tarnholt. Tap the radar in Iverfen to read the street register. Tap a destination to walk there. You can practise either boss in the Vale under **World Map → Atlas → New Horizons → Mireth**. Othrys remains a preview. The hosted web update uses the existing native clients.
+In **0.27.0 · A Nail for the Sky**, tap Othrys on the Mireth map and board the cliff railway in Yewbridge. In Chalkhaven tap the radar to see the railway chart. Touch a weighing stone to add it or touch it again to remove it. In Redwatch choose the tracing with both gold stars inside the rings. Rehearse either warden in the Vale under **World Map → Atlas → New Horizons → Othrys**. The hosted web update uses the existing native clients.
 
 In **0.23.0 · An Hour Without Stars**, take the icebreaker to Norrveil, choose Lethra on the map and board the ice skiff in Skallvik. Tap the belfry numerals and meridian controls in the Lunar Charts.
 

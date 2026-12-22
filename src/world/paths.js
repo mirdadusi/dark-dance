@@ -1,3 +1,4 @@
+import { OTHRYS, othrysZone } from '../expeditions/othrys/othrys-plan.js'
 import { MIRETH, mirethZone } from '../expeditions/mireth/mireth-plan.js'
 import { spans } from '../expeditions/mireth/mireth-terrain.js'
 import { crosslinks } from '../expeditions/mireth/mireth-obstacles.js'
@@ -33,6 +34,7 @@ const roads = [
   [lethraZone, LETHRA, -700],
   [avaraZone, AVARA, -700],
   [mirethZone, MIRETH, -680],
+  [othrysZone, OTHRYS, -750],
 ]
 function via(start, goal, range, cx, waypoints) {
   const bends = waypoints.map(([u, z]) => ({ x: cx + u, z }))
@@ -107,6 +109,14 @@ export function pathTo(start, goal, range = 1.15) {
   if (Math.abs(start.z - goal.z) > 55) {
     for (const [zone, x, limit] of roads) {
       if (zone(start.x) !== 0 || zone(goal.x) !== 0) continue
+      // Enter at the nearest arch and stay under cover for the entire
+      // journey, even when the gallery passes through a town.
+      if (x === OTHRYS && (goal.i === 18 || start.x <= OTHRYS - 9)) {
+        const a = { x: x - 12, z: start.z }, b = { x: x - 12, z: goal.z }
+        const entrance = localPath(start, a, 0.5)
+        const exit = localPath(b, goal, range)
+        if (entrance && exit && straight(a, b)) return [...entrance, b, ...exit]
+      }
       if (x === MIRETH) {
         const way = forestRoute(start, goal, range)
         if (way) return way
@@ -142,6 +152,7 @@ function localPath(start, goal, range) {
       lethraZone(start.x) >= 0 ||
       avaraZone(start.x) >= 0 ||
       mirethZone(start.x) >= 0 ||
+      othrysZone(start.x) >= 0 ||
       goal === cage ||
       goal === skiff) &&
     straight(start, goal)

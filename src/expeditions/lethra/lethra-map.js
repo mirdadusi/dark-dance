@@ -1,3 +1,4 @@
+import { chart } from '../othrys/othrys-plan.js'
 import { ferry } from '../avara/avara-plan.js'
 import { LETHRA, dials, lethraZone, lethraCenters, eclipseAt } from './lethra-plan.js'
 import { lethraWidth, lethraLots, stairGap, bridgeCenters } from './lethra-obstacles.js'
@@ -154,6 +155,15 @@ export function lunarPlaces(w, p, big) {
       label: big ? [-5.9, 1.35] : [-2.8, 0],
       labelSize: big ? 0.032 : undefined,
       accent: '#f2cd88',
+    })
+  if (!z && p.othrysQuest === 7 && (big || Math.hypot(p.x - chart.x, p.z - chart.z) < 18))
+    spots.push({
+      ...chart,
+      name: 'Yrsa',
+      kind: 'seal',
+      label: big ? [7.5, 1.3] : [3, 0],
+      labelSize: big ? 0.032 : undefined,
+      accent: '#ffd889',
     })
   const boss = z && lethraLord(w, z)
   if (boss)

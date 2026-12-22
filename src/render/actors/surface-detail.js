@@ -200,7 +200,7 @@ const materials = `
   if(hair>.5){
     hairLine=(.46*sin(along)+.37*cos(along*2.35)+.17*cos(along*3.2-vPattern.y*6.))*hairAA;
     diffuseColor.rgb*=max(.05,1.+.84*hairLine+.44*grain.x+.22*grain.y+.84*lock*fibers.x);
-    roughnessFactor=.723-.112*hairLine+.143*grain.x+.047*lock;
+    roughnessFactor=.744-.096*hairLine+.131*grain.x+.039*lock;
   }
 
   // The angular coordinate moves with the pupils. Darken under the
@@ -232,7 +232,7 @@ const materials = `
       // the oil film and its broad highlight in unstretched bind space.
       float browBand=1.-smoothstep(.007,.042,abs(vBind.y-2.036));
       float nasalBand=1.-smoothstep(.018,.051,abs(vBind.y-1.955));
-      oil=front*(.72*nose*nasalBand+.21*browBand+.29*cheek*(1.-nose));
+      oil=front*(.44*nose*nasalBand+.21*browBand+.29*cheek*(1.-nose));
       oilFilm=oil*(.67+.34*grain.r+.31*fibers.r);
       tissue=front*cheek*(1.-nose);
       vec2 faceUV = vec2(vBind.x*2.83+.5,(vBind.y-1.771)*2.34);
@@ -250,14 +250,14 @@ const materials = `
       // under the rim when the eyes are open.
       vec2 socket = (vec2(abs(vBind.x),vBind.y) - vec2(.05,1.995))/vec2(.042,.018);
       float eyeShadow = front*(1.-smoothstep(.27,1.23,dot(socket,socket)));
-      diffuseColor.rgb *= 1.-vec3(.149,.164,.15)*eyeShadow;
+      diffuseColor.rgb *= 1.-vec3(.121,.136,.11)*eyeShadow;
       pores += skinDepth*.83;
       // A low-frequency layer of capillaries softens the transition
       // between the warm cheeks and the cooler skin under the eyes.
       float temple = smoothstep(.093,.14,abs(vBind.x));
       float veins = smoothstep(.05,.24,abs(fibers.x+grain.z*.25));
       float cavity = smoothstep(2.011,2.095,vBind.y)+temple*.48;
-      diffuseColor.rgb *= (1.-.255*cavity)*mix(vec3(1.),vec3(.91,.957,1.12),veins*temple);
+      diffuseColor.rgb *= (1.-.361*cavity)*mix(vec3(1.),vec3(.91,.957,1.12),veins*temple);
       // Overhanging brows, the wings of the nose and the lower lip
       // occlude diffuse skylight. Keep the shadow in bind coordinates.
       float jaw=smoothstep(.103,.163,abs(vBind.x))+.5*(1.-smoothstep(1.81,1.874,vBind.y));
@@ -272,32 +272,36 @@ const materials = `
       float muzzle=front*(1.-smoothstep(.009,.027,abs(vBind.y-1.905)));
       float groove=(1.-smoothstep(.001,.008,abs(line)))*muzzle;
       float pad=(1.-smoothstep(.003,.018,abs(line-.011)))*muzzle;
-      diffuseColor.rgb *= vec3(1.)-.086*groove+vec3(.079,.058,.047)*pad;
-      float shelter=.16*jaw+.14*nasal*bridge+.114*chin*bridge+.065*orbit*(1.-bridge);
+      diffuseColor.rgb *= vec3(1.)-.058*groove+vec3(.059,.046,.039)*pad;
+      float shelter=.16*jaw+.14*nasal*bridge+.16*chin*bridge+.094*orbit*(1.-bridge);
       diffuseColor.rgb*=max(vec3(.43),vec3(1.)-shelter*vec3(.76,.97,1.)*front);
+      // The chin blocks a large part of the sky seen by the collar and
+      // lower jaw. Fade in bind space to keep this contact soft in motion.
+      float mandible=(1.-smoothstep(1.803,1.841,vBind.y))*front;
+      diffuseColor.rgb*=1.-mandible*vec3(.39,.46,.49);
       float blush = tissue*(.63+fibers.x+grain.z);
       float capillary=front*cheek*smoothstep(.04,.31,.47*fibers.x+grain.x);
-      diffuseColor.rgb*=vec3(1.)+vec3(.052,-.072,-.092)*capillary;
+      diffuseColor.rgb*=vec3(1.)+vec3(.059,-.088,-.106)*capillary;
       diffuseColor.rgb *= 1. - vec3(.27,.34,.39)*spots - vec3(.014,.043,.051)*blush;
       diffuseColor.rgb *= 1. + vec3(.064,.22,.28)*(grain.x+fibers.z);
     }
     diffuseColor.rgb *= 1.+.147*pores+.093*grain.y+.17*fibers.x;
-    roughnessFactor=.692-.158*oilFilm+.109*pores+.074*grain.x-.031*lips;
+    roughnessFactor=.721-.132*oilFilm+.109*pores+.074*grain.x-.031*lips;
     if(lips>.5){
-      roughnessFactor = .623 + .084*grain.x;
+      roughnessFactor = .746 + .059*grain.x;
       float fold=vBind.x*2180.+1.09*grain.x+vBind.y*130.+.64*sin(vBind.x*370.);
       float furrow=.5+.3*sin(fold)+.2*sin(1.63*fold+grain.y);
       float rim=1.-smoothstep(.027,.043,abs(vBind.x));
       roughnessFactor+=.09*(1.-rim)-.044*rim;
       diffuseColor.rgb*=.79+.21*rim;
-      diffuseColor.rgb*=.87+.22*furrow;
-      skinDepth+=.083*furrow;
+      diffuseColor.rgb*=.926+.125*furrow;
+      skinDepth+=.051*furrow;
     }
   }
   ${pigments}
   // The sclera is less reflective than the transparent dome. Keep the
   // moist eyelid highlights small and darker near the canthi.
-  roughnessFactor=clamp(mix(roughnessFactor,.345-.144*iris-.053*nacre,wet+nacre),.15,.97);
+  roughnessFactor=clamp(mix(roughnessFactor,.395-.113*iris-.053*nacre,wet+nacre),.15,.97);
 
   // Relief in metres. Distant pixels average more weave samples and the
   // surface smoothly approaches its geometric normal.
@@ -402,7 +406,7 @@ const relief = `
       vec3 tint=sqrt(max(diffuseColor.rgb,vec3(0.)));
       vec3 edgeLight=directionalLights[0].color*openness*(hair+.61*guard);
       totalEmissiveRadiance += edgeLight*(.82+.41*hairLine)*scatter*lobe*
-        (.025+.078*fresnel)*mix(vec3(1.),tint,.29);
+        (.020+.054*fresnel)*mix(vec3(1.),tint,.29);
       totalEmissiveRadiance += edgeLight*through*tint*scatter*
         (.041+.083*tint+.019*hairLine);
       // The soft transmission band follows each swept lock, even on a
@@ -413,10 +417,10 @@ const relief = `
     // A soft key reflection travels over the cornea with the viewer.
     if(iris>.5){
       vec3 halfEye = normalize(directionalLights[0].direction+eye);
-      float glint = pow(max(0.,dot(normal,halfEye)),875.);
+      float glint = pow(max(0.,dot(normal,halfEye)),619.);
       float arc = smoothstep(.184,.48,reflective.y) * (1.-smoothstep(.5,.71,reflective.y));
       float tear = pow(max(0.,dot(normal,halfEye)),43.);
-      totalEmissiveRadiance += directionalLights[0].color*(glint*.264 + tear*.005)
+      totalEmissiveRadiance += directionalLights[0].color*(glint*.314 + tear*.0065)
         + vec3(.027,.039,.049)*arc;
     }
     // Warm light wraps tightly around skin shadow boundaries.
@@ -438,16 +442,16 @@ const relief = `
         directionalLights[0].color*returnLight*(.42+.58*tissue);
       totalEmissiveRadiance+=directionalLights[0].color*(
         vec3(.57,.19,.085)*diffuseColor.rgb*thin*back*edge
-        +vec3(.009,.007,.006)*oilGlint*(.16+.48*lips+.92*oilFilm));
+        +vec3(.009,.007,.006)*oilGlint*(.085+.15*lips+.59*oilFilm));
     }
   #endif
   // A soft warm rim through ears and lips, with a subtler scatter over
   // the cheeks. Keep a sky reflection in low settings without a probe.
-  float scatter = skin*(.24+.56*(1.-smoothstep(.022,.055,abs(vBind.z))))+.62*lips;
-  totalEmissiveRadiance += diffuseColor.rgb*(max(0.,code)*.75+.031+edge*.074)
+  float scatter = skin*(.175+.54*(1.-smoothstep(.022,.055,abs(vBind.z))))+.097*lips;
+  totalEmissiveRadiance += diffuseColor.rgb*(max(0.,code)*.75+.031+edge*.074*(1.-lips))
     + (skin+lips)*diffuseColor.rgb*vec3(.084,.046,.039)
     + scatter*diffuseColor.rgb*vec3(.48,.22,.11)*edge
-    + iris*upper*.038 + orderLight*herald.g*.81+rim*(.014+.092*metal+.033*hair+.046*wet)
+    + iris*upper*.013 + orderLight*herald.g*.81+rim*(.014+.092*metal+.033*hair+.046*wet)
     + (upper+embers)*metal*polish*(.036+diffuseColor.rgb*.76)*(1.-.88*occlusion);
 `
 

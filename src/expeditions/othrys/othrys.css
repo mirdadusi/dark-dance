@@ -1,0 +1,100 @@
+#panel .railCross {
+  display: block;
+  text-align: left;
+  width: 100%;
+  margin: 7px 0 9px;
+  padding: 10px 11px;
+  border: 1px solid #d79364a1;
+  background: linear-gradient(112deg, #583324, #25191b);
+  font: 600 16px var(--display);
+  color: #ffd69e;
+}
+#panel .railCross:hover {
+  background: #6b3924;
+}
+#panel .railCross small {
+  display: block;
+  color: #f6e1ca;
+  font: 15px var(--body);
+}
+.ridgeStory {
+  background: linear-gradient(125deg, #6a4432, #2b1d1b 45%, #15131e);
+}
+.ridgeStory .sunPortrait {
+  background: radial-gradient(ellipse at 42% 34%, #ffb46878, #171621ed 78%),
+    url('/assets/rock_wall_08_diff_1k.jpg') center/cover;
+}
+#panel :is(.ridgeStory .eText small, .ridgeLog .seaStep span, #ridgeHint) {
+  color: #ffd092;
+}
+#panel #ridgeClock {
+  display: block;
+  padding: 7px 10px;
+  margin: 9px 0;
+  border-left: 2px solid currentColor;
+  color: #fff4c4;
+  background: linear-gradient(90deg, #ac573c78, transparent);
+}
+.ridgeLog .eOpen {
+  border-bottom: 1px solid #e8c99e80;
+  margin-bottom: 8px;
+}
+.starScale {
+  display: grid;
+  justify-items: center;
+  gap: 3px;
+  margin: 4px 0;
+}
+.starScale svg {
+  display: block;
+  width: min(100%, 242px);
+  height: auto;
+}
+.starScale output {
+  font: 600 15px var(--body);
+  color: #ffe7c0;
+}
+#panel .ironChoices {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 7px;
+  margin: 8px 0 0;
+}
+#panel .ironChoices button.framed {
+  background: linear-gradient(120deg, #382222, #171823);
+  color: #f4d2a3;
+  min-height: 44px;
+  font: 600 14px var(--display);
+  padding: 4px;
+  margin: 0;
+}
+#panel .ironChoices button:is(:hover, :focus-visible) {
+  border-color: #fbd492;
+  background: #563420;
+}
+#panel .ironChoices button[aria-pressed='true'] {
+  color: #231817;
+  text-shadow: none;
+  background: #fbc77c;
+  border-color: #ffe8b6;
+}
+#panel .skyTracing button svg {
+  height: auto;
+  stroke-width: 1.5;
+  display: block;
+  width: min(100%, 95px);
+  margin: auto;
+}
+@media (max-height: 490px) and (orientation: landscape) {
+  .starScale {
+    display: flex;
+    justify-content: center;
+    gap: 10px;
+  }
+  .starScale svg {
+    max-width: 112px;
+  }
+  #panel .skyTracing button svg {
+    width: min(100%, 74px);
+  }
+}

@@ -1,3 +1,4 @@
+import { othrysObstacles } from '../expeditions/othrys/othrys-obstacles.js'
 import { mirethObstacles } from '../expeditions/mireth/mireth-obstacles.js'
 import { avaraObstacles } from '../expeditions/avara/avara-obstacles.js'
 import { lethraObstacles } from '../expeditions/lethra/lethra-obstacles.js'
@@ -52,6 +53,7 @@ export function lensClearance(
     (add) => lethraObstacles.forEach(add),
     (add) => avaraObstacles.forEach(add),
     (add) => mirethObstacles.forEach(add),
+    (add) => othrysObstacles.forEach(add),
   ],
 ) {
   const objects = []

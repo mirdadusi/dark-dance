@@ -1,3 +1,4 @@
+import { nearStation } from '../othrys/othrys.js'
 import { atHalion } from '../avara/avara.js'
 import { dials, lethraZone, lethraRegion, eclipseAt } from './lethra-plan.js'
 import { nearDial, lethraAction, lethraCommand, lethraFight, lethraRewards, inLethraArena } from './lethra.js'
@@ -87,11 +88,13 @@ export function lunarTask(w, p) {
   return go(station, hint + timer, f.duo ? 'Duet' : 'Solo')
 }
 export function lunarObjective(w, p) {
+  if (p.othrysQuest === 7 && !lethraZone(p.x)) return ['The Last Turn', 'Return the chart to Yrsa in Halion']
   if (atHalion(p)) return ['Avara · Lv. 44–49', 'Kite ferry to Kestrel Rise']
   const goal = lunarTask(w, p)
   return [goal.name, goal.hint]
 }
 export function lunarPrompt(w, p) {
+  if (p.othrysQuest === 7 && nearStation(p, 19)) return ['cog:19', 'Return the chart to Yrsa']
   if (atHalion(p)) return ['kite:0', 'Board the kite ferry to Avara']
   const i = stop(p)
   if (i < 0) return
@@ -213,6 +216,16 @@ export function lunarRoutes(w, p) {
     connecting: zone
       ? ''
       : `<small id="eclipseClock">${skyClock(w.time)}</small>
+      ${
+        p.othrysQuest === 7
+          ? `<button class="railCross returnChart" data-do="${
+              nearStation(p, 19) ? 'cog:19' : 'guide:dial' + (dials.length + 1)
+            }" ${p.combat > 0 ? 'disabled' : ''}>
+        A Nail for the Sky<small>${
+          nearStation(p, 19) ? 'Return the chart to Yrsa' : 'Find Yrsa’s original chart →'
+        }</small></button>`
+          : ''
+      }
       <button class="kiteCross" data-do="${atHalion(p) ? 'kite:0' : 'guide:dial' + dials.length}" ${
           p.combat > 0 ? 'disabled' : ''
         }>
@@ -234,6 +247,8 @@ export function lunarSignature(w, p) {
   return [
     z,
     p.lethraQuest,
+    p.othrysQuest,
+    nearStation(p, 19),
     p.bearing,
     atHalion(p),
     stop(p),

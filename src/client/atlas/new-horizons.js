@@ -175,7 +175,7 @@ export const horizons = freeze([
   },
   {
     name: 'Othrys',
-    live: false,
+    live: true,
     climate: 'The broken highlands',
     color: '#fa977f',
     origin: 'Yewbridge',
@@ -198,6 +198,8 @@ export const horizons = freeze([
       },
       {
         name: 'The Falling Forge',
+        encounter: 'othrys',
+        phases: ['stamp', 'turn', 'stampAgain', 'strike'],
         pin: [37, 31],
         level: 57,
         quest: 'Two Faces of Iron',
@@ -227,6 +229,8 @@ export const horizons = freeze([
       },
       {
         name: 'The Broken Axis',
+        encounter: 'othrys',
+        phases: ['wind', 'lock', 'windMiddle', 'lockMiddle', 'windInner', 'lockInner', 'strike'],
         pin: [55, 69],
         level: 61,
         quest: 'The Last Turn',

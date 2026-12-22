@@ -203,6 +203,7 @@ export function conversation() {
             dwarf: display.dwarf,
             starMantle: !inspect && display.starMantle,
             portrait: true,
+            faceCamera: display.framing === 'face',
           }
         : { talking: true, gaze: -0.105 },
     )

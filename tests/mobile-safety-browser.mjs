@@ -152,7 +152,7 @@ try {
   const c = await page()
   let webgl = false
   c.on('request', (req) => {
-    if (/\/(three|view|faces|armory|motion)-[^/]+\.js/.test(req.url())) webgl = true
+    if (/\/(three|view|faces|armory|motion|districts)-[^/]+\.js/.test(req.url())) webgl = true
   })
   await c.goto(root + '?delete=1')
   await c.fill('#deleteName', 'Nero')

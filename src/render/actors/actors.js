@@ -1,3 +1,4 @@
+import { othrysMotion } from '../motion/othrys-motion.js'
 import { mirethMotion } from '../motion/mireth-motion.js'
 import { avaraMotion, pendantMotion } from '../motion/avara-motion.js'
 import { abyssMotion } from '../motion/abyss-motion.js'
@@ -875,6 +876,11 @@ function torso(g, cloth, trim, plate, gem, mage, ghost, armored, boss, tier, civ
     18,
     (p, a, v) => {
       p[1] += cos(a * 2 + v) * 0.019 - 0.035 * cos(a)
+      // Tuck the inner lining beneath the throat, clear of the lower jaw.
+      if (mage) {
+        p[1] -= 0.021 * v * Math.max(cos(a), 0)
+        p[3] = 1 - 0.66 * v * v
+      }
       return p
     },
   )
@@ -2531,6 +2537,7 @@ export function createActor(kind, hunt, accent, dungeon, wing, cave, rift, abyss
   const eclipse = solar && lunarMotion(b, azra)
   const rigging = hasPendants(abyss) && avaraMotion(b, abyss === 3)
   const pendants = hasPendants(abyss) && pendantMotion(b, abyss === 3)
+  const highlands = (abyss === 4 || abyss === 5) && othrysMotion(b, abyss === 4)
   const orchard = (abyss === 1 || abyss === 2) && mirethMotion(b, abyss === 1)
   const courtStrike = abyss != null && abyssMotion(b, abyss)
   const song = choir && cantorMotion(b)
@@ -2720,7 +2727,7 @@ export function createActor(kind, hunt, accent, dungeon, wing, cave, rift, abyss
         0.27 * impact.lateral * reactionScale,
     )
     b.head.rotation.set(
-      (mage ? 0.035 : -0.078) +
+      (mage ? -0.021 : -0.078) +
         0.035 * breath -
         0.16 * speed * ahead -
         0.173 * tempest +
@@ -2758,19 +2765,35 @@ export function createActor(kind, hunt, accent, dungeon, wing, cave, rift, abyss
     }
     let gesture = 0
     if (emote) {
-      const f = emote(time, dt, params.talking && !dead, params.gaze, params.alert || attack > 0.2)
+      // In the mirror the body turns first. Let the eyes hold the lens
+      // briefly, then release it smoothly before the face reaches profile.
+      const closeUp = mage && params.portrait && params.faceCamera && !dead
+      let gazeTarget = params.gaze
+      if (closeUp) {
+        const angle = root.rotation.y + b.spine.rotation.y
+        const facing = T.MathUtils.smoothstep(cos(angle), 0.2, 0.82)
+        gazeTarget = -sin(angle) * facing
+      }
+      const f = emote(time, dt, params.talking && !dead, gazeTarget, params.alert || attack > 0.2)
       gesture = f.gesture
       // A blink travels mainly from the upper lid. Let its meeting
       // point fall with the eye, preserving the round iris during a
       // normal fixation and concealing it as the lids meet.
-      const relaxed = mage || azra ? f.rest : 0
+      const relaxed = mage || azra || people[kind]?.mage ? f.rest : 0
       b.lids.scale.y = dead ? 0.025 : (1 - 0.975 * f.blink) * (1 - relaxed)
       b.lids.position.y = 0.171 - (dead ? 0.0036 : 0.0032 * f.blink + 0.0043 * relaxed)
-      b.pupils.scale.y = 1 + relaxed + 0.58 * f.blink * (1 - f.blink)
+      b.pupils.scale.y = 1 + relaxed + (mage ? 0.89 : 0.58) * f.blink * (1 - f.blink)
       b.pupils.position.x = f.shift
-      b.pupils.position.y = f.drop + 0.0014 * relaxed
+      b.pupils.position.y = f.drop + 0.0014 * relaxed + (mage ? 0.00043 : 0)
       b.brow.position.y = 0.21 + f.brow - 0.003 * attack - 0.013 * relaxed
       b.jaw.rotation.x = 0.114 * f.jaw
+      if (closeUp) {
+        // Keep a little breathing motion. Compensate for it with a much
+        // smaller movement of the pupil under the stationary eyelids.
+        b.head.rotation.y = b.head.rotation.y * 0.32 + f.look * 0.36
+        const residual = (0.65 * f.look - b.head.rotation.y) * 0.012
+        b.pupils.position.x = T.MathUtils.clamp(0.66 * f.shift + residual, -0.0031, 0.0031)
+      }
       if (trader) {
         b.head.rotation.x = 0.023 * breath + f.nod + 0.014 * sin(3.12 * time + phase)
         b.head.rotation.y = look * 0.41 + f.look * 0.74 + (0.084 - 0.061 * f.speech) * breeze
@@ -2918,7 +2941,8 @@ export function createActor(kind, hunt, accent, dungeon, wing, cave, rift, abyss
     if (courtStrike) {
       const avara = rigging && rigging(dt, params.avara, speed, fall)
       const mireth = orchard && orchard(dt, params.mireth, speed, fall, pose)
-      stance = avara || mireth || courtStrike(pose, dt, speed, fall)
+      const othrys = highlands && highlands(dt, params.othrys, speed, fall, pose)
+      stance = avara || mireth || othrys || courtStrike(pose, dt, speed, fall)
     }
     if (shoulders) shoulders(dt, attack, wind, swing, spell, step, stagger, fall)
     if (sunlight) {

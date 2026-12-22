@@ -1,5 +1,11 @@
 # Dark Dance artwork
 
+## A Nail for the Sky
+
+[Othrys](src/expeditions/othrys/othrys-art.js) uses original procedural cliffs, masonry, fractured moon, falling stars and mechanical instruments. The [journey](previews/othrys-journey.mp4) and landscape stills show the game engine with staged positions, camera and clock. The scale, tracing puzzle and chart are drawn from code.
+
+The [six mages](previews/othrys-cast.jpg), [equipment](previews/othrys-armor.jpg), [returning wardens](previews/othrys-combat.jpg) and [motion study](previews/othrys-motion.mp4) use the existing rigs with staged light. Facial geometry, eye shading, engraved metal, layered facial hair, gaze and combat movement were developed in code. The [portrait tool](tools/mage-portraits.mjs) renders the six in-game stills from the existing character models. No new character designs, licensed packs, third-party components or motion capture files were added.
+
 ## The Orchard Below
 
 The [Mireth journey](previews/mireth-journey.mp4) and landscape stills use staged cameras and time of day in the game engine. The [drowned forest](src/expeditions/mireth/mireth-art.js), hanging orchards, water, houses and charts use original geometry and drawing code with the existing materials.

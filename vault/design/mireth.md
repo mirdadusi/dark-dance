@@ -23,7 +23,7 @@ For a short practice session, choose **World Map → Atlas → New Horizons → 
 | 2 | One True Reflection · 51 | Descend to the Inverted Grove. Free the silver pear from Liora. | 490 gold and up to 445 XP |
 | 3–4 | The Hollow Fruit · 53 | Take the silver pear to Bram in Yewbridge. Opening it restores the hand ferry. Compare its triangular pin to the scars on the oldest tree. A mismatch keeps the seed. | 390 gold and up to 291 XP |
 | 5 | Iron in the Sap · 55 | Enter the Royal Nursery. Seal both rows and defeat Orren. | 880 gold and up to 847 XP |
-| 6–8 | The railway | Retrieve the seed just outside the Nursery. Seat it in the rail switch at Yewbridge. The rails point to Othrys, which remains an Atlas preview. | No repeat payment |
+| 6–8 | The railway | Retrieve the seed just outside the Nursery. Seat it in the rail switch at Yewbridge. The railway to [Othrys](othrys.md) leaves from the centre of Yewbridge. | No repeat payment |
 
 The chapters pay 2,015 gold and up to 1,753 XP in addition to normal combat rewards. The quantities respect the level cap. Each mage keeps their own lamp combination and chapter progress. A full inventory cannot block the pear, seed or tracing.
 

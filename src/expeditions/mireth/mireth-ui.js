@@ -1,3 +1,4 @@
+import { atYewbridge } from '../othrys/othrys.js'
 import { roots, fogAt, mirethRegion, mirethZone } from './mireth-plan.js'
 import { nearRoot, mirethAction, mirethCommand, mirethFight, mirethRewards, inMirethArena } from './mireth.js'
 import { travelBook, routeList } from '../expedition-book.js'
@@ -60,6 +61,10 @@ export function orchardTask(w, p) {
     q = p.mirethQuest
   const aim = (i, hint, name = chapters[encounter(q)][0]) => ({ i, hint, name })
   if (!zone) {
+    if (p.othrysQuest === 7)
+      return q >= 4 && p.z < 0
+        ? aim(16, 'Hand ferry to Iverfen', 'Return to Halion')
+        : aim(0, 'Reed barge to Tarnholt', 'Return to Halion')
     if (q === 8)
       return p.z < 0
         ? aim(16, 'Hand ferry to Iverfen', 'Rail restored')
@@ -105,6 +110,7 @@ export function orchardTask(w, p) {
   return aim(station, hint + timer, f.duo ? 'Duet' : 'Solo')
 }
 export function orchardPrompt(w, p) {
+  if (atYewbridge(p)) return ['rail:0', 'Board the cliff railway to Othrys']
   const i = stop(p)
   if (i < 0) return
   const label = mirethAction(w, p, i)
@@ -112,6 +118,7 @@ export function orchardPrompt(w, p) {
   if (roots[i].zone === 0) return ['orchard', 'Read the street register']
 }
 export function orchardObjective(w, p) {
+  if (atYewbridge(p)) return ['Othrys · Lv. 56–61', 'Cliff railway to Chalkhaven']
   const goal = orchardTask(w, p)
   return [goal.name, goal.hint]
 }
@@ -143,7 +150,7 @@ export function orchardBook(w, p) {
         ? 'Lift the seed outside the Nursery.'
         : q === 7
         ? 'Return to the rail switch in Yewbridge.'
-        : 'The track points to Othrys. Its Atlas rehearsal is available in the Vale.'
+        : 'The train to Othrys is waiting on the centre platform in Yewbridge.'
   }
   if (i === 24 || i === 25) {
     title = 'The two walks'
@@ -184,7 +191,18 @@ export function orchardRoutes(w, p) {
     attribute: 'root',
     connecting: zone
       ? ''
-      : '<small id="mirethClock">' + orchardClock(w.time) + '</small>' + (q === 1 ? lights(p.lamps) : ''),
+      : '<small id="mirethClock">' +
+        orchardClock(w.time) +
+        '</small>' +
+        (q === 1 ? lights(p.lamps) : '') +
+        `<button class="railCross" data-do="${atYewbridge(p) ? 'rail:0' : 'guide:root' + roots.length}" ${
+          p.combat > 0 ? 'disabled' : ''
+        }>
+          ${atYewbridge(p) ? 'Board for Othrys' : 'Othrys · Lv. 56–61'}
+          <small>${
+            atYewbridge(p) ? 'Free cliff railway to Chalkhaven' : 'Walk to the train in Yewbridge →'
+          }</small>
+        </button>`,
     status(i) {
       const done =
         i === 2
@@ -201,7 +219,18 @@ export function orchardRoutes(w, p) {
 export function orchardSignature(w, p) {
   const z = mirethZone(p.x),
     f = z ? mirethFight(w, z) : null
-  return [z, p.mirethQuest, p.lamps, p.drill, stop(p), Boolean(p.combat), f?.nonce, f?.until > w.time].join()
+  return [
+    z,
+    p.mirethQuest,
+    p.othrysQuest,
+    atYewbridge(p),
+    p.lamps,
+    p.drill,
+    stop(p),
+    Boolean(p.combat),
+    f?.nonce,
+    f?.until > w.time,
+  ].join()
 }
 export function orchardUpdate(w, p, put) {
   put('#orchardHint', orchardTask(w, p).hint)
