@@ -26,7 +26,8 @@ import { fittings } from './armorer.js'
 import { vestures, heraldry } from './heraldry.js'
 import { deepCourt, courts } from './deep-court.js'
 import { celestialPlate, cuirass, hauberk } from './cuirass.js'
-import { bakeShelter } from './contact-shadow.js'
+import { patternCache } from './pattern-cache.js'
+import { MeshBuffer } from './mesh-buffer.js'
 import { finishShader } from './surface-detail.js'
 import { sculpt } from './features.js'
 import { mageHead } from './mage-court.js'
@@ -55,7 +56,7 @@ const tau = PI * 2
 const clamp = (x) => Math.min(1, Math.max(x, 0))
 const mix = (a, b, t) => a + (b - a) * t
 const vec = (x, y, z) => new T.Vector3(x, y, z)
-const patterns = new Map(),
+const patterns = patternCache(),
   materials = new Map()
 const boneNames = ['hips', 'spine', 'head', 'mantle', 'hem', 'arrow', 'jaw', 'lids', 'pupils', 'brow']
 for (const side of [-1, 1]) {
@@ -152,21 +153,20 @@ const jewels = [cool, cinder, moon, [0xb98dff, 0.12, 1.92], tide, cinder, moon, 
 
 // A parametric patch shares normals between its rows. Vertices can blend
 // up to three bone transforms, keeping embroidery attached to the cape.
-class Suit {
+class Suit extends MeshBuffer {
   constructor(joints = boneNames) {
+    super()
+    if (joints.length > 256) throw new RangeError('Actor rig exceeds the byte joint palette')
     this.boneNames = joints
-    this.xyz = []
-    this.paint = []
-    this.finish = []
-    this.indices = []
-    this.joints = []
-    this.weights = []
+    this.ids = Object.create(null)
+    for (let i = 0; i < joints.length; i++) this.ids[joints[i]] = i
     this.bone = 'spine'
   }
   grid(mat, cols, rows, point, loop = false) {
     const pitch = loop ? cols : cols + 1
-    const base = this.xyz.length / 3,
-      color = new T.Color(mat[0])
+    this.reserve(pitch * (rows + 1))
+    const { xyz, paint, finish, joints, weights, indices, ids } = this
+    const color = new T.Color(mat[0])
     // Pattern coordinates follow cloth, mail, fur and the rims of forged plates.
     const patterned =
       (mat[1] > 0.32 && !mat[2]) ||
@@ -180,22 +180,42 @@ class Suit {
     for (let i = 0; i <= rows; i++)
       for (let j = 0; j < pitch; j++) {
         const [x, y, z, f = 1, skin = this.bone] = point(j / cols, i / rows, j, i)
-        this.xyz.push(x, y, z)
-        if (Array.isArray(f)) this.paint.push(color.r * f[0], color.g * f[1], color.b * f[2])
-        else this.paint.push(color.r * f, color.g * f, color.b * f)
-        this.finish.push(mat[1] || 0, mat[2] || 0, patterned ? j / cols : -1, patterned ? i / rows : -1)
-        const [a, b, t, c, u = 0] = typeof skin === 'string' ? [skin, skin, 0] : skin
-        this.joints.push(
-          this.boneNames.indexOf(a),
-          this.boneNames.indexOf(b),
-          c ? this.boneNames.indexOf(c) : 0,
-          0,
-        )
-        this.weights.push(1 - t - u, t, u, 0)
+        const vertex = this.vertexCount++
+        const pos = vertex * 3, attr = vertex * 4
+        xyz[pos] = x
+        xyz[pos + 1] = y
+        xyz[pos + 2] = z
+        const rgb = Array.isArray(f)
+        paint[pos] = color.r * (rgb ? f[0] : f)
+        paint[pos + 1] = color.g * (rgb ? f[1] : f)
+        paint[pos + 2] = color.b * (rgb ? f[2] : f)
+        finish[attr] = mat[1] || 0
+        finish[attr + 1] = mat[2] || 0
+        finish[attr + 2] = patterned ? j / cols : -1
+        finish[attr + 3] = patterned ? i / rows : -1
+        if (typeof skin === 'string') {
+          joints[attr] = joints[attr + 1] = ids[skin]
+          joints[attr + 2] = 0
+          weights[attr] = 1
+          weights[attr + 1] = weights[attr + 2] = 0
+        } else {
+          const [a, b, t, c, u = 0] = skin
+          joints[attr] = ids[a]
+          joints[attr + 1] = ids[b]
+          joints[attr + 2] = c ? ids[c] : 0
+          weights[attr] = 1 - t - u
+          weights[attr + 1] = t
+          weights[attr + 2] = u
+        }
+        // The fourth influence is zero for all grids.
         if (i < rows && j < cols) {
-          const c = base + i * pitch + j,
-            d = j === pitch - 1 ? c - pitch + 1 : c + 1
-          this.indices.push(c, d, c + pitch, c + pitch, d, d + pitch)
+          const d = j === pitch - 1 ? vertex - pitch + 1 : vertex + 1
+          const k = this.indexCount
+          indices[k] = vertex
+          indices[k + 1] = indices[k + 4] = d
+          indices[k + 2] = indices[k + 3] = vertex + pitch
+          indices[k + 5] = d + pitch
+          this.indexCount += 6
         }
       }
   }
@@ -260,22 +280,6 @@ class Suit {
       },
       true,
     )
-  }
-  geometry() {
-    const g = new T.BufferGeometry()
-    for (const [key, array, width] of [
-      ['position', this.xyz, 3],
-      ['color', this.paint, 3],
-      ['finish', this.finish, 4],
-      ['skinWeight', this.weights, 4],
-    ]) {
-      g.setAttribute(key, new T.Float32BufferAttribute(array, width))
-    }
-    g.setAttribute('skinIndex', new T.Uint16BufferAttribute(this.joints, 4))
-    g.setIndex(this.indices)
-    g.computeVertexNormals()
-    bakeShelter(g)
-    return g
   }
 }
 
@@ -2356,7 +2360,7 @@ function outfit(
   if (mage) vestments(g, cloth, trim, plate, gem, armor >= 6)
   if (royal) regent(g, dungeon, wing, trim, plate, gem)
   if (mage && armor >= 4) regalia(g, armor, plate, trim, gem)
-  const garmentIndices = g.indices.length
+  const garmentIndices = g.indexCount
   if (mage) staff(g, weapon)
   if (archer) bow(g, gem)
   if (royal && wing === 0) staff(g, crypt ? 6 : 7)
@@ -2455,6 +2459,7 @@ export function createActor(kind, hunt, accent, dungeon, wing, cave, rift, abyss
     ),
     surface(0, false),
   )
+  patterns.attach(model)
   const names = rigNames(mage, abyss)
   const bones = new T.Skeleton(names.map((name) => b[name]))
   model.add(b.hips)
@@ -2467,6 +2472,7 @@ export function createActor(kind, hunt, accent, dungeon, wing, cave, rift, abyss
   let visage, inlay
   if (mage) {
     visage = new T.SkinnedMesh(headGeometry(false, false), model.material)
+    patterns.attach(visage)
     visage.name = 'mageHead'
     model.add(visage)
     visage.bind(bones, model.bindMatrix)
@@ -2559,6 +2565,7 @@ export function createActor(kind, hunt, accent, dungeon, wing, cave, rift, abyss
   const shoulders = (mage || kind === 'knight' || ghost || solar) && shoulderGirdle(b, mage, boss)
   const footwork = (mage || kind === 'knight') && combatFootwork(b, kind === 'knight')
   let equipped = 0,
+    portrait = 0,
     tailored = '',
     action = 0
   const tier = (value) => Math.max(0, Math.min(jewels.length - 1, value | 0))
@@ -2577,9 +2584,12 @@ export function createActor(kind, hunt, accent, dungeon, wing, cave, rift, abyss
       const order = Object.hasOwn(vestures, params.school) ? params.school : ''
       if (next !== equipped || order !== tailored) {
         tailored = order
-        model.geometry = distant
-          ? distantOutfit(lady, tier(weapon), tier(armor), elf, dwarf)
-          : outfit(kind, tier(weapon), tier(armor))
+        patterns.attach(
+          model,
+          distant
+            ? distantOutfit(lady, tier(weapon), tier(armor), elf, dwarf)
+            : outfit(kind, tier(weapon), tier(armor)),
+        )
         gaze.material = haloMaterial(order ? vestures[order][1] : jewels[tier(armor)][0])
         equipped = next
       }
@@ -2595,7 +2605,12 @@ export function createActor(kind, hunt, accent, dungeon, wing, cave, rift, abyss
       const fit = crown ? 0.6 : lady || dwarf || elf ? 0.73 : 1
       b.comb.scale.set(fit, 1, fit)
       visage.visible = !distant
-      if (!distant) visage.geometry = headGeometry(lady, params.portrait === true, elf, dwarf)
+      const close = params.portrait === true
+      const faceKey = Number(lady) + (close ? 2 : 0) + (dwarf ? 8 : elf ? 4 : 0)
+      if (!distant && portrait !== faceKey) {
+        patterns.attach(visage, headGeometry(lady, close, elf, dwarf))
+        portrait = faceKey
+      }
       visage.material = model.material
       const temper = Math.min(5, tier(params.forged?.armor?.[armor]))
       const hone = Math.min(5, tier(params.forged?.weapon?.[weapon]))
@@ -2626,7 +2641,7 @@ export function createActor(kind, hunt, accent, dungeon, wing, cave, rift, abyss
           inlay.bind(bones, model.bindMatrix)
           inlay.boundingSphere = model.boundingSphere
         }
-        inlay.geometry = patterns.get(key)
+        patterns.attach(inlay, patterns.get(key))
         inlay.material = model.material
         inlay.visible = true
       } else if (inlay) inlay.visible = false
@@ -2986,6 +3001,9 @@ export function createActor(kind, hunt, accent, dungeon, wing, cave, rift, abyss
     tip,
     animate,
     dispose() {
+      patterns.release(model)
+      if (visage) patterns.release(visage)
+      if (inlay) patterns.release(inlay)
       if (veil) veil.material.dispose()
       bones.dispose()
     },

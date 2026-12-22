@@ -67,6 +67,9 @@ function ring(ctx, x, y, r, ink, width = 0, border = null) {
 
 // Ink the fixed terrain only once. The miniature and the atlas crop from the
 // same plate, so a change of map scale never moves a trail or river crossing.
+export function prepareChart() {
+  chart ??= makeChart()
+}
 function makeChart() {
   const plate = document.createElement('canvas')
   const s = (plate.width = plate.height = radius * 2 * scale)
@@ -1147,7 +1150,7 @@ export function drawMap(canvas, world, id, big = false, cameraYaw = 0, town = -1
     else if (building) drawBuilding(ctx, building, mid + (hall.cx - cx) * unit, mid - cz * unit, unit)
     else drawFloor(ctx, index, mid + (hall.cx - cx) * unit, mid - cz * unit, unit)
   } else {
-    chart ??= makeChart()
+    prepareChart()
     ctx.drawImage(
       chart,
       (cx + radius - zoom) * scale,

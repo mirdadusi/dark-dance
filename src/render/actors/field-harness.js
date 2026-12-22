@@ -245,7 +245,7 @@ export function fieldCollar(g, cloth, armored, ghost) {
 // in the hollows, and old ivory yellows strongest near the root of a tine.
 export function weatherSuit(g) {
   const { xyz, paint, finish } = g
-  for (let i = 0, j = 0; i < xyz.length; i += 3, j += 4) {
+  for (let i = 0, j = 0; i < g.vertexCount * 3; i += 3, j += 4) {
     const code = finish[j + 1]
     if (code > 0) continue
     const x = xyz[i],

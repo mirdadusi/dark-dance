@@ -247,7 +247,7 @@ export function crownBand(a, v, relief = 0) {
 export function fitCrown(g) {
   const head = g.boneNames.indexOf('head')
   const comb = g.boneNames.indexOf('comb')
-  for (let i = 0, j = 0; i < g.xyz.length; i += 3, j += 4) {
+  for (let i = 0, j = 0; i < g.vertexCount * 3; i += 3, j += 4) {
     if (g.finish[j + 1] !== -8 || g.joints[j] !== head || g.weights[j] !== 1) continue
     const y = g.xyz[i + 1]
     if (y < 1.99 || y > 2.196) continue

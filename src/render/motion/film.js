@@ -6,7 +6,7 @@ import { reflectionProbe } from '../probe.js'
 // geometry pass. Handsets and large displays keep direct MSAA rendering.
 export function film(renderer, settings) {
   const floating = renderer.extensions.has('EXT_color_buffer_float')
-  const touch = matchMedia('(pointer:coarse)').matches
+  const touch = settings.mobile || matchMedia('(pointer:coarse)').matches
   const high = floating && !touch
   let frame
   const size = new T.Vector2()
@@ -110,6 +110,12 @@ export function film(renderer, settings) {
       true,
     )
     return {
+      world,
+      resize(w, h) {
+        world.setSize(w, h)
+        light.setSize(Math.ceil(w / 2), Math.ceil(h / 2))
+        uniforms.pixel.value.set(1 / w, 1 / h)
+      },
       draw(scene, camera) {
         const { near, far } = camera
         uniforms.ndc.value.set((far * near) / (far - near), far / (far - near))
@@ -133,24 +139,39 @@ export function film(renderer, settings) {
       },
     }
   }
+  function environment(scene) {
+    if (floating && settings.quality >= 1) {
+      if (!scene.environment) reflectionProbe(scene, touch)
+    } else if (scene.environment) {
+      scene.environment.dispose()
+      scene.environment = null
+    }
+  }
   return {
     resize() {
-      frame?.dispose()
       renderer.getDrawingBufferSize(size)
-      frame =
-        high && settings.quality >= 1.25 && size.x * size.y <= 3400000 && size.x * size.y > 0
-          ? setup(size.x, size.y)
-          : null
+      if (high && settings.quality >= 1.25 && size.x * size.y <= 3400000 && size.x * size.y > 0) {
+        if (frame) frame.resize(size.x, size.y)
+        else frame = setup(size.x, size.y)
+      } else if (frame) {
+        frame.dispose()
+        frame = null
+      }
+    },
+    prepare(scene, camera) {
+      environment(scene)
+      // Compile against the same colour space and tone mapping as play.
+      // No target can stay bound while waiting for the GPU.
+      const previous = renderer.getRenderTarget()
+      try {
+        renderer.setRenderTarget(frame?.world ?? null)
+        return renderer.compileAsync(scene, camera)
+      } finally {
+        renderer.setRenderTarget(previous)
+      }
     },
     render(scene, camera) {
-      // Direct MSAA also benefits from reflections. Changing resolution
-      // between standard and high can now keep the same prefiltered sky.
-      if (floating && settings.quality >= 1) {
-        if (!scene.environment) reflectionProbe(scene, touch)
-      } else if (scene.environment) {
-        scene.environment.dispose()
-        scene.environment = null
-      }
+      environment(scene)
       if (frame) frame.draw(scene, camera)
       else renderer.render(scene, camera)
     },

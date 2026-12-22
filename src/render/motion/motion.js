@@ -245,6 +245,8 @@ export function attackTrack(kind, chopping) {
   }
 }
 
+const cadence = (speed) => clamp(0.72 + speed * 0.24, 0.65, 2.2) * clamp(speed / 0.85, 0, 1)
+
 export function locomotion(phase, scale, boss) {
   let stride = phase,
     pace = 0,
@@ -253,20 +255,33 @@ export function locomotion(phase, scale, boss) {
   return (moving, velocity, dt, bearing = 0, height = scale) => {
     across = damp(across, moving ? sin(bearing) : 0, 17, dt)
     ahead = damp(ahead, moving ? cos(bearing) : 1, 17, dt)
-    // Smooth displacement so a network snapshot never stops a step half way.
-    pace = damp(pace, moving ? clamp(velocity ?? 5.8, 0, 6.6) : 0, 14, dt)
+    const target = moving ? clamp(velocity ?? 5.8, 0, 6.6) : 0
+    // Integrate the cadence halfway through each small interval. Using
+    // end-of-frame speed for the full step makes a slow display skip
+    // ahead on acceleration and lag behind on braking.
+    if (Math.abs(pace - target) < 0.0001) {
+      pace = target
+      stride += dt * tau * cadence(pace / height)
+    } else {
+      const n = clamp(Math.ceil(dt * 120), 1, 12)
+      const h = dt / n, decay = Math.exp(-7 * h)
+      for (let i = 0; i < n; i++) {
+        const mid = target + (pace - target) * decay
+        stride += h * tau * cadence(mid / height)
+        pace = target + (mid - target) * decay
+      }
+    }
     // A remote mage can change lineage between snapshots. Reuse the
     // phase, but shorten the support interval for their new leg length.
     const relative = pace / height
     const speed = clamp(relative / (boss ? 1.45 : 3.5), 0, 1)
-    const frequency = clamp(0.72 + relative * 0.24, 0.65, 2.2) * clamp(relative / 0.85, 0, 1)
+    const frequency = cadence(relative)
     // During stance the foot must travel back by exactly the distance
     // the body advances. Matching the cadence to that interval removes
     // the slow walk's forward slide without overstriding at a sprint.
     const support = lerp(0.485, 0.285, speed)
     const length = (relative * support) / Math.max(0.001, frequency)
     const distance = clamp(length / Math.max(0.001, 0.79 * speed), 0, 1.94)
-    stride += dt * tau * frequency
     return { stride, distance, speed, across, ahead }
   }
 }

@@ -17,6 +17,8 @@ To work on [Mireth](design/mireth.md), start with [the street register](requirem
 
 For a complete expedition, start with [A Bell in the Grass](design/avara.md). Follow [a gust from the server to the screen](guide/avara.md), compare [the eight scenarios](../tests/avara-steps.js) with their requirements, then run the [two-client and browser checks](evidence/bell-in-the-grass.md).
 
+For a performance issue, start with [a frame](guide/frame-time.md). Reproduce on a quiet machine with the same viewport and a single local realm account. Compare the longest frame, slow frames and movement between packets together. Keep the [measurements](evidence/steady-stride.md) separate from deterministic assertions.
+
 For a worked graphics example, follow [DD-035](requirements/DD-035-moving-sky.md) through [the light calculation](design/moving-sky.md), [its executable steps](../tests/heavens-steps.js) and [the GPU comparison](../tests/sky-light-browser.mjs). For an example of a proposed world with working practice controls, use [DD-034](requirements/DD-034-sky-trials.md) and [The Moving Heavens](design/moving-heavens.md).
 
 ## 1. Specify the behavior
@@ -46,6 +48,7 @@ Run these commands from the game root. Use `npm ci` once for a fresh checkout. T
 | `npm run check:vault` | Project membership, IDs, internal references, code links, executable scenario structure |
 | `npm run test:bdd` | All examples from the vault |
 | `npm test` | Domain tests, behavior scenarios, socket tests and vault checks |
+| `npm run profile:frames -- mac` | Measure one local account after a production build. Use `phone` or `tablet` to switch layouts. |
 | `npm run test:browser` | Build and browser journeys, including armor inspection and combat |
 | `npm run profile:realm` | Simulation and projection cost for 1,000 synthetic mages, without network I/O |
 

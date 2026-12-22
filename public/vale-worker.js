@@ -1,8 +1,64 @@
 // The server owns the game. Never cache sign-in traffic, accounts, or invitations.
+// The shared HTTPS proxy may replace max-age with no-cache. Only the server
+// can opt in a fingerprinted asset (up to 1 MiB) via X-Dark-Dance-Asset.
+// Direct hosts already keep these files fresh in the normal HTTP cache.
+const scope = self.registration.scope
+const assets = new URL('assets/', scope).href
+const bucket = 'dark-dance-bundles:' + scope
+const limit = 32
+
+async function retain(cache, url, response) {
+  // Save a bare URL. The original request can carry an invitation referrer.
+  await cache.put(url, response)
+  const oldest = (await cache.keys()).slice(0, -limit)
+  await Promise.all(oldest.map((key) => cache.delete(key)))
+}
+
+async function bundle(request) {
+  let cache
+  try {
+    cache = await self.caches.open(bucket)
+    const response = await cache.match(request.url)
+    if (response) return { response }
+  } catch {
+    // Private browsing can disable storage.
+  }
+  const response = await fetch(request)
+  const policy = response.headers.get('Cache-Control') || ''
+  if (
+    cache &&
+    response.status === 200 &&
+    !response.redirected &&
+    response.headers.get('X-Dark-Dance-Asset') === 'immutable' &&
+    !/immutable|no-store|private/i.test(policy)
+  ) {
+    return { response, saved: retain(cache, request.url, response.clone()) }
+  }
+  return { response }
+}
+
+self.addEventListener('activate', (event) => event.waitUntil(self.clients.claim()))
+
 // Preserve the current URL if the connection drops during launch.
 self.addEventListener('fetch', (event) => {
   const request = event.request
-  if (request.mode !== 'navigate' || new URL(request.url).origin !== self.location.origin) return
+  if (request.method !== 'GET' || new URL(request.url).origin !== self.location.origin) return
+  if (request.mode !== 'navigate') {
+    if (
+      request.cache !== 'default' ||
+      request.headers.has('Authorization') ||
+      request.headers.has('Range') ||
+      !request.url.startsWith(assets) ||
+      !/^[\w-]+-[\w-]{8}\.(?:js|css|woff2?|webp)$/.test(request.url.slice(assets.length))
+    )
+      return
+    const result = bundle(request)
+    // The renderer can consume the response while storage finishes. A quota
+    // error must never turn a playable frame into a failed chunk import.
+    event.respondWith(result.then(({ response }) => response))
+    event.waitUntil(result.then(({ saved }) => saved).catch(() => {}))
+    return
+  }
   event.respondWith(
     fetch(request).catch(
       () =>

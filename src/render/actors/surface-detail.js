@@ -93,7 +93,8 @@ const materials = `
   // The rolled ends of plates get polished by rubbing. A dark groove of
   // verdigris survives just inside each lip. Filter out subpixel rings.
   float seam = min(vPattern.y,1.-vPattern.y);
-  float aa = fwidth(vPattern.y);
+  vec2 patternFootprint = fwidth(vPattern);
+  float aa = patternFootprint.y;
   float forged = step(0.,vPattern.x)*(1.-step(.01,abs(code)))*metal;
   float roll = forged*(1.-smoothstep(.007,.068,aa));
   float cut = roll*(1.-smoothstep(.002,.012+aa,abs(seam-.065)));
@@ -106,7 +107,7 @@ const materials = `
   // Fine broken strokes from polishing across a curved plate. Follow
   // its local coordinates and average them out as it recedes.
   float tool = 0.;
-  if (forged>.5) {
+  if (forged>.5 && aa<.019) {
     float bands=vPattern.y*132.+fibers.y*1.7+.61*sin(vPattern.x*7.7);
     tool=(.59*sin(bands)+.41*cos(bands*1.8+grain.x))*roll*(1.-smoothstep(.003,.019,aa));
     diffuseColor.rgb *= 1.+.096*tool;
@@ -195,10 +196,16 @@ const materials = `
 
   // Directional filament highlights along the curve of each lock.
   float along = vPattern.x * (50.+19.*lock) + .68*sin(vPattern.y*17.)+.211*grain.y;
-  float hairAA = 1.-smoothstep(.2,2.4,fwidth(along));
+  float strandWidth = fwidth(along);
+  float hairAA = 1.-smoothstep(.2,2.4,strandWidth);
   float hairLine=0.;
   if(hair>.5){
-    hairLine=(.46*sin(along)+.37*cos(along*2.35)+.17*cos(along*3.2-vPattern.y*6.))*hairAA;
+    // Higher harmonics alias sooner than the underlying lock. Fade
+    // them at their own pixel limit while retaining the broad highlight.
+    if(hairAA>0.){
+      float fine = 1.-smoothstep(.41,1.18,strandWidth);
+      hairLine=(.46*sin(along)+fine*(.37*cos(along*2.35)+.17*cos(along*3.2-vPattern.y*6.)))*hairAA;
+    }
     diffuseColor.rgb*=max(.05,1.+.84*hairLine+.44*grain.x+.22*grain.y+.84*lock*fibers.x);
     roughnessFactor=.744-.096*hairLine+.131*grain.x+.039*lock;
   }
@@ -209,7 +216,11 @@ const materials = `
   if(iris>.5 && vPattern.x>=0.){
     float angle = vPattern.x*6.283185;
     float radial = vPattern.y;
-    float stria = sin(27.*angle+2.*radial)*.25+cos(43.*angle+1.6*radial)*.14;
+    float stria = 0.;
+    if(patternFootprint.x<.014){
+      float resolved=1.-smoothstep(.005,.014,patternFootprint.x);
+      stria=(sin(27.*angle+2.*radial)*.25+cos(43.*angle+1.6*radial)*.14)*resolved;
+    }
     diffuseColor.rgb*=max(.05,1.+stria-.47*radial*max(0.,cos(angle)));
   }
   ${eyeFilm}
@@ -346,8 +357,10 @@ const relief = `
   // A cut gemstone alternates bright and dark facets. Approximate
   // internal reflection with a second view ray through the stone.
   // Fade fine detail before the facets shrink to a pixel in the crowd.
-  float gemDetail = 1.-smoothstep(.0012,.012,length(fwidth(vBind)));
-  if(jewels>.5){
+  float bindWidth = length(fwidth(vBind));
+  float gemDetail = 1.-smoothstep(.0012,.012,bindWidth);
+  if(jewels>.5 && gemDetail<=0.) diffuseColor.rgb*=.88;
+  else if(jewels>.5){
     vec3 inside = refract(-eye,normal,.61);
     vec3 ray = inverseTransformDirection(inside,viewMatrix);
     vec3 cutRay = vBind*vec3(77.,49.,72.)+.29*ray;
@@ -381,7 +394,10 @@ const relief = `
       vec3 halfway=normalize(keyDir+eye);
       float grainDot=dot(halfway,polishAxis);
       float gloss=pow(max(0.,dot(normal,halfway)),21.);
-      float stripe=exp(-92.*grainDot*grainDot)*gloss;
+      // When one fragment covers a whole inlay, retain its mean return
+      // instead of letting the thin stripe flash between adjacent frames.
+      float resolved=1.-smoothstep(.003,.018,bindWidth);
+      float stripe=mix(.092,exp(-92.*grainDot*grainDot),resolved)*gloss;
       float wearMask=clamp(.65+.53*striation+.72*bright-.64*oxide-.73*occlusion,0.,1.);
       totalEmissiveRadiance+=directionalLights[0].color*mix(vec3(.095),diffuseColor.rgb,.7)*
         (.18*stripe+.032*gloss)*wearMask*max(0.,dot(normal,keyDir));

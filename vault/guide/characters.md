@@ -215,6 +215,8 @@ A **draw call** tells the GPU to render geometry with a material. A **vertex bud
 
 [actors.js](../../src/render/actors/actors.js) caches geometry in `patterns` and materials separately. Two players can share clothes and still have independent skeletons. A school dye or hit flash must never mutate another player's shared material. Release an actor with `dispose()` when removing it. Avoid disposing a cached mesh or texture still used by peers.
 
+The [shared geometry cache](../../src/render/actors/pattern-cache.js) keeps up to 16 MiB of idle buffers. A mesh acquires the replacement pattern before releasing its previous one. Last release makes the old pattern eligible for eviction. See [frame timing](frame-time.md) for testing at different refresh rates and the limits of this budget.
+
 The world uses multiple **levels of detail**. A remote mage switches to a simplified model beyond 21 units and back inside 18. Between those distances the previous choice persists. This prevents a model rapidly switching as the camera jitters around one threshold. The portrait uses a denser head. Compare it with the moving model before attributing a difference to a texture issue.
 
 | Symptom | First diagnostic |

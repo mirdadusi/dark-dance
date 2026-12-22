@@ -62,7 +62,7 @@ A point on the cuff starts in that mesh's local coordinates. The wrist, elbow an
 | Occlusion | Compare a buckle interior and its outer face | A recess should stay deep without painting a permanent shadow across moving skin |
 | Emission | Raise only at runes or hot metal | An emissive surface can look bright with no corresponding light on nearby bricks |
 
-The renderer applies ACES filmic tone mapping at exposure 1.13. The main directional shadow map uses a 2048 × 2048 texture and a limited orthographic area. Its coverage follows the action. Big coverage spreads the same texels over more metres. A bias helps prevent self-shadow noise. Too much bias makes feet float. A [local contact shadow](../../src/render/actors/contact-shadow.js) adds short-range detail to the character. It does not replace the actual light direction.
+The renderer applies ACES filmic tone mapping at exposure 1.13. The main directional shadow map uses a limited orthographic area. Its texture ranges from 1024 × 1024 at Balanced to 2048 × 2048 at Ultra. See [the frame budget](frame-time.md) for cadence, device limits and cut handling. Its coverage follows the action. Big coverage spreads the same texels over more metres. A bias helps prevent self-shadow noise. Too much bias makes feet float. A [local contact shadow](../../src/render/actors/contact-shadow.js) adds short-range detail to the character. It does not replace the actual light direction.
 
 ## Read the scene as a collection of lifetimes
 

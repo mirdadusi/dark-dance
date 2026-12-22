@@ -188,7 +188,7 @@ function salvage(g) {
 
 export function shipwreckGear(g, kind) {
   const { xyz, paint, finish } = g
-  for (let i = 0, j = 0; i < xyz.length; i += 3, j += 4) {
+  for (let i = 0, j = 0; i < g.vertexCount * 3; i += 3, j += 4) {
     const glow = finish[j + 1] > 0
     const wet = max(0, 1.18 - xyz[i + 1]) * 0.6
     const tide =

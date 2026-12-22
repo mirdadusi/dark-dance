@@ -1,0 +1,118 @@
+import assert from 'node:assert/strict'
+import { cacheableAsset } from '../src/server/static-site.js'
+import { wheelZoom } from '../src/client/controls.js'
+import { frameReport } from '../src/client/frame-report.js'
+import { present } from '../src/render/presentation.js'
+import { shadowClock } from '../src/render/frame-budget.js'
+import { adaptiveGraphics, renderScale } from '../src/client/mobile-runtime.js'
+export const frameSteps = {
+  'a returning player behind the shared proxy'(c) {
+    c.paths = [
+      '/assets/view-Ea84WU90.js',
+      '/assets/elf-graphite.webp',
+      '/assets/view-Ea84WU90.js?invite=1',
+      '/realm-status',
+      '/index.html',
+    ]
+  },
+  'the server checks each small response for reuse'(c) {
+    c.flags = c.paths.map((path) => cacheableAsset(path, 1024))
+  },
+  'only the named build chunk can enter the local bundle cache'(c) {
+    assert.deepEqual(c.flags, [true, false, false, false, false])
+    assert.equal(cacheableAsset(c.paths[0], 1048577), false)
+  },
+  'a wheel notch and a series of smaller trackpad movements'(c) {
+    c.a = { deltaMode: 1, deltaY: 3 }
+    c.b = { deltaMode: 0, deltaY: 2 }
+  },
+  'both inputs cover the same distance'(c) {
+    c.d = [wheelZoom(c.a), 48 * wheelZoom(c.b)]
+  },
+  'both zoom by the same amount without a large jump'(c) {
+    assert.ok(Math.abs(c.d[0] - c.d[1]) < 1e-8)
+    assert.ok(wheelZoom({ deltaY: 3000 }) <= 0.15)
+  },
+  'one uneven second of play'(c) {
+    c.report = frameReport()
+    for (let i = 0; i <= 45; i++) c.report.sample(i * 20, true)
+    c.report.sample(1000, true)
+  },
+  'the player spends a minute in a menu'(c) {
+    c.report.sample(1005, false)
+    c.report.sample(61000, true)
+  },
+  'the last game frame is still the slowest sample'(c) {
+    assert.deepEqual(c.report.read(), { fps: 46, worst: 100 })
+    c.report.reset()
+    assert.equal(c.report.read(), null)
+  },
+  'a mage moving east at six metres per second'(c) {
+    c.from = Object.freeze({ x: 0, z: 0 })
+    c.track = present({}, c.from, 0, 1 / 60)
+  },
+  'the browser draws a 20 Hz walk at three refresh rates'(c) {
+    c.speeds = []
+    for (const fps of [30, 60, 120]) {
+      const track = present({}, c.from, 0, 1 / fps)
+      for (let i = 1; i <= fps * 3; i++) {
+        const time = Math.floor((i * 20) / fps) / 20
+        const x = track.x
+        present(track, Object.freeze({ x: 6 * time, z: 0 }), time, 1 / fps)
+        assert.ok(track.x <= 6 * time && track.x >= x)
+        if (i > fps) c.speeds.push([fps, (track.x - x) * fps])
+      }
+    }
+  },
+  'each steady stride follows the server without extrapolating'(c) {
+    for (const [fps, speed] of c.speeds) assert.ok(Math.abs(speed - 6) < 0.01, fps + ' Hz, ' + speed)
+  },
+  'a transfer moves the mage across the world'(c) {
+    present(c.track, { x: 9000, z: 720 }, 0.05, 1 / 60)
+  },
+  'the very next frame uses the new location without crossing intervening land'(c) {
+    assert.equal(c.track.x, 9000)
+    assert.equal(c.track.z, 720)
+  },
+  'High graphics and automatic resolution'(c) {
+    c.g = adaptiveGraphics()
+    c.quality = c.g.reset(1.25)
+  },
+  'rendering continues at 35 frames per second for four seconds'(c) {
+    for (let f = 0; f < 140; f++) c.quality = c.g.sample(1 / 35) ?? c.quality
+  },
+  'reduce the load while keeping the selected ceiling'(c) {
+    assert.equal(c.quality, 1)
+    for (let f = 0; f < 1800; f++) c.quality = c.g.sample(1 / 60) ?? c.quality
+    assert.equal(c.quality, 1.25)
+  },
+  'a high density phone, iPad and desktop display'(c) {
+    c.devices = [
+      [844, 390, true],
+      [1366, 1024, true],
+      [3840, 2160, false],
+    ]
+  },
+  'the display turns from landscape to portrait'(c) {
+    c.areas = c.devices.map(([w, h, m]) => [
+      w * h * renderScale(1.25, w, h, 3, m) ** 2,
+      w * h * renderScale(1.25, h, w, 3, m) ** 2,
+    ])
+  },
+  'each orientation has the same bounded game pixel count'(c) {
+    for (const [a, b] of c.areas) {
+      assert.equal(a, b)
+      assert.ok(a <= 3_400_001)
+    }
+  },
+  'a balanced renderer with a moving sky'(c) {
+    c.draw = shadowClock()
+  },
+  'one second passes at sixty frames per second'(c) {
+    c.passes = Array.from({ length: 60 }, (_, i) => c.draw(i / 60, i === 0)).filter(Boolean).length
+  },
+  'thirty shadow passes suffice and a jump refreshes immediately'(c) {
+    assert.equal(c.passes, 30)
+    assert.ok(c.draw(0.99, true))
+  },
+}

@@ -1,3 +1,4 @@
+import { frameSteps } from './frame-steps.js'
 import { othrysSteps } from './othrys-steps.js'
 import { mirethSteps } from './mireth-steps.js'
 import { avaraSteps } from './avara-steps.js'
@@ -37,6 +38,7 @@ function receive(peer, encode) {
 }
 
 const steps = {
+  ...frameSteps,
   ...shoreSteps,
   ...selkaSteps,
   ...dhoramSteps,

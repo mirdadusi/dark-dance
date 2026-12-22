@@ -1,3 +1,4 @@
+import { weaponTrail } from './weapon-trail.js'
 import * as T from 'three'
 import { lightning, shockwave, stream } from './sorcery.js'
 import { halo } from '../realm.js'
@@ -171,48 +172,8 @@ export function styleMissile(obj, bolt, color) {
 }
 
 export function spellEffects(effect, settings = { quality: 1 }) {
-  // Luminous after-image sampled from the live wrist and weapon tip.
-  // Pairs of vertices form a short ribbon that follows the actual swing.
   function sweep(actor, color, duration) {
-    const n = 10
-    const geo = new T.BufferGeometry()
-    const pos = new T.BufferAttribute(new Float32Array(6 * n), 3)
-    const paint = [],
-      index = []
-    for (let i = 0; i < n; ++i) {
-      const k = i * 2
-      const light = 1.16 * (1 - i / (n - 1)) ** 2
-      paint.push(light, light, light, 0, 0, 0)
-      if (i) index.push(k - 2, k - 1, k, k - 1, k + 1, k)
-    }
-    geo.setIndex(index)
-    geo.setAttribute('position', pos)
-    geo.setAttribute('color', new T.Float32BufferAttribute(paint, 3))
-    const strip = new T.Mesh(geo, material(color, T.DoubleSide))
-    strip.userData.ownGeometry = true
-    strip.frustumCulled = false
-    const tip = new T.Vector3(),
-      wrist = new T.Vector3(),
-      previous = new T.Vector3()
-    let count = 0
-    effect(strip, new T.Vector3(), duration, (object, f) => {
-      if (!actor.root.parent || actor.died != null || actor.frozen.visible) {
-        object.visible = false
-        return
-      }
-      pos.array.copyWithin(6, 0)
-      actor.tip.getWorldPosition(tip)
-      actor.tip.parent.getWorldPosition(wrist)
-      if (count && tip.distanceTo(previous.fromBufferAttribute(pos, 2)) > 4) count = 0
-      const reach = actor.kind ? 0.64 : 0.34
-      wrist.lerp(tip, 1 - reach)
-      pos.setXYZ(0, tip.x, tip.y, tip.z)
-      pos.setXYZ(1, wrist.x, wrist.y, wrist.z)
-      pos.needsUpdate = true
-      count = Math.min(n, count + 1)
-      geo.setDrawRange(0, 6 * (count - 1))
-      strip.material.opacity = 0.61 * (1 - f ** 3)
-    })
+    weaponTrail(effect, actor, material(color, T.DoubleSide), duration)
   }
   function whirl(where, color, r, height, life) {
     effect(coil(color, true), where, life, (obj, f) => {

@@ -1,12 +1,13 @@
 import { randomBytes } from 'node:crypto'
 import { openTunnel } from './src/server/tunnel.js'
 import http from 'node:http'
-import { createReadStream, existsSync, statSync } from 'node:fs'
-import { join, extname, resolve, sep } from 'node:path'
+import { existsSync } from 'node:fs'
+import { join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { networkInterfaces, homedir } from 'node:os'
 import { execFile } from 'node:child_process'
 import { attachRooms } from './src/rooms.js'
+import { staticSite } from './src/server/static-site.js'
 
 const friends = process.argv.includes('--friends')
 const lan = !friends && process.argv.includes('--lan')
@@ -30,19 +31,7 @@ const host = friends ? '127.0.0.1' : process.env.HOST || (lan ? '0.0.0.0' : '127
 const root = fileURLToPath(new URL('.', import.meta.url))
 const dist = resolve(root, 'dist')
 const dev = !friends && process.argv.includes('--dev')
-const types = {
-  '.png': 'image/png',
-  '.webmanifest': 'application/manifest+json',
-  '.js': 'text/javascript',
-  '.html': 'text/html',
-  '.css': 'text/css',
-  '.svg': 'image/svg+xml',
-  '.woff2': 'font/woff2',
-  '.jpg': 'image/jpeg',
-  '.webp': 'image/webp',
-  '.woff': 'font/woff',
-  '.md': 'text/plain',
-}
+const assets = staticSite(dist)
 
 function staticFile(req, res) {
   res.setHeader('Referrer-Policy', 'no-referrer')
@@ -53,25 +42,9 @@ function staticFile(req, res) {
   }
   if (req.url === '/health') {
     res.writeHead(200, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' })
-    return res.end(JSON.stringify({ game: 'dark-dance', version: '0.27.0', online: true }))
+    return res.end(JSON.stringify({ game: 'dark-dance', version: '0.28.0', online: true }))
   }
-  try {
-    const path = decodeURIComponent(new URL(req.url, 'http://localhost').pathname)
-    const file = path === '/' ? join(dist, 'index.html') : resolve(dist, '.' + path)
-    if (file.startsWith(dist + sep) && statSync(file).isFile()) {
-      res.writeHead(200, {
-        'Content-Type': types[extname(file)] || 'application/octet-stream',
-        'Cache-Control': ['/', '/vale-worker.js', '/manifest.webmanifest'].includes(path)
-          ? 'no-cache'
-          : 'public,max-age=3600',
-        'X-Content-Type-Options': 'nosniff',
-      })
-      return createReadStream(file)
-        .on('error', () => res.destroy())
-        .pipe(res)
-    }
-  } catch {}
-  res.writeHead(404).end('Missing resource')
+  return assets(req, res)
 }
 if (!dev && !existsSync(join(dist, 'index.html'))) {
   console.log('Building the game for first play…')

@@ -1,7 +1,7 @@
 import { followGuide } from '../world/paths.js'
 import { relative } from '../render/camera.js'
 import { opponent } from '../core/siege.js'
-import { gamepad, shortcuts, spells } from './gamepad.js'
+import { gamepad, shortcuts, spells, stick as analog } from './gamepad.js'
 // Canonical input for both the solo simulation and the co-op server.
 const hotkeys = { Digit1: 0, Digit2: 1, Digit3: 2, Digit4: 3, Digit5: 4, KeyQ: 2, Space: 3, KeyE: 4 }
 const menus = {
@@ -20,6 +20,14 @@ const menus = {
   KeyH: 'hunts',
 }
 export const bindings = ['LMB', 'RMB', 'Q', 'Space', 'E', 'F']
+const pinchSpan = (g) => Math.max(24, Math.hypot(g.x - g.second.x, g.y - g.second.y))
+// Browsers express wheel travel in pixels, lines or pages. Make fine
+// trackpad deltas additive and keep a single notch or page bounded.
+export function wheelZoom({deltaY,deltaMode,ctrlKey}) {
+  const unit = deltaMode === 1 ? 32 : deltaMode === 2 ? 200 : ctrlKey ? 6 : 1
+  return Math.min(0.15, Math.max(-0.15, deltaY * unit * 0.00075))
+}
+
 export function controls(state, open, back) {
   const keys = new Set(),
     held = new Map()
@@ -32,18 +40,18 @@ export function controls(state, open, back) {
     padAction,
     padLive = false
   let gesture,
-    pointer,
     cursor,
+    hoverAfter = 0,
     moveGoal,
     stickId,
+    stickBox,
     stickX = 0,
     stickZ = 0,
     pending = null,
     action,
     hover
   const playing = () => state.world && !state.panel && !state.loading && !state.chat
-  function aimAt(e) {
-    cursor = { clientX: e.clientX, clientY: e.clientY }
+  function aimAt(e, ground) {
     const w = state.world
     const enemies =
       w.war?.phase === 'siege'
@@ -53,10 +61,11 @@ export function controls(state, open, back) {
         : w.enemies
     const enemy = state.view.target(e.clientX, e.clientY, enemies, w.players[state.me])
     hover = enemy?.id
-    pointer = enemy ? { x: enemy.x, z: enemy.z } : state.view.aim(e.clientX, e.clientY)
+    if (ground) return enemy ? { x: enemy.x, z: enemy.z } : state.view.aim(e.clientX, e.clientY)
   }
   function forgetAim() {
-    cursor = pointer = hover = null
+    cursor = hover = null
+    hoverAfter = 0
   }
   function rotate(dx, dy) {
     if (state.guide) state.guide.steer = false
@@ -79,13 +88,13 @@ export function controls(state, open, back) {
     gesture = null
     canvas.classList.remove('orbiting')
   }
-  function press(id, cast, auto) {
+  function press(id, cast, auto, point) {
     state.guide = state.departure = null
     if (cast === 5) {
       action = 'potion'
       return
     }
-    const input = { id, cast, auto }
+    const input = { id, cast, auto, point }
     pending = input
     held.set(id, input)
   }
@@ -132,14 +141,13 @@ export function controls(state, open, back) {
     state.guide = state.departure = null
     keys.clear()
     held.clear()
-    pointer = cursor = pending = moveGoal = action = hover = stickId = null
-    stickX = stickZ = 0
-    stick.firstElementChild.style.transform = ''
+    forgetAim()
+    pending = moveGoal = action = null
+    stopStick()
   }
   function input() {
     if (!playing()) return { cast: -1 }
     const p = state.world.players[state.me]
-    if (cursor) aimAt(cursor)
     const moves = (key, arrow) => Number(keys.has(key) || (!state.vista && keys.has(arrow)))
     let x = stickX + padX + moves('KeyD', 'ArrowRight') - moves('KeyA', 'ArrowLeft')
     let z = stickZ + padZ + moves('KeyS', 'ArrowDown') - moves('KeyW', 'ArrowUp')
@@ -169,9 +177,20 @@ export function controls(state, open, back) {
         z = dz / d
       } else moveGoal = null
     }
-    const meta = pending ?? Array.from(held.values()).at(-1)
+    let meta = pending
+    if (!meta && held.size) for (const active of held.values()) meta = active
     const cast = meta?.cast ?? -1
-    let target = meta?.auto ? null : pointer
+    // Hover needs only the screen-space enemy pick. Terrain marching (up
+    // to 100 height samples) belongs to a manual cast or a deliberate tap.
+    let target = meta?.point
+    if (cursor && !target) {
+      const manual = meta && !meta.auto && !(cast === 3 && (x || z))
+      const now = performance.now()
+      if (manual || now >= hoverAfter) {
+        target = aimAt(cursor, manual)
+        hoverAfter = now + 1000 / 30
+      }
+    }
     if (cast === 3 && !target && state.vista) {
       const ahead = relative(0, -10, state.view.yaw)
       target = { x: p.x + ahead.x, z: p.z + ahead.z }
@@ -185,13 +204,13 @@ export function controls(state, open, back) {
     return data
   }
   window.addEventListener('keydown', (e) => {
-    if (state.loading || e.altKey || e.ctrlKey || e.metaKey) return
+    if (state.loading || e.altKey || e.ctrlKey || e.metaKey || e.isComposing) return
     if (e.code === 'Escape') {
       e.preventDefault()
       if (!e.repeat) back()
       return
     }
-    if (e.target.matches('input,select')) return
+    if (e.target.matches('input,select,textarea') || e.target.isContentEditable) return
     if (!state.world || state.chat) return
     if (e.code === 'KeyU' && playing() && !e.repeat) return open('hideHud')
     if (e.code === 'KeyP' && playing() && !e.repeat) return open('vista')
@@ -205,7 +224,11 @@ export function controls(state, open, back) {
       e.preventDefault()
       return open('chat')
     }
-    if (e.code === 'KeyJ' && ['stories', 'dialogue', 'pilgrims', 'elder', 'vows'].includes(state.panel) && !e.repeat)
+    if (
+      e.code === 'KeyJ' &&
+      ['stories', 'dialogue', 'pilgrims', 'elder', 'vows'].includes(state.panel) &&
+      !e.repeat
+    )
       return open('')
     if (e.code === 'KeyC' && state.panel === 'ascent' && !e.repeat) return open('')
     if (e.code in menus && !e.repeat) {
@@ -217,6 +240,8 @@ export function controls(state, open, back) {
     }
     if (!playing()) return
     if (e.code === 'Space' || e.code.startsWith('Arrow')) e.preventDefault()
+    if (e.code === 'Minus' || e.code === 'NumpadSubtract') return state.view.zoom(0.1)
+    if (e.code === 'Equal' || e.code === 'NumpadAdd') return state.view.zoom(-0.1)
     if (e.repeat) return
     keys.add(e.code)
     if (e.code in hotkeys) press(e.code, hotkeys[e.code], e.code.startsWith('Digit'))
@@ -224,7 +249,6 @@ export function controls(state, open, back) {
     if (e.code === 'KeyX') action = 'ultimate'
     if (e.code === 'KeyF') action = 'potion'
     if (e.code === 'KeyR') action = 'pickup'
-    if (e.code === 'Minus' || e.code === 'Equal') state.view.zoom(e.code === 'Minus' ? 0.1 : -0.1)
   })
   window.addEventListener('keyup', (e) => {
     keys.delete(e.code)
@@ -237,7 +261,7 @@ export function controls(state, open, back) {
     (e) => {
       if (playing()) {
         e.preventDefault()
-        state.view.zoom(Math.sign(e.deltaY) * 0.075)
+        state.view.zoom(wheelZoom(e))
       }
     },
     { passive: false },
@@ -247,6 +271,16 @@ export function controls(state, open, back) {
   canvas.addEventListener('pointermove', (e) => {
     if (!playing()) return
     const g = gesture
+    if (g?.second) {
+      const point = g.id === e.pointerId ? g : g.second
+      if (point.id !== e.pointerId) return
+      // Ratios compose across the separate move events from each finger.
+      const before = pinchSpan(g)
+      point.x = e.clientX
+      point.y = e.clientY
+      state.view.zoom(0.54 * Math.log(before / pinchSpan(g)))
+      return
+    }
     if (g && g.id === e.pointerId) {
       const dx = e.clientX - g.x,
         dy = e.clientY - g.y
@@ -263,12 +297,11 @@ export function controls(state, open, back) {
       }
       if (!g.drag && Math.hypot(dx, dy) < 6) return
       clearTimeout(g.timer)
-      g.drag = true
-      canvas.classList.add('orbiting')
-      const scale = Math.PI / Math.min(780, Math.max(300, innerWidth * 0.58))
-      // Preserve turn rates but let short landscape screens reach the sky.
-      const vertical = (Math.PI * 0.65) / Math.max(300, Math.min(560, innerHeight * 0.82))
-      rotate(dx * scale, dy * vertical)
+      if (!g.drag) {
+        g.drag = true
+        canvas.classList.add('orbiting')
+      }
+      rotate(dx * g.scale, dy * g.vertical)
       g.x = e.clientX
       g.y = e.clientY
     } else if (!g?.drag && e.pointerType !== 'touch') {
@@ -276,16 +309,28 @@ export function controls(state, open, back) {
     }
   })
   canvas.addEventListener('pointerdown', (e) => {
-    if (!playing() || gesture) return
-    canvas.setPointerCapture(e.pointerId)
+    if (!playing()) return
     const touch = e.pointerType === 'touch'
+    if (gesture) {
+      if (touch && gesture.touch && !gesture.second) {
+        e.preventDefault()
+        canvas.setPointerCapture(e.pointerId)
+        gesture.drag = true
+        gesture.second = { id: e.pointerId, x: e.clientX, y: e.clientY }
+      }
+      return
+    }
+    canvas.setPointerCapture(e.pointerId)
     if (touch || e.button === 1 || e.button === 2 || e.shiftKey) {
       e.preventDefault()
+      if (touch) forgetAim()
       const g = (gesture = {
         id: e.pointerId,
         x: e.clientX,
         y: e.clientY,
         touch,
+        scale: Math.PI / Math.min(780, Math.max(300, innerWidth * 0.58)),
+        vertical: (Math.PI * 0.65) / Math.max(300, Math.min(560, innerHeight * 0.82)),
         button: e.button,
         shift: e.shiftKey,
       })
@@ -293,28 +338,37 @@ export function controls(state, open, back) {
         g.timer = setTimeout(() => {
           if (gesture !== g || !playing() || g.drag) return
           g.firing = true
-          aimAt(e)
+          cursor = { clientX: e.clientX, clientY: e.clientY }
           press(e.pointerId, 1, false)
         }, 230)
       return
     }
-    aimAt(e)
+    cursor = { clientX: e.clientX, clientY: e.clientY }
     press(e.pointerId, 0, false)
   })
-  canvas.addEventListener('lostpointercapture', (e) => {
-    if (gesture?.id === e.pointerId) releaseGesture()
-    held.delete(e.pointerId)
+  function stopStick() {
+    stickX = stickZ = 0
+    stickId = stickBox = null
+    stick.firstElementChild.style.transform = ''
+  }
+  window.addEventListener('resize', () => {
+    stickBox = null
   })
   function updateStick(e) {
-    const box = stick.getBoundingClientRect()
+    stickBox ??= stick.getBoundingClientRect()
+    const box = stickBox
     const dx = e.clientX - box.x - box.width / 2,
       dz = e.clientY - box.y - box.height / 2
-    const scale = Math.max(box.width * 0.34, Math.hypot(dx, dz))
-    stickX = dx / scale
-    stickZ = dz / scale
+    const radius = Math.max(1, box.width * 0.34)
+    const [x, z] = analog(dx / radius, dz / radius, 0.12)
+    if (x === stickX && z === stickZ) return
+    stickX = x
+    stickZ = z
     stick.firstElementChild.style.transform = 'translate(' + stickX * 70 + '%,' + stickZ * 70 + '%)'
   }
   stick.addEventListener('pointerdown', (e) => {
+    if (!playing() || stickId != null) return
+    forgetAim()
     stickId = e.pointerId
     stick.setPointerCapture(stickId)
     updateStick(e)
@@ -322,25 +376,31 @@ export function controls(state, open, back) {
   stick.addEventListener('pointermove', (e) => {
     if (e.pointerId === stickId) updateStick(e)
   })
-  for (const name of ['pointerup', 'pointercancel'])
-    window.addEventListener(name, (e) => {
-      const g = gesture
-      if (g?.id === e.pointerId) {
-        releaseGesture()
-        if (name === 'pointerup' && playing() && !g.firing && !g.drag && !g.shift) {
-          aimAt(e)
-          if (g.button === 1 || (g.touch && !hover)) moveGoal = pointer?.sky ? null : pointer
-          else press(e.pointerId, g.button === 2 ? 1 : 0, false)
-        }
+  function endPointer(e) {
+    const g = gesture
+    // When either finger lifts the survivor can orbit, never tap.
+    if (g?.second && (g.id === e.pointerId || g.second.id === e.pointerId)) {
+      if (g.id === e.pointerId) Object.assign(g, g.second)
+      g.second = null
+    } else if (g?.id === e.pointerId) {
+      releaseGesture()
+      if (e.type === 'pointerup' && playing() && !g.firing && !g.drag && !g.shift) {
+        const point = aimAt(e, true)
+        if (g.button === 1 || (g.touch && !hover)) moveGoal = point?.sky ? null : point
+        else press(e.pointerId, g.button === 2 ? 1 : 0, false, point)
+        if (g.touch) forgetAim()
       }
-      held.delete(e.pointerId)
-      if (e.pointerId === stickId) {
-        stickX = stickZ = 0
-        stickId = null
-        stick.firstElementChild.style.transform = ''
-      }
-    })
+    }
+    if (e.type !== 'pointerup' && pending?.id === e.pointerId && held.has(e.pointerId)) pending = null
+    held.delete(e.pointerId)
+    if (e.pointerId === stickId) stopStick()
+  }
+  window.addEventListener('pointerup', endPointer)
+  window.addEventListener('pointercancel', endPointer)
+  canvas.addEventListener('lostpointercapture', endPointer)
+  stick.addEventListener('lostpointercapture', endPointer)
   for (const [i, b] of document.querySelectorAll('.skill').entries()) {
+    b.addEventListener('lostpointercapture', endPointer)
     b.onpointerdown = (e) => {
       if (!playing()) return
       e.preventDefault()

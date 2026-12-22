@@ -127,6 +127,16 @@ export function surface(name, normal = false) {
   return t
 }
 
+// Decode and upload the two ground layers before play. The full catalog
+// includes cave interiors and later expeditions, so never upload it all.
+export function warmGround(renderer) {
+  for (const tile of ['forest_ground_04','cobblestone_floor_08']) {
+    for (const normal of [false,true]) {
+      const tex=surface(tile,normal)
+      if (tex.image?.complete && tex.image.naturalWidth) renderer.initTexture(tex)
+    }
+  }
+}
 function landscape(scene, sky) {
   const guide = waystones(scene, surface, glyph, halo)
   // Separate, tileable normal and albedo maps joined along the road network.
@@ -573,21 +583,29 @@ function ruins(scene) {
       light.color.set(f.color || 0xff8938)
       light.intensity = (f.power || 35) * (1 + 0.12 * sin(t * 12 + f.x) + 0.07 * sin(t * 21 + f.z))
     }
-    for (const [i, f] of flames.entries()) {
+    let emberCount = 0
+    for (const f of flames) {
       f.core.visible = f.fire.visible = dist(f) < 36 * 36
+      if (!f.fire.visible) continue
       const flicker = sin(t * 12 + f.x) * 0.09 + sin(t * 21 + f.z) * 0.061
       f.fire.material.opacity = 0.48 + flicker
 
       for (let j = 0; j < 26; j++) {
         const u = (t * (0.55 + (j % 8) * 0.21) + j * 0.371) % 1,
           r = j < 13 ? 0.23 : 0.12
-        const k = (i * 26 + j) * 3
+        const k = emberCount++ * 3
         embers[k] = f.x + r * cos(j * 61 + u * 5) + u * u * 0.29
         embers[k + 1] = f.y + 0.05 + u * (j < 13 ? 0.98 : 1.87)
         embers[k + 2] = f.z + r * sin(j * 91 + u * 3)
       }
     }
-    points.attributes.position.needsUpdate = true
+    motes.visible = emberCount > 0
+    if (emberCount) {
+      points.setDrawRange(0, emberCount)
+      points.attributes.position.clearUpdateRanges()
+      points.attributes.position.addUpdateRange(0, emberCount * 3)
+      points.attributes.position.needsUpdate = true
+    }
     sanctuary.material.opacity = 0.52 + 0.1 * sin(t * 1.7)
     shrines.forEach(({ seal, flare }, i) => {
       const solved = i === 3 ? world.completed : world.seals[i]

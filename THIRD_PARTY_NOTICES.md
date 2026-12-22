@@ -1,4 +1,4 @@
-# Dark Dance 0.27.0 · Third-party notices
+# Dark Dance 0.28.0 · Third-party notices
 
 The project MIT license covers original Dark Dance software. The components below retain their own licenses and copyright notices. Keep these notices with redistributed copies.
 

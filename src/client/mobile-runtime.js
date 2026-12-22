@@ -65,17 +65,17 @@ export function nativeBridge(win, apply) {
 // A long interruption (e.g. backgrounding) is never treated as GPU pressure.
 export function adaptiveGraphics() {
   const levels = [0.6, ...qualities]
-  let ceiling, index, elapsed, frames, smooth, cooldown
+  let ceiling, index, elapsed, frames, smooth, cooldown, capped, stalls
   function reset(quality) {
     ceiling = index = levels.indexOf(quality)
     if (index < 0) ceiling = index = 2
-    elapsed = frames = smooth = 0
+    elapsed = frames = smooth = capped = stalls = 0
     cooldown = 1.5
     return levels[index]
   }
   function sample(delta) {
     if (!Number.isFinite(delta) || delta <= 0 || delta > 0.5) {
-      elapsed = frames = smooth = 0
+      elapsed = frames = smooth = capped = stalls = 0
       cooldown = 1
       return
     }
@@ -85,11 +85,17 @@ export function adaptiveGraphics() {
     }
     elapsed += delta
     frames++
+    if (delta >= 0.031 && delta <= 0.036) capped++
+    if (delta > 0.05) stalls++
     if (elapsed < 2) return
     const fps = frames / elapsed
-    frames = elapsed = 0
-    smooth = fps >= 54 ? smooth + 1 : 0
-    if (fps < 27 && index > 0) index--
+    // A stable 30 Hz display or power-saving mode gains nothing by
+    // descending to a blurry emergency scale. Uneven delivery still counts.
+    const limited = capped >= 0.94 * frames && index <= 2
+    const uneven = stalls >= 4
+    frames = elapsed = capped = stalls = 0
+    smooth = fps >= 54 && !uneven ? smooth + 1 : 0
+    if (!limited && (uneven || fps < (index >= 2 ? 43 : 32)) && index > 0) index--
     else if (smooth >= 4 && index < ceiling) index++
     else return
     smooth = 0
@@ -100,6 +106,26 @@ export function adaptiveGraphics() {
 }
 
 export function renderScale(quality, width, height, dpr, mobile) {
-  const budget = quality >= 2 ? 3000000 : quality >= 1.25 ? 2100000 : 1350000
-  return Math.min(quality, dpr, mobile ? Math.sqrt(budget / Math.max(1, width * height)) : Infinity)
+  // CSS size and mouse/touch coordinates stay independent of these limits.
+  // Even the lowest tiers need distinct budgets on a large Retina display.
+  const budget = mobile
+    ? quality >= 2
+      ? 3000000
+      : quality >= 1.25
+      ? 2100000
+      : quality >= 1
+      ? 1350000
+      : quality >= 0.75
+      ? 810000
+      : 540000
+    : quality >= 2
+    ? 6000000
+    : quality >= 1.25
+    ? 3200000
+    : quality >= 1
+    ? 2000000
+    : quality >= 0.75
+    ? 1180000
+    : 760000
+  return Math.min(quality, dpr, Math.sqrt(budget / Math.max(1, width * height)))
 }

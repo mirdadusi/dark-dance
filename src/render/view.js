@@ -14,6 +14,9 @@ import { castDuration } from '../core/spell-duration.js'
 import { breakableArt } from './world/breakable-art.js'
 import { rifts } from '../expeditions/rifts/rifts.js'
 import { riftArt, riftEffects } from '../expeditions/rifts/rift-art.js'
+import { prepareVisages, uploadVisages } from './actors/visages.js'
+import { present } from './presentation.js'
+import { shadowClock, shadowSize, labelScale } from './frame-budget.js'
 import { renderScale } from '../client/mobile-runtime.js'
 import { vaultSigns } from '../expeditions/vaults/vault-signs.js'
 import { floors, floorAt } from '../expeditions/abyss/abyss-plan.js'
@@ -50,7 +53,7 @@ import { riverPose } from './motion/river-motion.js'
 import { riverLight } from './actors/river-finish.js'
 import { cameraRig, terrainAim, companionFade, residentFade } from './camera.js'
 import { lensClearance } from './lens-clearance.js'
-import { createRealm, halo, glowMap, glyph, surface } from './realm.js'
+import { createRealm, halo, glowMap, glyph, surface, warmGround } from './realm.js'
 export const assets = T.DefaultLoadingManager
 const { cos, sin, PI, random, hypot } = Math
 const TAU = 2 * PI
@@ -131,7 +134,9 @@ export function createView(canvas, labels, settings) {
   const sky = new T.HemisphereLight(0xc2dcff, 0x664a41, 1.05)
   const staff = new T.PointLight(0x5dcdff, 6, 5)
   moon.castShadow = true
-  moon.shadow.mapSize.set(2048, 2048)
+  const refreshShadow = shadowClock()
+  renderer.shadowMap.autoUpdate = false
+  let shadowDirty = true
   Object.assign(moon.shadow.camera, { left: -22, right: 22, bottom: -22, top: 22, near: 0.5, far: 88 })
   moon.shadow.camera.updateProjectionMatrix()
   moon.shadow.bias = -0.00022
@@ -193,14 +198,29 @@ export function createView(canvas, labels, settings) {
     effects = []
   const ray = new T.Raycaster(),
     aimPos = new T.Vector3()
+  let lastWidth, lastHeight, lastDPR, lastQuality
   function resize() {
+    if (!innerWidth || !innerHeight) return
+    if (lastWidth === innerWidth && lastHeight === innerHeight &&
+        lastDPR === devicePixelRatio && lastQuality === settings.quality) return
+    lastWidth = innerWidth
+    lastHeight = innerHeight
+    lastDPR = devicePixelRatio
+    lastQuality = settings.quality
     camera.aspect = innerWidth / innerHeight
     camera.updateProjectionMatrix()
     const ratio = renderScale(settings.quality, innerWidth, innerHeight, devicePixelRatio, settings.mobile)
     renderer.setDrawingBufferSize(innerWidth, innerHeight, ratio)
-    renderer.shadowMap.enabled = settings.quality >= 1
+    const side = shadowSize(settings.quality, settings.mobile)
+    renderer.shadowMap.enabled = !!side
+    if (side !== moon.shadow.mapSize.x) {
+      moon.shadow.map?.dispose()
+      moon.shadow.map = null
+      moon.shadow.mapSize.set(side, side)
+    }
+    shadowDirty = true
     lens.resize()
-    const textScale = settings.mobile ? Math.min(2, devicePixelRatio) : devicePixelRatio
+    const textScale = labelScale(innerWidth, innerHeight, devicePixelRatio)
     if (
       labels.width !== Math.floor(innerWidth * textScale) ||
       labels.height !== Math.floor(innerHeight * textScale)
@@ -211,7 +231,12 @@ export function createView(canvas, labels, settings) {
     }
   }
   resize()
-  window.addEventListener('resize', resize)
+  let resizing = false
+  window.addEventListener('resize', () => {
+    if (resizing) return
+    resizing = true
+    requestAnimationFrame(() => { resizing = false; resize() })
+  })
   function aim(mx, my) {
     ray.setFromCamera({ x: (mx * 2) / innerWidth - 1, y: 1 - (my * 2) / innerHeight }, camera)
     return terrainAim(ray.ray, height, { x: cx, z: cz, yaw: rig.yaw })
@@ -647,7 +672,8 @@ export function createView(canvas, labels, settings) {
     }
   }
   const residents = [...VILLAGES, ...villagers]
-  const merchants = residents.map((v, i) => {
+  const merchants = []
+  function merchant(v, i) {
     const a = createActor(v.trader ? (i ? 'orin' : 'mara') : v.name.toLowerCase())
     a.root.position.copy(at(v.x, v.z))
     const shade = new T.Mesh(shadeGeo, shadowMat)
@@ -655,7 +681,7 @@ export function createView(canvas, labels, settings) {
     a.root.add(shade)
     scene.add(a.root)
     return a
-  })
+  }
   const gateway = glyph(0xffcc88, 2.5, 0.7)
   scene.add(gateway)
   // One persistent capture rune. Its perimeter is the actual server capture radius.
@@ -734,10 +760,13 @@ export function createView(canvas, labels, settings) {
     riverSigns(hero, dt, world)
     citizens(hero, world, dt)
     rubble.tick(world, hero, dt)
-    merchants.forEach((a, i) => {
-      const v = residents[i]
-      a.root.visible = hypot(cx - v.x, cz - v.z) < 22
-      if (!a.root.visible) return
+    residents.forEach((v, i) => {
+      if ((cx - v.x) ** 2 + (cz - v.z) ** 2 >= 22 ** 2) {
+        if (merchants[i]) merchants[i].root.visible = false
+        return
+      }
+      const a = merchants[i] ??= merchant(v, i)
+      a.root.visible = true
       const fade = residentFade(cx, cz, camera.position, a.root.position)
       a.animate(t, dt, { fade })
       a.root.rotation.y = T.MathUtils.clamp(
@@ -787,7 +816,7 @@ export function createView(canvas, labels, settings) {
       }
     }
   }
-  function updateActor(p, me, dt, hover, clan, rival, world) {
+  function updateActor(p, me, dt, hover, clan, rival, world, network) {
     const hunt = hunts[p.hunt]
     const rank = ranks[p.rank || 0]
     const look = expeditionCast(p)
@@ -840,14 +869,16 @@ export function createView(canvas, labels, settings) {
     a.seen = true
     a.root.visible = true
     a.died = null
+    const pos = !network ? p : p.id === me ? heroTrack :
+      present(a.track ??= {}, p, world.time, dt, p.gust ? 9 : 3)
     const here = a.root.position,
-      dest = at(p.x, p.z)
-    if (!p.kind && interiorAt(p.x) < 0) dest.y = Math.max(-0.73, height(p.x, p.z))
+      dest = at(pos.x, pos.z)
+    if (!p.kind && interiorAt(pos.x) < 0) dest.y = Math.max(-0.73, height(pos.x, pos.z))
     if (p.gust) dest.y += airLift(p)
     a.shadow.visible = !p.gust
     const d = here.distanceTo(dest)
     const movingAngle = Math.atan2(dest.x - here.x, dest.z - here.z)
-    const moveFraction = d > (p.gust ? 9 : 3) ? 1 : 1 - Math.exp(-dt * (p.gust ? 12 : 21))
+    const moveFraction = network || d > (p.gust ? 9 : 3) ? 1 : 1 - Math.exp(-dt * (p.gust ? 12 : 21))
     here.lerp(dest, moveFraction)
     // A monster may enter the visible area halfway through its wind-up.
     // Start a shortened gather if its original attack event was out of view.
@@ -1039,6 +1070,7 @@ export function createView(canvas, labels, settings) {
   function clearActors() {
     for (const a of actors.values()) discardActor(a)
     actors.clear()
+    heroTrack = {}
     for (const m of [shots, loot]) {
       for (const o of m.values()) destroy(scene, o)
       m.clear()
@@ -1051,16 +1083,18 @@ export function createView(canvas, labels, settings) {
     rig.reset()
   }
   const pile = new Map()
-  function render(world, me, dt, events, hover) {
+  let heroTrack = {}, primed = false
+  function render(world, me, dt, events, hover, network = false) {
     const hero = world.players[me]
     t += dt
     for (const e of events) if (hypot(e.x - hero.x, e.z - hero.z) < 31) respond(e, me)
     // Match the visible actor's XZ filtering. A teleport snaps all axes,
     // including small offsets, before testing the new surroundings.
     const jumped = (hero.x - cx) ** 2 + (hero.z - cz) ** 2 > (hero.gust ? 81 : 9) || !actors.has(me)
-    const follow = (v, d) => (jumped ? d : T.MathUtils.damp(v, d, 21, dt))
-    cx = follow(cx, hero.x)
-    cz = follow(cz, hero.z)
+    const pos = network ? present(heroTrack, hero, world.time, dt, hero.gust ? 9 : 3) : hero
+    const follow = (v, d) => (jumped || network ? d : T.MathUtils.damp(v, d, 21, dt))
+    cx = follow(cx, pos.x)
+    cz = follow(cz, pos.z)
     const elevation = height(cx, cz) + airLift(hero)
     cy = jumped ? elevation : T.MathUtils.damp(cy, elevation, 12, dt)
     if (jumped) panX = panZ = 0
@@ -1216,7 +1250,7 @@ export function createView(canvas, labels, settings) {
     for (const a of actors.values()) a.seen = false
     const near = (p) => hypot(p.x - cx, p.z - cz) < 27
     for (const p of [...Object.values(world.players), ...world.enemies])
-      if (near(p)) updateActor(p, me, dt, hover, world.clans[p.clan], !p.kind && opponent(world, hero, p), world)
+      if (near(p)) updateActor(p, me, dt, hover, world.clans[p.clan], !p.kind && opponent(world, hero, p), world, network)
     companionLabels(actors.get(me), hero)
     for (const [id, a] of actors) {
       if (a.seen) continue
@@ -1257,7 +1291,8 @@ export function createView(canvas, labels, settings) {
         shots.set(b.id, obj)
       }
       obj.visible = true
-      obj.position.copy(at(b.x, b.z, 1.12))
+      const flight = network ? present(obj.userData.flight ??= {}, b, world.time, dt, 7) : b
+      obj.position.copy(at(flight.x, flight.z, 1.12))
       if (obj.userData.launch) {
         const f = (t - obj.userData.fired) / 0.18
         if (f < 1) obj.position.addScaledVector(obj.userData.launch, 1 - T.MathUtils.smoothstep(f, 0, 1))
@@ -1340,10 +1375,39 @@ export function createView(canvas, labels, settings) {
     }
     dustPos.needsUpdate = true
     if (entranceShot) titleCard(ctx, floor, lord, innerWidth, innerHeight)
+    if (renderer.shadowMap.enabled) {
+      renderer.shadowMap.needsUpdate = refreshShadow(t, jumped || shadowDirty, settings.quality >= 2)
+      shadowDirty = false
+    }
     lens.render(scene, camera)
+    // The first update streams the nearby plots. Queue their off-camera
+    // material variants now, before the first turn reveals them all at once.
+    if (jumped && !primed) {
+      primed = true
+      lens.prepare(scene, camera)
+    }
   }
   return {
     portrait: conversation(),
+    prepare() {
+      // Keep exactly one material instance per common missile variant.
+      // This also keeps their GPU programs alive between casts. These
+      // unplaced samples take part in compilation only, never drawing.
+      prepareVisages()
+      const samples = new T.Group()
+      samples.visible = false
+      for (let style = 0; style < 3; style++) {
+        const sample = new T.Group()
+        styleMissile(sample, { kind: 'fire', style, vx: 0, vz: 1 }, 0xff6017)
+        samples.add(sample)
+      }
+      scene.add(samples)
+      return lens.prepare(scene, camera)
+    },
+    uploadTerrain() {
+      warmGround(renderer)
+      uploadVisages(renderer)
+    },
     render,
     aim,
     target,

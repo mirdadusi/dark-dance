@@ -161,7 +161,7 @@ function softTissue(p, x, y) {
 }
 
 export function sculpt(g, p, distant = false) {
-  const start = g.xyz.length / 3
+  const start = g.vertexCount
   const { skin: base, hair, age, brow, jaw, nose } = p
   const skin = [base, p.mage === 'man' && !p.darkElf ? 0.038 : 0.03, p.mage ? -2.14 : -2]
   const strand = [hair, 0.03, -3]

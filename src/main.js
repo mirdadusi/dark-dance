@@ -41,6 +41,7 @@ import { activeStory, speakers, speakerAt } from './world/stories.js'
 import { passerby, streetPeople } from './world/streets.js'
 import './client/styles/base.css'
 import './client/gamepad.css'
+import { frameReport } from './client/frame-report.js'
 import { adaptiveGraphics, mobileDevice, nativeBridge } from './client/mobile-runtime.js'
 import { lineageOf, likeness, mageLook, traits } from './core/lineage.js'
 import { mageChoice, mountChoice, mirrorLink, mirrorPanel, mountMirror } from './client/mage-choice.js'
@@ -105,7 +106,7 @@ import {
   step,
   xpFor,
 } from './core/sim.js'
-import { drawMap } from './client/chart.js'
+import { drawMap, prepareChart } from './client/chart.js'
 import { expeditionAt } from './expeditions/regions.js'
 import { books, chartChanged, journeyAt, voyageTarget } from './expeditions/expedition-ui.js'
 import { expeditionCommand } from './expeditions/expedition-actions.js'
@@ -126,7 +127,10 @@ import { controls, bindings } from './client/controls.js'
 import { audio } from './audio/sound.js'
 
 const $ = (s) => document.querySelector(s)
-const show = (s, on) => ($(s).hidden = !on)
+const show = (s, on) => {
+  const node = $(s)
+  if (node.hidden !== !on) node.hidden = !on
+}
 const put = (s, v) => {
   const el = $(s)
   if (el.textContent !== String(v)) el.textContent = v
@@ -199,6 +203,14 @@ const prefs = {
   ...read('settings'),
 }
 const governor = adaptiveGraphics()
+const performanceReport = frameReport()
+function recentFrames() {
+  const report = performanceReport.read()
+  if (!report || !state.world) return ''
+  const { width, height } = $('#realm')
+  return '<small id="frameReport">Recent play · ' + report.fps + ' fps · longest frame ' +
+    report.worst + ' ms · ' + width + ' × ' + height + ' px</small>'
+}
 const graphics = { mobile: device.mobile, quality: governor.reset(prefs.quality) }
 const newMage = () => (prefs.appearance === 'woman' ? 'woman' : 'man')
 const state = { panel: '', world: null, me: 'me', code: '', loading: false, view: null }
@@ -343,7 +355,7 @@ function vista(on, initial = false) {
     toast(
       on ? 'Landscape' : 'Overhead',
       matchMedia('(pointer:coarse)').matches
-        ? 'Swipe up for skies  ·  Tap the compass to reset'
+        ? 'Swipe up for skies  ·  Pinch to zoom  ·  Tap the compass to reset'
         : 'Right-drag up for skies  ·  Wheel to zoom  ·  Home resets',
       2600,
     )
@@ -374,11 +386,10 @@ function settingsBody() {
       )
       .join('') +
     '</select></label>' +
-    (device.mobile
-      ? '<label>Adaptive resolution <input type="checkbox" id="adaptive" ' +
-        (prefs.adaptive ? 'checked' : '') +
-        '></label><small>Temporarily lower detail when frames slow down. Your chosen quality sets the maximum.</small>'
-      : '') +
+    '<label>Adaptive resolution <input type="checkbox" id="adaptive" ' +
+    (prefs.adaptive ? 'checked' : '') +
+    '></label><small>Reduce rendering work during slowdowns and restore your chosen quality when motion is smooth.</small>' +
+    recentFrames() +
     (device.native ? cmd('nativeSettings', 'Device settings & haptics', 'framed') : '') +
     control.padSettings() +
     cmd('privacy', 'Privacy & safety', 'framed') +
@@ -572,7 +583,7 @@ function open(key, returnTo = '') {
       row('O &nbsp; / &nbsp; L &nbsp; / &nbsp; Enter', 'Friends / Marketplace / Chat') +
       row('U', 'Hide or show HUD outside combat') +
       row('Esc', 'Menu') +
-      '<p><small>Hold a spell to repeat it. Aim with the mouse. On touch, swipe the world to rotate, drag the stick to move and press a spell to auto-aim. Walk over loot to collect it. Stronger gear equips automatically. Waystone travel is free within five steps of a stone. Carry scrolls to teleport in the wilds. Spend gold on training and forging at either village. Customize spells in the spellbook.</small></p>' +
+      '<p><small>Hold a spell to repeat it. Aim with the mouse. On touch, swipe the world to rotate, pinch to zoom, drag the stick to move and press a spell to auto-aim. Walk over loot to collect it. Stronger gear equips automatically. Waystone travel is free within five steps of a stone. Carry scrolls to teleport in the wilds. Spend gold on training and forging at either village. Customize spells in the spellbook.</small></p>' +
       '<details id="licenses"><summary>Licenses &amp; credits</summary><div>Loading…</div></details>' +
       cmd('done', 'Understood', 'framed')
   }
@@ -1079,6 +1090,8 @@ function disconnect() {
   ws?.close()
 }
 function home(message = '') {
+  lastHudWorld = null
+  performanceReport.reset()
   const menu = shared() ? 'login' : gate(state.panel) ? state.panel : 'coop'
   const enteredName = $('#accountName')?.value
   if (self()) {
@@ -1112,9 +1125,14 @@ async function initialize() {
     const ready = new Promise((resolve) => {
       assets.onLoad = resolve
     })
-    state.view = createView($('#realm'), $('#labels'), graphics)
+    const view = createView($('#realm'), $('#labels'), graphics)
+    const programs = view.prepare()
+    prepareChart()
     await ready
     assets.onLoad = undefined
+    view.uploadTerrain()
+    await programs
+    state.view = view
   } catch (e) {
     console.error(e)
     home()
@@ -1157,13 +1175,14 @@ function play(w, me, code) {
   audio.playing(true)
   state.view.resize()
   vista(read(shared() ? 'realmLandscape' : 'localLandscape') ?? shared(), true)
-  state.view.render(w, me, 0.016, [], null)
+  state.view.render(w, me, 0.016, [], null, online())
+  performanceReport.reset()
   hud()
   if (shared())
     toast(
       'Welcome, ' + self().name,
       matchMedia('(pointer:coarse)').matches
-        ? 'Swipe to look around  ·  Tap the map to explore the cities'
+        ? 'Swipe to look around  ·  Pinch to zoom  ·  Tap the map to travel'
         : 'N for rifts and spell marks  ·  M map  ·  C character',
       4300,
     )
@@ -1585,6 +1604,7 @@ $('#veil').addEventListener('click', (e) => {
 window.addEventListener('pagehide', persist)
 document.addEventListener('visibilitychange', () => {
   if (document.hidden && state.world) {
+    performanceReport.sample(0, false)
     persist()
     governor.sample(0)
     if (!online() && !state.panel) open('pause')
@@ -1925,7 +1945,8 @@ function frame(now) {
   if (document.hidden) return
   control.pollPad(dt)
   if (!state.world) return
-  if (device.mobile && prefs.adaptive && !state.panel) {
+  performanceReport.sample(now, !state.panel)
+  if (prefs.adaptive && !state.panel) {
     const next = governor.sample(elapsed)
     if (next !== undefined) updateGraphics(next)
   }
@@ -1947,9 +1968,16 @@ function frame(now) {
   const events = queue.splice(0)
   if (!state.panel && !state.chat) bridge.feedback(events, state.me, now)
   for (const e of events) feedback(e, events)
-  state.view.render(state.world, state.me, dt, events, control.hover)
-  hud()
+  state.view.render(state.world, state.me, dt, events, control.hover, online())
+  // Overlay data changes with the simulation. Avoid repeating DOM work
+  // on every display refresh between packets, especially on ProMotion.
+  if (!online() || state.world !== lastHudWorld || events.length || now - hudAt >= 50) {
+    hud()
+    lastHudWorld = state.world
+    hudAt = now
+  }
 }
+let lastHudWorld, hudAt = 0
 requestAnimationFrame(frame)
 if (import.meta.env.PROD && 'serviceWorker' in navigator && location.protocol === 'https:') {
   navigator.serviceWorker.register('./vale-worker.js', { scope: './' }).catch(() => {})

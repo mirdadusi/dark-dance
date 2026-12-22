@@ -26,6 +26,10 @@ export function prepareVisages() {
     load('dwarf-faces', copper),
   ]).then((results) => results.every(Boolean)))
 }
+export function uploadVisages(renderer) {
+  for (const { value } of [ink, moon, copper]) if (value) renderer.initTexture(value)
+}
+
 export function attachVisages(uniforms) {
   uniforms.pigment = ink
   uniforms.moonPigment = moon
@@ -71,7 +75,7 @@ export function skinCoordinates(g, start, lady, elf, dwarf) {
   const rows = dwarf ? dwarven : elf ? elven : human
   const center = dwarf ? (lady ? 466 : 1344) : elf ? (lady ? 455 : 1342) : lady ? 449 : 1341
   const side = lady ? 1 : 2
-  for (let i = start; i < g.xyz.length / 3; i++) {
+  for (let i = start; i < g.vertexCount; i++) {
     const j = i * 4,
       code = g.finish[j + 1]
     if (code !== -2.14 && code !== -7) continue

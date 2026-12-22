@@ -1,8 +1,14 @@
-# Dark Dance · A Nail for the Sky
+# Dark Dance · Steady Stride
 
 Dark Dance is a dark fantasy action RPG for the browser, Android and iOS. Explore the Vale as a mage, learn one of six schools of magic and defend the cities when the blood moon rises. Play solo, invite a private party or meet other players in one persistent world.
 
 **[Play online](https://relax.inspaired.tech/dark-dance/)** · [Download version 0.10.0](https://github.com/mirdadusi/dark-dance/releases/tag/v0.10.0) · [Controls](#controls) · [Hosting](#host-online) · [Licenses and credits](#licenses-and-credits)
+
+## Steady Stride · 0.28.0
+
+**Menu → Settings** now shows recent frame rate, the longest frame and 3D resolution after you play. Adaptive resolution works on desktop and mobile. It lowers rendering work when motion slows and can recover to your selected tier. Try Balanced while comparing the same walk and camera turn. Turn adaptation off for a fixed tier. Ultra updates shadows every frame.
+
+Online movement and missiles follow the space between confirmed server positions. The local view prepares common spells before the first cast, reuses geometry across equipment changes and filters fine engraving at distance. Use the [performance guide](vault/guide/frame-time.md) to reproduce a hitch and the [comparison](vault/evidence/steady-stride.md) to interpret the results. Othrys and the rest of the world retain the same cast, quests and saves.
 
 ## A Nail for the Sky · 0.27.0
 
@@ -575,10 +581,10 @@ Open **G** in multiplayer and either found a clan or join an existing one. The l
 | O | Friends and online players in the Ashen Vale |
 | L | Player marketplace in the Ashen Vale |
 | P | Switch between landscape and overhead |
-| Mouse wheel or minus and equals | Zoom |
+| Wheel, trackpad, minus and equals or numpad −/+ | Zoom |
 | Esc | Close a panel or open the game menu |
 
-On a touchscreen, use the lower-left stick or tap ground to move. Hold a spell tile for repeated casting. Tap enemies to aim, the portrait to spend points, the minimap to see the region, and the menu icon for settings. Landscape orientation offers more room for combat.
+On a touchscreen, use the lower-left stick or tap ground to move. Swipe to turn and spread or pinch two fingers on the world to zoom. You can steer, rotate and cast together. Hold a spell tile for repeated casting. Tap enemies to aim, the portrait to spend points, the minimap to see the region, and the menu icon for settings. Landscape orientation offers more room for combat.
 
 ## Host a party on a local network
 
@@ -634,7 +640,7 @@ See [ARTWORK.md](ARTWORK.md) for asset provenance, generation prompts, texture l
 
 ### The Brine Bride
 
-Open the [Vaultbench project](vault/projects/dark-dance.md). Run `npm run check:vault` and `npm run test:bdd` for the 48 requirements and 103 scenarios. Run `node --test tests/eirn.test.js tests/eirn-network.test.js tests/ascent.test.js` for solo, staged two-client and progression checks. After building, run `node tests/eirn-browser.mjs` and `node tests/ascent-browser.mjs`. See [verification scope](vault/evidence/brine-bride.md). Public admission stays at 200.
+Open the [Vaultbench project](vault/projects/dark-dance.md). Run `npm run check:vault` and `npm run test:bdd` for the 53 requirements and 111 scenarios. Run `node --test tests/eirn.test.js tests/eirn-network.test.js tests/ascent.test.js` for solo, staged two-client and progression checks. After building, run `node tests/eirn-browser.mjs` and `node tests/ascent-browser.mjs`. See [verification scope](vault/evidence/brine-bride.md). Public admission stays at 200.
 
 ### Drowned Horizon · 0.16
 

@@ -649,3 +649,241 @@ key {
 #play.lordRevealed #hud {
   visibility: hidden;
 }
+@media (prefers-reduced-motion: reduce) {
+  .orb .fluid:before {
+    animation: none;
+  }
+  .orb .fluid,
+  #bossHp {
+    transition: none;
+  }
+}
+/* Thumb controls use CSS pixels, independent of the 3D drawing buffer.
+   Keep the corner shortcuts outside the active stick and signature spell. */
+@media (pointer: coarse) {
+  #play {
+    --unit: clamp(44px, min(6vw, 8vh), 60px);
+    --tool: clamp(32px, 5vw, 42px);
+    --west: max(var(--edge), env(safe-area-inset-left));
+    --east: max(var(--edge), env(safe-area-inset-right));
+    --south: max(14px, env(safe-area-inset-bottom));
+    --thumb: calc(var(--south) + 56px);
+  }
+  #hud #identity {
+    left: var(--west);
+  }
+  #hud #tracking {
+    right: var(--east);
+  }
+  #hud #identity,
+  #hud #tracking {
+    top: max(var(--edge), env(safe-area-inset-top));
+  }
+  #hud #identity .tools {
+    grid-template-columns: repeat(4, var(--tool));
+    gap: 5px;
+  }
+  #hud #identity .tools button {
+    width: var(--tool);
+    height: var(--tool);
+    font-size: calc(0.44 * var(--tool));
+  }
+  #hud #walk {
+    width: clamp(84px, 12vw, 112px);
+    height: auto;
+    aspect-ratio: 1;
+    left: max(4vw, var(--west));
+    bottom: var(--thumb);
+  }
+  #hud #walk span {
+    will-change: transform;
+  }
+  #hud #bar {
+    bottom: calc(var(--south) + 4px);
+    filter: none;
+  }
+  #hud .orb {
+    width: calc(1.45 * var(--unit));
+  }
+  #hud .sphere span {
+    font-size: calc(0.24 * var(--unit));
+  }
+  #play #hud #interact {
+    bottom: calc(var(--south) + var(--unit) * 1.75);
+    max-width: 55vw;
+    white-space: normal;
+    line-height: 1.1;
+    min-height: 44px;
+  }
+  #play #hud #whispers:not(.typing) {
+    width: auto;
+    bottom: var(--south);
+    left: var(--west);
+    padding: 0;
+  }
+  #hud #openVista {
+    right: var(--east);
+    bottom: var(--south);
+    justify-content: center;
+  }
+  #hud #openVista,
+  #hud #chatPin {
+    width: 44px;
+    height: 44px;
+  }
+  #hud #chatPin {
+    display: grid;
+    place-items: center;
+  }
+  #hud #ultimate {
+    bottom: var(--thumb);
+    right: var(--east);
+    left: auto;
+  }
+  body:not(.usingPad) #hud :is(#openVista, #radar) key,
+  body:not(.usingPad) #hud #ultimate:not(.dim) kbd {
+    display: none;
+  }
+  #hud #bearing,
+  #hud #sundial,
+  #hud #communityTools button {
+    min-height: var(--tool);
+  }
+  #hud #communityTools button {
+    min-width: var(--tool);
+    justify-content: center;
+  }
+  #hud #actions .skill:active {
+    outline: 2px solid #fff4bf;
+    outline-offset: 0;
+  }
+}
+@media (pointer: coarse) and (min-width: 1051px) and (min-height: 521px) {
+  #hud #identity .tools {
+    grid-template-columns: repeat(8, var(--tool));
+  }
+}
+@media (pointer: coarse) and (max-width: 720px) {
+  #hud #walk {
+    bottom: calc(var(--thumb) + 5px);
+  }
+  #hud #actions {
+    gap: 4px;
+    padding: 6px 12px;
+    margin: 0 -7px;
+  }
+  #hud .orb {
+    width: 52px;
+  }
+  #hud .sphere span {
+    font-size: 9px;
+    letter-spacing: -0.02em;
+  }
+  #play #hud #communityTools button span:last-child {
+    display: none;
+  }
+}
+@media (pointer: coarse) and (max-width: 635px) and (orientation: portrait) {
+  /* All six buttons remain in the same order. Move the reservoirs up
+     one row to fit 44px taps on a 320px-wide phone. */
+  #play {
+    --unit: clamp(44px, 12.4vw, 52px);
+    --thumb: calc(var(--south) + var(--unit) + 94px);
+  }
+  #hud #bar {
+    width: calc(100% - 24px);
+    justify-content: center;
+  }
+  #hud #actions {
+    padding: 6px;
+    margin: 0;
+  }
+  #hud .orb {
+    position: absolute;
+    bottom: calc(100% + 13px);
+  }
+  #hud .life {
+    left: 0;
+  }
+  #hud .mana {
+    right: 0;
+  }
+  #play #hud #interact {
+    bottom: calc(var(--south) + var(--unit) + 35px);
+    padding: 4px;
+    width: max-content;
+    max-width: min(60vw, 100vw - 146px);
+  }
+  #play #hud #whispers:not(.typing) {
+    bottom: calc(var(--thumb) + 94px);
+  }
+  #hud #openVista {
+    bottom: var(--thumb);
+  }
+  #hud #ultimate {
+    bottom: calc(var(--thumb) + 54px);
+  }
+  #play #hud #locality {
+    left: auto;
+    transform: none;
+    top: max(var(--edge), env(safe-area-inset-top));
+    right: calc(var(--east) + 97px);
+  }
+  #hud #tracking {
+    max-width: min(42vw, 100vw - var(--west) - var(--east) - 163px);
+  }
+  #hud #locality :is(#zone, .rule, #bossLevel) {
+    display: none;
+  }
+  #play #hud :is(#bearing, #boss) {
+    max-width: calc(100vw - var(--west) - var(--east) - 232px);
+  }
+  #play #hud #bearing {
+    white-space: normal;
+    padding-inline: 1px;
+    line-height: 1.1;
+  }
+}
+@media (pointer: coarse) and (max-height: 520px) and (orientation: landscape) {
+  #play {
+    --tool: 32px;
+    --unit: 44px;
+  }
+  #hud #walk {
+    width: 82px;
+    left: var(--west);
+  }
+  #hud #hero {
+    padding-right: 0;
+  }
+  #play #hud #communityTools button span:last-child {
+    display: none;
+  }
+}
+@media (pointer: coarse) and (max-width: 635px) and (orientation: landscape) {
+  #hud #walk {
+    width: 72px;
+  }
+  #play #hud #interact {
+    bottom: calc(var(--south) + 68px);
+  }
+}
+@media (pointer: coarse) and (max-height: 340px) and (orientation: landscape) {
+  #play {
+    --tool: 28px;
+  }
+  #hud #walk {
+    width: 68px;
+  }
+  #hud #radar {
+    width: 70px;
+  }
+  #hud #tracking #quest {
+    margin-top: 0;
+  }
+}
+@media (pointer: fine) and (min-width: 1051px) {
+  #play.citizen #hud #whispers:not(.typing) {
+    max-width: calc(50vw - 5.85 * var(--unit) - var(--edge));
+  }
+}
