@@ -1,3 +1,4 @@
+import { t as tr } from '../i18n/index.js'
 // Standard Gamepad API button indices. A PlayStation pad uses the same positions.
 export const spells = [7, 6, 4, 1, 5]
 export const shortcuts = { 8: 'quests', 12: 'map', 13: 'book', 14: 'hero', 15: 'gear' }
@@ -168,25 +169,24 @@ export function gamepad(state, back) {
     return pad
   }
   function settings() {
-    const status = !available ? 'Controller access is unavailable in this browser.'
-      : 'Connect a standard controller and press a button, then release it.'
+    const status = !available ? tr('world.controllerAccessIsUnavailableInThis')
+      : tr('world.connectAStandardControllerAndPress')
     return `<section class="padOptions">
-      <label>Controller<input id="gamepad" type="checkbox" ${enabled ? 'checked' : ''} ${available ? '' : 'disabled'}></label>
-      <details><summary>Controller guide</summary>
-      <p>${status} On PlayStation, A / B / X / Y correspond to × / ○ / □ / △.</p>
+      <label>${tr('world.controller')}<input id="gamepad" type="checkbox" ${enabled ? 'checked' : ''} ${available ? '' : 'disabled'}></label>
+      <details><summary>${tr('world.controllerGuide')}</summary>
+      <p>${status} ${tr('world.onPlaystationABXY')}</p>
       <dl>
-        <dt>Left / right stick</dt><dd>Move / look around</dd>
-        <dt>L3 / R3</dt><dd>Face north / switch view</dd>
+        <dt>${tr('world.leftRightStick')}</dt><dd>${tr('world.moveLookAround')}</dd>
+        <dt>L3 / R3</dt><dd>${tr('world.faceNorthSwitchView')}</dd>
         <dt>RT / LT</dt><dd>Arc Bolt / Fireball</dd>
         <dt>LB / RB</dt><dd>Frost Nova / Tempest</dd>
-        <dt>A / B</dt><dd>Interact or collect / Blink</dd>
-        <dt>X / Y</dt><dd>Potion / signature spell</dd>
-        <dt>↑ / ↓</dt><dd>Map / spellbook</dd>
-        <dt>← / →</dt><dd>Talents / gear</dd>
-        <dt>View / Menu</dt><dd>Quests / pause</dd>
+        <dt>A / B</dt><dd>${tr('world.interactOrCollectBlink')}</dd>
+        <dt>X / Y</dt><dd>${tr('world.potionSignatureSpell')}</dd>
+        <dt>↑ / ↓</dt><dd>${tr('world.mapSpellbook')}</dd>
+        <dt>← / →</dt><dd>${tr('world.talentsGear')}</dd>
+        <dt>View / Menu</dt><dd>${tr('world.questsPause')}</dd>
       </dl>
-      Hold to repeat auto-aimed spells. Steer Blink with the left stick.
-      In menus use the D-pad to move, left or right to adjust, the right stick to scroll, A to select and B to go back.
+      ${tr('world.holdToRepeatAutoAimedSpells')}
       </details></section>`
   }
   return { poll, reset: reader.reset, settings }

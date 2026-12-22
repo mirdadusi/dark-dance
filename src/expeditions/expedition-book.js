@@ -1,3 +1,4 @@
+import { t as tr, label as localName } from '../i18n/index.js'
 // The quest rules decide the next action. These shared controls only present it.
 import { WAYPOINTS } from '../world/places.js'
 import { xpUntil } from '../core/ascent.js'
@@ -6,9 +7,9 @@ export function travelCard(p, free, here, { dock, command, style, destination, c
   const action = here ? command : (free ? 'travel:' : 'scroll:1:') + WAYPOINTS.indexOf(dock)
   const disabled = p.combat > 0 || (!here && !free && !p.scrolls[1])
   return `<button data-do="${action}" class="${style}Cross" ${disabled ? 'disabled' : ''}>
-    <b>${here ? 'Board for ' + destination : destination + ' · Lv. ' + levels}</b>
+    <b>${here ? tr('journey.book.boardFor') + destination : destination + tr('journey.book.lv') + levels}</b>
     <small>${
-      here ? crossing : free ? 'Travel to ' + dock.name : dock.name + ' · 1 Passage scroll'
+      here ? crossing : free ? tr('journey.book.travelTo') + dock.name : dock.name + tr('journey.book.1PassageScroll')
     }</small></button>`
 }
 
@@ -34,11 +35,11 @@ export function travelBook(
   const [gold, xp, power] = reward
   const earned = Math.min(xp, xpUntil(p))
   const prize =
-    gold + ' gold' + (earned ? ' · ' + earned + ' XP' : '') + (power ? ' · +' + power + ' power' : '')
+    gold + tr('quest.eirn.gold') + (earned ? ' · ' + earned + ' XP' : '') + (power ? ' · +' + power + tr('journey.book.power') : '')
   return `<section class="seaStory sunStory ${style}Story">
-    <div class="ePortrait sunPortrait"><canvas id="speaker" width="456" height="512" aria-label="Animated portrait"></canvas><strong>${speaker}</strong></div>
-    <div class="eText"><small>${continent} &nbsp; / &nbsp; ${roman[chapter]} of ${roman[chapters - 1]}</small>
-    <h3>${title}</h3><p>“${dialogue}”</p>
+    <div class="ePortrait sunPortrait"><canvas id="speaker" width="456" height="512" aria-label="${tr('journey.book.portrait')}"></canvas><strong>${speaker}</strong></div>
+    <div class="eText"><small>${continent} &nbsp; / &nbsp; ${tr('journey.book.chapter', { chapter: roman[chapter], total: roman[chapters - 1] })}</small>
+    <h3>${title}</h3><p>${tr('journey.city.quoted', { text: dialogue })}</p>
     <div>${hint}</div><small>${claimed || prize}</small>
     ${
       controls ??
@@ -72,7 +73,7 @@ export function routeList(
     .map((i, j) => {
       const here = near(p, i)
       const choice = here && prompt(w, p)
-      const [command, name] = choice || ['guide:' + guide + i, points[i].name]
+      const [command, name] = choice || ['guide:' + guide + i, localName(points[i].name)]
       const [done, suffix = ''] = status(i)
       const disabled = (here && !choice) || (p.combat > 0 && (!here || gates.includes(i)))
       return `<button class="seaStep" data-${attribute}-id="${i}" data-do="${command}" ${

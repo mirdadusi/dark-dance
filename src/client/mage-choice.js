@@ -1,19 +1,20 @@
+import { t as tr } from '../i18n/index.js'
 import { lineages, lineageOf, traits, likeness } from '../core/lineage.js'
 import './mage-choice.css'
 
 const choices = ['woman', 'man']
-const title = (id) => (id === 'woman' ? 'Woman' : 'Man')
+const title = (id) => (id === 'woman' ? tr('entry.woman') : tr('entry.man'))
 
 // Use stills of our sculpt on the entry screens to keep WebGL and the
 // Three.js chunk off the critical sign-in path. The mirror uses the live rig.
-export function mageChoice(appearance, label = 'New mage', lineage = 'human') {
+export function mageChoice(appearance, label = tr('entry.newMage'), lineage = 'human') {
   return `<div class="mageChoice" role="group" aria-label="${label}">
     <span>${label}</span>
     <div class="lineageOptions">${lineages
       .map(
         (row) =>
           `<button type="button" data-lineage="${row.id}" aria-pressed="${row.id === lineage}">${
-            row.title
+            tr('entry.' + row.id)
           }</button>`,
       )
       .join('')}</div>
@@ -51,34 +52,34 @@ export function mountChoice(container, onPick) {
 export function mirrorLink(p) {
   const appearance = p.appearance === 'woman' ? 'woman' : 'man'
   return `<button class="studyMagic mirrorLink" data-do="appearance">
-    <i class="likeness ${likeness(p)}"></i><span>Appearance</span><small>${lineageOf(p).title + ' · '}${title(
+    <i class="likeness ${likeness(p)}"></i><span>${tr('entry.appearance')}</span><small>${lineageOf(p).title + ' · '}${title(
     appearance,
   )} ›</small></button>`
 }
 export function mirrorPanel(p) {
   return `<div class="mirror">
-    <div class="regalia" tabindex="0" role="group" aria-label="Rotate your mage by dragging or using the left and right arrow keys">
-      <canvas id="speaker" width="456" height="512" aria-label="Your mage"></canvas>
-      <small>Drag to turn</small>
+    <div class="regalia" tabindex="0" role="group" aria-label="${tr('entry.rotateYourMageByDraggingOr')}">
+      <canvas id="speaker" width="456" height="512" aria-label="${tr('entry.yourMage')}"></canvas>
+      <small>${tr('entry.dragToTurn')}</small>
     </div>
     <div class="mirrorControls">
-      <div class="mirrorZoom" role="group" aria-label="Preview distance">
-        <button data-zoom="face" aria-pressed="true">Portrait</button>
-        <button data-zoom="armor" aria-pressed="false">Armor</button>
-        <button data-zoom="whole" aria-pressed="false">Full figure</button>
+      <div class="mirrorZoom" role="group" aria-label="${tr('entry.previewDistance')}">
+        <button data-zoom="face" aria-pressed="true">${tr('entry.portrait')}</button>
+        <button data-zoom="armor" aria-pressed="false">${tr('entry.armor')}</button>
+        <button data-zoom="whole" aria-pressed="false">${tr('entry.fullFigure')}</button>
       </div>
-      <label class="mirrorFocus">Zoom
-        <input type="range" min="100" max="155" step="5" value="100" aria-label="Zoom">
+      <label class="mirrorFocus">${tr('entry.zoom')}
+        <input type="range" min="100" max="155" step="5" value="100" aria-label="${tr('entry.zoom')}">
         <output>100%</output>
       </label>
-      <div class="mirrorZoom" role="group" aria-label="Lighting">
-        <button data-light="studio" aria-pressed="true">Studio</button>
-        <button data-light="dawn" aria-pressed="false">Dawn</button>
-        <button data-light="forge" aria-pressed="false">Forge</button>
+      <div class="mirrorZoom" role="group" aria-label="${tr('entry.lighting')}">
+        <button data-light="studio" aria-pressed="true">${tr('entry.studio')}</button>
+        <button data-light="dawn" aria-pressed="false">${tr('entry.dawn')}</button>
+        <button data-light="forge" aria-pressed="false">${tr('entry.forge')}</button>
       </div>
-      ${mageChoice(p.appearance, 'Your mage', lineageOf(p).id)}
-      <p>Your equipment, spells and progress stay with you.</p>
-      <button class="primary" id="keepAppearance">Apply</button>
+      ${mageChoice(p.appearance, tr('entry.yourMage'), lineageOf(p).id)}
+      <p>${tr('entry.yourEquipmentSpellsAndProgressStay')}</p>
+      <button class="primary" id="keepAppearance">${tr('entry.apply')}</button>
     </div>
   </div>`
 }

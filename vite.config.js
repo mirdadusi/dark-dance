@@ -28,6 +28,10 @@ export default defineConfig({
       output: {
         codeSplitting: {
           groups: [
+            // The flat map and the 3D builders both consume these jobs. Keep
+            // this dependency free of Three.js on sign-in and privacy routes.
+            { name: 'slices', test: /src\/render\/slices\.js$/, priority: 20 },
+            { name: 'english', test: /src\/i18n\/en\/.*\.json$/, includeDependenciesRecursively: false },
             {
               name: 'halls',
               includeDependenciesRecursively: false,
@@ -46,6 +50,7 @@ export default defineConfig({
             // The six existing appearances share one set of face and hair builders.
             {
               name: 'faces',
+              includeDependenciesRecursively: false,
               test: /src\/render\/actors\/(mage-court|dark-elf|dwarven-groom|dermis|features|eyes|visages)\.js$/,
             },
             // Cache the self-contained armor builders across changes to the world.

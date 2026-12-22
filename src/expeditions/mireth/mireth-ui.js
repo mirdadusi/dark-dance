@@ -1,3 +1,4 @@
+import { t as tr, message, label as localName } from '../../i18n/index.js'
 import { atYewbridge } from '../othrys/othrys.js'
 import { roots, fogAt, mirethRegion, mirethZone } from './mireth-plan.js'
 import { nearRoot, mirethAction, mirethCommand, mirethFight, mirethRewards, inMirethArena } from './mireth.js'
@@ -7,43 +8,43 @@ import { graft, lights } from './mireth-graft.js'
 const chapters = [
   [
     'A Map of Roots',
-    'The ink runs where the streets once crossed. Hold the tracing to the water. Do you see two windows in the paper?',
-    'Read Iona’s register. Light the lamps at the mill and ferry steps in either order.',
+    tr('journey.mireth.theInkRunsWhereTheStreets'),
+    tr('journey.mireth.readIonasRegisterLightTheLamps'),
   ],
   [
     'One True Reflection',
-    'She planted two orchards. Only one could grow a root.',
-    'Raise the lamp, draw the veil, then raise the lamp again. Strike for four seconds. Step across the path of the reflected bolt.',
+    tr('journey.mireth.shePlantedTwoOrchardsOnlyOne'),
+    tr('journey.mireth.raiseTheLampDrawTheVeil'),
   ],
   [
     'The Hollow Fruit',
-    'I made this seed for a railway. I never thought I’d see it grow.',
-    'Open the pear at Bram’s bench. Match the shape of the seed to the scar on the oldest tree.',
+    tr('journey.mireth.iMadeThisSeedForA'),
+    tr('journey.mireth.openThePearAtBramsBench'),
   ],
   [
     'Iron in the Sap',
-    'Every spring the king feeds a little more of himself to the orchard. Tonight it has reached his throne.',
-    'Cut and bind twice. Strike for six seconds and step out of the sap. Shelter on either raised bed.',
+    tr('journey.mireth.everySpringTheKingFeedsA'),
+    tr('journey.mireth.cutAndBindTwiceStrikeFor'),
   ],
 ]
 const goals = [
-  [1, 'Read the street register'],
-  [18, 'Light the ferry steps'],
-  [3, 'Descend to the Grove'],
-  [8, 'Open the pear in Yewbridge'],
-  [9, 'Find the scar on the oldest tree'],
-  [10, 'Enter the Royal Nursery'],
-  [17, 'Lift the throne seed'],
-  [19, 'Set the rail switch in Yewbridge'],
+  [1, tr('journey.mireth.readTheStreetRegister')],
+  [18, tr('journey.mireth.lightTheFerrySteps')],
+  [3, tr('journey.mireth.descendToTheGrove')],
+  [8, tr('journey.mireth.openThePearInYewbridge')],
+  [9, tr('journey.mireth.findTheScarOnTheOldest')],
+  [10, tr('quest.mireth.enterTheRoyalNursery')],
+  [17, tr('quest.mireth.liftTheThroneSeed')],
+  [19, tr('journey.mireth.setTheRailSwitchInYewbridge')],
 ]
 const signals = {
-  lamp: [6, 'Raise lamp · west'],
-  veil: [7, 'Draw veil · east'],
-  lampAgain: [6, 'Raise the lamp again'],
-  cut: [13, 'Cut root · west'],
-  bind: [14, 'Bind graft · east'],
-  cutAgain: [13, 'Cut the second root'],
-  bindAgain: [14, 'Bind the second graft'],
+  lamp: [6, tr('journey.mireth.raiseLampWest')],
+  veil: [7, tr('journey.mireth.drawVeilEast')],
+  lampAgain: [6, tr('journey.mireth.raiseTheLampAgain')],
+  cut: [13, tr('journey.mireth.cutRootWest')],
+  bind: [14, tr('journey.mireth.bindGraftEast')],
+  cutAgain: [13, tr('journey.mireth.cutTheSecondRoot')],
+  bindAgain: [14, tr('journey.mireth.bindTheSecondGraft')],
 }
 const gates = [0, 3, 4, 10, 11, 15, 16]
 const encounter = (q) => (q < 2 ? 0 : q === 2 ? 1 : q < 5 ? 2 : 3)
@@ -52,7 +53,7 @@ const seconds = (t) => Math.max(0, Math.ceil(t)) + 's'
 export function orchardClock(time) {
   const f = fogAt(time)
   return (
-    (f.warning ? 'Falling spores · fog in ' : f.fog ? 'Spore fog · clears in ' : 'Spore fall in ') +
+    (f.warning ? tr('journey.mireth.fallingSporesFogIn') : f.fog ? tr('journey.mireth.sporeFogClearsIn') : tr('journey.mireth.sporeFallIn')) +
     seconds(f.remaining)
   )
 }
@@ -63,14 +64,14 @@ export function orchardTask(w, p) {
   if (!zone) {
     if (p.othrysQuest === 7)
       return q >= 4 && p.z < 0
-        ? aim(16, 'Hand ferry to Iverfen', 'Return to Halion')
-        : aim(0, 'Reed barge to Tarnholt', 'Return to Halion')
+        ? aim(16, tr('journey.mireth.handFerryToIverfen'), tr('quest.lethra.returnToHalion'))
+        : aim(0, tr('journey.mireth.reedBargeToTarnholt'), tr('quest.lethra.returnToHalion'))
     if (q === 8)
       return p.z < 0
-        ? aim(16, 'Hand ferry to Iverfen', 'Rail restored')
-        : aim(0, 'Reed barge to Tarnholt', 'Rail restored')
-    if (q >= 4 && p.z > 0) return aim(15, 'Hand ferry to Yewbridge')
-    if (q === 1 && p.lamps & 2) return aim(2, 'Light the mill lamp')
+        ? aim(16, tr('journey.mireth.handFerryToIverfen'), tr('journey.mireth.railRestored'))
+        : aim(0, tr('journey.mireth.reedBargeToTarnholt'), tr('journey.mireth.railRestored'))
+    if (q >= 4 && p.z > 0) return aim(15, tr('journey.mireth.handFerryToYewbridge'))
+    if (q === 1 && p.lamps & 2) return aim(2, tr('quest.mireth.lightTheMillLamp'))
     return aim(...goals[q])
   }
   const f = mirethFight(w, zone),
@@ -78,47 +79,47 @@ export function orchardTask(w, p) {
     altar = grove ? 5 : 12,
     lead = altar + 1
   if (!f.fighting) {
-    if (q >= (grove ? 3 : 6)) return aim(altar - 1, roots[altar - 1].name, 'Cleared')
-    if (f.until > w.time) return aim(altar, 'Resting · ' + seconds(f.until - w.time))
+    if (q >= (grove ? 3 : 6)) return aim(altar - 1, localName(roots[altar - 1].name), tr('journey.dhoram.cleared'))
+    if (f.until > w.time) return aim(altar, tr('journey.selka.resting') + seconds(f.until - w.time))
     if (p.drill) {
       const i = (grove ? 20 : 22) + (p.drill % 2)
-      return aim(i, roots[i].name, 'Practice')
+      return aim(i, localName(roots[i].name), tr('journey.avara.practice'))
     }
-    return aim(altar, grove ? 'Awaken Liora' : 'Awaken Orren')
+    return aim(altar, grove ? tr('quest.mireth.awakenLiora') : tr('quest.mireth.awakenOrren'))
   }
-  if (!inMirethArena(p, zone)) return aim(altar, 'Join the fight')
+  if (!inMirethArena(p, zone)) return aim(altar, tr('journey.dhoram.joinTheFight'))
   const timer = ' · ' + seconds(f.remaining)
   if (f.phase === 'strike')
     return aim(
       altar,
-      (grove ? 'Cross your trail' : 'Sidestep the sap') + timer,
-      grove ? 'Strike Liora' : 'Strike Orren',
+      (grove ? tr('journey.mireth.crossYourTrail') : tr('journey.mireth.sidestepTheSap')) + timer,
+      grove ? tr('journey.mireth.strikeLiora') : tr('journey.mireth.strikeOrren'),
     )
   if (f.phase === 'warning')
     return aim(
       grove ? 6 : p.x < roots[12].x ? 13 : 14,
-      (grove ? 'Stand in the rooted pool' : 'Climb onto a dry bed') + timer,
-      'Take cover',
+      (grove ? tr('journey.mireth.standInTheRootedPool') : tr('journey.mireth.climbOntoADryBed')) + timer,
+      tr('journey.avara.takeCover'),
     )
   if (f.phase === 'rest')
-    return aim(lead, (f.unassisted ? 'Solo lever ready' : 'Take position') + timer, 'Recovery')
+    return aim(lead, (f.unassisted ? tr('journey.lethra.soloLeverReady') : tr('journey.lethra.takePosition')) + timer, tr('journey.selka.recovery'))
   const [station, hint] = signals[f.phase]
   if (station !== lead) {
-    if (f.duo && f.first === p.id) return aim(lead, 'Partner answers' + timer, 'Hold position')
-    if (!f.duo && nearRoot(p, lead)) return aim(lead, 'Use the solo lever' + timer, 'Solo')
+    if (f.duo && f.first === p.id) return aim(lead, tr('journey.dhoram.partnerAnswers') + timer, tr('journey.selka.holdPosition'))
+    if (!f.duo && nearRoot(p, lead)) return aim(lead, tr('journey.selka.useTheSoloLever') + timer, 'Solo')
   }
-  return aim(station, hint + timer, f.duo ? 'Duet' : 'Solo')
+  return aim(station, hint + timer, f.duo ? tr('journey.dhoram.duet') : 'Solo')
 }
 export function orchardPrompt(w, p) {
-  if (atYewbridge(p)) return ['rail:0', 'Board the cliff railway to Othrys']
+  if (atYewbridge(p)) return ['rail:0', tr('journey.mireth.boardTheCliffRailwayToOthrys')]
   const i = stop(p)
   if (i < 0) return
-  const label = mirethAction(w, p, i)
+  const label = message(mirethAction(w, p, i))
   if (label) return [[1, 2, 8, 9, 17, 18, 19].includes(i) ? 'orchard' : mirethCommand(w, i), label]
-  if (roots[i].zone === 0) return ['orchard', 'Read the street register']
+  if (roots[i].zone === 0) return ['orchard', tr('journey.mireth.readTheStreetRegister')]
 }
 export function orchardObjective(w, p) {
-  if (atYewbridge(p)) return ['Othrys · Lv. 56–61', 'Cliff railway to Chalkhaven']
+  if (atYewbridge(p)) return [tr('journey.mireth.othrysLv5661'), tr('journey.mireth.cliffRailwayToChalkhaven')]
   const goal = orchardTask(w, p)
   return [goal.name, goal.hint]
 }
@@ -127,40 +128,40 @@ export function orchardBook(w, p) {
   const q = p.mirethQuest,
     n = encounter(q),
     i = stop(p)
-  const label = i >= 0 && mirethAction(w, p, i)
+  const label = i >= 0 && message(mirethAction(w, p, i))
   let [title, dialogue, hint] = chapters[n]
   if (q === 1) {
-    dialogue = 'Two names are missing. Give them back their lights and the water will remember the stair.'
-    hint = 'The lamps keep their light when you leave.' + lights(p.lamps)
+    dialogue = tr('journey.mireth.twoNamesAreMissingGiveThem')
+    hint = tr('journey.mireth.theLampsKeepTheirLightWhen') + lights(p.lamps)
   }
-  if (q === 2 || q === 5) hint += ' Trade every second cue. Alone, use the first control again.'
+  if (q === 2 || q === 5) hint += tr('journey.mireth.tradeEverySecondCueAloneUse')
   if (q === 4) {
-    title = 'The iron seed'
-    dialogue = 'Three straight edges. Three marks in the bark.'
-    hint = 'Choose the scar that fits the three sides of the seed.'
+    title = tr('journey.mireth.theIronSeed')
+    dialogue = tr('journey.mireth.threeStraightEdgesThreeMarksIn')
+    hint = tr('journey.mireth.chooseTheScarThatFitsThe')
   }
   if (q >= 6) {
-    title = q === 8 ? 'The Orchard Below' : 'The buried railway'
+    title = q === 8 ? tr('journey.book.theOrchardBelow') : tr('journey.mireth.theBuriedRailway')
     dialogue =
       q === 8
-        ? 'Listen. The rails are singing all the way up the cliff.'
-        : 'Take the pin from the throne and try it in the switch. Gently, now.'
+        ? tr('journey.mireth.listenTheRailsAreSingingAll')
+        : tr('journey.mireth.takeThePinFromTheThrone')
     hint =
       q === 6
-        ? 'Lift the seed outside the Nursery.'
+        ? tr('journey.mireth.liftTheSeedOutsideTheNursery')
         : q === 7
-        ? 'Return to the rail switch in Yewbridge.'
-        : 'The train to Othrys is waiting on the centre platform in Yewbridge.'
+        ? tr('journey.mireth.returnToTheRailSwitchIn')
+        : tr('journey.mireth.theTrainToOthrysIsWaiting')
   }
   if (i === 24 || i === 25) {
-    title = 'The two walks'
-    dialogue = 'In green rain the boughs still breathe.'
+    title = tr('journey.mireth.theTwoWalks')
+    dialogue = tr('journey.mireth.inGreenRainTheBoughsStill')
     hint =
-      'Follow the high leaves east or the lamps west. Choose a destination from this bank to stay on its walk.'
+      tr('journey.mireth.followTheHighLeavesEastOr')
   }
   return travelBook(p, {
     style: 'orchard',
-    speaker: q < 3 ? 'Iona · Archivist' : 'Bram · Founder',
+    speaker: q < 3 ? tr('journey.mireth.ionaArchivist') : tr('journey.mireth.bramFounder'),
     continent: 'Mireth',
     chapter: n,
     chapters: 4,
@@ -168,7 +169,7 @@ export function orchardBook(w, p) {
     dialogue,
     hint,
     reward: mirethRewards[n],
-    claimed: q >= 6 ? 'Four chapters claimed' : null,
+    claimed: q >= 6 ? tr('journey.lethra.fourChaptersClaimed') : null,
     action: label && !(p.combat > 0 && gates.includes(i)) ? [mirethCommand(w, i), label] : null,
     controls: q === 4 && i === 9 ? graft() : null,
     goal: orchardTask(w, p),
@@ -186,7 +187,7 @@ export function orchardRoutes(w, p) {
     guide: 'root',
     gates,
     action: 'orchard',
-    label: mirethRegion(p) + ' · Street register',
+    label: mirethRegion(p) + tr('journey.mireth.streetRegister'),
     style: 'orchard',
     attribute: 'root',
     connecting: zone
@@ -198,9 +199,9 @@ export function orchardRoutes(w, p) {
         `<button class="railCross" data-do="${atYewbridge(p) ? 'rail:0' : 'guide:root' + roots.length}" ${
           p.combat > 0 ? 'disabled' : ''
         }>
-          ${atYewbridge(p) ? 'Board for Othrys' : 'Othrys · Lv. 56–61'}
+          ${atYewbridge(p) ? tr('journey.mireth.boardForOthrys') : tr('journey.mireth.othrysLv5661')}
           <small>${
-            atYewbridge(p) ? 'Free cliff railway to Chalkhaven' : 'Walk to the train in Yewbridge →'
+            atYewbridge(p) ? tr('journey.mireth.freeCliffRailwayToChalkhaven') : tr('journey.mireth.walkToTheTrainInYewbridge')
           }</small>
         </button>`,
     status(i) {
@@ -212,7 +213,7 @@ export function orchardRoutes(w, p) {
           : q >= ({ 1: 1, 3: 3, 8: 4, 9: 5, 10: 6, 17: 7, 19: 8 }[i] ?? Infinity)
       const locked = q < ({ 3: 2, 10: 5, 15: 4, 16: 4 }[i] ?? 0)
       const d = Math.round(Math.hypot(roots[i].x - p.x, roots[i].z - p.z))
-      return [done, locked ? ' · Sealed' : d >= 40 ? ' · ' + d + ' m' : '']
+      return [done, locked ? tr('journey.lethra.sealed') : d >= 40 ? ' · ' + d + ' m' : '']
     },
   })
 }

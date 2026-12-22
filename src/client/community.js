@@ -1,3 +1,5 @@
+import { languageSelect } from './language.js'
+import { t as tr, message as systemText } from '../i18n/index.js'
 import './community.css'
 import { conduct } from './safety-ui.js'
 import { mageChoice } from './mage-choice.js'
@@ -17,54 +19,61 @@ export function gateway(last, login, saved, appearance, accepted, lineage) {
     appearance === 'woman' ? 'woman' : 'man'
   }"><strong>Dark Dance</strong><span>A Nail for the Sky</span></aside>
   <div class="gateway">
-    <div class="census" role="status">Connecting to the Vale…</div>
-    <p class="gateLore">Ride the cliff railway from Yewbridge to Othrys. When the dust rises, take cover. The stars are about to fall.</p>
+    ${languageSelect()}
+    <div class="census" role="status">${tr('entry.connectingToTheVale')}</div>
+    <p class="gateLore">${tr('entry.rideTheCliffRailwayFromYewbridge')}</p>
     <div class="socialTabs">
-      <button data-do="register" aria-pressed="${!login}">Create account</button>
-      <button data-do="login" aria-pressed="${login}">Sign in</button>
+      <button data-do="register" aria-pressed="${!login}">${tr('entry.createAccount')}</button>
+      <button data-do="login" aria-pressed="${login}">${tr('entry.signIn')}</button>
     </div>
     ${
       login
         ? !saved
-          ? mageChoice(appearance, 'Solo mage', lineage)
+          ? mageChoice(appearance, tr('entry.soloMage'), lineage)
           : ''
-        : mageChoice(appearance, 'New mage', lineage)
+        : mageChoice(appearance, tr('entry.newMage'), lineage)
     }
     <form id="accountForm" method="post" hidden>
       <label>${
-        login ? 'Account name' : 'Mage name'
-      }<input id="accountName" name="username" autocomplete="username" autocapitalize="off" spellcheck="false" maxlength="16" minlength="3" required placeholder="3–16 characters" value="${esc(
-    last || '',
-  )}"></label>
-      <label>Password<input id="pass" type="password" name="password" autocomplete="${
-        login ? 'current-password' : 'new-password'
-      }" placeholder="12–128 characters" minlength="12" maxlength="128" required></label>
+        login ? tr('entry.accountName') : tr('entry.mageName')
+      }<input id="accountName" name="username" autocomplete="username" autocapitalize="off" spellcheck="false" maxlength="16" minlength="3" required placeholder="${tr(
+    'entry.316Characters',
+  )}" value="${esc(last || '')}"></label>
+      <label>${tr('entry.password')}<input id="pass" type="password" name="password" autocomplete="${
+    login ? 'current-password' : 'new-password'
+  }" placeholder="${tr('entry.12128Characters')}" minlength="12" maxlength="128" required></label>
       ${
         login
           ? ''
-          : `<label>Confirm password<input type="password" autocomplete="new-password" id="passAgain" placeholder="Repeat password" maxlength="128" required></label>`
+          : `<label>${tr(
+              'entry.confirmPassword',
+            )}<input type="password" autocomplete="new-password" id="passAgain" placeholder="${tr(
+              'entry.repeatPassword',
+            )}" maxlength="128" required></label>`
       }
-      <small>${
-        login
-          ? 'Sign in with your first mage’s name. Enter realm resumes your last character.'
-          : 'Your first mage’s public name is your sign-in name. Save your password. There is no email recovery.'
-      }</small>
+      <small>${login ? tr('entry.signInWithYourFirstMage') : tr('entry.yourFirstMageSPublicName')}</small>
       ${conduct(login && accepted)}
       <div class="notice" role="alert"></div>
-      <button type="submit" class="primary">${login ? 'Enter realm' : 'Create & enter'}</button>
+      <button type="submit" class="primary">${
+        login ? tr('entry.enterRealm') : tr('entry.createEnter')
+      }</button>
       ${
         login
-          ? '<button type="submit" class="framed" id="chooseCharacters">Choose or create a character</button>'
+          ? `<button type="submit" class="framed" id="chooseCharacters">${tr(
+              'entry.chooseOrCreateACharacter',
+            )}</button>`
           : ''
       }
     </form>
-    <a class="onlinePortal" href="${serverURL}" ${isLocal ? '' : 'hidden'}>Play on inspaired.tech ↗</a>
+    <a class="onlinePortal" href="${serverURL}" ${isLocal ? '' : 'hidden'}>${tr(
+    'entry.playOnInspairedTech',
+  )}</a>
     <div class="otherModes"><button class="separate" data-do="enter">${
-      saved ? 'Continue solo' : 'Play solo'
+      saved ? tr('entry.continueSolo') : tr('entry.playSolo')
     }</button>
-      <button class="separate" data-do="coop">Private party</button>
-      <button class="separate" data-do="help">How to play</button></div>
-      <button class="separate" data-do="privacy">Privacy & safety</button>
+      <button class="separate" data-do="coop">${tr('entry.privateParty')}</button>
+      <button class="separate" data-do="help">${tr('entry.howToPlay')}</button></div>
+      <button class="separate" data-do="privacy">${tr('entry.privacySafety')}</button>
   </div>`
 }
 
@@ -75,8 +84,10 @@ export function mountGateway(login, connect) {
     if (!form.isConnected) return
     const available = s?.available && (location.protocol === 'https:' || isLocal)
     census.textContent = available
-      ? `${isLocal ? 'Local server' : 'Public realm'}  ·  ${s.online} / ${s.capacity} online`
-      : 'The Ashen Vale is unavailable here'
+      ? `${isLocal ? tr('entry.localServer') : tr('entry.publicRealm')}  ·  ${s.online} / ${
+          s.capacity
+        } online`
+      : tr('entry.theAshenValeIsUnavailableHere')
     census.classList.toggle('ready', Boolean(available))
     form.hidden = !available
     if (available && !matchMedia('(pointer:coarse)').matches && document.activeElement === document.body) {
@@ -93,11 +104,11 @@ export function mountGateway(login, connect) {
     const name = $('#accountName').value.trim(),
       password = $('#pass').value
     if (!/^[a-zA-Z][a-zA-Z0-9_-]{2,15}$/.test(name)) {
-      $('.notice').textContent = 'Start with A–Z. Use 3–16 letters, numbers, dashes or underscores.'
+      $('.notice').textContent = tr('entry.startWithAZUse3')
       return
     }
     if (!login && password !== $('#passAgain').value) {
-      $('.notice').textContent = 'The two passwords must match.'
+      $('.notice').textContent = tr('entry.theTwoPasswordsMustMatch')
       return
     }
     const choose = login && e.submitter?.id === 'chooseCharacters'
@@ -114,7 +125,7 @@ export function mountGateway(login, connect) {
 }
 
 function whereabouts(p) {
-  if (!p) return 'Offline'
+  if (!p) return tr('entry.offline')
   const inside = ROOMS[interiorAt(p.x)]
   const village = VILLAGES.find((v) => Math.hypot(p.x - v.x, p.z - v.z) < 11)
   return inside?.name || village?.name || (Math.hypot(p.x, p.z) < 6 ? 'Sanctuary' : 'The Ashen Vale')
@@ -157,10 +168,11 @@ export function community(state, send, toast, reset, report) {
   }
   function write(channelName = channel) {
     if (!world()?.publicRealm || state.panel) return
-    if (roster.privacy?.chat === 'off') return toast('Chat disabled', 'Change it in Privacy & safety.')
+    if (roster.privacy?.chat === 'off')
+      return toast(tr('entry.chatDisabled'), tr('entry.changeItInPrivacySafety'))
     reset()
     if (channelName === 'clan' && !me().clan) {
-      toast('Clan chat', 'Join a clan with G first.')
+      toast(tr('entry.clanChat'), tr('entry.joinAClanWithGFirst'))
       return
     }
     if (channelName !== channel) field.value = ''
@@ -179,9 +191,10 @@ export function community(state, send, toast, reset, report) {
         (m) =>
           `<div class="line">${
             state.chat && m.id !== state.me && m.messageId
-              ? `<button type="button" data-report="${esc(
-                  m.messageId,
-                )}" aria-label="Report message from ${esc(m.name)}">Report</button>`
+              ? `<button type="button" data-report="${esc(m.messageId)}" aria-label="${tr(
+                  'entry.reportMessage',
+                  { name: esc(m.name) },
+                )}">${tr('entry.report')}</button>`
               : ''
           }<b>${esc(m.name)}</b> ${esc(m.text)}</div>`,
       )
@@ -189,21 +202,19 @@ export function community(state, send, toast, reset, report) {
     feed.innerHTML =
       text ||
       `<small>${
-        channel === 'world'
-          ? 'Meet the other mages in the Vale.'
-          : 'Only members of your clan can read this channel.'
+        channel === 'world' ? tr('entry.meetTheOtherMagesInThe') : tr('entry.onlyMembersOfYourClanCan')
       }</small>`
     dock.dataset.scope = channel
     for (const [k, v] of [
-      ['world', 'World'],
-      ['clan', 'Clan'],
+      ['world', tr('entry.world')],
+      ['clan', tr('entry.clan')],
     ]) {
       const btn = dock.querySelector('[data-talk=' + k + ']')
       btn.setAttribute('aria-pressed', String(k === channel))
       btn.textContent = v + (unread[k] ? ' · ' + unread[k] : '')
     }
     $('#chatPin').classList.toggle('pending', !!(unread.world + unread.clan))
-    field.placeholder = channel === 'clan' ? 'Message your clan…' : 'Message the world…'
+    field.placeholder = channel === 'clan' ? tr('entry.messageYourClan') : tr('entry.messageTheWorld')
     feed.scrollTop = feed.scrollHeight
   }
   function update() {
@@ -262,29 +273,40 @@ export function community(state, send, toast, reset, report) {
     }
     if (m.type === 'friends' && !m.message && $('#socialStatus')) $('#socialStatus').textContent = ''
     if (m.message) {
+      const status = systemText(m.message)
       if (state.panel === 'privacy' && m.type === 'friends') return
       const note = $('#socialStatus')
-      if (note) note.textContent = m.message
+      if (note) note.textContent = status
       else if (state.chat) {
-        $('#chatError').textContent = m.message
+        $('#chatError').textContent = status
         setTimeout(() => {
-          if ($('#chatError').textContent === m.message) $('#chatError').textContent = ''
+          if ($('#chatError').textContent === status) $('#chatError').textContent = ''
         }, 4000)
-      } else toast(m.message)
+      } else toast(status)
     }
   }
   function panel() {
     last = ''
     confirm = ''
     if (roster.requests.length) mode = 'friends'
-    return `<div class="companyArt"><span>${esc(me().name)}</span><small>Level ${me().level} · ${esc(
-      world().clans[me().clan]?.name || 'Unsworn',
-    )}</small></div>
+    return `<div class="companyArt"><span>${esc(me().name)}</span><small>${tr('entry.level')} ${
+      me().level
+    } · ${esc(world().clans[me().clan]?.name || tr('entry.unsworn'))}</small></div>
       <div class="socialTabs" id="companyTabs"></div>
-      <form id="seekFriend"><input type="text" aria-label="Friend name" maxlength="16" placeholder="Mage name" required autocomplete="off"><button type="submit" class="framed">Add friend</button></form>
+      <form id="seekFriend"><input type="text" aria-label="${tr(
+        'entry.friendName',
+      )}" maxlength="16" placeholder="${tr(
+      'entry.mageName',
+    )}" required autocomplete="off"><button type="submit" class="framed">${tr(
+      'entry.addFriend',
+    )}</button></form>
       <small role="status" id="socialStatus"></small><div id="companyRows"></div>
-      <div class="warActions"><button class="framed" data-do="clans">Clans</button><button class="framed" data-do="market">Marketplace</button>
-      <button class="framed" data-do="privacy">Privacy & safety</button><button class="framed" data-do="home">Sign out</button></div>`
+      <div class="warActions"><button class="framed" data-do="clans">${tr(
+        'entry.clans',
+      )}</button><button class="framed" data-do="market">${tr('entry.marketplace')}</button>
+      <button class="framed" data-do="privacy">${tr(
+        'entry.privacySafety',
+      )}</button><button class="framed" data-do="home">${tr('entry.signOut')}</button></div>`
   }
   function paint() {
     const rows = $('#companyRows')
@@ -293,15 +315,17 @@ export function community(state, send, toast, reset, report) {
       online = Object.values(players)
     const buttons = (id, list) =>
       list
-        .map(([act, name]) => entry(act, confirm === act + id ? 'Confirm ' + name.toLowerCase() : name, id))
+        .map(([act, name]) =>
+          entry(act, confirm === act + id ? `${tr('entry.confirm')} ` + name.toLowerCase() : name, id),
+        )
         .join('')
     function line(p, list) {
       const live = players[p.id]
       return `<div class="person"><div class="presence ${live ? 'here' : ''}"></div>
-        <div><b>${esc(p.name)}</b><small>Lv. ${live?.level || p.level} · ${esc(
+        <div><b>${esc(p.name)}</b><small>${tr('entry.lv')} ${live?.level || p.level} · ${esc(
         whereabouts(live),
       )}</small></div>
-        <div>${buttons(p.id, [...list, ['report', 'Report']])}</div></div>`
+        <div>${buttons(p.id, [...list, ['report', tr('entry.report')]])}</div></div>`
     }
     const known = (id) =>
       ['friends', 'requests', 'blocked', 'sent'].some((k) => roster[k].some((p) => p.id === id))
@@ -310,32 +334,35 @@ export function community(state, send, toast, reset, report) {
     let contents = ''
     if (mode === 'friends') {
       contents =
-        group('Requests', roster.requests, [
-          ['accept', 'Accept'],
-          ['decline', 'Decline'],
+        group(tr('entry.requests'), roster.requests, [
+          ['accept', tr('entry.accept')],
+          ['decline', tr('entry.decline')],
         ]) +
-        group('Friends', roster.friends, [['remove', 'Remove']]) +
-        group('Sent', roster.sent, [['cancel', 'Cancel']])
-      if (!contents)
-        contents =
-          '<p>Find a mage by name or choose someone in the Realm tab. Friends can see where you’re adventuring.</p>'
+        group(tr('entry.friends'), roster.friends, [['remove', tr('entry.remove')]]) +
+        group(tr('entry.sent'), roster.sent, [['cancel', tr('entry.cancel')]])
+      if (!contents) contents = `<p>${tr('entry.findAMageByNameOr')}</p>`
     } else if (mode === 'realm') {
       for (const p of online) {
         if (p.id === state.me || roster.blocked.some((m) => m.id === p.id)) continue
-        contents += line(p, [...(!known(p.id) ? [['request', 'Add']] : []), ['block', 'Block']])
+        contents += line(p, [
+          ...(!known(p.id) ? [['request', tr('entry.add')]] : []),
+          ['block', tr('entry.block')],
+        ])
       }
-      if (!contents) contents = '<p>No other mages in sight. Share this world with a friend.</p>'
-      contents += `<div class="joinRow"><input id="invite" readonly aria-label="World link" value="${esc(
+      if (!contents) contents = `<p>${tr('entry.noOtherMagesInSightShare')}</p>`
+      contents += `<div class="joinRow"><input id="invite" readonly aria-label="${tr(
+        'entry.worldLink',
+      )}" value="${esc(
         new URL('./?realm=1', location.href).href,
-      )}"><button class="framed" data-do="copy">Copy link</button></div>`
+      )}"><button class="framed" data-do="copy">${tr('entry.copyLink')}</button></div>`
     } else
       contents =
-        group('Blocked', roster.blocked, [['unblock', 'Unblock']]) ||
-        '<p>Block a mage in the Realm tab to hide their messages and stop requests.</p>'
+        group(tr('entry.blocked'), roster.blocked, [['unblock', tr('entry.unblock')]]) ||
+        `<p>${tr('entry.blockAMageInTheRealm')}</p>`
     const tabs =
-      tab('friends', 'Friends · ' + roster.friends.length, mode === 'friends') +
-      tab('realm', 'Realm · ' + online.length, mode === 'realm') +
-      tab('blocked', 'Blocked', mode === 'blocked')
+      tab('friends', `${tr('entry.friends2')} ` + roster.friends.length, mode === 'friends') +
+      tab('realm', `${tr('entry.realm')} ` + online.length, mode === 'realm') +
+      tab('blocked', tr('entry.blocked'), mode === 'blocked')
     if (last === tabs + contents) return
     last = tabs + contents
     $('#companyTabs').innerHTML = tabs

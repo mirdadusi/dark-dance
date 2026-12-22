@@ -4,6 +4,11 @@
 @import '@fontsource/alegreya-sans/latin-700.css';
 @import '@fontsource/cormorant-garamond/latin-600-italic.css';
 
+@import '@fontsource/alegreya-sans/latin-ext-400.css';
+@import '@fontsource/alegreya-sans/latin-ext-500.css';
+@import '@fontsource/alegreya-sans/latin-ext-700.css';
+@import '@fontsource/cormorant-garamond/latin-ext-600-italic.css';
+
 :root {
   color-scheme: dark;
   --display: 'Cinzel Variable', Georgia, serif;

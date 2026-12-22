@@ -1,3 +1,4 @@
+import { t as tr } from '../../i18n/index.js'
 // This clock never advances a simulation or submits an action. A simulated
 // partner answers each paired cue. The player always delivers the strike.
 export function rehearsal(fight, duo = false) {
@@ -47,7 +48,7 @@ export function rehearsal(fight, duo = false) {
     },
     press(slot) {
       if (phase !== 'active' || this.assist) return
-      if (slot !== current().slot) return miss('Needed ' + fight.actions[current().slot].toLowerCase())
+      if (slot !== current().slot) return miss(tr('map.needed', { action: fight.actions[current().slot].toLowerCase() }))
       next()
     },
     advance(dt) {
@@ -60,7 +61,7 @@ export function rehearsal(fight, duo = false) {
         }
       }
       remaining -= dt
-      if (remaining <= 1e-9) miss('The window closed')
+      if (remaining <= 1e-9) miss(tr('map.timeout'))
     },
   }
 }

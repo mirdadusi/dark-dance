@@ -9,7 +9,7 @@ tags: [dark-dance, sdd, bdd, tdd]
 
 Open the repository root in VS Code. In **Vaultbench → Projects → Dark Dance**, expand a requirement to follow its design, implementation and verification. Use **Connections** on a source file to trace a change back to its requirements.
 
-**The Cinder Ring · 0.29.0** has 121 executable examples across 58 requirements. Start with [travel, character slots and duels](../guide/cinder-ring.md) and [the verification report](../evidence/cinder-ring.md). Follow [a displayed frame](../guide/frame-time.md), the [comparison and limits](../evidence/steady-stride.md) or the [previous release](../evidence/nail-for-the-sky.md). To run one, open its Markdown file and choose **Terminal → Run Task → Dark Dance · Run open requirement**.
+**Words of the Vale · 0.30.0** has 131 executable examples across 63 requirements. Start with [languages, travel and counterplay](../guide/languages.md) and [the verification report](../evidence/words.md). For earlier milestones see [character slots and duels](../guide/cinder-ring.md) and [their tests](../evidence/cinder-ring.md). Follow [a displayed frame](../guide/frame-time.md), the [comparison and limits](../evidence/steady-stride.md) or the [previous release](../evidence/nail-for-the-sky.md). To run one, open its Markdown file and choose **Terminal → Run Task → Dark Dance · Run open requirement**.
 
 Board the cliff railway in Yewbridge, [Mireth](../design/mireth.md) for [Othrys](../design/othrys.md). Follow [one wheel lock](../guide/othrys.md) through the game and server. Find [all three routes](../design/moving-heavens.md) under **World Map → Atlas → New Horizons** in the Vale. Every dungeon offers a solo and an assisted rehearsal.
 
@@ -79,5 +79,10 @@ The ferry to Eirn, barge to Orsava and icebreaker to Norrveil are open. Find all
 | How do saves and account identity interact? | [DD-056 · Keep four mages under one identity](../requirements/DD-056-characters.md) |
 | How do I practise and avoid a low arrow? | [DD-057 · Offer an optional in-world guide and timed jumps](../requirements/DD-057-first-steps.md) |
 | Which players can exchange damage? | [DD-058 · Fight by consent and train in the Cinder Ring](../requirements/DD-058-duels.md) |
+| Keep loading responsive through the first visible frame | [DD-059](../requirements/DD-059-arrival.md) |
+| Prepare a city or dungeon before crossing its gates | [DD-060](../requirements/DD-060-crossings.md) |
+| Choose English or Czech per device | [DD-061](../requirements/DD-061-languages.md) |
+| Keep shared identity and game data independent of language | [DD-062](../requirements/DD-062-words.md) |
+| Parry one direct spell and time a counterattack | [DD-063](../requirements/DD-063-counterplay.md) |
 
 Use the [development guide](../workflow.md) for a change, the [architecture](../design/architecture.md) for boundaries and the [test record](../evidence/hour-without-stars.md) for release decisions.

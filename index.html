@@ -15,54 +15,54 @@
 </head>
 <body>
   <main id="play" hidden>
-    <canvas id="realm" aria-label="The Ashen Vale, 3D game world"></canvas>
+    <canvas id="realm" data-i18n-aria="shell.theAshenVale3dGameWorld"></canvas>
     <div class="vignette"></div>
     <div id="hurt"></div>
     <canvas id="labels"></canvas>
     <div id="hud">
       <section id="identity">
-        <button id="hero" data-do="hero" title="Character and talents (C)">
+        <button id="hero" data-do="hero" data-i18n-title="shell.characterAndTalentsC">
           <div class="portrait"><div class="tile"></div><strong id="level">1</strong></div>
           <div class="heroText"><div id="heroName"></div><div class="progress"><div id="xp"></div></div><small id="xpText"></small></div>
         </button>
         <div class="tools">
-          <button data-do="gear" title="Equipment (I)" aria-label="Equipment"><i data-icon="Backpack"></i><key>I</key></button>
-          <button data-do="book" title="Spellbook (K)" aria-label="Spellbook"><i data-icon="BookOpen"></i><key>K</key></button>
-          <button data-do="hero" title="Talents (C)" aria-label="Talents"><i data-icon="Sparkles"></i><key>C</key><span id="credit" hidden></span></button>
-          <button data-do="clans" title="Clans & castles (G)" aria-label="Clans & castles"><i data-icon="Shield"></i><key>G</key></button>
-          <button data-do="scrolls" title="Travel scrolls (B)" aria-label="Travel scrolls"><i data-icon="ScrollText"></i><key>B</key></button>
-          <button data-do="quests" title="Village oaths and city stories (J)" aria-label="Village quests"><i data-icon="BookMarked"></i><key>J</key></button>
-          <button data-do="trade" id="tradeTool" title="Player trade (V)" aria-label="Player trade" hidden><i data-icon="ArrowLeftRight"></i><key>V</key></button>
-          <button data-do="pause" title="Menu (Esc)" aria-label="Game menu"><i data-icon="Menu"></i></button>
+          <button data-do="gear" data-i18n-title="shell.equipmentI" data-i18n-aria="shell.equipment"><i data-icon="Backpack"></i><key>I</key></button>
+          <button data-do="book" data-i18n-title="shell.spellbookK" data-i18n-aria="shell.spellbook"><i data-icon="BookOpen"></i><key>K</key></button>
+          <button data-do="hero" data-i18n-title="shell.talentsC" data-i18n-aria="shell.talents"><i data-icon="Sparkles"></i><key>C</key><span id="credit" hidden></span></button>
+          <button data-do="clans" data-i18n-title="shell.clansCastlesG" data-i18n-aria="shell.clansCastles"><i data-icon="Shield"></i><key>G</key></button>
+          <button data-do="scrolls" data-i18n-title="shell.travelScrollsB" data-i18n-aria="shell.travelScrolls"><i data-icon="ScrollText"></i><key>B</key></button>
+          <button data-do="quests" data-i18n-title="shell.villageOathsAndCityStoriesJ" data-i18n-aria="shell.villageQuests"><i data-icon="BookMarked"></i><key>J</key></button>
+          <button data-do="trade" id="tradeTool" data-i18n-title="shell.playerTradeV" data-i18n-aria="shell.playerTrade" hidden><i data-icon="ArrowLeftRight"></i><key>V</key></button>
+          <button data-do="pause" data-i18n-title="shell.menuEsc" data-i18n-aria="shell.gameMenu"><i data-icon="Menu"></i></button>
         </div>
         <div id="coins"></div><button id="party" data-do="party" hidden></button>
         <div id="communityTools" hidden>
-          <button data-do="friends" title="Friends and online players (O)" aria-label="Friends"><i data-icon="Users"></i><span id="friendCount" hidden></span><span>Friends</span></button>
-          <button data-do="market" title="Marketplace (L)" aria-label="Marketplace"><i data-icon="Store"></i><span>Market</span></button>
+          <button data-do="friends" data-i18n-title="shell.friendsAndOnlinePlayersO" data-i18n-aria="shell.friends"><i data-icon="Users"></i><span id="friendCount" hidden></span><span data-i18n="shell.friends"></span></button>
+          <button data-do="market" data-i18n-title="shell.marketplaceL" data-i18n-aria="shell.marketplace"><i data-icon="Store"></i><span data-i18n="shell.market"></span></button>
         </div>
       </section>
-      <section id="locality"><span id="zone">Hallow Rest</span><small id="bossLevel" hidden></small><div class="rule"></div><button id="bearing" data-do="north" title="Face north (Home)" aria-label="Face north" hidden></button><div id="boss" hidden><div id="bossHp"></div></div></section>
+      <section id="locality"><span id="zone">Hallow Rest</span><small id="bossLevel" hidden></small><div class="rule"></div><button id="bearing" data-do="north" data-i18n-title="shell.faceNorthHome" data-i18n-aria="shell.faceNorth" hidden></button><div id="boss" hidden><div id="bossHp"></div></div></section>
       <section id="tracking">
-        <button id="radar" data-do="map" title="World and city maps (M)" aria-label="World map">
-          <canvas width="320" height="320" id="mini"></canvas><b>N</b><key>M</key>
+        <button id="radar" data-do="map" data-i18n-title="shell.worldAndCityMapsM" data-i18n-aria="shell.worldMap">
+          <canvas width="320" height="320" id="mini"></canvas><b data-i18n="shell.n"></b><key>M</key>
         </button>
-        <button id="sundial" data-do="hunts" aria-label="World time and boss hunts" title="World time and boss hunts (H)"><i data-icon="SunMoon"></i><span id="timeLabel"></span><span id="huntCount" hidden></span></button>
-        <button data-do="map" id="quest"><div><span class="star">✦</span> <span id="questTitle">The Three Seals</span></div><span id="goal"></span></button>
-        <button id="riftTrack" data-do="rifts" title="Rifts and spell marks (N)" hidden></button>
+        <button id="sundial" data-do="hunts" data-i18n-aria="shell.worldTimeAndBossHunts" data-i18n-title="shell.worldTimeAndBossHuntsH"><i data-icon="SunMoon"></i><span id="timeLabel"></span><span id="huntCount" hidden></span></button>
+        <button data-do="map" id="quest"><div><span class="star">✦</span> <span id="questTitle" data-i18n="shell.theThreeSeals"></span></div><span id="goal"></span></button>
+        <button id="riftTrack" data-do="rifts" data-i18n-title="shell.riftsAndSpellMarksN" hidden></button>
       </section>
       <div id="riftAlert" hidden><span></span><i></i></div>
       <button id="battle" data-do="clans" hidden><b id="warTime"></b><span id="warGoal"></span><i><em></em></i></button>
       <div id="toast" role="status" hidden></div>
       <div id="walk"><span></span></div>
-      <button id="leap" aria-label="Jump" data-do="jump" title="Jump (Z)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12 12 4 20 12M6 17 12 11 18 17M10 21h4"/></svg><key>Z</key></button>
-      <button id="openVista" aria-label="Landscape view" data-do="vista" title="Landscape view (P)"><i data-icon="Mountain"></i><key>P</key></button>
-      <section id="whispers" aria-label="Realm chat" hidden>
-        <div class="chatTabs"><button id="chatPin" data-talk="open" title="Chat (Enter)" aria-label="Open chat"><i data-icon="MessageSquare"></i></button>
-          <button data-talk="world">World</button><button data-talk="clan">Clan</button><button data-talk="hide" aria-label="Close chat"><i data-icon="X"></i></button></div>
+      <button id="leap" data-i18n-aria="shell.jump" data-do="jump" data-i18n-title="shell.jumpZ"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12 12 4 20 12M6 17 12 11 18 17M10 21h4"/></svg><key>Z</key></button>
+      <button id="openVista" data-i18n-aria="shell.landscapeView" data-do="vista" data-i18n-title="shell.landscapeViewP"><i data-icon="Mountain"></i><key>P</key></button>
+      <section id="whispers" data-i18n-aria="shell.realmChat" hidden>
+        <div class="chatTabs"><button id="chatPin" data-talk="open" data-i18n-title="shell.chatEnter" data-i18n-aria="shell.openChat"><i data-icon="MessageSquare"></i></button>
+          <button data-talk="world" data-i18n="shell.world"></button><button data-talk="clan" data-i18n="shell.clan"></button><button data-talk="hide" data-i18n-aria="shell.closeChat"><i data-icon="X"></i></button></div>
         <div id="chatLog" role="log"></div>
         <small id="chatError" role="status"></small>
-        <form id="chatForm"><input type="text" autocomplete="off" maxlength="200" id="chatInput" aria-label="Chat message"><button type="submit" aria-label="Send"><i data-icon="Send"></i></button></form>
-        <button id="writeChat" data-talk="open">Press Enter to chat</button>
+        <form id="chatForm"><input type="text" autocomplete="off" maxlength="200" id="chatInput" data-i18n-aria="shell.chatMessage"><button type="submit" data-i18n-aria="shell.send"><i data-icon="Send"></i></button></form>
+        <button id="writeChat" data-talk="open" data-i18n="shell.pressEnterToChat"></button>
       </section>
       <section id="bar">
         <div class="orb life"><div class="sphere"><div class="fluid" id="health"></div><span id="hp"></span></div><span class="spoke"></span></div>
@@ -98,27 +98,27 @@
           <path stroke="#624e30" fill="#fff3cd" d="M180 38l4 25-4 19-4-19z"/>
         </svg>
         <h1 aria-label="Dark Dance"><span>D</span>ark <span>D</span>ance</h1>
-        <div class="subtitle">Steady Stride</div>
+        <div class="subtitle">Words of the Vale</div>
       </header>
-      <nav aria-label="Game menu">
+      <nav data-i18n-aria="shell.gameMenu">
         <button class="primary" data-do="realmGate">The Ashen Vale</button>
-        <button data-do="enter" id="enter">Begin Journey</button>
-        <button data-do="coop">Private Party</button>
-        <button data-do="help">How to Play</button>
-        <button data-do="settings">Settings</button>
+        <button data-do="enter" id="enter" data-i18n="shell.beginJourney"></button>
+        <button data-do="coop" data-i18n="shell.privateParty"></button>
+        <button data-do="help" data-i18n="shell.howToPlay"></button>
+        <button data-do="settings" data-i18n="shell.settings"></button>
       </nav>
     </div>
-    <footer><span><span class="star">✦</span> Version 0.29.0</span>
+    <footer><span><span class="star">✦</span> Version 0.30.0</span>
       <div class="tools">
-        <button data-do="sound" aria-label="Toggle sound" title="Toggle sound" id="sound"><i data-icon="Volume2"></i></button>
-        <button data-do="full" aria-label="Fullscreen" title="Fullscreen"><i data-icon="Maximize"></i></button>
+        <button data-do="sound" data-i18n-aria="shell.toggleSound" data-i18n-title="shell.toggleSound" id="sound"><i data-icon="Volume2"></i></button>
+        <button data-do="full" data-i18n-aria="shell.fullscreen" data-i18n-title="shell.fullscreen"><i data-icon="Maximize"></i></button>
       </div>
     </footer>
   </main>
   <div id="veil" hidden>
     <article id="panel" role="dialog" aria-modal="true" aria-labelledby="heading"></article>
   </div>
-  <div id="loading" hidden><div class="sig"></div><div id="loadText">Entering the Vale</div></div>
+  <div id="loading" hidden><div class="sig"></div><div id="loadText" data-i18n="shell.enteringTheVale"></div></div>
   <script type="module" src="/src/main.js"></script>
 </body>
 </html>

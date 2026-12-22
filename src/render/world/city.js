@@ -1,4 +1,5 @@
 import { Group } from 'three'
+import { finishNow } from '../slices.js'
 import { people } from '../actors/people.js'
 import { breakables, REPAIR_SECONDS } from '../../core/breakables.js'
 import { BUILDINGS } from '../../world/houses.js'
@@ -418,18 +419,20 @@ function streetLine(b, [x, z, X, Z, height], silk) {
   }
 }
 
-function buildWard(b, ward, region) {
-  ward.plots.forEach((spec, i) => {
+function* buildWard(b, ward, region) {
+  for (const [i, spec] of ward.plots.entries()) {
+    yield
     b.footprint(...spec)
     if (spec[5] === 'cathedral') cathedral(b, spec)
     else if (spec[5] === 'silks') silkShop(b, spec)
     else tenement(b, spec, i, ward.town)
-  })
+  }
   b.footprint()
   for (const line of ward.lines || []) streetLine(b, line, ward.town === 1)
   if (ward.gate) gate(b, ward.gate, ward.town)
   let instrument
   for (const [x, z, r, kind] of ward.circles) {
+    yield
     b.footprint(x, z, r * 2, r * 2)
     if (kind === 'observatory') observatory(b, x, z)
     else if (kind === 'pier') tower(b, x, z, ward.town)
@@ -462,7 +465,11 @@ export function cityZones(region) {
     x: ward.x,
     z: ward.z,
     skyline: ward.plots.some((plot) => plot[5] === 'cathedral'),
-    build: (makeRegion = region) => buildWard(makeRegion(0, 0), ward, makeRegion),
+    district: true,
+    build(make = region) {
+      const job = buildWard(make(0, 0), ward, make)
+      return make === region ? finishNow(job) : job
+    },
   }))
 }
 
@@ -613,9 +620,18 @@ export function streetLife(scene) {
         continue
       }
       if (!actors[i]) {
-        if (budget <= 0 && distance2 > 4 ** 2) continue
+        // Only a resident within speaking distance needs a synchronous
+        // rig. Give visible bystanders priority over distant walkers.
+        if (distance2 > 4 ** 2) {
+          if (distance2 < nearest) {
+            candidate = i
+            nearest = distance2
+          }
+          continue
+        }
         budget--
-        if (pending?.i === i) while (pending) tailor()
+        if (preview?.i === i && pending !== preview) dress(i, finishNow(preview.work))
+        else if (pending?.i === i) while (pending) tailor()
         else dress(i, createActor(person.kind))
       }
       const actor = actors[i]
@@ -637,38 +653,61 @@ export function streetLife(scene) {
       actor.pose(time + i * 2.7, p.work, flinch, distance < 12)
     }
     retire(t)
-    // Work on a single approaching resident. Share the normal visibility
-    // budget and take only one step on browsers without idle callbacks.
-    if (budget > 0 && inTown && !idle) {
+    // A visible resident gets a bounded slice even when the browser is
+    // too busy for requestIdleCallback. Stage distant walkers opportunistically.
+    if (budget > 0) {
       if (!pending && candidate != null)
-        pending = { i: candidate, work: stageResident(streetPeople[candidate].kind) }
-      if (pending && typeof requestIdleCallback === 'function') {
-        idle = true
-        requestIdleCallback((deadline) => {
-          idle = false
-          if (deadline.timeRemaining() > 3) tailor()
-        })
-      } else tailor()
+        pending = preview?.i === candidate
+          ? preview
+          : { i: candidate, work: stageResident(streetPeople[candidate].kind) }
+      if (pending && nearest < 21 ** 2) {
+        const end = performance.now() + 1.25
+        do tailor()
+        while (pending && performance.now() < end)
+      } else if (pending && inTown && !idle) {
+        if (typeof requestIdleCallback === 'function') {
+          idle = true
+          requestIdleCallback((deadline) => {
+            idle = false
+            if (deadline.timeRemaining() > 3) tailor()
+          })
+        } else tailor()
+      }
     }
     inTown = true
   }
-  // Warm at most the first nearby resident of the starting day. Actual
-  // positions, shifts and visibility still come from the live world clock.
-  update.prepare = function* (x, z) {
-    for (let i = 0; i < streetPeople.length; i++) {
-      const p = streetPosition(i, 0)
-      if (p.resting || (x - p.x) ** 2 + (z - p.z) ** 2 >= 21 ** 2) continue
-      const work = stageResident(streetPeople[i].kind)
-      while (!started) {
-        const step = work.next()
+  // Prepare the nearest rig at the current shift. The live update owns
+  // visibility and may finish the same job if the player arrives early.
+  let preview
+  function* prime(x, z, startup = false) {
+    let candidate, nearest = 21 ** 2
+    for (const [i] of streetPeople.entries()) {
+      const p = streetPosition(i, time)
+      const distance = (x - p.x) ** 2 + (z - p.z) ** 2
+      if (p.resting || distance >= nearest) continue
+      candidate = i
+      nearest = distance
+    }
+    if (candidate == null || actors[candidate]) return
+    const job = pending?.i === candidate
+      ? pending
+      : { i: candidate, work: stageResident(streetPeople[candidate].kind) }
+    preview = job
+    try {
+      while ((!startup || !started) && !actors[candidate]) {
+        const step = job.work.next()
         if (step.done) {
-          dress(i, step.value)
+          dress(candidate, step.value)
+          if (pending === job) pending = null
           return
         }
         yield
       }
-      return
+    } finally {
+      if (preview === job) preview = null
     }
   }
+  update.prepare = (x, z) => prime(x, z, true)
+  update.prime = prime
   return update
 }

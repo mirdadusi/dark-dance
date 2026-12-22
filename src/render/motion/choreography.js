@@ -37,6 +37,17 @@ const gather = [
   [0.15, -0.295, 0.23, -0.12, -0.17, -0.33],
 ]
 
+// Staff drift (right, up, forward, roll) after release. The lighter
+// guiding hand clears the staff first, then the shaft describes a longer
+// arc. Keep the release marks above fixed for aiming and spell trails.
+const recovery = [
+  [0.041, 0.026, -0.049, 0.085], // Arc Bolt pulls back for a repeat
+  [0.083, -0.062, 0.039, 0.194], // Fireball carries the throw forward
+  [0.069, -0.083, -0.109, -0.175], // Frost sweeps away from the ribs
+  [0.074, 0.042, -0.064, 0.12], // Blink tucks the shaft behind the hip
+  [0.09, -0.041, 0.103, 0.148], // Tempest draws an overhead arc
+]
+
 // Shared scratch space. Solve in torso space so no world matrices or
 // per-frame allocations are needed for nearby or remote actors.
 const axis = new Vector3(),
@@ -215,6 +226,10 @@ export function castingMotion(b) {
     const guide = smoothstep(t, 0.15, 0.267) * (1 - smoothstep(t, 0.267, 0.385))
     const relax = smoothstep(t, 0.451, 0.635) * (1 - smoothstep(t, 0.635, 0.88))
     const targets = marks[spell] ?? marks[0]
+    const drift = recovery[spell] ?? recovery[0]
+    const clear = smoothstep(t, 0.4, 0.544) * (1 - smoothstep(t, 0.544, 0.806))
+    const coast = smoothstep(t, 0.43, 0.618) * (1 - smoothstep(t, 0.618, 0.891))
+    const lag = smoothstep(t, 0.49, 0.675) * (1 - smoothstep(t, 0.675, 0.96))
     for (let i = 0; i < 2; i++) {
       const start = gather[i],
         end = targets[i]
@@ -229,18 +244,18 @@ export function castingMotion(b) {
         lerp(start[0], end[0], path) +
           (i ? 0.103 : -0.096) * arc -
           (i ? 0.063 : 0.11 * direction) * follow +
-          (i ? 0.068 * cradle : 0.094 * cradle - 0.058 * guide),
+          (i ? 0.068 * cradle + drift[0] * coast : 0.094 * cradle - 0.058 * guide - 0.061 * clear),
         lerp(start[1], end[1], path) +
           (high ? 0 : 0.109 * arc) -
           0.128 * follow -
           (i ? 0.044 : 0.021) * settle +
-          (i ? 0.036 * cradle : 0.087 * guide - 0.053 * relax),
-        lerp(start[2], end[2], path) - 0.063 * follow + (i ? 0 : 0.043 * guide - 0.078 * relax),
+          (i ? 0.036 * cradle + drift[1] * coast : 0.087 * guide - 0.053 * relax - 0.067 * clear),
+        lerp(start[2], end[2], path) - 0.063 * follow + (i ? drift[2] * coast : 0.043 * guide - 0.078 * relax),
         lerp(start[3], end[3], ease) + (i ? 0.127 : 0.165) * follow + (i ? 0.088 : -0.124) * settle,
         lerp(start[4], end[4], ease) + (i ? -0.132 * follow : 0.36 * sweep),
         lerp(start[5], end[5], ease) +
           (i
-            ? 0.133 * follow - 0.117 * settle
+            ? 0.133 * follow - 0.117 * settle + drift[3] * lag
             : -0.28 * sweep + 0.146 * settle + 0.57 * cradle - 0.27 * relax),
       )
     }

@@ -1,18 +1,19 @@
+import { t as tr, message, label as localName } from '../../i18n/index.js'
 import { reeds, selkaZone, selkaRegion, waterPhase, flooded, SURGE_SECONDS } from './selka-plan.js'
 import { nearReed, selkaAction, selkaCommand, selkaFight, selkaRewards, inSelkaArena } from './selka.js'
 import { travelBook, routeList } from '../expedition-book.js'
 
 const stations = [1, 2, 3, 8, 9, 10, 16]
-const titles = ['Against the River', 'The Drowned Mill', 'The Upstream Cedar', 'Root Vault']
+const titles = [tr('quest.selka.againstTheRiver'), 'The Drowned Mill', tr('journey.selka.theUpstreamCedar'), 'Root Vault']
 const chapter = (q) => (q < 2 ? 0 : q < 3 ? 1 : q < 5 ? 2 : 3)
 const cues = {
-  inlet: [6, 'Open the west inlet'],
-  drain: [7, 'Drain the east pit'],
-  ford: [13, 'Cross the west ford'],
-  gate: [14, 'Drop the east gate'],
-  back: [13, 'Cross back west'],
+  inlet: [6, tr('journey.selka.openTheWestInlet')],
+  drain: [7, tr('journey.selka.drainTheEastPit')],
+  ford: [13, tr('journey.selka.crossTheWestFord')],
+  gate: [14, tr('journey.selka.dropTheEastGate')],
+  back: [13, tr('journey.selka.crossBackWest')],
 }
-const water = (t) => ({ low: 'Low water', rising: 'Rising water', flood: 'High water' }[waterPhase(t)])
+const water = (t) => ({ low: tr('journey.selka.lowWater'), rising: tr('journey.selka.risingWater'), flood: tr('journey.selka.highWater') }[waterPhase(t)])
 export function riverTask(w, p) {
   const z = selkaZone(p.x),
     q = p.selkaQuest
@@ -20,81 +21,81 @@ export function riverTask(w, p) {
   if (!z) {
     if (q === 6)
       return p.z > 0
-        ? go(0, 'Sail home from Reedcross', 'River restored')
-        : go(16, 'Ride the lift to Reedcross', 'River restored')
+        ? go(0, tr('journey.selka.sailHomeFromReedcross'), tr('journey.selka.riverRestored'))
+        : go(16, tr('journey.selka.rideTheLiftToReedcross'), tr('journey.selka.riverRestored'))
     const hints = [
-      'Read Linn’s soundings',
-      'Winch the key out of the silt',
-      'Unlock the mill to the west',
-      'Fit the axle in Highweir',
-      'Align the chart at the cedar',
-      'Open the vault in the east',
+      tr('quest.selka.readLinnsSoundings'),
+      tr('journey.selka.winchTheKeyOutOfThe'),
+      tr('journey.selka.unlockTheMillToTheWest'),
+      tr('journey.selka.fitTheAxleInHighweir'),
+      tr('journey.selka.alignTheChartAtTheCedar'),
+      tr('journey.selka.openTheVaultInTheEast'),
     ]
     return go(stations[q], hints[q])
   }
   const f = selkaFight(w, z),
     altar = z === 1 ? 5 : 12
   if (!f.fighting) {
-    if (q >= (z === 1 ? 3 : 6)) return go(altar - 1, reeds[altar - 1].name, 'Victory')
-    if (f.until > w.time) return go(altar, 'Resting · ' + Math.ceil(f.until - w.time) + 's')
-    return go(altar, z === 1 ? 'Summon Vessa at the wheel' : 'Summon Hadrun at the shrine')
+    if (q >= (z === 1 ? 3 : 6)) return go(altar - 1, localName(reeds[altar - 1].name), tr('journey.norrveil.victory'))
+    if (f.until > w.time) return go(altar, tr('journey.selka.resting') + Math.ceil(f.until - w.time) + 's')
+    return go(altar, z === 1 ? tr('journey.selka.summonVessaAtTheWheel') : tr('journey.selka.summonHadrunAtTheShrine'))
   }
-  if (!inSelkaArena(p, z)) return go(altar, 'Enter the arena')
+  if (!inSelkaArena(p, z)) return go(altar, tr('journey.selka.enterTheArena'))
   const { phase, remaining, first, duo } = f
   const clock = ' · ' + Math.ceil(remaining) + 's'
   if (phase === 'strike')
-    return go(altar, (z === 1 ? 'Strike Vessa' : 'Strike the reflection') + clock, 'Ward broken')
+    return go(altar, (z === 1 ? tr('journey.selka.strikeVessa') : tr('journey.selka.strikeTheReflection')) + clock, tr('journey.selka.wardBroken'))
   if (phase === 'warning')
     return go(
       altar,
-      (z === 1 ? 'Leave the centre' : 'Run to the centre') + clock,
-      z === 1 ? 'Flood wave' : 'Divided wake',
+      (z === 1 ? tr('journey.selka.leaveTheCentre') : tr('journey.selka.runToTheCentre')) + clock,
+      z === 1 ? tr('journey.selka.floodWave') : tr('journey.selka.dividedWake'),
     )
   if (phase === 'rest')
-    return go(altar, (f.unassisted ? 'West lever ready' : 'Get into position') + clock, 'Recovery')
-  const [station, text] = cues[phase] || [altar, 'Watch the ward']
+    return go(altar, (f.unassisted ? tr('journey.selka.westLeverReady') : tr('journey.selka.getIntoPosition')) + clock, tr('journey.selka.recovery'))
+  const [station, text] = cues[phase] || [altar, tr('journey.selka.watchTheWard')]
   const assist = phase === 'drain' || phase === 'gate'
   if (assist && duo && first === p.id)
-    return go(station, 'Partner takes the east side' + clock, 'Hold position')
-  if (assist && !duo && nearReed(p, station - 1)) return go(station - 1, 'Use the solo lever' + clock, 'Solo')
-  return go(station, text + clock, duo ? 'Cooperative ward' : 'Solo ward')
+    return go(station, tr('journey.selka.partnerTakesTheEastSide') + clock, tr('journey.selka.holdPosition'))
+  if (assist && !duo && nearReed(p, station - 1)) return go(station - 1, tr('journey.selka.useTheSoloLever') + clock, 'Solo')
+  return go(station, text + clock, duo ? tr('journey.selka.cooperativeWard') : tr('journey.selka.soloWard'))
 }
 export function riverObjective(w, p) {
   const { name, hint } = riverTask(w, p)
   if (selkaZone(p.x)) return [name, hint]
-  return [water(w.time) + (flooded(p, w.time) ? ' · Wading' : ''), hint]
+  return [water(w.time) + (flooded(p, w.time) ? tr('journey.eirn.wading') : ''), hint]
 }
 const stationAt = (p) => reeds.findIndex((_, i) => nearReed(p, i))
 export function riverPrompt(w, p) {
   const i = stationAt(p)
   if (i < 0) return
-  const name = selkaAction(w, p, i)
+  const name = message(selkaAction(w, p, i))
   if (name) {
     if ([1, 8, 9].includes(i)) return ['soundings', name]
     return [selkaCommand(w, i), name]
   }
-  if ([1, 2, 3, 8, 9, 10, 15, 16].includes(i)) return ['soundings', 'Read the river journal']
+  if ([1, 2, 3, 8, 9, 10, 15, 16].includes(i)) return ['soundings', tr('journey.selka.readTheRiverJournal')]
 }
 const records = [
   [
-    'Linn’s soundings',
-    'Every rain brings the old roofs a little closer. Look west of the quay for a chain that goes straight into the water.',
-    'Turn the tollhouse winch on either tide. The timber spine of the valley stays dry when the banks flood.',
+    tr('journey.selka.linnsSoundings'),
+    tr('journey.selka.everyRainBringsTheOldRoofs'),
+    tr('journey.selka.turnTheTollhouseWinchOnEither'),
   ],
   [
-    'Linn’s soundings',
-    'There was no river in our chapel when I left. Yet every turn of the wheel brings her bell a little nearer.',
-    'Fight past the sentries and summon Vessa. West opens the inlet and east drains the pit. Strike when the altar dries. Step aside when the centre flashes.',
+    tr('journey.selka.linnsSoundings'),
+    tr('journey.selka.thereWasNoRiverInOur'),
+    tr('journey.selka.fightPastTheSentriesAndSummon'),
   ],
   [
-    'Yrsa’s bearings',
-    'I marked a cedar whose roots still drink downstream. Turn the ring until its shadow touches the water.',
-    'Fit the mill axle at the aqueduct lift, then align the chart to open Root Vault. The lift connects the two cities.',
+    tr('journey.selka.yrsasBearings'),
+    tr('journey.selka.iMarkedACedarWhoseRoots'),
+    tr('journey.selka.fitTheMillAxleAtThe'),
   ],
   [
-    'Yrsa’s bearings',
-    'Count the paws on the bank, then the ripples in the pool. One set of tracks walks back without a body.',
-    'Cross west, drop the east gate and cross back west. Strike the reflection. The middle of the pool is safe when the banks flash.',
+    tr('journey.selka.yrsasBearings'),
+    tr('journey.selka.countThePawsOnTheBank'),
+    tr('journey.selka.crossWestDropTheEastGate'),
   ],
 ]
 export const riverSpeaker = (p) => (p.selkaQuest < 3 ? 'linn' : 'yrsa')
@@ -102,11 +103,11 @@ export function riverBook(w, p) {
   const i = stationAt(p),
     n = chapter(p.selkaQuest)
   const [speaker, dialogue, info] = records[n]
-  const label = i >= 0 && selkaAction(w, p, i)
+  const label = i >= 0 && message(selkaAction(w, p, i))
   const goal = riverTask(w, p)
   const tactics =
     n === 1 || n === 3
-      ? ' With allies, split the first two actions. Alone or after a missed handoff, use the west lever twice.'
+      ? tr('journey.selka.withAlliesSplitTheFirstTwo')
       : ''
   return travelBook(p, {
     style: 'reed',
@@ -118,7 +119,7 @@ export function riverBook(w, p) {
     dialogue,
     hint: info + tactics,
     reward: selkaRewards[n],
-    claimed: p.selkaQuest === 6 ? 'River restored · All four rewards claimed' : null,
+    claimed: p.selkaQuest === 6 ? tr('journey.selka.riverRestoredAllFourRewardsClaimed') : null,
     action: label && !(p.combat > 0 && gates.includes(i)) ? [selkaCommand(w, i), label] : null,
     goal,
   })
@@ -136,12 +137,12 @@ export function riverRoutes(w, p) {
     guide: 'reed',
     gates,
     action: 'soundings',
-    label: selkaRegion(p) + ' · Journal',
+    label: selkaRegion(p) + tr('journey.selka.journal'),
     style: 'reed',
     attribute: 'reed',
     status(i) {
       const done = { 1: 1, 2: 2, 3: 3, 8: 4, 9: 5, 10: 6 }[i] <= p.selkaQuest
-      return [done, [15, 16].includes(i) && p.selkaQuest < 4 ? ' · Broken' : '']
+      return [done, [15, 16].includes(i) && p.selkaQuest < 4 ? tr('journey.selka.broken') : '']
     },
   })
   return sheet
@@ -162,6 +163,6 @@ export function riverSignature(w, p) {
 export function riverUpdate(w, p, put) {
   const t = w.time % SURGE_SECONDS
   const wait = Math.ceil((t < 75 ? 75 : t < 90 ? 90 : 120) - t)
-  const clock = water(w.time) + ' · ' + wait + 's to ' + (t < 75 ? 'rise' : t < 90 ? 'flood' : 'low water')
+  const clock = water(w.time) + ' · ' + tr(t < 75 ? 'journey.selka.toRise' : t < 90 ? 'journey.selka.toFlood' : 'journey.selka.toLow', { seconds: wait })
   put('#reedHint', selkaZone(p.x) === 0 ? clock : riverTask(w, p).hint)
 }

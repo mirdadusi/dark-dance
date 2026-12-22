@@ -80,7 +80,7 @@ try {
   await page.check('#conduct')
   const started = Date.now()
   await page.click('#accountForm button')
-  await page.waitForSelector('#heroName')
+  await page.waitForSelector('#heroName:has-text("Rowan")')
   console.log('First HUD', Date.now() - started)
   await page.waitForTimeout(1400)
   const [cathedral, observatory] = BUILDINGS

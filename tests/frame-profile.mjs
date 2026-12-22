@@ -75,6 +75,7 @@ try {
         'useProgram',
         'linkProgram',
         'texImage2D',
+        'texSubImage2D',
         'bufferData',
         'readPixels',
       ]) {
@@ -104,9 +105,15 @@ try {
         }
       }
       window.framesLog = []
+      window.loadLog = []
+      let lastTime
       const tick = (time) => {
         const el = document.getElementById('realm')
-        if (calls && !document.getElementById('play')?.hidden)
+        if (lastTime != null && window.measuringLoad) {
+          window.loadLog.push([+(time - lastTime).toFixed(2), calls, +peak.toFixed(2), slow])
+        }
+        lastTime = time
+        if (calls && !document.getElementById('play')?.hidden && document.getElementById('loading')?.hidden)
           framesLog.push([time, calls, tris, el.width, el.height, x, z, peak, slow])
         peak = 0
         slow = ''
@@ -124,9 +131,12 @@ try {
   await page.fill('#pass', password)
   await page.fill('#passAgain', password)
   await page.check('#conduct')
+  await page.evaluate(() => {
+    window.measuringLoad = true
+  })
   const start = Date.now()
   await page.click('#accountForm button')
-  await page.waitForSelector('.scenic #heroName')
+  await page.waitForSelector('.scenic #heroName:has-text("Linn")')
   const info = await page.evaluate(() => {
     const gl = document.querySelector('#realm').getContext('webgl2')
     const ext = gl.getExtension('WEBGL_debug_renderer_info')
@@ -180,24 +190,37 @@ try {
     )
   }
   await page.waitForTimeout(6000)
+  const startup = await page.evaluate(() => {
+    window.measuringLoad = false
+    const frames = window.loadLog
+    return {
+      name: 'loading through arrival',
+      totalFrames: frames.length,
+      over50: frames.filter((a) => a[0] > 50.5).length,
+      worst: frames.sort((a, b) => b[0] - a[0]).slice(0, 7),
+    }
+  })
+  console.log(JSON.stringify(startup))
   await report('arrival')
-  await page.waitForTimeout(4000)
-  await report('standing')
-  for (const dir of ['ArrowRight', 'ArrowLeft']) {
-    await page.keyboard.down('w')
-    await page.keyboard.down(dir)
-    await page.waitForTimeout(1100)
-    await page.keyboard.press('1')
-    await page.waitForTimeout(1700)
-    await page.keyboard.up(dir)
-    await page.waitForTimeout(1200)
-    await page.keyboard.up('w')
+  if (!process.env.STARTUP_ONLY) {
+    await page.waitForTimeout(4000)
+    await report('standing')
+    for (const dir of ['ArrowRight', 'ArrowLeft']) {
+      await page.keyboard.down('w')
+      await page.keyboard.down(dir)
+      await page.waitForTimeout(1100)
+      await page.keyboard.press('1')
+      await page.waitForTimeout(1700)
+      await page.keyboard.up(dir)
+      await page.waitForTimeout(1200)
+      await page.keyboard.up('w')
+    }
+    await report('move-turn-cast')
+    await page.keyboard.down('s')
+    await page.waitForTimeout(3600)
+    await page.keyboard.up('s')
+    await report('straight')
   }
-  await report('move-turn-cast')
-  await page.keyboard.down('s')
-  await page.waitForTimeout(3600)
-  await page.keyboard.up('s')
-  await report('straight')
   assert.deepEqual(errors, [])
 } finally {
   await browser?.close()

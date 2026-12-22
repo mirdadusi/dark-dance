@@ -58,6 +58,39 @@ export function recoverArena(w, hero, saved) {
 
 const notice = (events, p, message) => events.push({ type: 'notice', id: p.id, x: p.x, z: p.z, message })
 const position = (p) => ({ x: p.x, z: p.z, yaw: p.yaw })
+
+// Only the two duellists' private state carries the clocks. Observers get
+// the same transient combat cues, without a match identifier or a timer.
+function cue(events, p, type, yaw = p.yaw) {
+  events.push({ type, id: p.id, x: p.x, z: p.z, yaw })
+}
+
+export function frostWard(p, castAt, events) {
+  if (!dueling(p)) return
+  p.duel.guardUntil = castAt + 0.5
+  cue(events, p, 'ward')
+}
+
+export function parryBolt(p, shot, impactAt, events) {
+  if (
+    !dueling(p) ||
+    p.duel.id !== shot.duel ||
+    p.duel.peer !== shot.owner ||
+    !(impactAt < p.duel.guardUntil)
+  ) return false
+  delete p.duel.guardUntil
+  p.duel.counterUntil = impactAt + 2
+  cue(events, p, 'parry', Math.atan2(-shot.vx, -shot.vz))
+  return true
+}
+
+export function counterPower(p, power, castAt, events) {
+  if (!dueling(p) || !(castAt < p.duel.counterUntil)) return power
+  delete p.duel.counterUntil
+  cue(events, p, 'riposte')
+  return power * 1.5
+}
+
 const distance = (a, b) => Math.hypot(a.x - b.x, a.z - b.z)
 const modeAt = (p) => (inArena(p) ? 'ring' : inVale(p) ? 'field' : null)
 const available = (w, p) =>
@@ -160,7 +193,7 @@ export function endDuel(w, p, events, message, winner) {
   if (duel.phase === 'fight') w.bolts = w.bolts.filter((b) => b.duel !== duel.id)
 }
 
-export function tickDuel(w, p, events) {
+export function tickDuel(w, p, events, stepStart = w.time) {
   if (p.markUntil <= w.time) delete p.markUntil
   const duel = p.duel
   if (!duel) return
@@ -178,6 +211,10 @@ export function tickDuel(w, p, events) {
   if (w.time >= duel.until)
     return endDuel(w, p, events, dueling(p) ? 'Time expired. Draw.' : 'Challenge expired.')
   if (dueling(p)) {
+    // Keep windows that expire part-way through the swept step alive
+    // until we know the exact contact time.
+    if (duel.guardUntil <= stepStart) delete duel.guardUntil
+    if (duel.counterUntil <= stepStart) delete duel.counterUntil
     if (duel.mode === 'field' && distance(p, q) > 26) endDuel(w, p, events, 'Duel ended. Too far apart.')
   } else if (p.combat || q.combat) endDuel(w, p, events, 'Combat interrupted the challenge.')
 }

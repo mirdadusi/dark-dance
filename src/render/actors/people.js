@@ -508,7 +508,7 @@ export function npcEyes(kind) {
   return (people[kind]?.height || 1) * (1.815 - 0.027 + (people[kind]?.dwarf ? 1.14 : 0.96) * (1.986 - 1.815))
 }
 
-import { sculpt } from './features.js'
+import { stageSculpt } from './features.js'
 const { abs, PI, cos, sin, max } = Math
 const tau = 2 * PI,
   gold = [0xba8a46, 0.48],
@@ -969,7 +969,7 @@ export function* craftsman(g, id) {
     ],
     24,
   )
-  const at = sculpt(g, p, !!p.mage)
+  const at = yield* stageSculpt(g, p, !!p.mage)
   yield
   coiffure(g, p, p.cut ?? id, at)
   if (p.dwarf) dwarfGroom(g, false, false, at, true)

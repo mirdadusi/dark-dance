@@ -1,7 +1,10 @@
 import { airborne, tickLeap, sweepContact } from './leap.js'
 import { mageNeighborhood, stationaryTargets } from './battle-grid.js'
 import { arenaZone } from '../world/arena.js'
-import { dueling, duelAction, endDuel, endedThisStep, persistArena, recoverArena, tickDuel, validDuelAction } from './arena.js'
+import {
+  counterPower, dueling, duelAction, endDuel, endedThisStep, frostWard, parryBolt,
+  persistArena, recoverArena, tickDuel, validDuelAction,
+} from './arena.js'
 import { repairBreakables, restoreBreakables, shatterBolt, shatterArea } from './breakables.js'
 import { restoreVows, vaults, vaultAction, applyVows, vaultDefeat, vaultVolley } from '../expeditions/vaults/vaults.js'
 import { appearanceChange, mageLook } from './lineage.js'
@@ -1183,7 +1186,7 @@ function blast(w, p, type, target, radius, power, events, hue, style = 0) {
 }
 
 const aimRange = Math.max(...SPELLS.map((s) => s.range))
-function cast(w, p, input, events, byAim) {
+function cast(w, p, input, events, byAim, castAt) {
   const i = input.cast
   if (p.cd[i] > 0) return
   const spell = Number.isInteger(i) && spellFor(p, i)
@@ -1215,9 +1218,17 @@ function cast(w, p, input, events, byAim) {
   const power = (p.power * spell.multiplier) / (practice || isFighter(w, p) ? p.power + 20 : 1)
   events.push(event('cast', p, { spell: i, yaw: p.yaw, hue, style, rune: spell.rune }))
   relicCast(p, i, events, shoot.bind(null, w, p), dir, power, hue, style)
-  if (i === 0) shoot(w, p, 'arcane', dir, 26, spell.range, power, hue, style)
-  if (i === 1) shoot(w, p, 'fire', dir, 19, range, power * 3, hue, style)
-  if (i === 2) blast(w, p, 'nova', p, spell.range, power, events, hue, style)
+  if (i === 0 || i === 1) {
+    const bolt = i === 0
+      ? shoot(w, p, 'arcane', dir, 26, spell.range, counterPower(p, power, castAt, events), hue, style)
+      : shoot(w, p, 'fire', dir, 19, range, power * 3, hue, style)
+    // Relic side shots cannot consume the ward or inherit the counter.
+    if (bolt.duel != null) bolt.parryable = true
+  }
+  if (i === 2) {
+    frostWard(p, castAt, events)
+    blast(w, p, 'nova', p, spell.range, power, events, hue, style)
+  }
   if (i === 3) {
     const from = { fromX: p.x, fromZ: p.z, hue, style }
     for (let d = range; d > 0; d -= 0.2) {
@@ -1536,7 +1547,7 @@ function interact(w, p, action, events) {
 }
 
 function tickPlayer(w, p, input, dt, events, first, byAim) {
-  if (p.duel || p.markUntil) tickDuel(w, p, events)
+  if (p.duel || p.markUntil) tickDuel(w, p, events, w.time - dt)
   if (first && input.action && !p.gust) interact(w, p, input.action, events)
   if (endedThisStep(events, p)) return
   const fighter = isFighter(w, p)
@@ -1585,7 +1596,9 @@ function tickPlayer(w, p, input, dt, events, first, byAim) {
     p.yaw = Math.atan2(x, z)
   }
   const practice = dueling(p)
-  if (input.cast >= 0 && !w.won && !(practice && p.frozen)) cast(w, p, input, events, byAim)
+  // Both the cast and the first swept projectile segment begin at the
+  // start of this substep. advanceTime has already moved w.time to its end.
+  if (input.cast >= 0 && !w.won && !(practice && p.frozen)) cast(w, p, input, events, byAim, w.time - dt)
   if (practice) return
   if (!w.publicRealm) {
     const radius = first && input.action === 'pickup' ? 3.5 : 1.5
@@ -1798,6 +1811,10 @@ function tickBolt(w, b, dt, events, pass) {
     }
     const hit = sweepContact(foes, b, next.x, next.z, b.hostile ? 0.62 : 0.8, w.time - dt, delta)
     contact = hit?.actor
+    // A direct catch extinguishes the projectile before its explosion.
+    // A fireball aimed at the ground still bursts and deals splash damage.
+    if (contact && b.parryable && parryBolt(contact, b, w.time - dt + hit.fraction * delta, events))
+      return false
     b.x += (next.x - b.x) * (hit?.fraction ?? 1)
     b.z += (next.z - b.z) * (hit?.fraction ?? 1)
     if (!b.practice && !dueling(owner) && !sheltered(w, owner)) shatterBolt(w, b, events)

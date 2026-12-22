@@ -36,7 +36,7 @@ async function check(touch) {
     const { climate } = await import('/src/world/climate.js')
     const canvas = document.querySelector('#world')
     const settings = { quality: 1.25 }
-    const view = createView(canvas, document.querySelector('#labels'), settings)
+    const view = await createView(canvas, document.querySelector('#labels'), settings)
     const gl = canvas.getContext('webgl2')
     const w = createWorld()
     const p = join(w, 'me', 'Mara', { level: 13 })

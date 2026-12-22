@@ -129,11 +129,11 @@ export function publicEnemy({ home, patrol, post, cd, attacks, mirrorTrace, ...v
   return visible
 }
 
-// Reflection waypoints are only needed by the authoritative integrator.
+// Reflection waypoints and duel metadata are only needed by the authoritative integrator.
 // The same public positions and velocities drive both compact and full clients.
 export function publicBolt(b) {
-  if (!b.reflections) return b
-  const { reflections, ...visible } = b
+  if (!b.reflections && b.duel == null) return b
+  const { reflections, duel, parryable, ...visible } = b
   return visible
 }
 

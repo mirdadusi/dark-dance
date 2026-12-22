@@ -1,4 +1,5 @@
 import * as T from 'three'
+import { stagedScene } from '../slices.js'
 import { reflectSky } from './water-sky.js'
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
 import { basins } from '../../world/fallbanks.js'
@@ -245,7 +246,7 @@ function ribbons(group, wind, age, rand, ember) {
 
 // Two concentric strata of fractured basalt. A layer of smaller displaced
 // rocks breaks up the water, with heavier vegetation on the southern shelf.
-function cliffs(group, rand, surface, ember, focus, color) {
+function* cliffs(group, rand, surface, ember, focus, color) {
   const rubble = new T.MeshStandardMaterial({
     map: surface('rock_wall_08'),
     normalMap: surface('rock_wall_08', true),
@@ -340,6 +341,7 @@ function cliffs(group, rand, surface, ember, focus, color) {
   }
   const h = ember ? 7.2 : 9.1
   for (let i = 0; i < 14; i++) {
+    if (i % 4 === 0) yield
     const x = -11 + i * 1.83
     const tail = Math.min(1, abs(x) / 5)
     rock(
@@ -355,15 +357,18 @@ function cliffs(group, rand, surface, ember, focus, color) {
   }
   for (const s of [-1, 1]) {
     for (let k = 0; k < 4; k++) {
+      if (k % 4 === 0) yield
       const x = s * (4.22 + k * 0.58)
       rock(x, -1.5, -0.51, 1.24, h * (0.46 + k * 0.21) + 0.76, 1.34)
       rock(x, -0.91, 0.54, 0.88, h * (0.25 + rand() * 0.18), 0.91, shale)
     }
     for (let k = 0; k < 5; k++) {
+      if (k % 4 === 0) yield
       const x = s < 0 ? -8.8 + rand() * 2.1 : 11.5 + rand() * 1.1
       rock(x, -1.3, -1.08, 1.76, 4.7 + rand() * 5.6, 2.57)
     }
     for (let k = 0; k < 42; k++) {
+      if (k % 4 === 0) yield
       const x = s * (2.61 + rand() * 5),
         y = rand() * h
       const r = 0.31 + rand() * 0.72
@@ -371,12 +376,14 @@ function cliffs(group, rand, surface, ember, focus, color) {
       rock(x, y - 0.8, -0.25, r, 0.32 + r * 1.65, r, rand() > 0.5 ? basalt : shale)
     }
     for (let k = 0; k < 38; k++) {
+      if (k % 4 === 0) yield
       const f = rand(),
         r = (s > 0 ? 0.14 : 0.29) * rand() + 0.04
       const x = s * (5.88 + 0.67 * sin(f * 5) + rand() * 0.82 + (s < 0 ? 0.55 : 0))
       rock(x, -0.56, 0.27 + f * 7.37, r, r * (1.4 + rand() * 0.72), r)
     }
     for (let k = 0; k < (ember ? 4 : 12); k++) {
+      if (k % 4 === 0) yield
       const height = h * (0.98 + rand() * 0.31),
         x = s * (4.46 + rand() * 7)
       rock(x, height - 3.1, -3.6, 0.64, 3.89, 0.83)
@@ -401,6 +408,7 @@ function cliffs(group, rand, surface, ember, focus, color) {
     rock(cx, y - 0.31, 0.11, r, 0.66, 1.21, basalt)
     rock(cx, y + 0.19, 0.12, r * 0.96, 0.24, 1.17, ember ? 0x8c9541 : 0xeeeeff)
     for (let i = 0; i < Math.floor(r * 15); i++) {
+      if (i % 4 === 0) yield
       const u = rand() * 1.63 - 0.815
       const x = cx + u * r,
         z = 0.065 + 0.96 * Math.sqrt(1 - u * u)
@@ -449,6 +457,7 @@ function cliffs(group, rand, surface, ember, focus, color) {
   group.add(new T.Mesh(new T.ShapeGeometry(mouth).translate(8, 0, 0.47), dark))
   const gold = ember ? 0xe1a059 : 0xe1c896
   for (let i = 0; i < 15; i++) {
+    if (i % 4 === 0) yield
     const a = ((i + 0.5) * PI) / 15,
       mid = i === 7
     const w = mid ? 0.75 : 0.54
@@ -509,6 +518,7 @@ function cliffs(group, rand, surface, ember, focus, color) {
     }
   }
   for (const [mat, parts] of materialBatches) {
+    yield
     const piece = new T.Mesh(mergeGeometries(parts), mat)
     piece.receiveShadow = mat !== glow
     piece.castShadow = mat === rubble
@@ -581,15 +591,16 @@ function spray(group, wind, rand, halo) {
   }
 }
 
-export function cataracts(scene, surface, glyph, halo, wind, age) {
+export function cataracts(scene, surface, glyph, halo, wind, age, warm) {
   const focus = { value: new T.Vector3() }
-  const locations = []
-  function build(p, i) {
+  function* build(p, i) {
     const group = new T.Group()
     group.position.set(p.x, 0, p.z)
     const rand = stream(i === 0 ? 70105 : 21168)
-    cliffs(group, rand, surface, i === 1, focus, p.color)
+    yield* cliffs(group, rand, surface, i === 1, focus, p.color)
+    yield
     ribbons(group, wind, age, rand, i === 1)
+    yield
     const vapour = spray(group, wind, rand, halo)
     const seal = glyph(p.color, 3.55, 0.55)
     seal.position.set(6, 0.268, 13)
@@ -606,7 +617,6 @@ export function cataracts(scene, surface, glyph, halo, wind, age) {
       bloom.position.set(8 + sign * 2.88, 0.75, 1.84)
       group.add(bloom)
     }
-    scene.add(group)
     return {
       group,
       update(t) {
@@ -618,15 +628,29 @@ export function cataracts(scene, surface, glyph, halo, wind, age) {
       },
     }
   }
-  return (x, z, t) => {
+  const locations = basins.map((p, i) =>
+    stagedScene(() => build(p, i), ({ group }) => warm?.(group)),
+  )
+  const distance = (p, x, z) => (p.x - x) ** 2 + (p.z - z) ** 2
+  let active
+  function update(x, z, t) {
     focus.value.set(x, 1.17, z)
+    let next
     for (const [i, p] of basins.entries()) {
-      const near = (p.x - x) ** 2 + (p.z - z) ** 2 < 53 ** 2
-      if (near && !locations[i]) locations[i] = build(p, i)
-      const obj = locations[i]
-      if (!obj) continue
-      obj.group.visible = near
-      if (near) obj.update(t)
+      const d = distance(p, x, z)
+      if (d < 53 ** 2) next = locations[i].finish()
+      else if (d < 75 ** 2) locations[i].prime()
     }
+    if (active !== next) {
+      active?.group.removeFromParent()
+      active = next
+      if (active) scene.add(active.group)
+    }
+    active?.update(t)
   }
+  update.prepare = function* (x, z) {
+    for (const [i, p] of basins.entries())
+      if (distance(p, x, z) < 53 ** 2) yield* locations[i].prepare()
+  }
+  return update
 }

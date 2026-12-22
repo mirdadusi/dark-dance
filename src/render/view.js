@@ -1,3 +1,4 @@
+import { t as tr, message as systemText } from '../i18n/index.js'
 import { expeditionCast } from './actors/expedition-cast.js'
 import { orsavaArt } from '../expeditions/orsava/orsava-art.js'
 import { othrysArt } from '../expeditions/othrys/othrys-art.js'
@@ -14,6 +15,7 @@ import { castDuration } from '../core/spell-duration.js'
 import { breakableArt } from './world/breakable-art.js'
 import { rifts } from '../expeditions/rifts/rifts.js'
 import { riftArt, riftEffects } from '../expeditions/rifts/rift-art.js'
+import { yieldTurn, textureJobs, finishUploads, watchAssets } from './loading.js'
 import { prepareVisages, uploadVisages } from './actors/visages.js'
 import { present } from './presentation.js'
 import { shadowClock, shadowSize, labelScale } from './frame-budget.js'
@@ -37,7 +39,7 @@ import { turnTowards } from './motion/pose-transition.js'
 import * as T from 'three'
 import { hunts, ranks } from '../core/almanac.js'
 import { scrolls } from '../core/rewards.js'
-import { finishNow } from './slices.js'
+import { finishNow, runSlices } from './slices.js'
 import { cinderRing } from './cinder-ring.js'
 import { arenaZone } from '../world/arena.js'
 import { boltHeight, liftAt, peak } from '../core/leap.js'
@@ -48,7 +50,7 @@ import { climate } from '../world/climate.js'
 import { fauna } from './world/fauna.js'
 import { film } from './motion/film.js'
 import { atmosphere } from './weather.js'
-import { createActor, dungeonColor, stageResident } from './actors/actors.js'
+import { createActor, prepareActor, dungeonColor, stageResident } from './actors/actors.js'
 import { VILLAGES, INTERIORS, entrance, interiorAt, buildingAt, bossPoint } from '../world/places.js'
 import { hueColors, gearColors, castLight, spellColors } from './palette.js'
 import { height, clearShot } from '../world/land.js'
@@ -57,8 +59,9 @@ import { riverPose } from './motion/river-motion.js'
 import { riverLight } from './actors/river-finish.js'
 import { cameraRig, terrainAim, companionFade, residentFade } from './camera.js'
 import { lensClearance } from './lens-clearance.js'
-import { createRealm, halo, glowMap, glyph, surface, warmGround } from './realm.js'
+import { createRealmAsync, halo, glowMap, glyph, surface, warmGround } from './realm.js'
 export const assets = T.DefaultLoadingManager
+export const observeImages = () => watchAssets(assets)
 const { cos, sin, PI, random, hypot } = Math
 const TAU = 2 * PI
 const at = (x, z, h = 0) =>
@@ -125,8 +128,12 @@ function flashLine(points, color, width = 0.035) {
 }
 const staffTint = new T.Color()
 
-export function createView(canvas, labels, settings) {
+export async function createView(canvas, labels, settings) {
   const renderer = new T.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' })
+  // Three's development diagnostics synchronize each program with the driver.
+  if (import.meta.env?.PROD) renderer.debug.checkShaderErrors = false
+  const uploads = textureJobs(renderer)
+  await yieldTurn()
   renderer.toneMapping = T.ACESFilmicToneMapping
   renderer.toneMappingExposure = 1.13
   renderer.shadowMap.enabled = true
@@ -156,9 +163,17 @@ export function createView(canvas, labels, settings) {
   const arena = cinderRing(scene, camera)
   // Compile detached architecture against the live light set and colour
   // target while approaching the door, before the first indoor draw.
-  const terrain = createRealm(scene, camera, skyView.uniforms, group => lens.prepare(scene, camera, group))
-  const grotto = createGrotto(scene, camera)
+  await yieldTurn()
+  function warm(group) {
+    uploads.stage(group)
+    return lens.prepare(scene, camera, group)
+  }
+  const terrain = await createRealmAsync(scene, camera, skyView.uniforms, warm)
+  await yieldTurn()
+  const grotto = createGrotto(scene, camera, warm)
+  await yieldTurn()
   const wildlife = fauna(scene)
+  await yieldTurn()
   const wagon = createWagon(scene)
   const caches = troves.map(({ x, z }) => {
     const buried = new T.Group()
@@ -241,6 +256,7 @@ export function createView(canvas, labels, settings) {
     }
   }
   resize()
+  await yieldTurn()
   let resizing = false
   window.addEventListener('resize', () => {
     if (resizing) return
@@ -347,10 +363,10 @@ export function createView(canvas, labels, settings) {
       if (down) {
         const status =
           p.respawn > 0
-            ? 'Returns in ' + Math.ceil(p.respawn) + 's'
+            ? tr('status.returns',{seconds:Math.ceil(p.respawn)})
             : p.rescue
-            ? 'Reviving ' + Math.min(100, Math.round(p.rescue * 40)) + '%'
-            : 'Stand nearby to revive'
+            ? tr('status.reviving',{progress:Math.min(100, Math.round(p.rescue * 40))})
+            : tr('status.revive')
         nameplate(p.name + ' · ' + status, x, y, color, 15)
         continue
       }
@@ -445,6 +461,7 @@ export function createView(canvas, labels, settings) {
         numbers.push({ p: mid, str: '+' + Math.floor(e.mana) + ' mana', color: '#78f6ff', start: t })
       return
     }
+    if (type === 'ward' || type === 'parry' || type === 'riposte') return styles.duel(type, a, mid, e.yaw)
     if (type === 'rift' || type === 'weave') return surge(e)
     if (['signature', 'chain', 'meteor'].includes(type)) return ritual(e, a, t)
     const tint = hueColors[e.hue]
@@ -590,6 +607,7 @@ export function createView(canvas, labels, settings) {
   )
   dust.frustumCulled = false
   scene.add(dust)
+  await yieldTurn()
   const weather = atmosphere(scene, moon, sky, dust)
   const shadowMat = new T.MeshBasicMaterial({
     map: glowMap,
@@ -599,8 +617,11 @@ export function createView(canvas, labels, settings) {
     depthWrite: false,
   })
   const shadeGeo = new T.PlaneGeometry(3.1, 2.21).rotateX(-PI / 2)
-  const landscapes = [eirnCoast, orsavaArt, norrveilArt, selkaArt, dhoramArt, lethraArt, avaraArt, mirethArt, othrysArt].map(build =>
-    build(scene, skyView.uniforms, () => new T.Mesh(shadeGeo, shadowMat), p => actors.get(p.id)?.root.position))
+  const landscapes = []
+  for (const build of [eirnCoast, orsavaArt, norrveilArt, selkaArt, dhoramArt, lethraArt, avaraArt, mirethArt, othrysArt]) {
+    await yieldTurn()
+    landscapes.push(build(scene, skyView.uniforms, () => new T.Mesh(shadeGeo, shadowMat), p => actors.get(p.id)?.root.position))
+  }
   const targetRing = flat(circle, 0xff562e, 0.73)
   scene.add(targetRing)
 
@@ -663,7 +684,7 @@ export function createView(canvas, labels, settings) {
     actor.animate(t, dt, { talking: distance < 3.4, fade })
     if (fade < 3) {
       const [x, y] = project(at(speaker.x, speaker.z, 2.76))
-      nameplate(speakerLabel(hero, index), x, y, speaker.color, 16)
+      nameplate(systemText(speakerLabel(hero, index)), x, y, speaker.color, 16)
     }
     const status = storyProgress(hero, index)
     if (status.taken && !status.ready) {
@@ -795,7 +816,7 @@ export function createView(canvas, labels, settings) {
       actor.animate(t, dt, { talking: dist <= 3.8, fade })
       if (dist < 15 && fade < 3)
         nameplate(
-          n.name + (q.phase === 0 ? ' · Quest' : q.phase === 2 || q.phase === 5 ? ' · Reward' : ''),
+          n.name + (q.phase === 0 ? ' · ' + tr('status.quest') : q.phase === 2 || q.phase === 5 ? ' · ' + tr('status.reward') : ''),
           ...project(at(n.x, n.z, 2.68)),
           n.color,
           16,
@@ -811,7 +832,7 @@ export function createView(canvas, labels, settings) {
         collection.visible = true
         collection.position.set(s.x, -0.32, s.z)
         collection.rotation.y = t * 0.58
-        nameplate('Gather water', ...project(at(s.x, s.z, 1.52)), '#bcf7ff', 16)
+        nameplate(tr('status.water'), ...project(at(s.x, s.z, 1.52)), '#bcf7ff', 16)
       }
     } else if (c >= 0) {
       const q = hero.pilgrimage[c]
@@ -842,7 +863,7 @@ export function createView(canvas, labels, settings) {
       if (fade >= 3 || (cinematic && !clearShot(hero, v))) return
       const [x, y] = project(at(v.x, v.z, 2.7))
       nameplate(
-        v.trader ? v.trader + '  ·  Merchant' : questLabel(hero, i - VILLAGES.length),
+        v.trader ? v.trader + '  ·  ' + tr('status.merchant') : systemText(questLabel(hero, i - VILLAGES.length)),
         x,
         y,
         v.trader ? '#ffe0a2' : v.color,
@@ -877,7 +898,7 @@ export function createView(canvas, labels, settings) {
       gateway.material.opacity = 0.58 + 0.2 * sin(t * 2)
       if (hypot(door.x - cx, door.z - cz) > 4) {
         const [x, y] = project(at(door.x, door.z, 1))
-        text(i < 0 ? 'Entrance' : 'Exit', x, y, '#ffe6b7', 16)
+        text(i < 0 ? tr('status.enter') : tr('status.exit'), x, y, '#ffe6b7', 16)
       }
     }
   }
@@ -1141,6 +1162,7 @@ export function createView(canvas, labels, settings) {
     a.dispose()
   }
   function clearActors() {
+    arrival++
     for (const a of actors.values()) discardActor(a)
     actors.clear()
     heroTrack = {}
@@ -1158,9 +1180,9 @@ export function createView(canvas, labels, settings) {
   }
   const pile = new Map()
   const arrowAxis = new T.Vector3(0, 1, 0), tangent = new T.Vector3()
-  let heroTrack = {}, primed = false
+  let heroTrack = {}, arrival = 0
   let lastStamp, aimedDuel, firstMage, leapTime = 0
-  function render(world, me, dt, events, hover, network = false) {
+  function* assemble(world, me, dt, events, hover, network, session) {
     leapTime = network && world.time === lastStamp ? Math.min(world.time + 0.05, leapTime + dt) : world.time
     lastStamp = world.time
     const hero = world.players[me]
@@ -1174,7 +1196,8 @@ export function createView(canvas, labels, settings) {
       aimedDuel = match.id
     }
     t += dt
-    for (const e of events) if (hypot(e.x - hero.x, e.z - hero.z) < 31) respond(e, me)
+    for (const e of events)
+      if ((match?.peer && e.id === match.peer) || hypot(e.x - hero.x, e.z - hero.z) < 31) respond(e, me)
     // Match the visible actor's XZ filtering. A teleport snaps all axes,
     // including small offsets, before testing the new surroundings.
     const jumped = (hero.x - cx) ** 2 + (hero.z - cz) ** 2 > (hero.gust ? 81 : 9) || !actors.has(me)
@@ -1275,6 +1298,10 @@ export function createView(canvas, labels, settings) {
     shake *= Math.exp(-dt * 12)
     moon.position.set(Math.round(cx) - 16, 26, Math.round(cz) - 15)
     moon.target.position.set(Math.round(cx), Math.round(cy), Math.round(cz))
+    if (session !== undefined) {
+      yield
+      if (session !== arrival) return
+    }
     const air = climate(world, hero)
     if (highlands >= 0) {
       scene.fog.near = highlands ? 15 : air.near
@@ -1302,13 +1329,17 @@ export function createView(canvas, labels, settings) {
     // Call inactive renderers too, so that a departure always hides their roots.
     let lamps
     for (const draw of landscapes) lamps = draw(hero, world, camera, t, dt, localName) ?? lamps
+    if (session !== undefined) {
+      yield
+      if (session !== arrival) return
+    }
     terrain(cx, cz, t, world, hunt, hero, air, lamps)
     targetRing.visible = false
     breaches(hero, world, t, dt, (site) =>
       nameplate(site.name, ...project(at(site.x, site.z, 5.32)), site.color, 16),
     )
     oathSigns(hero, world, t, (a) =>
-      nameplate(a.name + ' · Oath', ...project(at(a.x, a.z, 1.82)), '#ffda80', 16),
+      nameplate(a.name + ' · ' + tr('status.oath'), ...project(at(a.x, a.z, 1.82)), '#ffda80', 16),
     )
     const cart = caravan(world)
     const byCart = hypot(cart.x - cx, cart.z - cz)
@@ -1323,13 +1354,17 @@ export function createView(canvas, labels, settings) {
     )
     if (cart.visible && byCart < 16) {
       const [x, y] = project(at(cart.x, cart.z, 3.04))
-      nameplate('The Wayfarer', x, y, '#f8da9c', 16)
+      nameplate(tr('game.theWayfarer'), x, y, '#f8da9c', 16)
     }
     for (const [i, { buried, light, glint }] of caches.entries()) {
       buried.visible = !(hero.caches & (1 << i)) && hypot(cx - buried.position.x, cz - buried.position.z) < 13
       if (!buried.visible) continue
       light.rotation.y = t * 0.38
       glint.material.opacity = 0.58 + 0.25 * sin(t * 3)
+    }
+    if (session !== undefined) {
+      yield
+      if (session !== arrival) return
     }
     landmarks(hero, dt, world)
     if (room < 0 && !jumped && !region) approach(hero.combat || hero.hp <= 0)
@@ -1340,10 +1375,20 @@ export function createView(canvas, labels, settings) {
       if (j === 3 && !state?.done) continue
       nameplate(point.name, ...project(at(point.x, point.z, 1.55)), floor.color, 16)
     }
+    if (session !== undefined) {
+      yield
+      if (session !== arrival) return
+    }
     for (const a of actors.values()) a.seen = false
     const near = (p) => hypot(p.x - cx, p.z - cz) < 27
     for (const p of [...Object.values(world.players), ...world.enemies])
-      if (near(p)) updateActor(p, me, dt, hover, world.clans[p.clan], !p.kind && opponent(world, hero, p), world, network)
+      if (near(p)) {
+        updateActor(p, me, dt, hover, world.clans[p.clan], !p.kind && opponent(world, hero, p), world, network)
+        if (session !== undefined) {
+          yield
+          if (session !== arrival) return
+        }
+      }
     companionLabels(actors.get(me), hero)
     for (const [id, a] of actors) {
       if (a.seen) continue
@@ -1459,7 +1504,7 @@ export function createView(canvas, labels, settings) {
       const [x, y] = project(n.p.clone())
       ctx.globalAlpha = Math.min(1, 2 - 2 * f)
       if (n.xp) nameplate('+' + n.xp + ' XP', x, y - 30 - f * 34, n.color, 16)
-      else if (n.gold) nameplate('+' + n.gold + ' gold', x, y - 6 - f * 34, n.color, 16)
+      else if (n.gold) nameplate('+' + tr('game.coins',{count:n.gold}), x, y - 6 - f * 34, n.color, 16)
       else text(n.str, x + sin(n.start * 8) * 11, y - 13 - f * 39, n.color, 21)
     }
     ctx.globalAlpha = 1
@@ -1478,22 +1523,23 @@ export function createView(canvas, labels, settings) {
       renderer.shadowMap.needsUpdate = refreshShadow(t, jumped || shadowDirty, settings.quality >= 2)
       shadowDirty = false
     }
+  }
+  function render(world, me, dt, events, hover, network = false) {
+    finishNow(assemble(world, me, dt, events, hover, network))
     lens.render(scene, camera)
-    // The first update streams the nearby plots. Queue their off-camera
-    // material variants now, before the first turn reveals them all at once.
-    if (jumped && !primed) {
-      primed = true
-      lens.prepare(scene, camera)
-    }
   }
   return {
     portrait: conversation(),
-    prepare(spawn) {
+    prime({ x, z }) {
+      return Promise.all([grotto.prime(x, z), terrain.prime(x, z)])
+    },
+    async prepare(spawn, imageBatches) {
       const tiles = terrain.prepare(spawn?.x, spawn?.z)
+      const cave = spawn && caveAt(spawn.x) >= 0 ? grotto.prime(spawn.x, spawn.z) : null
       // Keep exactly one material instance per common missile variant.
       // This also keeps their GPU programs alive between casts. These
       // unplaced samples take part in compilation only, never drawing.
-      prepareVisages()
+      const faces = prepareVisages()
       const samples = new T.Group()
       samples.visible = false
       for (let style = 0; style < 3; style++) {
@@ -1503,15 +1549,34 @@ export function createView(canvas, labels, settings) {
       }
       scene.add(samples)
       const programs = lens.prepare(scene, camera)
-      const mage = tiles.then(() => {
-        firstMage = createActor('mage')
+      const mage = tiles.then(async () => {
+        await yieldTurn()
+        firstMage = await runSlices(prepareActor('mage'))
         return lens.prepare(scene, camera, firstMage.root)
       })
-      return Promise.all([mage, programs])
+      await Promise.all([tiles, faces, cave])
+      await imageBatches.settled()
+      warmGround(uploads)
+      uploadVisages(uploads)
+      uploads.stage(scene)
+      await Promise.all([programs, mage, uploads.drain()])
     },
-    uploadTerrain() {
-      warmGround(renderer)
-      uploadVisages(renderer)
+    // The first real snapshot supplies the right wardrobe, enemies, lights
+    // and camera. Compile them before drawing and yield between GPU batches.
+    async arrive(world, me, network) {
+      const session = arrival
+      const hero = world.players[me]
+      if (caveAt(hero.x) >= 0) await grotto.prime(hero.x,hero.z)
+      if (session !== arrival) return
+      await runSlices(assemble(world, me, .016, [], null, network, session))
+      if (session !== arrival) return
+      uploads.stage(scene)
+      await Promise.all([uploads.drain(), lens.prepare(scene, camera)])
+      await finishUploads(renderer.getContext())
+      await yieldTurn()
+      if (session !== arrival) return
+      lens.render(scene, camera)
+      await finishUploads(renderer.getContext())
     },
     render,
     aim,

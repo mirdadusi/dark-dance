@@ -1,3 +1,4 @@
+import { finishNow } from '../slices.js'
 import { elvenFeatures } from './dark-elf.js'
 import { skinCoordinates } from './visages.js'
 import { skull, relief } from '../../core/mage-profile.js'
@@ -160,7 +161,11 @@ function softTissue(p, x, y) {
   return shape
 }
 
-export function sculpt(g, p, distant = false) {
+export function sculpt(...args) {
+  return finishNow(stageSculpt(...args))
+}
+
+export function* stageSculpt(g, p, distant = false) {
   const start = g.vertexCount
   const { skin: base, hair, age, brow, jaw, nose } = p
   const skin = [base, p.mage === 'man' && !p.darkElf ? 0.038 : 0.03, p.mage ? -2.14 : -2]
@@ -176,7 +181,7 @@ export function sculpt(g, p, distant = false) {
     return z + rz * c + surface(p, x, y)[0] * c * saturate(2 * c)
   }
   g.bone = 'head'
-  g.grid(
+  yield* g.stageGrid(
     skin,
     distant ? 34 : p.mage ? 112 : 78,
     distant ? 38 : p.mage ? 124 : 89,
@@ -202,6 +207,7 @@ export function sculpt(g, p, distant = false) {
     true,
   )
   for (const s of [-1, 1]) {
+    yield
     // Ears with a raised helix and an inset concha.
     g.oval(skin, s * 0.136, 1.965, 0.009, 0.021, 0.048, 0.024, 10, 7, -0.23 * s)
     g.oval(
@@ -350,6 +356,7 @@ export function sculpt(g, p, distant = false) {
       }
     }
   }
+  yield
   // A small band of enamel stays tucked just inside the upper lip.
   const mouthY = p.mage ? 1.8843 : 1.892
   g.grid([0xc3ac86, 0.04, -4], 16, 2, (u, v) => {

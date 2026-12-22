@@ -1,3 +1,4 @@
+import { t as tr } from '../i18n/index.js'
 import { inArena } from '../world/arena.js'
 import { LIMIT } from '../world/places.js'
 import { esc } from './expansion.js'
@@ -11,12 +12,25 @@ const eligible = (p) => Math.max(Math.abs(p.x), Math.abs(p.z)) <= LIMIT
 export function duelObjective(w, p) {
   const d = p.duel
   if (d) {
-    const count = d.starts > w.time ? 'Ready in ' + seconds(d.starts, w) : seconds(d.until, w) + ' left'
-    const title = d.phase === 'received' ? 'Challenged by ' : d.phase === 'sent' ? 'Invited ' : 'Duel · '
-    return [title + d.name, d.phase === 'received' ? 'Respond · ' + seconds(d.until, w) : count]
+    const count =
+      d.counterUntil > w.time
+        ? tr('ring.counter', { time: seconds(d.counterUntil, w) })
+        : d.guardUntil > w.time
+        ? tr('ring.guard')
+        : d.starts > w.time
+        ? `${tr('ring.readyIn')} ` + seconds(d.starts, w)
+        : tr('ring.timeLeft', { time: seconds(d.until, w) })
+    const title =
+      d.phase === 'received'
+        ? `${tr('ring.challengedBy')} `
+        : d.phase === 'sent'
+        ? `${tr('ring.invited')} `
+        : `${tr('ring.duel')} `
+    return [title + d.name, d.phase === 'received' ? `${tr('ring.respond')} ` + seconds(d.until, w) : count]
   }
-  if (inArena(p)) return ['The Cinder Ring', 'Duels & return']
-  if (p.markUntil > w.time) return ['Cinder mark · ' + seconds(p.markUntil, w), '−25% damage']
+  if (inArena(p)) return ['The Cinder Ring', tr('ring.duelsReturn')]
+  if (p.markUntil > w.time)
+    return [`${tr('ring.cinderMark')} ` + seconds(p.markUntil, w), tr('ring.25Damage')]
 }
 export function duelKey(w, p) {
   return [
@@ -31,56 +45,62 @@ export function duelKey(w, p) {
 export function duelPanel(w, p, online, cmd, lore) {
   const ring = inArena(p),
     d = p.duel
-  const terms = ring
-    ? 'Practise for 90 seconds. Both mages recover their original health, mana and cooldowns. No loot, rewards or penalties.'
-    : 'A field victory marks the winner for two minutes. Your characters deal 25% less damage during that time, except in the ring and sieges.'
+  const terms = ring ? tr('ring.practiseFor90SecondsBothMages') : tr('ring.aFieldVictoryMarksTheWinner')
   const mark =
     p.markUntil > w.time
-      ? '<p class="notice">Cinder mark · −25% damage · ' + seconds(p.markUntil, w) + ' remaining</p>'
+      ? `<p class="notice">${tr('ring.cinderMark25Damage')} ` +
+        tr('ring.markTime', { time: seconds(p.markUntil, w) }) +
+        '</p>'
       : ''
   if (d) {
     const name = esc(d.name)
-    const head = '<h3>' + (ring ? 'Practice' : 'Field duel') + ' · ' + name + '</h3>'
+    const head = '<h3>' + (ring ? tr('ring.practice') : tr('ring.fieldDuel')) + ' · ' + name + '</h3>'
     if (d.phase === 'fight')
       return (
         head +
-        lore('Your match is live. Yield to end it early.') +
-        cmd('resumeSteps', 'Return to duel', 'primary') +
-        cmd('duel:yield:' + d.id, 'Yield duel')
+        lore(tr('ring.yourMatchIsLiveYieldTo')) +
+        lore(tr('ring.parry')) +
+        cmd('resumeSteps', tr('ring.returnToDuel'), 'primary') +
+        cmd('duel:yield:' + d.id, tr('ring.yieldDuel'))
       )
     return (
       head +
       lore(terms) +
+      lore(tr('ring.parry')) +
       (d.phase === 'sent'
-        ? lore('Waiting for ' + name + ' to accept.') + cmd('duel:decline:' + d.id, 'Withdraw challenge')
-        : cmd('duel:accept:' + d.id, 'Accept challenge', 'primary') + cmd('duel:decline:' + d.id, 'Decline'))
+        ? lore(tr('ring.wait', { name })) + cmd('duel:decline:' + d.id, tr('ring.withdrawChallenge'))
+        : cmd('duel:accept:' + d.id, tr('ring.acceptChallenge'), 'primary') +
+          cmd('duel:decline:' + d.id, tr('ring.decline')))
     )
   }
   const visit = ring
-    ? cmd('duel:leave', 'Return to the Vale', 'framed')
+    ? cmd('duel:leave', tr('ring.returnToTheVale'), 'framed')
     : eligible(p)
-    ? cmd('duel:enter', 'Enter the Cinder Ring', 'primary')
-    : lore('Return to the open Vale to travel to the ring or issue a challenge.')
+    ? cmd('duel:enter', tr('ring.enterTheCinderRing'), 'primary')
+    : lore(tr('ring.returnToTheOpenValeTo'))
   if (!ring && !eligible(p)) return mark + visit
   const list = nearby(w, p)
   const opponents = !online
-    ? lore('Explore solo or sign in to fight other players.')
+    ? lore(tr('ring.exploreSoloOrSignInTo'))
     : list.length
     ? list
-        .map((q) => cmd('duel:ask:' + esc(q.id), 'Challenge ' + esc(q.name) + ' · Lv. ' + q.level, 'framed'))
+        .map((q) =>
+          cmd(
+            'duel:ask:' + esc(q.id),
+            `${tr('ring.challenge')} ` + esc(q.name) + ` ${tr('ring.lv')} ` + q.level,
+            'framed',
+          ),
+        )
         .join('')
-    : lore('No other mage within 15 m. Meet a friend here to challenge them.')
+    : lore(tr('ring.noOtherMageWithin15M'))
   return (
     mark +
-    (!ring
-      ? lore(
-          'Enter together from the open Vale to train without penalties. Travel is available while out of combat.',
-        ) + visit
-      : '') +
+    (!ring ? lore(tr('ring.enterTogetherFromTheOpenVale')) + visit : '') +
     '<h3>' +
-    (ring ? 'Practice duels' : 'Field duels') +
+    (ring ? tr('ring.practiceDuels') : tr('ring.fieldDuels')) +
     '</h3>' +
     lore(terms) +
+    lore(tr('ring.parry')) +
     opponents +
     (ring ? visit : '')
   )

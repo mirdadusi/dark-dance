@@ -1,11 +1,12 @@
 import { Uint8BufferAttribute } from 'three'
+import { finishNow } from '../slices.js'
 
 // Bake once per shared outfit. A voxel counts as solid once, however many
 // overlapping triangles land there. This keeps fine lashes and engraving
 // from blotting out the face or cuirass. The grid never leaves the CPU.
 const resolution = 88
 const capacity = (resolution + 10) ** 3
-let occupancy, work
+let spare
 
 function boxFilter(from, into, stride, count) {
   // The four-cell empty border also prevents contributions wrapping to
@@ -16,6 +17,10 @@ function boxFilter(from, into, stride, count) {
 }
 
 export function bakeShelter(geometry) {
+  return finishNow(shelterSteps(geometry))
+}
+
+export function* shelterSteps(geometry) {
   const { position, normal } = geometry.attributes
   const shade = new Uint8BufferAttribute(position.count, 1, true)
   geometry.setAttribute('shelter', shade)
@@ -28,8 +33,11 @@ export function bakeShelter(geometry) {
   const width = Math.ceil((max.x - min.x) * scale) + 9
   const plane = width * (Math.ceil((max.y - min.y) * scale) + 9)
   const count = plane * (Math.ceil((max.z - min.z) * scale) + 9)
-  occupancy ??= new Uint8Array(capacity)
-  work ??= new Uint8Array(capacity)
+  // Lease both grids until this bake finishes. A portrait or another
+  // resident may be built between slices, so the grids cannot be global.
+  const grids = spare ?? [new Uint8Array(capacity), new Uint8Array(capacity)]
+  spare = null
+  const [occupancy, work] = grids
   occupancy.fill(0, 0, count)
   work.fill(0, 0, count)
   const ox = 4 - min.x * scale,
@@ -58,9 +66,11 @@ export function bakeShelter(geometry) {
       ] = 1
     }
   }
+  yield
   boxFilter(occupancy, work, 1, count)
   boxFilter(work, occupancy, width, count)
   boxFilter(occupancy, work, plane, count)
+  yield
 
   // Trilinear reconstruction keeps smoothly shaded surfaces free of
   // staircase artefacts when the grid cuts across a rolled edge.
@@ -95,4 +105,5 @@ export function bakeShelter(geometry) {
     const blocked = Math.min(a, b) + 0.49 * Math.max(a, b)
     shade.array[i / 3] = 255 * Math.min(1, Math.max(0, (blocked - 4.1) / 23))
   }
+  spare = grids
 }

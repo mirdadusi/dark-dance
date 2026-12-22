@@ -1,4 +1,5 @@
 import { riftSites } from '../../expeditions/rifts/rift-sites.js'
+import { finishNow } from '../slices.js'
 import { granite } from './granite.js'
 import { biome } from '../../world/frontier.js'
 import * as THREE from 'three'
@@ -13,9 +14,11 @@ const offset = (a, r, y = 0) => new V(Math.cos(a) * r, y, Math.sin(a) * r)
 
 // Seamless striations. Bark uses the same noise field as the stone, stretched
 // along the grain and folded into ridges with deep, dark cracks.
-function surface(wood) {
+function* surface(wood) {
   const rand = stream(wood ? 10167 : 22388)
-  const noise = Float32Array.from({ length: 65536 }, rand)
+  const noise = new Float32Array(65536)
+  for (let i = 0; i < noise.length; i++) noise[i] = rand()
+  yield
   const lattice = (x, y, w, h) => {
     x *= w
     y *= h
@@ -35,6 +38,7 @@ function surface(wood) {
   const size = 256
   const pixels = new Uint8ClampedArray(size * size * 4)
   for (let i = 0; i < size * size; ++i) {
+    if (i % 8192 === 0) yield
     const x = (i % size) / size,
       y = Math.floor(i / size) / size
     const grain = rand()
@@ -674,12 +678,16 @@ function wildMaterial(parameters, focus, hunt, wind, grass = false, surfaceMap =
 }
 
 export function createWilds(scene, camera, surfaceMap) {
+  return finishNow(wildsSteps(scene, camera, surfaceMap))
+}
+
+export function* wildsSteps(scene, camera, surfaceMap) {
   const focus = { value: new V() },
     hunt = { value: new THREE.Vector4(0, 0, 0, 0) },
     wind = { value: 0, gale: { value: 0 }, precip: { value: new THREE.Vector2() } }
   const plantsMap = plants()
   const leafOptions = { map: plantsMap, alphaTest: 0.31, side: THREE.DoubleSide }
-  const bark = wildMaterial({ map: surface(true) }, focus, hunt, wind)
+  const bark = wildMaterial({ map: yield* surface(true) }, focus, hunt, wind)
   const stone = wildMaterial({}, focus, hunt, wind, false, surfaceMap)
   // Pine boughs are often viewed almost edge-on. Isolate that tile to
   // prevent high mip levels from picking up the adjacent gold grass tips.
@@ -711,21 +719,26 @@ export function createWilds(scene, camera, surfaceMap) {
     return mesh
   }
   const coarse = matchMedia('(pointer:coarse)').matches
-  const trees = [false, false, true, true].map((pine, i) => {
+  const trees = []
+  for (const [i, pine] of [false, false, true, true].entries()) {
+    yield
     const [trunk, crown] = tree(120538 + i * 28537, pine, coarse)
-    return [
+    trees.push([
       batch(trunk, bark, pine ? 'Fir' : 'Ash', 165, true),
       batch(crown, pine?foliage:autumn, pine?'Needles':'Ash leaves', 165, true),
-    ]
-  })
-  const spires = [19271, 22843, 28074].map((n) => {
+    ])
+  }
+  const spires = []
+  for (const n of [19271, 22843, 28074]) {
+    yield
     const geometry = rock(n, 7)
-    return batch(geometry, stone, 'Granite ridge', 90, true)
-  })
+    spires.push(batch(geometry, stone, 'Granite ridge', 90, true))
+  }
+  yield
   const rocks = [6327, 9714, 7731].map((n) => batch(rock(n, 2), stone, 'Outcrop', 240, true))
   const chips = batch(
     rock(2136, 0),
-    new THREE.MeshLambertMaterial({ map: surface(false), vertexColors: true }),
+    new THREE.MeshLambertMaterial({ map: yield* surface(false), vertexColors: true }),
     'Shale',
     2700,
   )
@@ -844,6 +857,23 @@ export function createWilds(scene, camera, surfaceMap) {
   const reach = 43
   let patchX = Infinity, patchZ = Infinity, stamp = 0, pending = false
   const active = []
+  function cellAt(sx, sz, mx, mz) {
+    const key = sx + ',' + sz
+    let cell = sectors.get(key)
+    if (cell) sectors.delete(key)
+    else {
+      const bounds = new THREE.Sphere(new V(mx, height(mx, mz) + 5, mz), 17)
+      cell = { sx, sz, bounds }
+    }
+    sectors.set(key, cell)
+    return cell
+  }
+  function trim() {
+    for (const [key, cell] of sectors) {
+      if (sectors.size <= 84) break
+      if (cell.stamp !== stamp) sectors.delete(key)
+    }
+  }
   function plan(x, z) {
     stamp++
     patchX = x
@@ -855,24 +885,14 @@ export function createWilds(scene, camera, surfaceMap) {
         const mx = (sx + 0.5) * sectorSize, mz = (sz + 0.5) * sectorSize
         const distance = (mx - x) ** 2 + (mz - z) ** 2
         if (distance > radius * radius) continue
-        const key = sx + ',' + sz
-        let cell = sectors.get(key)
-        if (cell) sectors.delete(key) // Keep recently visited sectors on backtracking.
-        else {
-          const bounds = new THREE.Sphere(new V(mx, height(mx, mz) + 5, mz), 17)
-          cell = { sx, sz, bounds }
-        }
-        sectors.set(key, cell)
+        const cell = cellAt(sx, sz, mx, mz)
         cell.stamp = stamp
         cell.distance = distance
         active.push(cell)
       }
     }
     active.sort((a, b) => a.distance - b.distance)
-    for (const [key, cell] of sectors) {
-      if (sectors.size <= 84) break
-      if (cell.stamp !== stamp) sectors.delete(key)
-    }
+    trim()
   }
   let previousAspect = 0,
     previousFov = 0
@@ -963,6 +983,22 @@ export function createWilds(scene, camera, surfaceMap) {
       if (stamp !== 1 || cell.distance > 20 * 20) break
       cell.props ??= grow(cell.sx, cell.sz)
       yield
+    }
+  }
+  update.prime = function* (x, z) {
+    // Populate only detached sectors. The frame loop owns active cell
+    // visibility, wind and instance buffer updates throughout the preview.
+    const radius = 20
+    for (let sx = Math.floor((x - radius) / sectorSize); sx <= Math.floor((x + radius) / sectorSize); sx++) {
+      for (let sz = Math.floor((z - radius) / sectorSize); sz <= Math.floor((z + radius) / sectorSize); sz++) {
+        const mx = (sx + 0.5) * sectorSize, mz = (sz + 0.5) * sectorSize
+        if ((mx - x) ** 2 + (mz - z) ** 2 > radius ** 2) continue
+        const cell = cellAt(sx, sz, mx, mz)
+        if (cell.stamp === stamp || cell.props) continue
+        cell.props = grow(sx, sz)
+        trim()
+        yield
+      }
     }
   }
   if (!camera) update(0, 0, 0)

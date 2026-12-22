@@ -4,13 +4,13 @@ import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.j
 import { height, terrainHeight, trail, clear, SITES, river } from '../world/land.js'
 import { patina } from './patina.js'
 import { flameAt, fireTime } from './world/fire.js'
-import { createWilds } from './world/wilds.js'
+import { wildsSteps } from './world/wilds.js'
 import { createArchitecture } from './world/architecture.js'
 import { caveTrail } from '../world/fallbanks.js'
 import { cataracts, surfaceCurrent } from './world/cascade.js'
 import { WAYPOINTS, VILLAGES, interiorAt } from '../world/places.js'
 import { terrainCache } from './terrain-cache.js'
-import { runSlices } from './slices.js'
+import { finishNow, runSlices } from './slices.js'
 import { waystones } from './world/waystones.js'
 
 const { sin, cos, PI, abs } = Math,
@@ -140,8 +140,9 @@ export function warmGround(renderer) {
     }
   }
 }
-function landscape(scene, sky) {
-  const guide = waystones(scene, surface, glyph, halo)
+function* landscape(scene, sky, warm) {
+  const guide = yield* waystones(scene, surface, glyph, halo)
+  yield
   // Separate, tileable normal and albedo maps joined along the road network.
   const dirt = surface('forest_ground_04'),
     soil = surface('forest_ground_04', true)
@@ -295,7 +296,7 @@ function landscape(scene, sky) {
     for (const child of mesh.children) child.geometry.dispose()
   }, WAYPOINTS.slice(0, 1 + VILLAGES.length))
   const flowing = surfaceCurrent(soil, wind, age, sky)
-  const falls = cataracts(scene, surface, glyph, halo, wind, age)
+  const falls = cataracts(scene, surface, glyph, halo, wind, age, warm)
   function update(x, z, t, air) {
     weather.value.set(
       air.kind === 'storm' ? air.intensity : air.kind === 'rain' ? 0.86 * air.intensity : 0,
@@ -307,11 +308,19 @@ function landscape(scene, sky) {
     falls(x, z, t)
     flowing.disturb(x, z, t)
   }
-  update.prepare = movePatch.prepare
+  update.prepare = function* (x, z) {
+    guide(x, z, 0)
+    yield* movePatch.prepare(x, z)
+    yield* falls.prepare(x, z)
+  }
+  update.prime = function* (x, z) {
+    yield* movePatch.prime(x, z)
+    yield* falls.prepare(x, z)
+  }
   return update
 }
 
-function ruins(scene) {
+function* ruins(scene) {
   let seed = 9034
   const random = () => (seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0) / 4294967296
   const stone = new T.MeshStandardMaterial({
@@ -351,27 +360,51 @@ function ruins(scene) {
     locations = []
   function part(mat, g, x, y, z, tint, angle = 0, tilt = 0) {
     if (g.index) g = g.toNonIndexed()
-    g.rotateZ(tilt).rotateY(angle).translate(x, y, z)
+    if (tilt) g.rotateZ(tilt)
+    if (angle) g.rotateY(angle)
+    g.translate(x, y, z)
     const { position, normal, uv } = g.attributes
-    const colors = []
+    const colors = new Float32Array(position.count * 3)
     const c = new T.Color(tint)
     for (let i = 0; i < position.count; i++) {
       const X = position.getX(i),
         Y = position.getY(i),
         Z = position.getZ(i)
       const l = 0.85 + 0.14 * sin(2 * X + Z + Y * 3)
-      colors.push(c.r * l, c.g * l, c.b * l)
+      colors[i * 3] = c.r * l
+      colors[i * 3 + 1] = c.g * l
+      colors[i * 3 + 2] = c.b * l
       if (abs(normal.getY(i)) > 0.8) uv.setXY(i, (X + 0.2 * Y) / 3, Z / 3)
       else uv.setXY(i, (X + 0.79 * Z) / 3, (Y + 0.17 * Z) / 3)
     }
-    g.setAttribute('color', new T.Float32BufferAttribute(colors, 3))
+    g.setAttribute('color', new T.BufferAttribute(colors, 3))
     if (!parts.has(mat)) parts.set(mat, [])
     parts.get(mat).push(g)
   }
-  const block = (x, y, z, w, h, d, c = 0xa7a192, angle = 0, tilt = 0) =>
-    part(stone, new RoundedBoxGeometry(w, h, d, 1, Math.min(w, h, d, 0.27) * 0.18), x, y, z, c, angle, tilt)
-  const drum = (x, y, z, a, b, h, n = 12, c = 0xc4bda9, mat = stone) =>
-    part(mat, new T.CylinderGeometry(a, b, h, n), x, y, z, c)
+  // Every block has the same bevel topology. Stretch the flat spans while
+  // preserving the corner normals and radius. part() writes world-space UVs,
+  // so only one template ever needs Three's rounded-box UV calculation.
+  const bevel = new RoundedBoxGeometry(1, 1, 1, 1, 0.18)
+  function block(x, y, z, w, h, d, c = 0xa7a192, angle = 0, tilt = 0) {
+    const radius = Math.min(w, h, d, 0.27) * 0.18
+    const g = new T.BufferGeometry().copy(bevel)
+    const { position, normal } = g.attributes
+    for (let i = 0; i < position.count; i++) {
+      position.setXYZ(
+        i,
+        Math.sign(position.getX(i)) * (w * 0.5 - radius) + normal.getX(i) * radius,
+        Math.sign(position.getY(i)) * (h * 0.5 - radius) + normal.getY(i) * radius,
+        Math.sign(position.getZ(i)) * (d * 0.5 - radius) + normal.getZ(i) * radius,
+      )
+    }
+    part(stone, g, x, y, z, c, angle, tilt)
+  }
+  const drums = new Map()
+  function drum(x, y, z, a, b, h, n = 12, c = 0xc4bda9, mat = stone) {
+    const key = [a, b, h, n].join(',')
+    if (!drums.has(key)) drums.set(key, new T.CylinderGeometry(a, b, h, n).toNonIndexed())
+    part(mat, new T.BufferGeometry().copy(drums.get(key)), x, y, z, c)
+  }
   function flush(x, z) {
     const group = new T.Group()
     for (const [mat, chunks] of parts) {
@@ -416,13 +449,15 @@ function ruins(scene) {
         )
     }
   }
-  function arch(x, y, z, r, h, angle = 0, broken = false) {
+  function* arch(x, y, z, r, h, angle = 0, broken = false) {
     const X = (d) => x + d * cos(angle),
       Z = (d) => z - d * sin(angle)
     for (const side of [-1, 1]) {
+      yield
       pillar(X(side * r), y, Z(side * r), side === 1 && broken ? h * 0.68 : h, 0.53)
       // Two circular arcs meet at the apex of a pointed opening.
       for (let i = 0; i < (broken ? (side === 1 ? 0 : 4) : 10); i++) {
+        if (i % 4 === 0) yield
         const a = ((i + 0.5) * PI) / 30,
           d = side * (2 * cos(a) - 1) * r
         block(X(d), y + h + 2 * r * sin(a), Z(d), 0.72, 0.21 * r + 0.035, 0.95, 0xbfb5a4, angle, side * a)
@@ -464,8 +499,8 @@ function ruins(scene) {
     }
   }
   // The sanctuary and broken cloister.
-  arch(-5.3, 0.03, -5.7, 2.18, 3.55, -0.39)
-  arch(-9.26, -0.04, -7.3, 1.96, 3.55, -0.39, true)
+  yield* arch(-5.3, 0.03, -5.7, 2.18, 3.55, -0.39)
+  yield* arch(-9.26, -0.04, -7.3, 1.96, 3.55, -0.39, true)
   pillar(7.7, 0.17, 1.1, 2.6, 0.59, true)
   pillar(-7, 0.04, 2, 1.82, 0.64)
   for (const [x, z] of [
@@ -475,6 +510,7 @@ function ruins(scene) {
     [-7, 2],
   ])
     debris(x, z, 12, 1.9)
+  yield
   for (const [x, z] of [
     [-4, -1.7],
     [3.95, 1.7],
@@ -482,24 +518,29 @@ function ruins(scene) {
     [11, -8],
   ])
     torch(x, z)
+  yield
   for (let i = 0; i < 32; i++) {
     const a = (TAU * i) / 32
     block(cos(a) * 3.12, 0.107, sin(a) * 3.12, 0.4, 0.082, 0.596, i % 4 === 0 ? 0xc1ac82 : 0x867c6f, -a)
   }
+  yield
   flush(0, 0)
   const sanctuary = glyph(0x71dfff, 5.97, 0.56)
   sanctuary.position.set(0, 0.154, 0)
   scene.add(sanctuary)
-  const shrines = SITES.map(({ x, z }, i) => {
+  const shrines = []
+  for (const [i, { x, z }] of SITES.entries()) {
+    yield
     const y = 0.1
     if (i === 0) {
       for (const s of [-1, 1]) {
-        arch(x + 4.4 * s, y, z - 6, 2.17, 4.5, 0, s === 1)
+        yield* arch(x + 4.4 * s, y, z - 6, 2.17, 4.5, 0, s === 1)
         pillar(x + 6 * s, y, z, 4.5, 0.7, true)
       }
-      arch(x, y, z - 6, 2.2, 4.5)
+      yield* arch(x, y, z - 6, 2.2, 4.5)
     } else if (i === 1) {
       for (let j = 0; j < 9; j++) {
+        yield
         const a = (PI * j) / 8
         pillar(x + cos(a) * 7, y, z - sin(a) * 7, 2.1 + random() * 3.8, 0.51, true)
       }
@@ -513,26 +554,29 @@ function ruins(scene) {
         block(X, Y + h * 0.73, Z, 1.05, 0.25, 0.29)
       }
     } else {
-      arch(x, y, z - 6.3, 3.75, 6.1)
+      yield* arch(x, y, z - 6.3, 3.75, 6.1)
       for (const s of [-1, 1]) {
+        yield
         pillar(x + s * 5.6, y, z - 5, 8, 1.01, true)
         pillar(x + s * 7, y, z - 0.3, 5.3, 0.67, true)
         block(x + s * 8.6, y + 2, z - 6, 5.8, 6.25, 2.15, 0x777578)
       }
     }
     for (const s of [-1, 1]) {
+      yield
       torch(x + 5.33 * s, z + 2, 1.28)
       torch(x + 3.12 * s, z - 4.65, 0.91)
       debris(x + 6 * s, z - 3, 18, 3.2)
     }
+    yield
     flush(x, z)
     const seal = glyph(0xff4930, 7.8, 0.85)
     seal.position.set(x, y + 0.05, z)
     const flare = halo(0xff4326, 4, 0.64)
     flare.position.set(x, y + 0.92, z)
     scene.add(seal, flare)
-    return { seal, flare }
-  })
+    shrines.push({ seal, flare })
+  }
   for (const [x, z] of [
     [-19, -12],
     [-7, 18],
@@ -544,12 +588,15 @@ function ruins(scene) {
     [-42, -37],
     [16, 8],
   ]) {
+    yield
     const y = height(x, z)
     pillar(x - 3.1, y, z, 2.8, 0.52, true)
     torch(x + 2.9, z)
     debris(x - 3.1, z, 14, 2)
+    yield
     flush(x, z)
   }
+  drums.clear()
   const lights = Array.from({ length: 4 }, () => new T.PointLight(0xff8938, 1, 8.5, 1.77))
   scene.add(...lights)
   const embers = new Float32Array(flames.length * 26 * 3)
@@ -569,7 +616,7 @@ function ruins(scene) {
   )
   motes.frustumCulled = false
   scene.add(motes)
-  return (x, z, t, world, lamps) => {
+  function update(x, z, t, world, lamps) {
     fireTime(t)
     focus.value.set(x, height(x, z) + 1.08, z)
     const dist = (o) => (o.x - x) ** 2 + (o.z - z) ** 2
@@ -620,17 +667,38 @@ function ruins(scene) {
       flare.visible = !solved && !locked
     })
   }
+  update.prepare = (x, z) => {
+    for (const { group, x: sx, z: sz } of locations)
+      group.visible = (sx - x) ** 2 + (sz - z) ** 2 < 43 ** 2
+    for (const f of flames)
+      f.core.visible = f.fire.visible = (f.x - x) ** 2 + (f.z - z) ** 2 < 36 ** 2
+    motes.visible = false
+  }
+  return update
 }
 
 // A wedge of ruins fades when it would hide a player or their current target.
 export function createRealm(scene, camera, sky, warm) {
+  return finishNow(realmSteps(scene, camera, sky, warm))
+}
+
+export function createRealmAsync(scene, camera, sky, warm) {
+  return runSlices(realmSteps(scene, camera, sky, warm))
+}
+
+function* realmSteps(scene, camera, sky, warm) {
   const outdoors = new T.Group()
   scene.add(outdoors)
-  const land = landscape(outdoors, sky),
-    fort = ruins(scene),
-    forest = createWilds(outdoors, camera, surface),
-    buildings = createArchitecture(scene, surface, halo, glyph, camera, warm)
+  const land = yield* landscape(outdoors, sky, warm)
+  yield
+  const fort = yield* ruins(scene)
+  yield
+  const forest = yield* wildsSteps(outdoors, camera, surface)
+  yield
+  const buildings = createArchitecture(scene, surface, halo, glyph, camera, warm)
+  let started = false
   function update(x, z, t, world, hunt, hero, air, coastLamps) {
+    started = true
     outdoors.visible = interiorAt(x) === -1
     if (outdoors.visible) {
       land(x, z, t, air)
@@ -640,13 +708,42 @@ export function createRealm(scene, camera, sky, warm) {
     fort(x, z, t, world, coastLamps ?? lamps)
   }
   function* arrival(x, z) {
-    yield* buildings.prepare(x, z)
-    if (interiorAt(x) === -1) {
+    if (started) return
+    outdoors.visible = interiorAt(x) === -1
+    fort.prepare(x, z)
+    yield* buildings.prepare(x, z, true)
+    if (!started && outdoors.visible) {
       yield* land.prepare(x, z)
       yield* forest.prepare(x, z)
+      if (!started) forest(x, z, 0)
     }
   }
-  let ready
+  // Map hover, touch and the travel command all share the same job. Changing
+  // destinations cancels old work between slices, never halfway through a mesh.
+  let preview, ready
+  function* prime(request) {
+    const { x, z } = request
+    const tasks = [buildings.prime(x, z)]
+    if (interiorAt(x) === -1) tasks.push(land.prime(x, z), forest.prime(x, z))
+    try {
+      while (preview === request && tasks.length) {
+        const job = tasks.shift()
+        if (!job.next().done) tasks.push(job)
+        yield
+      }
+    } finally {
+      for (const task of tasks) task.return()
+    }
+  }
+  update.prime = (x, z) => {
+    if (!Number.isFinite(x) || !Number.isFinite(z)) return Promise.resolve()
+    if (preview?.x === x && preview.z === z) return preview.promise
+    const request = (preview = { x, z })
+    request.promise = runSlices(prime(request), 2).finally(() => {
+      if (preview === request) preview = null
+    })
+    return request.promise
+  }
   update.prepare = (x = 0, z = 0) => (ready ??= runSlices(arrival(x, z)))
   return update
 }

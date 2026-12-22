@@ -1,3 +1,4 @@
+import { t as tr } from '../i18n/index.js'
 // Load the legal texts only when requested. Keep the player in the same game session.
 import license from '../../LICENSE?raw'
 import philosophy from '../../PHILOSOPHY.md?raw'
@@ -8,7 +9,7 @@ export function showCredits(target) {
   for (const [label, text] of [
     ['Dark Dance · MIT', license],
     ['M.I.R.D.A.', philosophy],
-    ['Third-party notices', notices],
+    [tr('map.notices'), notices],
   ]) {
     const section = document.createElement('details')
     const title = document.createElement('summary')

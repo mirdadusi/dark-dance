@@ -1,3 +1,4 @@
+import questText from '../i18n/en/quests.json' with { type: 'json' }
 import { workers, workerPosition } from './market-life.js'
 import { solarHour } from '../core/almanac.js'
 import { BUILDINGS } from './houses.js'
@@ -101,52 +102,52 @@ export function streetPosition(i, t) {
 export const streetPeople = [
   [
     'Perrin',
-    'Bell ringer',
+    questText['quest.streets.bellRinger'],
     0,
-    'At vespers the west bell rings on its own. Sister Elian says it’s the wind. I tied the rope in a knot last week.',
-    'The candles in the side chapels used to burn through the longest night. Elian has been trying to wake them again.',
+    questText['quest.streets.atVespersTheWestBellRings'],
+    questText['quest.streets.theCandlesInTheSideChapels'],
   ],
   [
     'Odo',
-    'Gate porter',
+    questText['quest.streets.gatePorter'],
     3,
-    'The road west used to carry letters to the mountain villages. Nowadays we get the letters back, still sealed.',
-    'Iona keeps the last copies in the scriptorium, just north of the gate. Ask her what she found in Hollowpine.',
+    questText['quest.streets.theRoadWestUsedToCarry'],
+    questText['quest.streets.ionaKeepsTheLastCopiesIn'],
   ],
   [
     'Aven',
-    'Lamplighter',
+    questText['quest.streets.lamplighter'],
     2,
-    'I light the street lamps one by one. By the time I reach the inn, Calder has already poured me something warm.',
-    'If you smell cloves you’re close. Follow the lanterns down the southern lane and look for the red windows.',
+    questText['quest.streets.iLightTheStreetLampsOne'],
+    questText['quest.streets.ifYouSmellClovesYoureClose'],
   ],
   [
     'Tess',
-    'Dyer',
+    questText['quest.streets.dyer'],
     4,
-    'I used to dye everything in river blue. Then a dead man’s coat came out of the vat with its own stars.',
-    'Linnet works at the Silk House on Weavers’ Walk. She can tell which village a coat came from just by touching the hem.',
+    questText['quest.streets.iUsedToDyeEverythingIn'],
+    questText['quest.streets.linnetWorksAtTheSilkHouse'],
   ],
   [
     'Merrit',
-    'Apprentice',
+    questText['quest.streets.apprentice'],
     1,
-    'When the sky went dark Soren painted a map of the heavens on the dome. It’s more accurate than the sky these days.',
-    'Start with the chart in the west. Read it before you touch the brass, or you’ll be chasing stars all night.',
+    questText['quest.streets.whenTheSkyWentDarkSoren'],
+    questText['quest.streets.startWithTheChartInThe'],
   ],
   [
     'Ansel',
-    'Lens grinder',
+    questText['quest.streets.lensGrinder'],
     1,
-    'Soren asked for a lens that could hold a star. I made him one that shows where a star used to be.',
-    'The round dome behind Star Court belongs to the observatory. You can step inside and see the instrument turn.',
+    questText['quest.streets.sorenAskedForALensThat'],
+    questText['quest.streets.theRoundDomeBehindStarCourt'],
   ],
   [
     'Fenn',
-    'Coppersmith',
+    questText['quest.streets.coppersmith'],
     5,
-    'I can beat copper into a bowl by ear. Bram can tell which furnace forged a sword just from its ring.',
-    'The workshop stands on the east side of the court. Ask Bram about the twin furnaces of Embervault.',
+    questText['quest.streets.iCanBeatCopperIntoA'],
+    questText['quest.streets.theWorkshopStandsOnTheEast'],
   ],
 ].map(([name, role, building, line, detail]) => ({
   name,

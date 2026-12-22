@@ -7,7 +7,7 @@ import { plinths } from '../../world/ranges.js'
 
 // A little astrolabe set in a pronged basalt crown. Each colour matches the
 // chart and the etched arrival circle. Share both geometry and materials.
-export function waystones(scene, surface, glyph, halo) {
+export function* waystones(scene, surface, glyph, halo) {
   function drum(top, foot, y, h, sides = 8) {
     return new T.CylinderGeometry(top, foot, h, sides).translate(0, y, 0)
   }
@@ -22,6 +22,7 @@ export function waystones(scene, surface, glyph, halo) {
         .translate(s * 0.48, 2.4, 0),
     ),
   ])
+  yield
   const brass = mergeGeometries([
     drum(0.63, 0.67, 0.26, 0.075),
     drum(0.5, 0.53, 0.58, 0.087),
@@ -59,7 +60,9 @@ export function waystones(scene, surface, glyph, halo) {
   reveal(stone)
   reveal(iron)
   const crystal = new T.OctahedronGeometry(0.21).scale(1, 1.58, 1)
-  const guides = [...WILDS, ...reaches].map(({ x, z, color }, i) => {
+  const guides = []
+  for (const [i, { x, z, color }] of [...WILDS, ...reaches].entries()) {
+    yield
     const anchor = plinths[i]
     const group = new T.Group()
     group.position.set(anchor.x, height(anchor.x, anchor.z), anchor.z)
@@ -85,8 +88,8 @@ export function waystones(scene, surface, glyph, halo) {
     const seal = glyph(color, 5.55, 0.79)
     seal.position.set(x, height(x, z) + 0.055, z)
     scene.add(group, seal)
-    return { group, seal, gem, glow, x, z }
-  })
+    guides.push({ group, seal, gem, glow, x, z })
+  }
   return (x, z, t) => {
     focus.value.set(x, height(x, z) + 1.08, z)
     for (const g of guides) {

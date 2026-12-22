@@ -1,3 +1,4 @@
+import { t as tr, message, label as localName } from '../../i18n/index.js'
 import { stations, starfallAt, othrysRegion, othrysZone } from './othrys-plan.js'
 import {
   nearStation,
@@ -13,44 +14,44 @@ import { scale, tracing } from './othrys-instruments.js'
 const chapters = [
   [
     'The Weight of a Star',
-    'When a star falls here the dust goes up first. My father could tell its weight from the height of the dust.',
-    'Read the scale by the station. Match the seed with the three loose stones.',
+    tr('journey.othrys.whenAStarFallsHereThe'),
+    tr('journey.othrys.readTheScaleByTheStation'),
   ],
   [
     'Two Faces of Iron',
-    'I struck the first side once. The hammer came down on the place where I had been standing.',
-    'Stamp, turn the die and stamp again. Dodge under a rib before Inara strikes. Her guard opens for five seconds.',
+    tr('journey.othrys.iStruckTheFirstSideOnce'),
+    tr('journey.othrys.stampTurnTheDieAndStamp'),
   ],
   [
     'The Missing Tooth',
-    'The shadows were right. I drew the wheel from this roof and the shadow from the street. Look at the two stars in the north.',
-    'Mount the finished pin at the gauge to start the express. Match the two tracings beneath the wheel.',
+    tr('journey.othrys.theShadowsWereRightIDrew'),
+    tr('journey.othrys.mountTheFinishedPinAtThe'),
   ],
   [
     'The Last Turn',
-    'The last man who wound this wheel heard his own name in the chain. He let go. I’ve held the lock ever since.',
-    'Wind each chain and catch its lock, from the outside in. Step through the break in the spoke. Strike Kharon for six seconds.',
+    tr('journey.othrys.theLastManWhoWoundThis'),
+    tr('journey.othrys.windEachChainAndCatchIts'),
   ],
 ]
 const goals = [
-  [1, 'Read Bram’s scale'],
-  [2, 'Weigh the iron seed'],
-  [3, 'Take the forge lift'],
-  [8, 'Mount the finished pin'],
-  [9, 'Match the northern stars'],
-  [10, 'Descend the crater stair'],
-  [17, 'Copy the fixed sky'],
+  [1, tr('quest.othrys.readBramsScale')],
+  [2, tr('journey.othrys.weighTheIronSeed')],
+  [3, tr('journey.othrys.takeTheForgeLift')],
+  [8, tr('quest.othrys.mountTheFinishedPin')],
+  [9, tr('journey.othrys.matchTheNorthernStars')],
+  [10, tr('journey.othrys.descendTheCraterStair')],
+  [17, tr('quest.othrys.copyTheFixedSky')],
 ]
 const signals = {
-  stamp: [6, 'Stamp · west'],
-  turn: [7, 'Turn die · east'],
-  stampAgain: [6, 'Stamp reverse · west'],
-  wind: [13, 'Wind outer · west'],
-  lock: [14, 'Lock outer · east'],
-  windMiddle: [13, 'Wind middle · west'],
-  lockMiddle: [14, 'Lock middle · east'],
-  windInner: [13, 'Wind inner · west'],
-  lockInner: [14, 'Lock inner · east'],
+  stamp: [6, tr('journey.othrys.stampWest')],
+  turn: [7, tr('journey.othrys.turnDieEast')],
+  stampAgain: [6, tr('journey.othrys.stampReverseWest')],
+  wind: [13, tr('journey.othrys.windOuterWest')],
+  lock: [14, tr('journey.othrys.lockOuterEast')],
+  windMiddle: [13, tr('journey.othrys.windMiddleWest')],
+  lockMiddle: [14, tr('journey.othrys.lockMiddleEast')],
+  windInner: [13, tr('journey.othrys.windInnerWest')],
+  lockInner: [14, tr('journey.othrys.lockInnerEast')],
 }
 const gates = [0, 3, 4, 10, 11, 15, 16]
 const encounter = (q) => (q < 2 ? 0 : q === 2 ? 1 : q < 5 ? 2 : 3)
@@ -59,7 +60,7 @@ const seconds = (t) => Math.max(0, Math.ceil(t)) + 's'
 export function ridgeClock(time) {
   const f = starfallAt(time)
   return (
-    (f.warning ? 'Dust rising · starfall in ' : f.falling ? 'Starfall · clears in ' : 'Dust rises in ') +
+    (f.warning ? tr('journey.othrys.dustRisingStarfallIn') : f.falling ? tr('journey.othrys.starfallClearsIn') : tr('journey.othrys.dustRisesIn')) +
     seconds(f.remaining)
   )
 }
@@ -69,10 +70,10 @@ export function ridgeTask(w, p) {
   const aim = (i, hint, name = chapters[encounter(q)][0]) => ({ i, hint, name })
   if (!z) {
     if (q >= 7) {
-      const title = q === 7 ? 'Return to Halion' : 'Sky restored'
-      return p.z < 190 ? aim(16, 'Express to Chalkhaven', title) : aim(0, 'Cliff railway to Yewbridge', title)
+      const title = q === 7 ? tr('quest.lethra.returnToHalion') : tr('journey.othrys.skyRestored')
+      return p.z < 190 ? aim(16, tr('journey.othrys.expressToChalkhaven'), title) : aim(0, tr('journey.othrys.cliffRailwayToYewbridge'), title)
     }
-    if (q >= 4 && p.z > 190) return aim(15, 'Express to Redwatch')
+    if (q >= 4 && p.z > 190) return aim(15, tr('journey.othrys.expressToRedwatch'))
     return aim(...goals[q])
   }
   const f = othrysFight(w, z),
@@ -80,43 +81,43 @@ export function ridgeTask(w, p) {
     altar = forge ? 5 : 12,
     lead = altar + 1
   if (!f.fighting) {
-    if (q >= (forge ? 3 : 6)) return aim(altar - 1, stations[altar - 1].name, 'Cleared')
-    if (f.until > w.time) return aim(altar, 'Resting · ' + seconds(f.until - w.time))
+    if (q >= (forge ? 3 : 6)) return aim(altar - 1, localName(stations[altar - 1].name), tr('journey.dhoram.cleared'))
+    if (f.until > w.time) return aim(altar, tr('journey.selka.resting') + seconds(f.until - w.time))
     if (p.drill) {
       const i = (forge ? 20 : 22) + (p.drill % 2)
-      return aim(i, stations[i].name, 'Practice')
+      return aim(i, localName(stations[i].name), tr('journey.avara.practice'))
     }
-    return aim(altar, forge ? 'Awaken Inara' : 'Awaken Kharon')
+    return aim(altar, forge ? tr('quest.dhoram.awakenInara') : tr('quest.othrys.awakenKharon'))
   }
-  if (!inOthrysArena(p, z)) return aim(altar, 'Join the fight')
+  if (!inOthrysArena(p, z)) return aim(altar, tr('journey.dhoram.joinTheFight'))
   const timer = ' · ' + seconds(f.remaining)
   if (f.phase === 'strike')
     return aim(
       altar,
-      (forge ? 'Dodge the hammer' : 'Step through the gap') + timer,
-      forge ? 'Strike Inara' : 'Strike Kharon',
+      (forge ? tr('journey.othrys.dodgeTheHammer') : tr('journey.othrys.stepThroughTheGap')) + timer,
+      forge ? tr('journey.dhoram.strikeInara') : tr('journey.othrys.strikeKharon'),
     )
   if (f.phase === 'warning')
     return aim(
       forge ? (p.x < stations[5].x ? 6 : 7) : 12,
-      (forge ? 'Stand under a rib' : 'Find the break') + timer,
-      'Take cover',
+      (forge ? tr('journey.othrys.standUnderARib') : tr('journey.othrys.findTheBreak')) + timer,
+      tr('journey.avara.takeCover'),
     )
   if (f.phase === 'rest')
-    return aim(lead, (f.unassisted ? 'Solo lever ready' : 'Take position') + timer, 'Recovery')
+    return aim(lead, (f.unassisted ? tr('journey.lethra.soloLeverReady') : tr('journey.lethra.takePosition')) + timer, tr('journey.selka.recovery'))
   const [station, hint] = signals[f.phase]
   if (station !== lead) {
-    if (f.duo && f.first === p.id) return aim(lead, 'Partner answers' + timer, 'Hold position')
-    if (!f.duo && nearStation(p, lead)) return aim(lead, 'Use the solo lever' + timer, 'Solo')
+    if (f.duo && f.first === p.id) return aim(lead, tr('journey.dhoram.partnerAnswers') + timer, tr('journey.selka.holdPosition'))
+    if (!f.duo && nearStation(p, lead)) return aim(lead, tr('journey.selka.useTheSoloLever') + timer, 'Solo')
   }
-  return aim(station, hint + timer, f.duo ? 'Duet' : 'Solo')
+  return aim(station, hint + timer, f.duo ? tr('journey.dhoram.duet') : 'Solo')
 }
 export function ridgePrompt(w, p) {
   const i = stop(p)
   if (i < 0) return
-  const label = othrysAction(w, p, i)
+  const label = message(othrysAction(w, p, i))
   if (label) return [[1, 2, 8, 9, 17].includes(i) ? 'astrolabe' : othrysCommand(w, i), label]
-  if (stations[i].zone === 0) return ['astrolabe', 'Read the railway chart']
+  if (stations[i].zone === 0) return ['astrolabe', tr('journey.othrys.readTheRailwayChart')]
 }
 export function ridgeObjective(w, p) {
   const task = ridgeTask(w, p)
@@ -124,8 +125,8 @@ export function ridgeObjective(w, p) {
     const s = starfallAt(w.time)
     if (s.falling || s.warning)
       return [
-        s.falling ? 'Starfall · ' + seconds(s.remaining) : 'Dust rising · ' + seconds(s.remaining),
-        p.x < stations[0].x - 8 ? 'Stay in the west gallery' : 'Shelter in the west gallery',
+        s.falling ? tr('journey.othrys.starfall') + seconds(s.remaining) : tr('journey.othrys.dustRising') + seconds(s.remaining),
+        p.x < stations[0].x - 8 ? tr('journey.othrys.stayInTheWestGallery') : tr('journey.othrys.shelterInTheWestGallery'),
       ]
   }
   return [task.name, task.hint]
@@ -135,43 +136,43 @@ export function ridgeBook(w, p) {
   const q = p.othrysQuest,
     n = encounter(q),
     i = stop(p),
-    label = i >= 0 && othrysAction(w, p, i)
+    label = i >= 0 && message(othrysAction(w, p, i))
   let [title, dialogue, hint] = chapters[n]
   if (q === 1) {
-    dialogue = 'The seed weighs five marks. Which stones will level the beam?'
-    hint = i === 2 ? 'Touch a stone to add it or lift it off.' : 'Find the weighing stones across the square.'
+    dialogue = tr('journey.othrys.theSeedWeighsFiveMarksWhich')
+    hint = i === 2 ? tr('journey.othrys.touchAStoneToAddIt') : tr('journey.othrys.findTheWeighingStonesAcrossThe')
   }
-  if (q === 2 || q === 5) hint += ' With a partner, take turns. Alone, use the west handle again.'
+  if (q === 2 || q === 5) hint += tr('journey.othrys.withAPartnerTakeTurnsAlone')
   if (q === 4) {
-    title = 'Soren’s tracing'
+    title = tr('journey.othrys.sorensTracing')
     dialogue =
-      'One chart is cut from brass. One is drawn on glass. Find the place where both pairs of stars become one.'
+      tr('journey.othrys.oneChartIsCutFromBrass')
     hint =
       i === 9
-        ? 'Choose the tracing that puts the pin in the missing tooth.'
-        : 'Find the broken wheel in Redwatch.'
+        ? tr('journey.othrys.chooseTheTracingThatPutsThe')
+        : tr('journey.othrys.findTheBrokenWheelInRedwatch')
   }
   if (q >= 6) {
-    title = q === 8 ? 'A Nail for the Sky' : 'The corrected sky'
+    title = q === 8 ? tr('journey.book.aNailForTheSky') : tr('journey.othrys.theCorrectedSky')
     dialogue =
       q === 8
-        ? 'The two holes coincide. For the first time in my life I can set a clock by the moon.'
-        : 'Hold the page to the stars. Take their impressions back to the woman who drew the first sky.'
+        ? tr('journey.othrys.theTwoHolesCoincideForThe')
+        : tr('journey.othrys.holdThePageToTheStars')
     hint =
       q === 6
-        ? 'Set the pin in the axle and copy the sky outside the Broken Axis.'
-        : 'Take the express south and the railway to Yewbridge. Return through Tarnholt and Kestrel Rise to Yrsa’s chart in Halion.'
-    if (q === 8) hint = 'Both dungeons remain open. Join another party or return by express.'
+        ? tr('journey.othrys.setThePinInTheAxle')
+        : tr('journey.othrys.takeTheExpressSouthAndThe')
+    if (q === 8) hint = tr('journey.othrys.bothDungeonsRemainOpenJoinAnother')
   }
   if (i === 18) {
-    title = 'The covered gallery'
-    dialogue = 'Hear that sound? The roof still remembers every star that struck it.'
+    title = tr('journey.othrys.theCoveredGallery')
+    dialogue = tr('journey.othrys.hearThatSoundTheRoofStill')
     hint =
-      'Choose your next stop from this side to keep to the west gallery. A falling star marks its impact for three seconds.'
+      tr('journey.othrys.chooseYourNextStopFromThis')
   }
   return travelBook(p, {
     style: 'ridge',
-    speaker: q < 3 ? 'Bram · Founder' : 'Soren · Astronomer',
+    speaker: q < 3 ? tr('journey.mireth.bramFounder') : tr('journey.othrys.sorenAstronomer'),
     continent: 'Othrys',
     chapter: n,
     chapters: 4,
@@ -179,7 +180,7 @@ export function ridgeBook(w, p) {
     dialogue,
     hint,
     reward: othrysRewards[n],
-    claimed: q >= 6 ? 'Four chapters claimed' : null,
+    claimed: q >= 6 ? tr('journey.lethra.fourChaptersClaimed') : null,
     action: label && !(p.combat > 0 && gates.includes(i)) ? [othrysCommand(w, i), label] : null,
     controls: q === 1 && i === 2 ? scale(p.weights) : q === 4 && i === 9 ? tracing() : null,
     goal: ridgeTask(w, p),
@@ -197,7 +198,7 @@ export function ridgeRoutes(w, p) {
     guide: 'cog',
     gates,
     action: 'astrolabe',
-    label: othrysRegion(p) + ' · Railway chart',
+    label: othrysRegion(p) + tr('journey.othrys.railwayChart'),
     style: 'ridge',
     attribute: 'cog',
     connecting: zone ? '' : '<small id="ridgeClock">' + ridgeClock(w.time) + '</small>',
@@ -205,7 +206,7 @@ export function ridgeRoutes(w, p) {
       const done = q >= ({ 1: 1, 2: 2, 3: 3, 8: 4, 9: 5, 10: 6, 17: 7 }[i] ?? Infinity)
       const locked = q < ({ 3: 2, 10: 5, 15: 4, 16: 4 }[i] ?? 0)
       const d = Math.round(Math.hypot(stations[i].x - p.x, stations[i].z - p.z))
-      return [done, locked ? ' · Sealed' : d >= 40 ? ' · ' + d + ' m' : '']
+      return [done, locked ? tr('journey.lethra.sealed') : d >= 40 ? ' · ' + d + ' m' : '']
     },
   })
 }

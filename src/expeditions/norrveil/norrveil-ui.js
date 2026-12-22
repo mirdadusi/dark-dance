@@ -1,3 +1,4 @@
+import { t as tr, message, label as localName } from '../../i18n/index.js'
 import { atSkallvik } from '../lethra/lethra.js'
 import { beacons, northZone, northRegion } from './norrveil-plan.js'
 import { ridge, atRidge, nearBeacon, northAction, GLYPHS, starSafe } from './norrveil.js'
@@ -5,45 +6,45 @@ import { encounter, inChoir } from './norrveil-encounters.js'
 import { travelCard, travelBook, routeList } from '../expedition-book.js'
 
 const station = (p) => beacons.findIndex((_, i) => nearBeacon(p, i))
-const chapters = ['Where the Stars Fell', 'The Last Chord', 'A Sky Restored']
+const chapters = [tr('quest.norrveil.whereTheStarsFell'), tr('journey.norrveil.theLastChord'), tr('journey.norrveil.aSkyRestored')]
 const chapterFor = (q) => (q < 3 ? 0 : q === 3 ? 1 : 2)
-const laneName = ['west', 'middle', 'east']
+const laneName = [tr('journey.book.west'), tr('journey.book.middle'), tr('journey.book.east')]
 export function iceButton(p, free) {
   return travelCard(p, free, atRidge(p), {
     dock: ridge,
     command: 'ice:0',
     style: 'north',
     destination: 'Norrveil',
-    crossing: 'Icebreaker to Hushwater',
+    crossing: tr('journey.norrveil.icebreakerToHushwater'),
     levels: '21–25',
   })
 }
 export function northPrompt(w, p) {
-  if (atSkallvik(p)) return ['skiff:0', 'Board the ice skiff to Lethra']
-  if (atRidge(p)) return ['ice:0', 'Board the icebreaker to Norrveil']
+  if (atSkallvik(p)) return ['skiff:0', tr('journey.norrveil.boardTheIceSkiffToLethra')]
+  if (atRidge(p)) return ['ice:0', tr('journey.norrveil.boardTheIcebreakerToNorrveil')]
   const i = station(p)
   if (i < 0) return
-  if (i === 1 || i === 3) return ['starbook', 'Talk to ' + beacons[i].name]
-  const text = northAction(w, p, i)
+  if (i === 1 || i === 3) return ['starbook', tr('quest.tales.talkTo') + localName(beacons[i].name)]
+  const text = message(northAction(w, p, i))
   if (text) return [i ? 'north:' + i : 'ice:1', text]
   if ((i === 9 && w.norrveil.abbey.fighting) || (i === 15 && w.norrveil.meridian.fighting)) return
-  if ([2, 4, 9, 10, 15].includes(i)) return ['starbook', 'Consult the star chart']
+  if ([2, 4, 9, 10, 15].includes(i)) return ['starbook', tr('journey.norrveil.consultTheStarChart')]
 }
 function bossTask(p, zone, fight) {
   const i = zone === 1 ? 9 : 15
   const name = zone === 1 ? 'The Hollow Cantor' : 'Hadrun, Eater of Stars'
-  if (!inChoir(p, zone)) return { i, name, hint: 'Step into the arena to join' }
+  if (!inChoir(p, zone)) return { i, name, hint: tr('journey.norrveil.stepIntoTheArenaToJoin') }
   const { phase, remaining, lane } = fight
   const clock = ' · ' + Math.ceil(remaining) + 's'
-  const warning = 'Leave the ' + laneName[lane] + ' lane'
+  const warning = tr('journey.orsava.leaveThe') + laneName[lane] + tr('journey.norrveil.lane')
   const hint = {
-    sing: 'Strike before the chord',
+    sing: tr('journey.norrveil.strikeBeforeTheChord'),
     chord: warning,
-    surface: 'Shielded · Wait for the wake',
+    surface: tr('journey.norrveil.shieldedWaitForTheWake'),
     wake: warning,
-    dive: 'Cast at the reflection · Avoid ' + laneName[lane],
+    dive: tr('journey.norrveil.castAtTheReflectionAvoid') + laneName[lane],
   }[phase]
-  const title = { sing: 'Choir', chord: 'Chord', surface: 'Surface', wake: 'Wake', dive: 'Dive' }
+  const title = { sing: tr('journey.norrveil.choir'), chord: tr('journey.norrveil.chord'), surface: tr('journey.norrveil.surface'), wake: tr('journey.norrveil.wake'), dive: tr('journey.norrveil.dive') }
   return { i, name: title[phase], hint: hint + clock }
 }
 export function northTask(w, p) {
@@ -54,40 +55,40 @@ export function northTask(w, p) {
   if (zone > 0) {
     const fight = encounter(w, zone)
     if (fight.fighting) return bossTask(p, zone, fight)
-    if (q > zone + 2) return go(zone === 1 ? 5 : 11, 'Return to Skallvik', 'Victory')
+    if (q > zone + 2) return go(zone === 1 ? 5 : 11, tr('quest.norrveil.returnToSkallvik'), tr('journey.norrveil.victory'))
     if (fight.until > w.time)
-      return go(zone === 1 ? 9 : 15, 'Resets in ' + Math.ceil(fight.until - w.time) + 's')
+      return go(zone === 1 ? 9 : 15, tr('journey.norrveil.resetsIn') + Math.ceil(fight.until - w.time) + 's')
     if (zone === 1) {
       const pipe = GLYPHS[organ]
       return pipe
-        ? go(pipe, 'Play the ' + beacons[pipe].name + ' · ' + organ + '/3')
-        : go(9, 'Call the Cantor at the lectern')
+        ? go(pipe, tr('journey.norrveil.playThe') + localName(beacons[pipe].name) + ' · ' + organ + '/3')
+        : go(9, tr('journey.norrveil.callTheCantorAtTheLectern'))
     }
     const { stand, carrier } = lantern
-    if (stand === 2) return go(15, 'Awaken Hadrun at the star well')
-    if (carrier === p.id) return go(13 + stand, 'Set the light on the ' + beacons[13 + stand].name)
-    if (carrier) return go(13 + stand, 'Meet the lantern bearer at the next stand')
-    return go(12 + stand, 'Lift the light at the ' + beacons[12 + stand].name)
+    if (stand === 2) return go(15, tr('journey.norrveil.awakenHadrunAtTheStarWell'))
+    if (carrier === p.id) return go(13 + stand, tr('journey.norrveil.setTheLightOnThe') + localName(beacons[13 + stand].name))
+    if (carrier) return go(13 + stand, tr('journey.norrveil.meetTheLanternBearerAtThe'))
+    return go(12 + stand, tr('journey.norrveil.liftTheLightAtThe') + localName(beacons[12 + stand].name))
   }
   switch (q) {
     case 0:
-      return go(1, 'Meet Navigator Yrsa in Hushwater')
+      return go(1, tr('journey.norrveil.meetNavigatorYrsaInHushwater'))
     case 1:
-      return go(2, starSafe(w) ? 'Recover the fallen star' : 'Slay the Rimebound Guards')
+      return go(2, starSafe(w) ? tr('quest.norrveil.recoverTheFallenStar') : tr('journey.norrveil.slayTheRimeboundGuards'))
     case 2:
-      return go(3, 'Find Torven in Skallvik')
+      return go(3, tr('journey.norrveil.findTorvenInSkallvik'))
     case 3:
-      return go(4, 'Enter the Tilted Abbey · West')
+      return go(4, tr('journey.norrveil.enterTheTiltedAbbeyWest'))
     case 4:
-      return go(10, 'Enter the Black Meridian · East')
+      return go(10, tr('journey.norrveil.enterTheBlackMeridianEast'))
     case 5:
-      return go(3, 'Take the last star to Torven')
+      return go(3, tr('journey.norrveil.takeTheLastStarToTorven'))
     default:
-      return go(0, 'Sail home or challenge the lords', 'Star mantle')
+      return go(0, tr('journey.orsava.sailHomeOrChallengeTheLords'), 'Star mantle')
   }
 }
 export function northObjective(w, p) {
-  if (atSkallvik(p)) return ['Lethra · Lv. 38–43', 'Skiff to Stillglass']
+  if (atSkallvik(p)) return [tr('journey.norrveil.lethraLv3843'), tr('journey.norrveil.skiffToStillglass')]
   const { name, hint } = northTask(w, p)
   return [name, hint]
 }
@@ -102,32 +103,32 @@ export function starBook(w, p) {
   const yrsa = starSpeaker(p) === 'yrsa'
   const speech = yrsa
     ? [
-        'Soren sent this chart from Alderwick. Last night a star came down just where his ink had blotted. Can you bring it back?',
-        'You’ll hear it under the ice. The guards heard it too.',
-        'My father made that lantern. Ask Torven what he left inside.',
+        tr('journey.norrveil.sorenSentThisChartFromAlderwick'),
+        tr('journey.norrveil.youllHearItUnderTheIce'),
+        tr('journey.norrveil.myFatherMadeThatLanternAsk'),
       ][Math.min(q, 2)]
     : [
-        'Yrsa keeps the charts in Hushwater. Tell her the organ has gone quiet.',
-        'An empty lantern will do us little good. Look for the star on the ice.',
-        'A little warmth, after all these winters. Hold it close. Do you hear those three notes?',
-        'Moon, Sun, Star. I taught the choir that tune before the glacier took the abbey.',
-        'Stay off the broken ice. When Hadrun dives, the water will show you where to strike.',
-        'Give it here. One thread for every star we lost, and one for the road home.',
-        'Look up. I never thought I’d see the Hunter’s belt again.',
+        tr('journey.norrveil.yrsaKeepsTheChartsInHushwater'),
+        tr('journey.norrveil.anEmptyLanternWillDoUs'),
+        tr('journey.norrveil.aLittleWarmthAfterAllThese'),
+        tr('journey.norrveil.moonSunStarITaughtThe'),
+        tr('journey.norrveil.stayOffTheBrokenIceWhen'),
+        tr('journey.norrveil.giveItHereOneThreadFor'),
+        tr('journey.norrveil.lookUpINeverThoughtId'),
       ][q]
   const hint = [
-    'Defeat the Rimebound Guards on the Starwake. Recover the fallen star and take it north to Torven in Skallvik.',
-    'Play Moon, Sun, Star at the abbey organ. Call the Cantor at the lectern. Move out of the lit aisle before the chord lands.',
-    'Relay the light across three stands. One mage can carry it in stages. Dodge the wake and strike Hadrun’s reflection during each dive.',
+    tr('journey.norrveil.defeatTheRimeboundGuardsOnThe'),
+    tr('journey.norrveil.playMoonSunStarAtThe'),
+    tr('journey.norrveil.relayTheLightAcrossThreeStands'),
   ][chapter]
-  const text = (i === 1 || i === 3) && northAction(w, p, i)
+  const text = (i === 1 || i === 3) && message(northAction(w, p, i))
   const finish =
     q === 5
-      ? 'Return to Torven in Skallvik to claim your mantle.'
-      : 'The star mantle grants 7 spell power. You can fight both lords again.'
+      ? tr('journey.norrveil.returnToTorvenInSkallvikTo')
+      : tr('journey.norrveil.theStarMantleGrants7Spell')
   return travelBook(p, {
     style: 'north',
-    speaker: beacons[yrsa ? 1 : 3].name,
+    speaker: localName(beacons[yrsa ? 1 : 3].name),
     continent: 'Norrveil',
     chapter,
     title: chapters[chapter],
@@ -138,7 +139,7 @@ export function starBook(w, p) {
       [240, 480],
       [450, 700, 7],
     ][chapter],
-    claimed: q === 6 && 'Claimed · Star mantle',
+    claimed: q === 6 && tr('journey.norrveil.claimedStarMantle'),
     action: text && ['north:' + i, text],
     goal: northTask(w, p),
   })
@@ -156,13 +157,13 @@ export function starRoutes(w, p) {
         ? `<button class="skiffCross" data-do="${atSkallvik(p) ? 'skiff:0' : 'guide:ice' + beacons.length}" ${
             p.combat > 0 ? 'disabled' : ''
           }>
-      ${atSkallvik(p) ? 'Board for Lethra' : 'Lethra · Lv. 38–43'}<small>${
-            atSkallvik(p) ? 'Free crossing to Stillglass' : 'Walk to the ice skiff in Skallvik →'
+      ${atSkallvik(p) ? tr('journey.norrveil.boardForLethra') : tr('journey.norrveil.lethraLv3843')}<small>${
+            atSkallvik(p) ? tr('journey.norrveil.freeCrossingToStillglass') : tr('journey.norrveil.walkToTheIceSkiffIn')
           }</small></button>`
         : '',
     gates: [0, 4, 5, 10, 11],
     action: 'starbook',
-    label: 'Star chart · ' + northRegion(p),
+    label: tr('journey.norrveil.starChart') + northRegion(p),
     style: 'north',
     attribute: 'beacon',
     status(i) {

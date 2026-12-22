@@ -30,6 +30,7 @@ import {
 } from './server/citizens.js'
 import { advanceTime, step } from './core/sim.js'
 import { dueling, endDuel } from './core/arena.js'
+import { partyFrames, partyView } from './net/hero-snapshot.js'
 import { acceptInput, inputForStep } from './server/realm-input.js'
 import { changeClan, depart, enterParty, partyStore } from './server/party-store.js'
 
@@ -137,8 +138,8 @@ function tick(room, now, steps, deadline) {
   room.pending = null
   room.pendingSteps = 0
   const modern = shared && realmBroadcast(room, visible)
-  let packet = shared ? null : JSON.stringify({ type: 'state', world: room.world, events })
-  let view, frame
+  const party = shared ? null : partyFrames(room.world, events)
+  let view, frame, packet
   let separated
   for (const peer of room.members) {
     const { ws } = peer
@@ -147,7 +148,7 @@ function tick(room, now, steps, deadline) {
       peer.rows = null
       continue
     }
-    if (!shared) ws.send(packet)
+    if (!shared) ws.send(party(peer.id))
     else if (peer.stream === 2) ws.send(modern(peer), { compress: false })
     else if (room.members.size > 64 || (separated ??= Object.values(room.world.players).some(p => expeditionAt(p.x)))) {
       peer.synced = false
@@ -367,7 +368,7 @@ export function attachRooms(
         code: room.code,
         id,
         token,
-        world: room.world,
+        world: partyView(room.world, id),
         invite: room.invite,
         publicOrigin: getOrigin?.(),
         capacity: PARTY_SIZE,

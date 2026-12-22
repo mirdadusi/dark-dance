@@ -1,3 +1,5 @@
+import { languageSelect, localizeShell } from './client/language.js'
+import { t as tr, message as systemText, label as localLabel, language, plural } from './i18n/index.js'
 import { codex, mountCodex } from './client/codex/field-codex.js'
 import './client/codex/field-codex.css'
 import {
@@ -64,7 +66,7 @@ import { hunts } from './core/almanac.js'
 import { SCROLL_CAP, scrolls } from './core/rewards.js'
 import { esc, interaction, objective, equipment, trader, book, atlas, dominion } from './client/expansion.js'
 import { districtAt } from './world/plan.js'
-import { LIMIT, VILLAGES, INTERIORS, ROOMS, buildingAt, interiorAt, regionAt } from './world/places.js'
+import { LIMIT, WAYPOINTS, VILLAGES, INTERIORS, ROOMS, buildingAt, interiorAt, regionAt } from './world/places.js'
 import { hueColors } from './render/palette.js'
 import {
   createElement,
@@ -200,6 +202,7 @@ function save(key, data) {
     return false
   }
 }
+localizeShell(document)
 const device = mobileDevice(window)
 const prefs = {
   name: 'Vael',
@@ -216,7 +219,7 @@ function recentFrames() {
   const report = performanceReport.read()
   if (!report || !state.world) return ''
   const { width, height } = $('#realm')
-  return '<small id="frameReport">Recent play · ' + report.fps + ' fps · longest frame ' +
+  return `<small id="frameReport">${tr('game.recentPlay')} ` + report.fps + ` ${tr('game.fpsLongestFrame')} ` +
     report.worst + ' ms · ' + width + ' × ' + height + ' px</small>'
 }
 const graphics = { mobile: device.mobile, shadow: prefs.shadow, resolution: prefs.resolution, quality: governor.reset(prefs.quality) }
@@ -238,9 +241,9 @@ const online = () => Boolean(state.code)
 const allSkills = [
   ...SPELLS,
   {
-    name: 'Healing Potion',
+    name: tr('game.healingPotion'),
     cd: 5,
-    description: 'Recover 55% of your maximum health. Carry up to five potions.',
+    description: tr('game.recover55OfYourMaximumHealth'),
     level: 1,
   },
 ]
@@ -249,7 +252,7 @@ const cmd = (id, label, style = 'menuBtn') =>
   '<button class="' + style + '" data-do="' + id + '">' + label + '</button>'
 const row = (a, b) => '<div class="row"><b>' + a + '</b><span>' + b + '</span></div>'
 const lore = (s) => '<p class="lore">' + s + '</p>'
-const titleLabel = () => put('#enter', saved ? 'Continue Journey' : 'Begin Journey')
+const titleLabel = () => put('#enter', saved ? tr('game.continueJourney') : tr('game.beginJourney'))
 function toast(title, desc = '', delay = 2900) {
   clearTimeout(noticeTimer)
   $('#toast').innerHTML = esc(title) + (desc ? '<small>' + esc(desc) + '</small>' : '')
@@ -305,7 +308,7 @@ const actions = allSkills.map((s, i) => {
           SPELLS[mark.finisher].name +
           '</small>'
         : ''
-    const cost = i === 5 ? self().potions + ' carried' : skill.cost + ' mana'
+    const cost = i === 5 ? tr('game.carried',{count:self().potions}) : tr('game.manaCost',{count:skill.cost})
     $('#tip').innerHTML =
       '<b>' +
       s.name +
@@ -313,8 +316,8 @@ const actions = allSkills.map((s, i) => {
       cost +
       ' &nbsp;·&nbsp; ' +
       skill.cd +
-      's cooldown</small>' +
-      s.description +
+      `${tr('game.sCooldown')}</small>` +
+      localLabel(s.description) +
       combo
     show('#tip', true)
   }
@@ -361,14 +364,14 @@ function vista(on, initial = false) {
   const button = $('#openVista')
   button.setAttribute('aria-pressed', String(state.vista))
   button.title =
-    (on ? 'Overhead view' : 'Landscape view') + ' (P) · Drag with the right mouse button to look around'
+    (on ? tr('game.overheadView') : tr('game.landscapeView')) + ` ${tr('game.pDragWithTheRightMouse')}`
   if (!initial) {
     save(shared() ? 'realmLandscape' : 'localLandscape', state.vista)
     toast(
-      on ? 'Landscape' : 'Overhead',
+      on ? tr('game.landscape') : tr('game.overhead'),
       matchMedia('(pointer:coarse)').matches
-        ? 'Swipe up for skies  ·  Pinch to zoom  ·  Tap the compass to reset'
-        : 'Right-drag up for skies  ·  Wheel to zoom  ·  Home resets',
+        ? tr('game.swipeUpForSkiesPinchTo')
+        : tr('game.rightDragUpForSkiesWheel'),
       2600,
     )
   }
@@ -376,21 +379,22 @@ function vista(on, initial = false) {
 
 function settingsBody() {
   return (
-    '<label>Mage name <input id="name" maxlength="16" spellcheck="false" value="' +
+    languageSelect() + (state.world ? `<button type="button" class="framed" id="applyLanguage" hidden>${tr('locale.apply')}</button>` : '') +
+    `<label>${tr('game.mageName')} <input id="name" maxlength="16" spellcheck="false" value="` +
     esc(online() ? self().name : prefs.name) +
     '" ' +
     (online() ? 'disabled' : '') +
     '></label>' +
-    (!self() && !saved ? mageChoice(newMage(), 'Solo mage', lineageOf(prefs).id) : '') +
-    '<label>Volume <input type="range" min="0" max="1" step=".01" id="volume" value="' +
+    (!self() && !saved ? mageChoice(newMage(), tr('game.soloMage'), lineageOf(prefs).id) : '') +
+    `<label>${tr('game.volume')} <input type="range" min="0" max="1" step=".01" id="volume" value="` +
     prefs.volume +
     '"></label>' +
-    '<label>Graphics <select id="quality">' +
+    `<label>${tr('game.graphics')} <select id="quality">` +
     [
-      [0.75, 'Low'],
-      [1, 'Balanced'],
-      [1.25, 'High'],
-      [2, 'Ultra'],
+      [0.75, tr('game.low')],
+      [1, tr('game.balanced')],
+      [1.25, tr('game.high')],
+      [2, tr('game.ultra')],
     ]
       .map(
         ([n, k]) =>
@@ -398,21 +402,21 @@ function settingsBody() {
       )
       .join('') +
     '</select></label>' +
-    [['resolution', 'Scene resolution', [[75,'75%'],[100,'100%'],[125,'125%']]],
-      ['shadow','Shadow detail',[[-1,'Automatic'],[0,'Off'],[1024,'Medium'],[1536,'High'],[2048,'Ultra']]]]
+    [['resolution', tr('game.sceneResolution'), [[75,'75%'],[100,'100%'],[125,'125%']]],
+      ['shadow',tr('game.shadowDetail'),[[-1,tr('game.automatic')],[0,tr('game.off')],[1024,tr('game.medium')],[1536,tr('game.high')],[2048,tr('game.ultra')]]]]
       .map(([id,label,choices]) => '<label>'+label+'<select id="'+id+'">'+choices.map(([value,name]) =>
         '<option value="'+value+'" '+(prefs[id]===value?'selected':'')+'>'+name+'</option>').join('')+'</select></label>').join('') +
-    '<small>Scene resolution scales the selected preset up to the device limit. Text and buttons stay sharp.</small>' +
-    '<label>Adaptive resolution <input type="checkbox" id="adaptive" ' +
+    `<small>${tr('game.sceneResolutionScalesTheSelectedPreset')}</small>` +
+    `<label>${tr('game.adaptiveResolution')} <input type="checkbox" id="adaptive" ` +
     (prefs.adaptive ? 'checked' : '') +
-    '></label><small>Reduce rendering work during slowdowns and restore your chosen quality when motion is smooth.</small>' +
+    `></label><small>${tr('game.reduceRenderingWorkDuringSlowdownsAnd')}</small>` +
     recentFrames() +
-    (device.native ? cmd('nativeSettings', 'Device settings & haptics', 'framed') : '') +
+    (device.native ? cmd('nativeSettings', tr('game.deviceSettingsHaptics'), 'framed') : '') +
     control.padSettings() +
-    cmd('privacy', 'Privacy & safety', 'framed') +
-    (device.native ? '' : cmd('full', 'Toggle Fullscreen', 'framed')) +
+    cmd('privacy', tr('game.privacySafety'), 'framed') +
+    (device.native ? '' : cmd('full', tr('game.toggleFullscreen'), 'framed')) +
     '<br>' +
-    cmd('done', 'Done', 'primary')
+    cmd('done', tr('game.done'), 'primary')
   )
 }
 function cleanName(value) {
@@ -487,7 +491,7 @@ function open(key, returnTo = '') {
     w = state.world
   if (key === 'map') lessons.map()
   if (key === 'tutorial') {
-    heading = 'First steps'
+    heading = tr('game.firstSteps')
     body = lessons.panel(cmd, lore)
   }
   if (key === 'arena') {
@@ -501,36 +505,36 @@ function open(key, returnTo = '') {
     body = gateway(entered || read('accountName'), key === 'login', !!saved, newMage(), read('conduct') === 1, lineageOf(prefs).id)
   }
   if (key === 'privacy') {
-    heading = 'Privacy & safety'
+    heading = tr('game.privacySafety')
     mode = 'wide'
     body = privacyPanel(shared() ? social.privacy() : null)
   }
   if (key === 'deleteAccount') {
-    heading = 'Delete account'
+    heading = tr('game.deleteAccount')
     body = deletePanel(shared() ? state.accountName || self().name : read('accountName'), shared())
   }
   if (key === 'deleted') {
-    heading = 'Account deleted'
+    heading = tr('game.accountDeleted')
     body =
-      lore('Your public characters and account have been removed from the realm.') +
-      cmd('realmGate', 'Return to the Vale', 'primary')
+      lore(tr('game.yourPublicCharactersAndAccountHave')) +
+      cmd('realmGate', tr('game.returnToTheVale'), 'primary')
   }
   if (key === 'reportPlayer' && reportedPlayer) {
-    heading = 'Report player'
+    heading = tr('game.reportPlayer')
     body = reportPanel(reportedPlayer)
   }
   if (key === 'market') {
-    heading = 'Marketplace'
+    heading = tr('game.marketplace')
     mode = 'market'
     body = market.html()
   }
   if (key === 'friends') {
-    heading = 'Friends & Realm'
+    heading = tr('game.friendsRealm')
     mode = 'company'
     body = social.panel()
   }
   if (key === 'coop') {
-    heading = 'Private Party'
+    heading = tr('game.privateParty')
     mode = 'onlineHall wide'
     const recent = Object.entries(realms())
       .filter(([code]) => /^[A-Z]{5}$/.test(code))
@@ -539,119 +543,119 @@ function open(key, returnTo = '') {
       '<div class="panorama"></div>' +
       lore(
         inviteKey && invited
-          ? 'You’re invited to the Vale · ' + invited
-          : 'A private party for up to eight mages.',
+          ? `${tr('game.youReInvitedToTheVale')} ` + invited
+          : tr('game.aPrivatePartyForUpTo'),
       ) +
-      (!invited && !hostKey ? cmd('realmGate', 'Join the Ashen Vale', 'framed') : '') +
+      (!invited && !hostKey ? cmd('realmGate', tr('game.joinTheAshenVale'), 'framed') : '') +
       conduct(read('conduct') === 1) +
       (recent.length
-        ? '<h3>Return to your worlds</h3><div class="recent">' +
+        ? `<h3>${tr('game.returnToYourWorlds')}</h3><div class="recent">` +
           recent
             .map(
               ([code, m]) =>
-                `<button class="row" data-do="resume:${code}"><b>${code} · ${esc(m.name)}</b><span>Level ${
+                `<button class="row" data-do="resume:${code}"><b>${code} · ${esc(m.name)}</b><span>${tr('game.level')} ${
                   m.level
-                } · Resume</span></button>`,
+                } ${tr('game.resume')}</span></button>`,
             )
             .join('') +
           '</div>'
         : '') +
-      '<label>Mage name <input id="name" value="' +
+      `<label>${tr('game.mageName')} <input id="name" value="` +
       esc(prefs.onlineName || prefs.name) +
       '" maxlength="16" spellcheck="false"></label>' +
-      mageChoice(newMage(), 'New mage', lineageOf(prefs).id) +
+      mageChoice(newMage(), tr('game.newMage'), lineageOf(prefs).id) +
       (inviteKey && invited && !realms()[invited]
-        ? '<small>Joining creates a new mage. If you have played here before, restore your mage file below.</small><br>'
-        : '<small>Each new world starts you at level 1. This browser keeps your private return key.</small><br>') +
-      (inviteKey && invited ? '' : cmd('create', 'Create Party', 'primary')) +
-      '<h3>Join a party</h3><div class="joinRow"><input id="code" aria-label="Party code" maxlength="5" autocomplete="off" placeholder="CODE">' +
-      cmd('join', 'Join', 'framed') +
+        ? `<small>${tr('game.joiningCreatesANewMageIf')}</small><br>`
+        : `<small>${tr('game.eachNewWorldStartsYouAt')}</small><br>`) +
+      (inviteKey && invited ? '' : cmd('create', tr('game.createParty'), 'primary')) +
+      `<h3>${tr('game.joinAParty')}</h3><div class="joinRow"><input id="code" aria-label="${tr('game.partyCode')}" maxlength="5" autocomplete="off" placeholder="${tr('game.code')}">` +
+      cmd('join', tr('game.join'), 'framed') +
       '</div>' +
       '<div class="notice" role="status"></div>' +
-      '<div class="restore"><input type="file" id="mageFile" accept=".json" hidden><button class="framed" data-do="restoreKey">Restore mage file</button>' +
-      '<small>Returning on a new address or device? Only load your private file on a trusted host.</small></div>' +
+      `<div class="restore"><input type="file" id="mageFile" accept=".json" hidden><button class="framed" data-do="restoreKey">${tr('game.restoreMageFile')}</button>` +
+      `<small>${tr('game.returningOnANewAddressOr')}</small></div>` +
       (isLocal && !hostKey
-        ? '<small>These worlds stay on this computer.</small><a class="onlinePortal" href="https://relax.inspaired.tech/dark-dance/?online=1">Play online at inspaired.tech ↗</a>'
+        ? `<small>${tr('game.theseWorldsStayOnThisComputer')}</small><a class="onlinePortal" href="https://relax.inspaired.tech/dark-dance/?online=1">${tr('game.playOnlineAtInspairedTech')}</a>`
         : '')
   }
   if (key === 'settings') {
     mode = 'devicePrefs'
-    heading = 'Settings'
+    heading = tr('game.settings')
     body = settingsBody()
   }
   if (key === 'help') {
-    heading = 'How to Play'
+    heading = tr('game.howToPlay')
     body =
       lore(
-        'The Warden binds the dead to three seals. Hunt their guardians, then face him at the Black Spire.',
+        tr('game.theWardenBindsTheDeadTo'),
       ) +
-      '<p><small>Use the same Ashen Vale sign-in on your computer, Android or iPhone. Leave the realm before switching devices. Solo journeys stay on this device.</small></p>' +
-      row('W A S D', 'Move relative to camera') +
-      row('Controller', 'Open Settings for gamepad controls') +
-      row('P', 'Landscape / Overhead') +
-      row('Right-drag or Shift-drag', 'Rotate or drag up to see the sky in either view') +
-      row('Arrow keys', 'Look in landscape, move overhead') +
-      row('Home', 'Face north and reset tilt') +
-      row('Left / Right click', 'Arc Bolt / Fireball') +
+      `<p><small>${tr('game.useTheSameAshenValeSign')}</small></p>` +
+      row('W A S D', tr('game.moveRelativeToCamera')) +
+      row(tr('game.controller'), tr('game.openSettingsForGamepadControls')) +
+      row('P', tr('game.landscapeOverhead')) +
+      row(tr('game.rightDragOrShiftDrag'), tr('game.rotateOrDragUpToSee')) +
+      row(tr('game.arrowKeys'), tr('game.lookInLandscapeMoveOverhead')) +
+      row('Home', tr('game.faceNorthAndResetTilt')) +
+      row(tr('game.leftRightClick'), 'Arc Bolt / Fireball') +
       row('Q &nbsp; / &nbsp; Space &nbsp; / &nbsp; E', 'Frost Nova / Blink / Tempest') +
-      row('1 – 5', 'Auto-aim spells in bar order') +
-      row('Y / X', 'Schools of Magic / signature spell') +
-      row('F &nbsp; / &nbsp; R', 'Drink potion / Collect loot') +
-      row('C &nbsp; / &nbsp; I &nbsp; / &nbsp; K', 'Talents / Gear / Spells') +
-      row('M &nbsp; / &nbsp; Wheel', 'Map & travel / Zoom') +
-      row('T &nbsp; / &nbsp; G', 'Trade, enter or claim / Clans') +
-      row('H &nbsp; / &nbsp; B', 'Clock & boss hunts / Scrolls') +
-      row('N', 'Rifts, routes and spell marks') +
-      row('J &nbsp; / &nbsp; V', 'Quest journals / Player trade') +
-      row('M → Veilfall', 'Waterfall, elder and cave') +
-      row('C → Rank', 'Choose mastery') +
-      row('M → City name', 'Walk to a building') +
-      row('T', 'Open doors, talk or use objects') +
-      row('O &nbsp; / &nbsp; L &nbsp; / &nbsp; Enter', 'Friends / Marketplace / Chat') +
-      row('U', 'Hide or show HUD outside combat') +
-      row('Esc', 'Menu') +
-      '<p><small>Hold a spell to repeat it. Aim with the mouse. On touch, swipe the world to rotate, pinch to zoom, drag the stick to move and press a spell to auto-aim. Walk over loot to collect it. Stronger gear equips automatically. Waystone travel is free within five steps of a stone. Carry scrolls to teleport in the wilds. Spend gold on training and forging at either village. Customize spells in the spellbook.</small></p>' +
-      '<details id="licenses"><summary>Licenses &amp; credits</summary><div>Loading…</div></details>' +
-      cmd('done', 'Understood', 'framed')
+      row('1 – 5', tr('game.autoAimSpellsInBarOrder')) +
+      row('Y / X', tr('game.schoolsOfMagicSignatureSpell')) +
+      row('F &nbsp; / &nbsp; R', tr('game.drinkPotionCollectLoot')) +
+      row('C &nbsp; / &nbsp; I &nbsp; / &nbsp; K', tr('game.talentsGearSpells')) +
+      row(tr('game.mWheel'), tr('game.mapTravelZoom')) +
+      row('T &nbsp; / &nbsp; G', tr('game.tradeEnterOrClaimClans')) +
+      row('H &nbsp; / &nbsp; B', tr('game.clockBossHuntsScrolls')) +
+      row('N', tr('game.riftsRoutesAndSpellMarks')) +
+      row('J &nbsp; / &nbsp; V', tr('game.questJournalsPlayerTrade')) +
+      row('M → Veilfall', tr('game.waterfallElderAndCave')) +
+      row(tr('game.cRank'), tr('game.chooseMastery')) +
+      row(tr('game.mCityName'), tr('game.walkToABuilding')) +
+      row('T', tr('game.openDoorsTalkOrUseObjects')) +
+      row('O &nbsp; / &nbsp; L &nbsp; / &nbsp; Enter', tr('game.friendsMarketplaceChat')) +
+      row('U', tr('game.hideOrShowHudOutsideCombat')) +
+      row('Esc', tr('game.menu')) +
+      `<p><small>${tr('game.holdASpellToRepeatIt')}</small></p>` +
+      `<details id="licenses"><summary>${tr('game.licensesCredits')}</summary><div>${tr('game.loading')}</div></details>` +
+      cmd('done', tr('game.understood'), 'framed')
   }
   if (key === 'pause') {
-    heading = shared() ? 'Realm Menu' : online() ? 'Party Menu' : 'Paused'
+    heading = shared() ? tr('game.realmMenu') : online() ? tr('game.partyMenu') : tr('game.paused')
     body =
       (shared()
-        ? cmd('friends', 'Friends & Realm') + cmd('market', 'Marketplace') + cmd('chat', 'Chat')
+        ? cmd('friends', tr('game.friendsRealm')) + cmd('market', tr('game.marketplace')) + cmd('chat', 'Chat')
         : online()
-        ? '<p class="notice">The party keeps fighting while this menu is open.</p>' +
-          cmd('party', 'Party · ' + state.code)
+        ? `<p class="notice">${tr('game.thePartyKeepsFightingWhileThis')}</p>` +
+          cmd('party', `${tr('game.party')} ` + state.code)
         : '') +
-      cmd('done', 'Resume', 'primary') +
-      cmd('arena', 'The Cinder Ring · Duels') +
-      cmd('tutorial', 'First steps · Optional guide') +
-      (shared() ? cmd('switchMage', 'Switch character') : '') +
-      cmd('map', 'World Map') +
-      cmd('hunts', 'World Hunts') +
-      cmd('codex', 'Combat Codex') +
-      cmd('rifts', 'Rifts & Spell Marks') +
-      cmd('scrolls', 'Travel Scrolls') +
-      cmd('quests', 'Village Quests') +
-      (online() ? cmd('trade', 'Player Trade') : '') +
-      cmd('clans', 'Clans & Castles') +
-      (w.completed && !shared() ? cmd('newCycle', 'Next Journey') : '') +
-      cmd('help', 'How to Play') +
-      cmd('settings', 'Settings') +
-      cmd('home', shared() ? 'Sign out' : online() ? 'Leave Party' : 'Save & Exit')
+      cmd('done', tr('game.resume2'), 'primary') +
+      cmd('arena', tr('game.theCinderRingDuels')) +
+      cmd('tutorial', tr('game.firstStepsOptionalGuide')) +
+      (shared() ? cmd('switchMage', tr('game.switchCharacter')) : '') +
+      cmd('map', tr('game.worldMap')) +
+      cmd('hunts', tr('game.worldHunts')) +
+      cmd('codex', tr('game.combatCodex')) +
+      cmd('rifts', tr('game.riftsSpellMarks')) +
+      cmd('scrolls', tr('game.travelScrolls')) +
+      cmd('quests', tr('game.villageQuests')) +
+      (online() ? cmd('trade', tr('game.playerTrade')) : '') +
+      cmd('clans', tr('game.clansCastles')) +
+      (w.completed && !shared() ? cmd('newCycle', tr('game.nextJourney')) : '') +
+      cmd('help', tr('game.howToPlay')) +
+      cmd('settings', tr('game.settings')) +
+      cmd('home', shared() ? tr('game.signOut') : online() ? tr('game.leaveParty') : tr('game.saveExit'))
   }
   if (key === 'schools') {
-    heading = 'Schools of Magic'
+    heading = tr('game.schoolsOfMagic')
     mode = 'schools'
     body = academy(p, preview)
   }
   if (key === 'ascent') {
-    heading = 'Path of the Mage'
+    heading = tr('game.pathOfTheMage')
     mode = 'wide ascent'
     body = ascentPanel(p)
   }
   if (key === 'pilgrims') {
-    heading = 'Elder Tales'
+    heading = tr('game.elderTales')
     mode = 'questJournal'
     body = journalTabs(2) + elderJournal(p, w)
   }
@@ -662,7 +666,7 @@ function open(key, returnTo = '') {
     body = elderTalk(p, w, i)
   }
   if (key === 'appearance') {
-    heading = 'Appearance'
+    heading = tr('game.appearance')
     mode = 'appearance'
     body = mirrorPanel(p)
   }
@@ -672,25 +676,22 @@ function open(key, returnTo = '') {
     const stat = (n, k) => '<div><b>' + n + '</b><small>' + k + '</small></div>'
     body =
       '<div class="stats">' +
-      stat(p.level, 'Level') +
-      stat(p.power, 'Spell power') +
-      stat(p.defense, 'Armor') +
-      stat(p.maxHp, 'Health') +
+      stat(p.level, tr('game.level')) +
+      stat(p.power, tr('game.spellPower')) +
+      stat(p.defense, tr('game.armor')) +
+      stat(p.maxHp, tr('game.health')) +
       stat(p.maxMp, 'Mana') +
       '</div>' +
       '<small>' +
       p.kills +
-      ' slain &nbsp; · &nbsp; ' +
+      ` ${tr('game.slain')} ` +
       p.mpRegen +
-      ' mana per second</small>' +
+      ` ${tr('game.manaPerSecond')}</small>` +
       rankSummary(p) +
       schoolLink(p) +
       mirrorLink(p) +
-      '<h3>Talents &nbsp; · &nbsp; ' +
-      p.points +
-      ' point' +
-      (p.points === 1 ? '' : 's') +
-      ' available</h3>' +
+      `<h3>${tr('game.talents')} ` +
+      plural('game.points', p.points) + '</h3>' +
       TALENTS.map(
         ({ name, description }, i) =>
           '<div class="talent"><div><b>' +
@@ -700,46 +701,46 @@ function open(key, returnTo = '') {
           ' / ' +
           talentCap(p.level) +
           '</b><br><small>' +
-          description +
-          '</small></div><button class="framed" aria-label="Raise ' +
-          name +
+          localLabel(description) +
+          '</small></div><button class="framed" aria-label="' +
+          tr('game.raise',{name}) +
           '" data-do="talent:' +
           i +
           '" ' +
           (!p.points || p.talents[i] >= talentCap(p.level) ? 'disabled' : '') +
           '>+</button></div>',
       ).join('') +
-      '<p><small>Gain one point per level. Each path gains a rank every two levels from 26. Choices are permanent.</small></p>' +
-      '<p><small>Village training · Spellcraft ' +
+      `<p><small>${tr('game.gainOnePointPerLevelEach')}</small></p>` +
+      `<p><small>${tr('game.villageTrainingSpellcraft')} ` +
       p.training[0] +
-      ' · Vigor ' +
+      ` ${tr('game.vigor')} ` +
       p.training[1] +
-      ' · Attunement ' +
+      ` ${tr('game.attunement')} ` +
       p.training[2] +
       '</small></p>' +
-      cmd('gear', 'Equipment', 'framed')
+      cmd('gear', tr('game.equipment'), 'framed')
     oldPoints = p.points
   }
   if (key === 'newCycle') {
-    heading = 'Next Journey'
+    heading = tr('game.nextJourney')
     body =
-      lore('Begin again with a stronger enemy host?') +
-      '<p>All encounters will reset for everyone. Mages keep their levels, spells, equipment and banners.</p>' +
-      cmd('restart', 'Begin Again', 'primary') +
-      cmd('back', 'Cancel')
+      lore(tr('game.beginAgainWithAStrongerEnemy')) +
+      `<p>${tr('game.allEncountersWillResetForEveryone')}</p>` +
+      cmd('restart', tr('game.beginAgain'), 'primary') +
+      cmd('back', tr('game.cancel'))
   }
   if (key === 'quests') {
-    heading = 'Village Oaths'
+    heading = tr('game.villageOaths')
     mode = 'questJournal'
     body = journalTabs(false) + questJournal(p)
   }
   if (key === 'vows') {
-    heading = 'Oaths of the Vaults'
+    heading = tr('game.oathsOfTheVaults')
     mode = 'questJournal'
     body = journalTabs(3) + vaultJournal(w, p)
   }
   if (key === 'stories') {
-    heading = 'City Stories'
+    heading = tr('game.cityStories')
     mode = 'questJournal'
     body = journalTabs(true) + storyJournal(p)
   }
@@ -754,104 +755,104 @@ function open(key, returnTo = '') {
     body = streetPanel(passer, more, buildingAt(p.x) >= 0)
   }
   if (key === 'trade') {
-    heading = 'Player Trade'
+    heading = tr('game.playerTrade')
     mode = 'exchange'
     body = exchange.html()
   }
   if (key === 'gear') {
-    heading = 'Equipment'
+    heading = tr('game.equipment')
     mode = 'arsenal'
     body = equipment(p)
   }
   if (key === 'wagon') {
-    heading = 'The Wayfarer'
+    heading = tr('game.theWayfarer')
     body =
-      '<p>“A dry seat, a warm meal and a clear road. That’s all I ask of Alderwick.”</p><p>' +
+      `<p>${tr('game.aDrySeatAWarmMeal')}</p><p>` +
       p.gold +
-      ' gold · ' +
+      ` ${tr('game.gold')} ` +
       p.potions +
-      ' / 5 potions</p>' +
-      cmd('supply:0', 'Healing potion · 8 gold', 'framed') +
-      cmd('supply:1', 'Scroll of Passage · 18 gold', 'framed') +
+      ` ${tr('game.5Potions')}</p>` +
+      cmd('supply:0', tr('game.healingPotion8Gold'), 'framed') +
+      cmd('supply:1', tr('game.scrollOfPassage18Gold'), 'framed') +
       '<small class="receipt" role="status"></small>' +
-      cmd('done', 'Farewell')
+      cmd('done', tr('game.farewell'))
   }
   if (key === 'rifts') {
-    heading = 'Rifts of the Vale'
+    heading = tr('game.riftsOfTheVale')
     mode = 'riftPanel'
     body = riftPanel(w, p, selectedRift, tile)
   }
   if (key === 'codex') {
-    heading = 'Combat Codex'
+    heading = tr('game.combatCodex')
     mode = 'codex'
     body = codex()
   }
   if (key === 'hunts') {
-    heading = 'World Hunts'
+    heading = tr('game.worldHunts')
     mode = 'huntPanel'
-    body = huntJournal(w, p, online()) + cmd('rifts', 'Rifts & Spell Marks', 'framed') + cmd('codex', 'Combat Codex', 'framed')
+    body = huntJournal(w, p, online()) + cmd('rifts', tr('game.riftsSpellMarks'), 'framed') + cmd('codex', tr('game.combatCodex'), 'framed')
   }
   if (key === 'scrolls') {
-    heading = 'Travel Scrolls'
+    heading = tr('game.travelScrolls')
     mode = 'wide'
     body = scrollCase(p)
   }
   if (key === 'passage') {
-    heading = atWaystone(p) ? 'Waystones' : 'Scroll of Passage'
+    heading = atWaystone(p) ? tr('game.waystones') : 'Scroll of Passage'
     mode = 'wide'
     body = passage(p)
   }
   if (['shop', 'forge', 'scrollShop'].includes(key)) {
     const v = trader(p)
     if (v < 0) return open('')
-    heading = VILLAGES[v].trader + '’s Wares'
+    heading = tr('game.wares',{name:VILLAGES[v].trader})
     mode = 'wide'
     body =
       workshop(p, v, key) +
       '<small class="receipt" role="status"></small>' +
-      '<button class="menuBtn" data-do="quests">Village quests · J</button>'
+      `<button class="menuBtn" data-do="quests">${tr('game.villageQuestsJ')}</button>`
   }
   if (key === 'book') {
-    heading = 'Spellbook'
+    heading = tr('game.spellbook')
     mode = 'arsenal'
     body =
       book(p, selected) +
       schoolLink(p) +
-      cmd('rifts', 'Rift marks · ' + (weaves[p.attunement]?.name || 'View combos'), 'menuBtn')
+      cmd('rifts', `${tr('game.riftMarks')} ` + (weaves[p.attunement]?.name || tr('game.viewCombos')), 'menuBtn')
   }
   if (key === 'clans') {
-    heading = 'Clans & Castles'
+    heading = tr('game.clansCastles')
     mode = 'clanHall wide'
     body =
       (online() && p.clan ? warPanel(w, p) : '<div class="panorama siegeArt"></div>') +
       dominion(w, p, online())
   }
   if (key === 'party') {
-    heading = 'Your Party'
+    heading = tr('game.yourParty')
     mode = 'onlineHall wide'
     const note =
       isLocal && !state.publicOrigin
-        ? 'This address works on this computer. Use Host Friends Online for internet play.'
+        ? tr('game.thisAddressWorksOnThisComputer')
         : state.invite
-        ? 'Send the full invitation link privately. Anyone with it can join.'
-        : 'Send this world invitation to trusted friends.'
+        ? tr('game.sendTheFullInvitationLinkPrivately')
+        : tr('game.sendThisWorldInvitationToTrusted')
     body =
       '<div class="panorama"></div><div class="code">' +
       state.code +
       '</div><small>' +
       note +
-      '</small><div class="joinRow"><input id="invite" readonly aria-label="Party invite" value="' +
+      `</small><div class="joinRow"><input id="invite" readonly aria-label="${tr('game.partyInvite')}" value="` +
       esc(invitation(state)) +
       '">' +
-      cmd('copy', 'Copy link', 'framed') +
+      cmd('copy', tr('game.copyLink'), 'framed') +
       '</div><div id="roster"></div><div class="warActions">' +
-      cmd('trade', 'Player Trade', 'framed') +
-      cmd('clans', 'Clans & Castles', 'framed') +
+      cmd('trade', tr('game.playerTrade'), 'framed') +
+      cmd('clans', tr('game.clansCastles'), 'framed') +
       '</div>' +
       '<div class="restore">' +
-      cmd('backupKey', 'Save mage file', 'framed') +
-      '<small>Keep this file private. It restores your mage on another device or when the host’s address changes.</small></div>' +
-      cmd('home', 'Leave Party')
+      cmd('backupKey', tr('game.saveMageFile'), 'framed') +
+      `<small>${tr('game.keepThisFilePrivateItRestores')}</small></div>` +
+      cmd('home', tr('game.leaveParty'))
   }
   const trip = journeyAt(p)
   if (trip && key === trip.panel) {
@@ -860,7 +861,7 @@ function open(key, returnTo = '') {
     body = trip.book(w,p)
   }
   if (key === 'horizon') {
-    heading = 'Drowned Horizon'
+    heading = tr('map.horizon')
     mode = 'horizon'
     body = horizonPanel()
   }
@@ -881,36 +882,36 @@ function open(key, returnTo = '') {
           (townMap === 2 ? riverside(p, w) : townMap >= 0 ? cityPanel(p, townMap) : atlas(p, w))
   }
   if (key === 'death') {
-    heading = 'You have fallen'
+    heading = tr('game.youHaveFallen')
     body =
-      lore('The sanctuary still remembers your name.') +
+      lore(tr('game.theSanctuaryStillRemembersYourName')) +
       (online() ? '<p id="reviveNote"></p>' : '') +
-      '<p>Return with your gear and experience intact.</p>' +
-      cmd('revive', 'Return to Life', 'primary') +
-      cmd('home', 'Main Menu')
+      `<p>${tr('game.returnWithYourGearAndExperience')}</p>` +
+      cmd('revive', tr('game.returnToLife'), 'primary') +
+      cmd('home', tr('game.mainMenu'))
   }
   if (key === 'victory') {
-    heading = 'The Vale is free'
+    heading = tr('game.theValeIsFree')
     body =
-      lore('The Warden falls. For the first time in a hundred winters, the dead are silent.') +
-      '<p>Level ' +
+      lore(tr('game.theWardenFallsForTheFirst')) +
+      `<p>${tr('game.level')} ` +
       p.level +
       ' &nbsp; · &nbsp; ' +
       p.kills +
-      ' slain &nbsp; · &nbsp; ' +
+      ` ${tr('game.slain')} ` +
       (w.cycle + 1) +
-      ' journeys</p><p><small>Begin a harder journey with your current mage, talents and gear.' +
-      (online() ? ' This will restart the world for everyone.' : '') +
+      ` journeys</p><p><small>${tr('game.beginAHarderJourneyWithYour')}` +
+      (online() ? ` ${tr('game.thisWillRestartTheWorldFor')}` : '') +
       '</small></p>' +
-      cmd('continue', 'Keep Exploring', 'primary') +
-      cmd('restart', 'Next Journey') +
-      cmd('home', 'Main Menu')
+      cmd('continue', tr('game.keepExploring'), 'primary') +
+      cmd('restart', tr('game.nextJourney')) +
+      cmd('home', tr('game.mainMenu'))
   }
   panel.className = mode
   panel.innerHTML =
     (['death', 'victory'].includes(key)
       ? ''
-      : '<button data-do="back" class="close" aria-label="Close"><i data-icon="X"></i></button>') +
+      : `<button data-do="back" class="close" aria-label="${tr('game.close')}"><i data-icon="X"></i></button>`) +
     '<h2 id="heading">' +
     heading +
     '</h2><div class="rule"></div>' +
@@ -937,9 +938,27 @@ function open(key, returnTo = '') {
         showCredits(target)
         credits.ontoggle = null
       } catch {
-        target.textContent = 'Could not load the notices. Reconnect and reopen this section to try again.'
+        target.textContent = tr('game.couldNotLoadTheNoticesReconnect')
       }
     }
+  }
+  const locale = panel.querySelector('#language')
+  if (locale) {
+    const apply = panel.querySelector('#applyLanguage')
+    const changeLanguage = () => {
+      if (!save('language', locale.value)) return alert(tr('locale.storage'))
+      if (key === 'settings') saveSettings()
+      if (state.world) {
+        if (persist() === false) return
+        disconnect()
+      }
+      location.reload()
+    }
+    locale.onchange = () => {
+      if (apply) apply.hidden = locale.value === language
+      else if (locale.value !== language) changeLanguage()
+    }
+    if (apply) apply.onclick = changeLanguage
   }
   if (gate(key) || key === 'coop' || key === 'settings') {
     mountChoice(panel, (appearance, lineage) => {
@@ -1000,9 +1019,9 @@ function open(key, returnTo = '') {
       const key = await restoreMage(file).catch(() => null)
       if (state.panel !== 'coop') return
       if (!key || (invited && key.code !== invited))
-        return put('.notice', 'Choose a Dark Dance mage file for this world.')
+        return put('.notice', tr('game.chooseADarkDanceMageFile'))
       if (realms()[key.code] && realms()[key.code].token !== key.token)
-        return put('.notice', 'This browser already remembers another mage here. Use a separate profile.')
+        return put('.notice', tr('game.thisBrowserAlreadyRemembersAnotherMage'))
       $('#code').value = key.code
       await connect(false, key.token)
     }
@@ -1027,15 +1046,15 @@ function refreshPanel() {
     const trip = journeyAt(self())
     if (trip) {
       trip.update(w,self(),put)
-      put('#mapGoal', self().combat > 0 ? 'Finish combat to resume guided walking.' : 'Gold marks your next stop. Choose a route to walk there.')
+      put('#mapGoal', self().combat > 0 ? tr('game.finishCombatToResumeGuidedWalking') : tr('game.goldMarksYourNextStopChoose'))
       return
     }
     if (townMap >= 0 || buildingAt(self().x) >= 0 || caveAt(self().x) >= 0 || floorAt(self().x)) {
       put(
         '#mapGoal',
         townMap >= 0 && townMap < 2
-          ? 'Follow the street to the marked door. Use T to enter.'
-          : 'Choose a destination to walk there. Use T to interact.',
+          ? tr('game.followTheStreetToTheMarked')
+          : tr('game.chooseADestinationToWalkThere'),
       )
       return
     }
@@ -1044,13 +1063,13 @@ function refreshPanel() {
       '#mapGoal',
       inside
         ? isFighter(w, self())
-          ? 'Gold marks the capture zone'
-          : '↓ Entrance  ·  Red marks enemies'
+          ? tr('game.goldMarksTheCaptureZone')
+          : tr('game.entranceRedMarksEnemies')
         : w.completed
-        ? 'The Warden has fallen. Explore the Vale.'
+        ? tr('game.theWardenHasFallenExploreThe')
         : w.seals.every(Boolean)
-        ? 'Defeat the Warden at the Black Spire.'
-        : 'Break the three seals marked with gold diamonds.',
+        ? tr('game.defeatTheWardenAtTheBlack')
+        : tr('game.breakTheThreeSealsMarkedWith'),
     )
     if (!inside) {
       const free = atWaystone(self())
@@ -1058,12 +1077,12 @@ function refreshPanel() {
       put(
         '#travelNote',
         self().combat > 0
-          ? 'Travel available after combat'
+          ? tr('game.travelAvailableAfterCombat')
           : free
-          ? 'Free travel from this waystone.'
+          ? tr('game.freeTravelFromThisWaystone')
           : lock
-          ? 'No scrolls. Walk to a waystone.'
-          : 'Costs 1 Passage scroll · ' + self().scrolls[1] + ' held',
+          ? tr('game.noScrollsWalkToAWaystone')
+          : `${tr('game.costs1PassageScroll')} ` + self().scrolls[1] + ' held',
       )
       for (const b of document.querySelectorAll('.route')) b.disabled = lock
     }
@@ -1073,8 +1092,8 @@ function refreshPanel() {
     put(
       '#reviveNote',
       progress
-        ? 'Ally reviving you · ' + Math.round(progress * 40) + '%'
-        : 'An ally can revive you here by staying close for 2.5 seconds.',
+        ? `${tr('game.allyRevivingYou')} ` + Math.round(progress * 40) + '%'
+        : tr('game.anAllyCanReviveYouHere'),
     )
   }
   if (state.panel === 'party') {
@@ -1082,7 +1101,7 @@ function refreshPanel() {
       .map((p) =>
         row(
           esc(p.name) + (p.clan ? ' · ' + esc(w.clans[p.clan].name) : ''),
-          'Level ' + p.level + ' · ' + Math.ceil(p.hp) + ' HP',
+          `${tr('game.level')} ` + p.level + ' · ' + Math.ceil(p.hp) + ' HP',
         ),
       )
       .join('')
@@ -1106,8 +1125,9 @@ function persist() {
     : save('solo', saveWorld(state.world))
   if (!ok && !saveFailed) {
     saveFailed = true
-    toast('Saving unavailable', 'Browser storage is full or disabled.')
+    toast(tr('game.savingUnavailable'), tr('game.browserStorageIsFullOrDisabled'))
   }
+  return ok
 }
 function deleted(name) {
   if (name?.toLowerCase() === read('accountName')?.toLowerCase()) {
@@ -1117,7 +1137,7 @@ function deleted(name) {
   }
   if (shared() && name?.toLowerCase() === (state.accountName || self()?.name)?.toLowerCase()) home()
   if (state.panel === 'deleteAccount' || !state.world) open('deleted')
-  else toast('Account deleted', 'Your public characters and account were removed.')
+  else toast(tr('game.accountDeleted'), tr('game.yourPublicCharactersAndAccountWere'))
 }
 function disconnect() {
   social.clear()
@@ -1159,7 +1179,7 @@ function home(message = '') {
 // and data-saver visits incur no speculative work.
 let rendererModule
 const loadRenderer = () => rendererModule ??= import('./render/view.js')
-document.addEventListener('focusin', (event) => {
+document.addEventListener('input', (event) => {
   if (rendererModule || navigator.connection?.saveData || !event.target.matches('#accountForm input')) return
   loadRenderer().catch(() => { rendererModule = null })
   prepareChart()
@@ -1171,24 +1191,22 @@ async function initialize(spawn) {
   show('#loading', true)
   try {
     const chartReady = prepareChart()
-    const { createView, assets } = await loadRenderer()
-    const ready = new Promise((resolve) => {
-      assets.onLoad = resolve
-    })
-    const view = createView($('#realm'), $('#labels'), graphics)
-    const programs = view.prepare(spawn)
-    await Promise.all([chartReady, ready])
-    assets.onLoad = undefined
-    view.uploadTerrain()
-    await programs
-    state.view = view
+    const { createView, observeImages } = await loadRenderer()
+    const images = observeImages()
+    try {
+      const view = await createView($('#realm'), $('#labels'), graphics)
+      await Promise.all([chartReady, view.prepare(spawn, images)])
+      state.view = view
+    } finally {
+      images.release()
+    }
   } catch (e) {
     console.error(e)
     home()
     open('help')
-    put('#heading', 'Could not open the Vale')
+    put('#heading', tr('game.couldNotOpenTheVale'))
     $('#panel .lore').textContent =
-      'This game needs a WebGL 2 browser with graphics acceleration. Check your browser settings and reload.'
+      tr('game.thisGameNeedsAWebgl2')
     throw e
   } finally {
     state.loading = false
@@ -1203,7 +1221,9 @@ async function solo() {
   w.players.me.name = prefs.name
   play(w, 'me', '')
 }
-function play(w, me, code) {
+async function play(w, me, code) {
+  state.loading = true
+  show('#loading', true)
   state.world = w
   state.riftGoal = null
   state.me = me
@@ -1226,23 +1246,34 @@ function play(w, me, code) {
   audio.playing(true)
   state.view.resize()
   vista(read(shared() ? 'realmLandscape' : 'localLandscape') ?? shared(), true)
-  state.view.render(w, me, 0.016, [], null, online())
+  const session = socket
+  try {
+    await state.view.arrive(w, me, online())
+  } catch (error) {
+    console.error(error)
+    if (session === socket) home(tr('game.couldNotOpenTheVale'))
+    return
+  }
+  if (session !== socket || !state.world) return
+  state.loading = false
+  show('#loading', false)
+  frameTime = performance.now()
   performanceReport.reset()
   hud()
   if (shared())
     toast(
-      'Welcome, ' + self().name,
+      `${tr('game.welcome')} ` + self().name,
       matchMedia('(pointer:coarse)').matches
-        ? 'Swipe to look around  ·  Pinch to zoom  ·  Tap the map to travel'
-        : 'N for rifts and spell marks  ·  M map  ·  C character',
+        ? tr('game.swipeToLookAroundPinchTo')
+        : tr('game.nForRiftsAndSpellMarks'),
       4300,
     )
   else if (code)
     toast(
-      'Party · ' + code,
+      `${tr('game.party')} ` + code,
       state.invite
-        ? 'Open the party panel to invite friends or save your mage file.'
-        : 'Click the party code to invite friends.',
+        ? tr('game.openThePartyPanelToInvite')
+        : tr('game.clickThePartyCodeToInvite'),
       4700,
     )
   persist()
@@ -1258,17 +1289,17 @@ async function connect(create, importedToken, account) {
   saveSettings()
   const code = create || account ? '' : $('#code').value.trim().toUpperCase()
   if (!account && !create && !/^[A-Z]{5}$/.test(code)) {
-    put('.notice', 'Enter the five-letter party code.')
+    put('.notice', tr('game.enterTheFiveLetterPartyCode'))
     return
   }
   await initialize()
-  put('.notice', 'Contacting the Vale…')
+  put('.notice', tr('game.contactingTheVale'))
   const url = new URL('party', location.href)
   url.protocol = location.protocol === 'https:' ? 'wss:' : 'ws:'
   if (account) url.searchParams.set('stream', '2')
   const ws = (socket = new WebSocket(url))
   const deadline = setTimeout(() => {
-    if (socket === ws && !state.code) home('No reply from the server. Try again.')
+    if (socket === ws && !state.code) home(tr('game.noReplyFromTheServerTry'))
   }, 8000)
   ws.onopen = () => {
     if (socket !== ws) return
@@ -1300,7 +1331,7 @@ async function connect(create, importedToken, account) {
     if (m.type === 'accountDeleted') return deleted(state.accountName || self()?.name)
     if (m.type === 'reported') {
       if (state.panel === 'reportPlayer') back()
-      return toast(m.message)
+      return toast(systemText(m.message))
     }
     if (m.type === 'forget' && m.id === reportedPlayer?.id) back()
     const status = $('#safetyStatus')
@@ -1308,7 +1339,7 @@ async function connect(create, importedToken, account) {
       status &&
       (m.type === 'socialError' || (m.type === 'friends' && state.panel === 'privacy' && m.message))
     ) {
-      status.textContent = m.message
+      status.textContent = systemText(m.message)
       status.closest('form').querySelector('[type=submit]').disabled = false
       if (m.type === 'socialError') {
         deletionPending($('#panel'), false)
@@ -1317,10 +1348,10 @@ async function connect(create, importedToken, account) {
     }
     if (['friends', 'chat', 'socialError', 'forget'].includes(m.type)) return social.receive(m)
     if (m.type === 'trade') return exchange.receive(m)
-    if (m.type === 'error') return home(m.message)
+    if (m.type === 'error') return home(systemText(m.message))
     if (m.type === 'notice') {
-      if (state.panel === 'clans') put('.notice', m.message)
-      else toast(m.message)
+      if (state.panel === 'clans') put('.notice', systemText(m.message))
+      else toast(systemText(m.message))
     }
     if (m.type === 'characters') {
       state.accountName = m.accountName
@@ -1438,8 +1469,8 @@ async function connect(create, importedToken, account) {
     if (socket === ws)
       home(
         account
-          ? 'Connection lost. Sign back in to resume.'
-          : 'Party disconnected. Create a party or rejoin with its code.',
+          ? tr('game.connectionLostSignBackInTo')
+          : tr('game.partyDisconnectedCreateAPartyOr'),
       )
   }
 }
@@ -1458,9 +1489,9 @@ function repaint() {
 function startWalk(goal) {
   const p = self()
   if (Math.hypot(p.x - goal.x, p.z - goal.z) <= goal.range)
-    return toast(goal.name, 'You are here · Use T to interact')
+    return toast(goal.name, tr('game.youAreHereUseTTo'))
   state.guide = walkGuide(p, goal, goal.range, goal.name)
-  if (!state.guide) toast('No clear path', 'Move to the street and try again.')
+  if (!state.guide) toast(tr('game.noClearPath'), tr('game.moveToTheStreetAndTry'))
 }
 function toRift(i) {
   const p = self(),
@@ -1488,13 +1519,13 @@ function guide(id) {
         ? vaultDestination(state.world, p, id.slice(5))
         : voyageTarget(p,id) ?? destination(p, id)
   open('')
-  if (!goal) return toast('Return outside', 'Leave through the south entrance, then open the city map.')
-  if (p.combat > 0) return toast('Finish fighting before using a guide.')
+  if (!goal) return toast(tr('game.returnOutside'), tr('game.leaveThroughTheSouthEntranceThen'))
+  if (p.combat > 0) return toast(tr('game.finishFightingBeforeUsingAGuide'))
   if (Number.isInteger(goal.town) && !nearTown(p, goal.town)) {
     if (!atWaystone(p)) {
       const from = 1 - goal.town
       if (!nearTown(p, from))
-        return toast('Find a waystone', 'Travel to ' + VILLAGES[goal.town].name + ' first.')
+        return toast(tr('game.findAWaystone'), `${tr('game.travelTo')} ` + VILLAGES[goal.town].name + ' first.')
       startWalk(destination(p, 'market' + from))
       if (state.guide) state.guide.transfer = id
       return
@@ -1505,7 +1536,19 @@ function guide(id) {
     state.departure = { ...goal, until: performance.now() + 8000 }
   } else startWalk(goal)
 }
+function previewTravel(action) {
+  const route = /^(?:travel|scroll:1):(\d+)$/.exec(action)
+  const dest = action === 'scroll:0' ? WAYPOINTS[0] : route && WAYPOINTS[Number(route[1])]
+  if (dest) state.view?.prime(dest).catch(error => console.warn('Travel preview', error))
+}
+for (const event of ['pointerover','focusin','pointerdown']) {
+  $('#panel').addEventListener(event, e => {
+    const button = e.target.closest('[data-do]')
+    if (button && !button.contains(e.relatedTarget)) previewTravel(button.dataset.do)
+  })
+}
 function act(action) {
+  previewTravel(action)
   const tuning = state.panel === 'resonance' && (action === 'bell:17' || action === 'bell:18')
   const turning = state.panel === 'orrery' && (action === 'dial:21' || action === 'dial:22')
   const weaving = state.panel === 'spindle' && /^line:(28|29|30)$/.test(action)
@@ -1600,17 +1643,17 @@ document.addEventListener('click', async (e) => {
     link.select()
     try {
       if (navigator.clipboard) await navigator.clipboard.writeText(link.value)
-      else if (!document.execCommand('copy')) throw new Error('Manual copy needed')
-      put('[data-do="copy"]', 'Copied')
+      else if (!document.execCommand('copy')) throw new Error(tr('game.manualCopyNeeded'))
+      put('[data-do="copy"]', tr('game.copied'))
     } catch {
-      put('[data-do="copy"]', 'Selected')
+      put('[data-do="copy"]', tr('game.selected'))
     }
     return
   }
   if (id === 'sound') return volume(prefs.volume ? 0 : 0.45)
   if (id === 'privacy' || id === 'deleteAccount') return open(id, state.panel)
   if (id === 'nativeSettings') {
-    if (!bridge.settings()) toast('Device settings unavailable', 'Try again when the game finishes loading.')
+    if (!bridge.settings()) toast(tr('game.deviceSettingsUnavailable'), tr('game.tryAgainWhenTheGameFinishes'))
     return
   }
   if (id === 'full') {
@@ -1618,7 +1661,7 @@ document.addEventListener('click', async (e) => {
       if (document.fullscreenElement) await document.exitFullscreen()
       else await document.documentElement.requestFullscreen()
     } catch {
-      $('[data-do=full]').title = 'Fullscreen unavailable in this browser'
+      $('[data-do=full]').title = tr('game.fullscreenUnavailableInThisBrowser')
     }
     return
   }
@@ -1654,7 +1697,7 @@ document.addEventListener('click', async (e) => {
   }
   if (id === 'leaveClan') {
     $('#panel [data-do="leaveClan"]').dataset.do = 'confirmLeave'
-    put('[data-do="confirmLeave"]', 'Confirm leave')
+    put('[data-do="confirmLeave"]', tr('game.confirmLeave'))
     return
   }
   if (id === 'confirmLeave' || id === 'found' || id.startsWith('joinClan:')) {
@@ -1706,46 +1749,46 @@ function feedback(e, events) {
   } else if (close || ['win', 'seal', 'hunt', 'hunted'].includes(e.type)) audio.event(e)
   if (e.type === 'rift' && close && ['start', 'reset'].includes(e.stage)) {
     if (e.stage === 'start') state.riftGoal = e.rift
-    toast(e.name, e.message, 2200)
+    toast(e.name, systemText(e.message), 2200)
   }
   if (mine && e.type === 'riftReward') {
     state.riftGoal = null
-    const detail = '+' + e.gold + ' gold' + (e.xp ? ' · +' + e.xp + ' XP' : '')
+    const detail = '+' + tr('game.coins',{count:e.gold}) + (e.xp ? ' · +' + e.xp + ' XP' : '')
     const mark = weaves[e.rift]
     const tutorial =
       self().attunement === e.rift
-        ? SPELLS[mark.primer].name + ' → ' + SPELLS[mark.finisher].name + ' within ' + WEAVE_WINDOW + 's'
-        : 'Equip in Rifts'
+        ? SPELLS[mark.primer].name + ' → ' + SPELLS[mark.finisher].name + ' ' + tr('game.within',{time:WEAVE_WINDOW})
+        : tr('game.equipInRifts')
     toast(
-      e.first ? mark.name + ' unlocked' : e.name + ' sealed',
+      e.first ? tr('game.unlock',{name:mark.name}) : tr('game.sealed',{name:e.name}),
       detail + (e.first ? ' · ' + tutorial : ''),
       5800,
     )
   }
   if (mine && $('.receipt') && ['purchase', 'upgrade', 'notice'].includes(e.type)) {
-    put('.receipt', e.message || e.name + ' · −' + e.value + ' gold')
+    put('.receipt', systemText(e.message) || e.name + ' · −' + tr('game.coins',{count:e.value}))
     return
   }
   if (mine && e.type === 'notice') {
-    if (state.panel === 'clans') put('.notice', e.message)
-    else toast(e.message)
+    if (state.panel === 'clans') put('.notice', systemText(e.message))
+    else toast(systemText(e.message))
   }
   // The boss bar and live phase prompt already announce this fight. Keep
   // the centre of the arena clear for the opening wind-up on short screens.
   if (mine && e.type === 'quest' && !state.world.enemies.some(b => (b.northBoss || b.selkaBoss || b.dhoramBoss || b.lethraBoss || b.avaraBoss || b.mirethBoss || b.othrysBoss) && b.name === e.name))
-    toast(e.name, e.message)
+    toast(e.name, systemText(e.message))
   if (e.type === 'war') {
-    if (state.panel === 'clans') put('.notice', e.message)
+    if (state.panel === 'clans') put('.notice', systemText(e.message))
     if (!['siege', 'challenge'].includes(e.stage))
       toast(
-        e.stage === 'victory' ? 'Siege won by ' + state.world.clans[e.winner]?.name : 'Clan war',
-        e.message,
+        e.stage === 'victory' ? `${tr('game.siegeWonBy')} ` + state.world.clans[e.winner]?.name : tr('game.clanWar'),
+        systemText(e.message),
         3500,
       )
   }
-  if (e.type === 'vigil') toast(e.name, e.message, 5200)
-  if (e.type === 'hunt') toast(e.name + ' has risen', hunts[e.hunt].place + ' · Open World Hunts [H]', 4400)
-  if (e.type === 'hunted') toast(e.name + ' defeated', 'Returns at the next scheduled hunt.', 3500)
+  if (e.type === 'vigil') toast(e.name, systemText(e.message), 5200)
+  if (e.type === 'hunt') toast(e.name + ` ${tr('game.hasRisen')}`, hunts[e.hunt].place + ` ${tr('game.openWorldHuntsH')}`, 4400)
+  if (e.type === 'hunted') toast(tr('game.defeated',{name:e.name}), tr('game.returnsAtTheNextScheduledHunt'), 3500)
   if (mine && e.type === 'travel') {
     state.guide = null
     if (buildingAt(self().x) >= 0 || caveAt(self().x) >= 0 || fallAt(self()) >= 0 || journeyAt(self()) || floorAt(self().x)) state.view.center()
@@ -1764,25 +1807,25 @@ function feedback(e, events) {
     clearTimeout(noticeTimer)
     show('#toast', false)
     if (e.scroll != null)
-      toast(e.name, scrolls[e.scroll].name + ' · ' + self().scrolls[e.scroll] + ' left', 1600)
+      toast(e.name, scrolls[e.scroll].name + ' · ' + tr('game.scrollsLeft',{count:self().scrolls[e.scroll]}), 1600)
   }
-  if (e.type === 'claim') toast(e.name, 'Claimed by ' + state.world.crowns[e.castle]?.name)
-  if (mine && e.type === 'dungeon') toast(e.name + ' cleared', 'Legendary equipment earned · I', 4600)
-  if (mine && e.type === 'wing') toast(e.name + ' defeated', e.blessing + ' · +' + e.gold + ' gold', 4200)
-  if (e.type === 'spire') toast('The Warden has fallen', 'The three seals return in three minutes.', 4300)
-  if (e.type === 'reborn') toast(e.name, 'The dead rise again.')
+  if (e.type === 'claim') toast(e.name, `${tr('game.claimedBy')} ` + state.world.crowns[e.castle]?.name)
+  if (mine && e.type === 'dungeon') toast(tr('game.cleared',{name:e.name}), tr('game.legendaryEquipmentEarnedI'), 4600)
+  if (mine && e.type === 'wing') toast(tr('game.defeated',{name:e.name}), e.blessing + ' · +' + tr('game.coins',{count:e.gold}), 4200)
+  if (e.type === 'spire') toast(tr('game.theWardenHasFallen'), tr('game.theThreeSealsReturnInThree'), 4300)
+  if (e.type === 'reborn') toast(e.name, tr('game.theDeadRiseAgain'))
   if (mine && e.type === 'level')
     toast(
-      'Level ' + e.value,
+      `${tr('game.level')} ` + e.value,
       e.value === 10
-        ? 'Schools of Magic unlocked · Choose a school [Y]'
+        ? tr('game.schoolsOfMagicUnlockedChooseA')
         : e.value === 14 || e.value === 20
-        ? 'Choose a new school gift [Y] · Spend talent points [C]'
+        ? tr('game.chooseANewSchoolGiftY')
         : e.value === 2
-        ? 'Tempest unlocked · Spend your first talent point [C]'
+        ? tr('game.tempestUnlockedSpendYourFirstTalent')
         : milestones.some((m) => m.level === e.value)
-        ? 'New mastery · Press C and open your rank'
-        : 'New talent point available [C]',
+        ? tr('game.newMasteryPressCAndOpen')
+        : tr('game.newTalentPointAvailableC'),
     )
   if (
     mine &&
@@ -1794,26 +1837,26 @@ function feedback(e, events) {
     toast(
       e.name,
       e.slot === 'potion'
-        ? 'Added to your belt'
+        ? tr('game.addedToYourBelt')
         : e.slot === 'scroll'
-        ? 'Added to travel scrolls [B]'
-        : 'Added to your equipment [I]',
+        ? tr('game.addedToTravelScrollsB')
+        : tr('game.addedToYourEquipmentI'),
       1900,
     )
   if (mine && e.type === 'hit') $('#hurt').animate([{ opacity: 1 }, { opacity: 0 }], { duration: 380 })
   if (e.type === 'seal') {
     const reward = events.find((o) => o.type === 'loot' && o.id === state.me && o.slot !== 'potion')
     const next = state.world.seals.every(Boolean)
-      ? 'Face the Warden at the Black Spire.'
-      : 'A seal has been broken.'
-    toast(SITES[e.site].name + ' freed', (reward ? reward.name + ' · ' : '') + next, 4000)
+      ? tr('game.faceTheWardenAtTheBlack')
+      : tr('game.aSealHasBeenBroken')
+    toast(tr('game.freed',{name:SITES[e.site].name}), (reward ? reward.name + ' · ' : '') + next, 4000)
   }
   if (e.type === 'summon' && close && e.abyss != null && e.act)
-    toast(floors[e.abyss].act[e.act], e.act === 2 ? 'Dodge the second wave' : 'Watch the widening volley', 1550)
+    toast(floors[e.abyss].act[e.act], e.act === 2 ? tr('game.dodgeTheSecondWave') : tr('game.watchTheWideningVolley'), 1550)
   if (e.type === 'summon' && close && e.abyss == null)
     toast(
-      (state.world.enemies.find((a) => a.id === e.id)?.name || 'The lord') + ' calls the dead',
-      'Reinforcements approach from both sides.',
+      (state.world.enemies.find((a) => a.id === e.id)?.name || tr('game.theLord')) + ` ${tr('game.callsTheDead')}`,
+      tr('game.reinforcementsApproachFromBothSides'),
       2200,
     )
   if (
@@ -1824,13 +1867,13 @@ function feedback(e, events) {
     !isFighter(state.world, state.world.players[e.id])
   )
     toast(
-      (state.world.players[e.id]?.name || 'An ally') + ' fell',
-      'Stand near them for 2.5 seconds to revive.',
+      tr('game.fell',{name:state.world.players[e.id]?.name || tr('game.anAlly')}),
+      tr('game.standNearThemFor25'),
     )
-  if (e.type === 'revive' && e.ally) toast((state.world.players[e.id]?.name || 'An ally') + ' rose again')
+  if (e.type === 'revive' && e.ally) toast((state.world.players[e.id]?.name || tr('game.anAlly')) + ` ${tr('game.roseAgain')}`)
   if (e.type === 'restart') {
     open('')
-    toast('Journey ' + (state.world.cycle + 1), 'The Vale grows darker.')
+    toast(`${tr('game.journey')} ` + (state.world.cycle + 1), tr('game.theValeGrowsDarker'))
   }
 }
 let mapAt = 0
@@ -1847,12 +1890,12 @@ function hud() {
     leap.style.setProperty('--delay', 100 * lock / jumpDelay + '%')
   }
   put('#level', p.level)
-  put('#coins', p.gold + ' gold')
+  put('#coins', tr('game.coins',{count:p.gold}))
   put('#heroName', p.name)
   const portrait = $('#hero .portrait .tile')
   const icon = likeness(p)
   if (portrait.dataset.appearance !== icon) portrait.dataset.appearance = icon
-  put('#xpText', p.level === MAX_LEVEL ? 'Max level' : p.xp + ' / ' + threshold + ' XP')
+  put('#xpText', p.level === MAX_LEVEL ? tr('game.maxLevel') : p.xp + ' / ' + threshold + ' XP')
   $('#xp').style.width = (p.level === MAX_LEVEL ? 100 : (p.xp / threshold) * 100) + '%'
   show('#credit', p.points > 0 || masteryAvailable(p))
   put('#credit', p.points || '✦')
@@ -1876,7 +1919,7 @@ function hud() {
     const em = el.querySelector('em')
     el.classList.toggle('locked', lock || s.cost > p.mp || (i === 5 && !p.potions))
     em.style.background = cd ? 'conic-gradient(#020716c9 ' + (cd / s.cd) * 100 + '%,transparent 0)' : ''
-    const label = lock ? 'Lv. ' + s.level : cd > 0.1 && i !== 0 ? cap(cd) : ''
+    const label = lock ? `${tr('game.lv')} ` + s.level : cd > 0.1 && i !== 0 ? cap(cd) : ''
     if (em.textContent !== String(label)) em.textContent = label
   }
   const dist = (s) => Math.hypot(p.x - s.x, p.z - s.z)
@@ -1898,12 +1941,10 @@ function hud() {
     ? [
         rifts[ring].name,
         encounter.phase === 'opening'
-          ? 'Stay in the circle'
+          ? tr('game.stayInTheCircle')
           : encounter.wave === 3
-          ? 'Defeat ' + rifts[ring].boss
-          : foesLeft === 1
-          ? '1 enemy left'
-          : foesLeft + ' enemies left',
+          ? `${tr('game.defeat')} ` + rifts[ring].boss
+          : plural('game.enemies',foesLeft),
       ]
     : objective(w, p))
   $('#quest').dataset.do = duel ? 'arena' : lesson ? 'tutorial' : fightingRift
@@ -1937,49 +1978,49 @@ function hud() {
       : 'The Marches')
   show('#boss', !!boss)
   show('#bossLevel', !!boss)
-  if (boss) put('#bossLevel', 'Lv. ' + boss.level)
+  if (boss) put('#bossLevel', `${tr('game.lv')} ` + boss.level)
   if (boss) $('#bossHp').style.width = (boss.hp / boss.maxHp) * 100 + '%'
   put('#zone', boss?.name || zone)
   const seals = w.seals.filter(Boolean).length
   put(
     '#questTitle',
-    boss?.hunt != null ? 'World Hunt' : extra?.[0] ?? (seals === 3 ? 'The Black Spire' : 'The Three Seals'),
+    boss?.hunt != null ? tr('game.worldHunt') : extra?.[0] ?? (seals === 3 ? 'The Black Spire' : tr('game.theThreeSeals')),
   )
   const index = SITES.indexOf(here)
   const guardians = w.enemies.filter((e) => e.site === index).length
   put(
     '#goal',
     boss?.hunt != null
-      ? 'Slay ' + boss.name
+      ? `${tr('game.slay')} ` + boss.name
       : extra?.[1] ??
           (seals === 3
-            ? 'Slay the Warden'
+            ? tr('game.slayTheWarden')
             : index >= 0 && index < 3 && guardians
-            ? guardians + ' guardians left'
-            : 'Break the seals  ·  ' + seals + ' / 3'),
+            ? plural('game.guardians',guardians)
+            : `${tr('game.breakTheSeals')}  ` + seals + ' / 3'),
   )
   const first = !p.kills && w.time < 18 && Math.hypot(p.x, p.z) < 5
   const drop = w.drops.find((d) => d.owner === me && dist(d) < 3.5)
   const edge = room < 0 && Math.max(Math.abs(p.x), Math.abs(p.z)) > LIMIT - 1
   if (state.departure && performance.now() > state.departure.until) state.departure = null
   const guide = state.guide || state.departure
-  const interact = guide ? ['stop', 'Stop walking · ' + guide.name] : p.duel || inArena(p) ? ['arena', p.duel?.phase === 'received' ? 'Review challenge' : p.duel ? 'Duel options' : 'Duels & return'] : interaction(p, w)
+  const interact = guide ? ['stop', `${tr('game.stopWalking')} ` + guide.name] : p.duel || inArena(p) ? ['arena', p.duel?.phase === 'received' ? tr('game.reviewChallenge') : p.duel ? tr('game.duelOptions') : tr('game.duelsReturn')] : interaction(p, w)
   $('#interact').classList.toggle('walking', !!guide)
   show('#interact', !!interact)
-  if (interact) put('#interact span', interact[1])
+  if (interact) put('#interact span', systemText(interact[1]))
   const usingPad = document.body.classList.contains('usingPad')
   const tip = drop
     ? drop.slot === 'potion' && p.potions === 5
-      ? 'Potion belt full'
+      ? tr('game.potionBeltFull')
       : drop.slot === 'scroll' && p.scrolls[drop.tier] >= SCROLL_CAP
-      ? 'Scroll stack full'
-      : (usingPad ? 'A' : 'R') + '   ·   Collect ' + drop.name
+      ? tr('game.scrollStackFull')
+      : (usingPad ? 'A' : 'R') + `   ${tr('game.collect')} ` + drop.name
     : edge
-    ? 'The mist blocks your way'
+    ? tr('game.theMistBlocksYourWay')
     : first
     ? usingPad
-      ? 'Left stick   Move    ·    Hold RT   Auto-cast    ·    ↑   Map'
-      : 'WASD   Move     ·     Hold 1   Auto-cast     ·     M   Map'
+      ? tr('game.leftStickMoveHoldRtAuto')
+      : tr('game.wasdMoveHold1AutoCast')
     : ''
   put('#hint', tip)
   show('#hint', !interact && !!tip && $('#tip').hidden)
@@ -2002,12 +2043,12 @@ function hud() {
     const time = dial(w)
     put(
       '#timeLabel',
-      room < 0 && air.kind !== 'clear' ? time.clock.label + ' · ' + skyNames[air.kind] : time.label,
+      room < 0 && air.kind !== 'clear' ? time.clock.label + ' · ' + localLabel(skyNames[air.kind]) : time.label,
     )
     put('#huntCount', time.count)
     show('#huntCount', !!time.count)
     const compass = ((state.view.yaw * 180) / Math.PI + 360) % 360
-    const bearing = ['N', 'NE', 'E', 'SE', 'S', 'SW', 'W', 'NW'][Math.round(compass / 45) % 8]
+    const bearing = [tr('shell.n'), tr('game.ne'), tr('game.east'), tr('game.se'), tr('game.south'), tr('game.sw'), tr('game.west'), tr('game.nw')][Math.round(compass / 45) % 8]
     const elevation = state.view.elevation
     show('#bearing', !boss && (state.vista || Math.abs(state.view.yaw) > 0.001 || elevation > 0))
     const rise = elevation > 0 ? '  ↑' + elevation + '°' : ''
@@ -2027,7 +2068,7 @@ function frame(now) {
   frameTime = now
   if (document.hidden) return
   control.pollPad(dt)
-  if (!state.world) return
+  if (!state.world || state.loading) return
   performanceReport.sample(now, !state.panel)
   if (prefs.adaptive && !state.panel) {
     const next = governor.sample(elapsed)

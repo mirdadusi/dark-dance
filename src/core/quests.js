@@ -1,3 +1,4 @@
+import questText from '../i18n/en/quests.json' with { type: 'json' }
 // The same quests run in a solo game and in the host's authoritative simulation.
 // Villagers stand beside the western stall. Travel arrives at the central merchant.
 import { VILLAGES, CASTLES, throne } from '../world/places.js'
@@ -10,8 +11,8 @@ export const villagers = VILLAGES.map(({ name: town, x, z }, i) => ({
   x: x - 4.8,
   z: z + 1.25,
   ...(i
-    ? { name: 'Tovan', role: 'Sunforge smith', color: '#ffd86a' }
-    : { name: 'Ysra', role: 'Moon archivist', color: '#74e6ff' }),
+    ? { name: 'Tovan', role: questText['quest.orders.sunforgeSmith'], color: '#ffd86a' }
+    : { name: 'Ysra', role: questText['quest.orders.moonArchivist'], color: '#74e6ff' }),
 }))
 
 const shrines = SITES.slice(0, 3)
@@ -21,11 +22,11 @@ export const quests = [
   {
     name: 'The Lost Verse',
     speaker: 0,
-    start: '“The old abbey bells sang in three voices. Help me hear them again.”',
-    end: '“All three voices, clear as the night I took my vows.”',
-    task: 'Visit the heart of each seal site, even if its seal is broken.',
+    start: questText['quest.orders.theOldAbbeyBellsSangIn'],
+    end: questText['quest.orders.allThreeVoicesClearAsThe'],
+    task: questText['quest.orders.visitTheHeartOfEachSeal'],
     targets: shrines.map((s) => s.name),
-    verb: 'Visit',
+    verb: questText['quest.orders.visit'],
     slot: 'weapon',
     item: relicWeapons[0],
     gold: 70,
@@ -33,11 +34,11 @@ export const quests = [
   {
     name: 'Ink of the Fallen',
     speaker: 0,
-    start: '“I can read the names the dead forgot. Bring me a trace of each spirit.”',
-    end: '“My brother’s name is here. I thought I’d lost it.”',
-    task: 'Defeat one of each foe. Your journal gathers their ink.',
+    start: questText['quest.orders.iCanReadTheNamesThe'],
+    end: questText['quest.orders.myBrothersNameIsHereI'],
+    task: questText['quest.orders.defeatOneOfEachFoeYour'],
     targets: ['Hollow', 'Pale Hunter', 'Ash Knight'],
-    verb: 'Slay',
+    verb: questText['quest.orders.slay'],
     slot: 'armor',
     item: relicArmors[0],
     gold: 50,
@@ -45,12 +46,12 @@ export const quests = [
   {
     name: 'A Second Sunrise',
     speaker: 1,
-    start: '“One ember won’t light this forge. I need sparks from two great beasts.”',
-    end: '“Look there, mage. The first sunrise in this forge in a hundred years.”',
-    task: 'Defeat two different world bosses. Find them in World Hunts.',
+    start: questText['quest.orders.oneEmberWontLightThisForge'],
+    end: questText['quest.orders.lookThereMageTheFirstSunrise'],
+    task: questText['quest.orders.defeatTwoDifferentWorldBossesFind'],
     targets: hunts.map((h) => h.name),
     required: 2,
-    verb: 'Hunt',
+    verb: questText['quest.orders.hunt'],
     slot: 'weapon',
     item: relicWeapons[1],
     gold: 120,
@@ -58,11 +59,11 @@ export const quests = [
   {
     name: 'Marks of the Crown',
     speaker: 1,
-    start: '“My master stamped his mark on both thrones. Trace it for me.”',
-    end: '“He hid the pattern for his last suit of armor in plain sight.”',
-    task: 'Stand at each throne. You can leave the crowns in place.',
+    start: questText['quest.orders.myMasterStampedHisMarkOn'],
+    end: questText['quest.orders.heHidThePatternForHis'],
+    task: questText['quest.orders.standAtEachThroneYouCan'],
     targets: CASTLES.map((c) => c.name),
-    verb: 'Reach',
+    verb: questText['quest.orders.reach'],
     slot: 'armor',
     item: relicArmors[1],
     gold: 90,
@@ -92,10 +93,10 @@ export function progress(p, i) {
 export function questLabel(p, speaker) {
   const local = quests.flatMap((q, i) => (q.speaker === speaker ? [progress(p, i)] : []))
   const status = local.some((s) => s.ready)
-    ? 'Reward'
+    ? questText['quest.tales.reward']
     : local.every((s) => s.paid)
-      ? 'Oaths kept'
-      : 'Quests'
+      ? questText['quest.orders.oathsKept']
+      : questText['quest.orders.quests']
   return villagers[speaker].name + ' · ' + status
 }
 
@@ -103,8 +104,8 @@ function objective(p, i) {
   const q = quests[i]
   const { count, total, ready, marks } = progress(p, i)
   const { name, town } = villagers[q.speaker]
-  if (ready) return 'Return to ' + name + ' in ' + town
-  const target = q.required ? 'world bosses' : q.targets[marks.indexOf(false)]
+  if (ready) return questText['quest.tales.returnTo'] + name + ' in ' + town
+  const target = q.required ? questText['quest.orders.worldBosses'] : q.targets[marks.indexOf(false)]
   return `${q.verb} ${target} · ${count} / ${total}`
 }
 
@@ -130,7 +131,7 @@ export function questAction(p, i, events, grant) {
   const say = (text) => report(p, i, events, text, 'notice')
   if (villagerAt(p) !== q.speaker) return say(`Speak with ${npc.name} in ${npc.town}.`)
   const { paid, taken, ready } = progress(p, i)
-  if (paid) return say('This oath is already fulfilled.')
+  if (paid) return say(questText['quest.orders.thisOathIsAlreadyFulfilled'])
   if (!taken) {
     p.quests[i] = 1
     return report(p, i, events, objective(p, i))
@@ -144,7 +145,7 @@ export function questAction(p, i, events, grant) {
   p.quests[i] = -1
   if (!owned) grant(p, q.slot, tier, events)
   p.gold = Math.min(1e9, p.gold + reward)
-  report(p, i, events, `${owned ? 'Relic salvaged' : q.item.name} · +${reward} gold`)
+  report(p, i, events, `${owned ? questText['quest.orders.relicSalvaged'] : q.item.name} · +${reward} gold`)
 }
 
 function mark(p, i, j, events) {

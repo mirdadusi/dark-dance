@@ -2,7 +2,7 @@ import { dwarfHead, dwarfGroom } from './dwarven-groom.js'
 import { elvenHair } from './dark-elf.js'
 // The same head geometry fits every staff, robe and order. The face, braid
 // and engraved pins share the body rig, so they turn with the neck and cast.
-import { sculpt } from './features.js'
+import { stageSculpt } from './features.js'
 const { PI, cos, sin, abs, exp, max } = Math
 const tau = 2 * PI
 const woman = {
@@ -461,7 +461,7 @@ function adorn(g, lady) {
   }
 }
 
-export function mageHead(g, lady, close, elf = false, dwarf = false) {
+export function* stageMageHead(g, lady, close, elf = false, dwarf = false) {
   const human = lady ? woman : man
   const p = dwarf
     ? dwarfHead(lady)
@@ -485,7 +485,8 @@ export function mageHead(g, lady, close, elf = false, dwarf = false) {
     [1.834, 0.075, 0.078, 0, -0.005, 0.25],
     [1.95, 0.086, 0.076, 0, 0, 0.49],
   ])
-  const at = sculpt(g, p, !close)
+  const at = yield* stageSculpt(g, p, !close)
+  yield
   if (close) flyaways(g, p)
   if (dwarf) {
     coiffure(g, lady, close, true)
@@ -494,6 +495,7 @@ export function mageHead(g, lady, close, elf = false, dwarf = false) {
   }
   if (elf) return elvenHair(g, lady, close)
   if (!lady) beard(g, at, close)
+  yield
   if (close) {
     // Freckles and one healed cut below the temple echo the weathered
     // palette of the Vale. They follow the surface of each sculpt.
@@ -524,6 +526,7 @@ export function mageHead(g, lady, close, elf = false, dwarf = false) {
     }
   }
   coiffure(g, lady, close)
+  yield
   if (lady) plait(g)
   adorn(g, lady)
 }

@@ -119,11 +119,16 @@ export function footfall(b, root, scale) {
       const rise = swing ** 1.3 * (0.29 + 0.131 * cos(PI * lift)) + bootClearance(depth,lift)
       const strafe = (forward * distance * speed * across * scale.y) / scale.x
       const span = 0.224 + 0.047 * Math.abs(across) - 0.058 * speed
-      const x = side * Math.max(0.11, span + side * strafe * 0.79)
+      const spread = side < 0 ? (stance?.spread ?? 0) : 0
+      const x = side * Math.max(0.11, span + spread + side * strafe * 0.79)
       // Let the forward foot step into the lunge and keep the rear heel
       // under the body. A braced foot stays still under an incoming hit.
       const step = stance ? (side < 0 ? stance.advance : 0) : (side < 0 ? 1.59 : -0.22) * lunge
-      const z = lerp(side * -0.084, (forward * distance * ahead * scale.y) / scale.z, speed) + step
+      // Roll the rear boot around the ball of the foot. Moving the ankle
+      // along the same arc as its pitch keeps the toe on the terrain.
+      const heel = side > 0 ? (stance?.heel ?? 0) : 0
+      const roll = heel ? 0.19 * (1 - cos(heel)) : 0
+      const z = lerp(side * -0.084, (forward * distance * ahead * scale.y) / scale.z, speed) + step + roll
       let level = 0
       if (ground && upright > 0.9) {
         const y = ground(
@@ -136,7 +141,9 @@ export function footfall(b, root, scale) {
       f.pitch = 1.31 * swing * (1 - lift) * speed
       const liftBoot = stance && side < 0
       if (liftBoot) f.pitch += stance.pitch
-      goal.set(x, 0.134 + f.level + rise * speed + (liftBoot ? stance.lift : 0), z)
+      if (heel) f.pitch += heel
+      const height = liftBoot ? stance.lift : heel ? 0.19 * sin(heel) : 0
+      goal.set(x, 0.134 + f.level + rise * speed + height, z)
       socket.copy(leg.position).applyQuaternion(hips.quaternion)
       const dx = x - socket.x - hips.position.x,
         dz = z - socket.z - hips.position.z
@@ -506,7 +513,7 @@ export function combatMotion(b, kind, abyss) {
 const stepLength = [0.105, 0.19, 0.118, 0.073, 0.148]
 export function combatFootwork(b, knight) {
   const { smoothstep } = MathUtils
-  const stance = { advance: 0, lift: 0, pitch: 0 }
+  const stance = { advance: 0, lift: 0, pitch: 0, spread: 0, heel: 0 }
   return (cast, spell, pose, speed, fall) => {
     const t = 1 - clamp(cast, 0, 1)
     const free = (1 - speed) * (1 - fall)
@@ -516,6 +523,7 @@ export function combatFootwork(b, knight) {
     stance.advance = step * span * free
     stance.lift = lift * (knight ? 0.081 : 0.058)
     stance.pitch = lift * (step - 0.51) * 0.68
+    stance.spread = stance.heel = 0
     if (step > 0) {
       // Counterbalance the drawing arm, then drive the heel down as the
       // fingers roll open. Heavy blades drag the off-side shoulder back.
@@ -525,6 +533,27 @@ export function combatFootwork(b, knight) {
       b.hips.rotation.z += 0.076 * lift - 0.048 * plant
       b.spine.rotation.z += 0.029 * plant - 0.054 * lift
       if (knight) b['arm-1'].rotation.y += 0.27 * pose.cross
+      else if (spell === 2 || spell === 4) {
+        // Frost braces low and wide. Tempest rises into the raised
+        // staff. In both gestures the lead foot moves only in flight.
+        const frost = spell === 2
+        stance.spread = (frost ? 0.156 : 0.074) * plant
+        const brace = smoothstep(t, 0.16, 0.39) * (1 - smoothstep(t, 0.47, 0.8)) * free
+        b.hips.position.x -= (frost ? 0.062 : 0.03) * brace
+        b.hips.position.y += (frost ? -0.047 : 0.059) * brace
+        b.hips.rotation.z -= 0.045 * brace
+        b.spine.rotation.z += 0.041 * brace
+        if (!frost) stance.heel = brace * 0.167
+      } else {
+        // Push through the back foot before the staff arrives, settle
+        // the heel while the lead foot is still planted.
+        const blink = spell === 3
+        const drive = smoothstep(t, 0.105, blink ? 0.25 : 0.37) * (1 - smoothstep(t, 0.4, 0.66))
+        stance.heel = (blink ? 0.335 : spell === 1 ? 0.212 : 0.125) * drive * free
+        b.hips.position.z += 0.12 * stance.heel
+        b.hips.rotation.y -= 0.26 * stance.heel
+        b.spine.rotation.y += 0.21 * stance.heel
+      }
     }
     return stance
   }

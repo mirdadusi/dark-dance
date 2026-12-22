@@ -6,9 +6,10 @@ import {
   Uint16BufferAttribute,
   Uint32BufferAttribute,
 } from 'three'
-import { bakeShelter } from './contact-shadow.js'
+import { shelterSteps } from './contact-shadow.js'
+import { finishNow } from '../slices.js'
 
-// A Suit is built synchronously, one patch at a time. Borrow the last
+// A Suit is built one patch at a time. Borrow the last
 // builder's scratch arrays on the first patch. A nested build always gets
 // a separate set. Only tightly sized, independent buffers reach the GPU.
 let spare
@@ -82,6 +83,10 @@ export class MeshBuffer {
   }
 
   geometry() {
+    return finishNow(this.stageGeometry())
+  }
+
+  *stageGeometry() {
     if (!this.capacity) this.reserve(1)
     const { capacity, xyz, finish, paint, joints, weights, indices, vertexCount } = this
     const g = new BufferGeometry()
@@ -97,8 +102,12 @@ export class MeshBuffer {
     const Index = vertexCount > 65535 ? Uint32BufferAttribute : Uint16BufferAttribute
     g.setIndex(new Index(indices.subarray(0, this.indexCount), 1))
     if (capacity <= 65536) spare = { capacity, xyz, finish, paint, joints, weights, indices }
+    // Every GPU attribute now owns its bytes. Another rig may safely reuse
+    // the scratch arrays while this job is calculating normals and shelter.
+    yield
     computeNormals(g)
-    bakeShelter(g)
+    yield
+    yield* shelterSteps(g)
     return g
   }
 }

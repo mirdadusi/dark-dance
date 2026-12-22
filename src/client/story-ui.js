@@ -1,3 +1,4 @@
+import { t as tr, label } from '../i18n/index.js'
 import './story-ui.css'
 import { BUILDINGS } from '../world/houses.js'
 import { VILLAGES, buildingAt } from '../world/places.js'
@@ -22,20 +23,20 @@ function reward(p, i, paid) {
   const potion = q.slot === 'potion'
   const full = potion ? p.potions >= 5 : p.scrolls[q.tier] >= SCROLL_CAP
   const item = potion ? 'Healing Potion' : scrolls[q.tier].name
-  if (paid) return 'Reward claimed'
+  if (paid) return tr('journey.city.rewardClaimed')
   const xp = p.level < MAX_LEVEL ? ` · ${q.xp} XP` : ''
-  return `${q.gold} gold${xp} · ${full ? 'Full stack, +20 gold' : item}`
+  return `${tr('journey.city.reward', { amount: q.gold })}${xp} · ${full ? tr('journey.city.fullStack20Gold') : item}`
 }
 const status = ({ paid, taken, ready, count, total }) =>
-  paid ? 'Fulfilled' : ready ? 'Return' : taken ? count + ' / ' + total : 'Available'
+  paid ? tr('journey.city.fulfilled') : ready ? tr('journey.city.return') : taken ? count + ' / ' + total : tr('journey.city.available')
 function objectives(i, state) {
   const q = stories[i]
   if (state.paid) return ''
-  if (state.ready) return `<div class="cityGoal">Return to ${speakers[i].name} to claim your reward.</div>`
+  if (state.ready) return `<div class="cityGoal">${tr('journey.city.claimRewardAt', { name: speakers[i].name })}</div>`
   const marks = q.targets
-    .map((t, j) => `<li class="${state.marks[j] ? 'recorded' : ''}">${state.marks[j] ? '✓' : '◇'} ${t}</li>`)
+    .map((t, j) => `<li class="${state.marks[j] ? 'recorded' : ''}">${state.marks[j] ? '✓' : '◇'} ${label(t)}</li>`)
     .join('')
-  return `<div class="cityGoal">${q.task}</div><ul class="cityMarks">${marks}</ul>`
+  return `<div class="cityGoal">${label(q.task)}</div><ul class="cityMarks">${marks}</ul>`
 }
 
 function journalEntry(p, i) {
@@ -46,14 +47,14 @@ function journalEntry(p, i) {
   const here = speakerAt(p) === i
   const inside = buildingAt(p.x)
   const elsewhere = inside >= 0 && inside !== i
-  const call = here ? 'Talk' : elsewhere ? 'Find exit' : 'Guide me'
+  const call = here ? tr('quest.tales.talk') : elsewhere ? tr('journey.city.findExit') : tr('journey.city.guideMe')
   const action = here ? 'dialogue' : elsewhere ? 'guide:exit' : 'guide:' + i
   return `<article class="cityPage ${s.taken ? 'active' : ''}" style="--story:${n.color}">
     <div class="cityTitle">${sign(i)}<div><h3>${q.name}</h3>
       <span>${n.name} · ${b.name}</span></div>
       <small>${status(s)}</small>
     </div>
-    ${s.paid ? `<q>${q.end}</q>` : objectives(i, s)}
+    ${s.paid ? `<q>${label(q.end)}</q>` : objectives(i, s)}
     <div class="cityFoot"><small>${reward(p, i, s.paid)}</small>
     <button class="framed" data-do="${action}" aria-label="${call} · ${n.name}">${call}</button></div>
   </article>`
@@ -69,35 +70,35 @@ export function storyJournal(p) {
     return `<section><h3>${VILLAGES[id].name}</h3>${residents.map((n) => journalEntry(p, n.building)).join('')}</section>`
   })
   return `<div class="cityBook">${sections.join('')}</div>
-    <div class="oathFoot"><small>Meet each villager in person. Use M to find the building and see its interior.</small><button class="framed" data-do="map">World map</button></div>`
+    <div class="oathFoot"><small>${tr('journey.city.meetVillagers')}</small><button class="framed" data-do="map">${tr('journey.city.worldMap')}</button></div>`
 }
 
 export function dialogue(p) {
   const i = speakerAt(p)
   if (i < 0)
-    return '<p>Move closer to the villager to speak.</p><button class="framed" data-do="done">Return</button>'
+    return `<p>${tr('journey.city.speakCloser')}</p><button class="framed" data-do="done">${tr('journey.city.return')}</button>`
   const q = stories[i],
     n = speakers[i],
     s = storyProgress(p, i)
   const line = s.paid ? q.end : s.ready ? q.ready : s.taken ? q.waiting : q.opening
-  const message = deliveriesFor(p, i)
+  const deliveries = deliveriesFor(p, i)
     .map(
       (d) => `<div class="cityDelivery">
     <strong>${stories[d.story].name}</strong>
-    ${d.given ? `<q>${d.reply}</q>` : `<button class="framed" data-do="deliver:${d.story}">${d.button}</button>`}
+    ${d.given ? `<q>${label(d.reply)}</q>` : `<button class="framed" data-do="deliver:${d.story}">${label(d.button)}</button>`}
   </div>`,
     )
     .join('')
   const offer = !s.paid && (!s.taken || s.ready)
-  const call = s.ready ? 'Claim reward' : 'Accept quest'
+  const call = s.ready ? tr('journey.city.claimReward') : tr('journey.city.acceptQuest')
   return `<div class="cityTalk" style="--story:${n.color}">
     <aside><div class="speakerPortrait"><canvas id="speaker" width="456" height="512" aria-label="${n.name}"></canvas></div>
-      <div><strong>${n.role}</strong><small>${BUILDINGS[i].name} · ${n.town}</small></div>
+      <div><strong>${label(n.role)}</strong><small>${BUILDINGS[i].name} · ${n.town}</small></div>
     </aside>
     <section>
-      ${message}
-      <q>${line}</q>
-      <details class="cityTopic"><summary>${q.topic}</summary><q>${q.answer}</q></details>
+      ${deliveries}
+      <q>${label(line)}</q>
+      <details class="cityTopic"><summary>${label(q.topic)}</summary><q>${label(q.answer)}</q></details>
       <div class="cityContract">
         <div class="cityTitle">${sign(i)}<h3>${q.name}</h3><small>${status(s)}</small></div>
         ${s.ready ? '' : objectives(i, s)}
@@ -105,5 +106,5 @@ export function dialogue(p) {
       </div>
     </section>
   </div>
-  <div class="cityExit"><small>Find objectives on the map (M). Tap a prompt or press T.</small><button data-do="stories">City stories</button><button class="framed" data-do="done">Farewell</button></div>`
+  <div class="cityExit"><small>${tr('journey.city.findObjectives')}</small><button data-do="stories">${tr('journey.city.stories')}</button><button class="framed" data-do="done">${tr('journey.city.farewell')}</button></div>`
 }

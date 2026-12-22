@@ -21,6 +21,7 @@ function files(dir = '') {
     if (
       item.isFile() &&
       (/\.(?:[mc]?js|css|java|swift|sh|py|command|html|xml|plist|xcprivacy|pbxproj)$/.test(path) ||
+        (path.startsWith('src/i18n/') && path.endsWith('.json')) ||
         ['Dockerfile', 'compose.yaml', 'Caddyfile.example', 'package.json'].includes(path))
     )
       result.push(path)
@@ -119,6 +120,9 @@ const guides = {
   'src/client/atlas': 'Discovery, journey previews and rehearsals. Compare with real gates in expeditions.',
   'src/client/codex': 'Inspection of existing models, appearances and moves.',
   'src/client/styles': 'Shared screen layout, typography, HUD and touch styling.',
+  'src/i18n': 'Resolve a device language and format display text at the UI boundary.',
+  'src/i18n/en': 'English fallback and canonical quest data shared by the client and host.',
+  'src/i18n/cs': 'Czech catalogs, loaded on demand. Check keys and placeholders with npm run check:i18n.',
   'src/core': 'Authoritative gameplay and pure helpers shared by solo play and rooms.',
   'src/world': 'Where things are, where you may walk, and how to get there.',
   'src/expeditions': 'Region dispatch, shared journals, sentries, cues and persistent state.',

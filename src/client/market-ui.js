@@ -1,3 +1,4 @@
+import { t as tr, message as systemText } from '../i18n/index.js'
 import './market.css'
 import { esc, itemTile } from './expansion.js'
 import { gearColors } from '../render/palette.js'
@@ -13,25 +14,24 @@ import {
   validLot,
 } from '../core/market-rules.js'
 
-const tabs = { browse: 'Browse', sell: 'Sell', mine: 'My listings' }
+const tabs = { browse: tr('market.browse'), sell: tr('market.sell'), mine: tr('market.myListings') }
 const kinds = {
-  all: 'All items',
-  weapon: 'Weapons',
-  armor: 'Armor',
-  potion: 'Potions',
-  scroll: 'Scrolls',
+  all: tr('market.allItems'),
+  weapon: tr('market.weapons'),
+  armor: tr('market.armor'),
+  potion: tr('market.potions'),
+  scroll: tr('market.scrolls'),
 }
 const verbs = {
-  list: ['Review listing', 'Confirm listing'],
-  buy: ['Buy', 'Confirm purchase'],
-  cancel: ['Cancel', 'Confirm cancellation'],
-  collect: ['Collect return'],
+  list: [tr('market.reviewListing'), tr('market.confirmListing')],
+  buy: [tr('market.buy'), tr('market.confirmPurchase')],
+  cancel: [tr('market.cancel'), tr('market.confirmCancellation')],
+  collect: [tr('market.collectReturn')],
 }
 const key = (item) => item.id ?? [item.slot, item.tier, item.rank].join('-')
 const coin = '<i class="marketCoin" aria-hidden="true"></i>'
 const gold = (n) => `<span class="marketPrice">${coin}${n.toLocaleString('en-US')} gold</span>`
-const shine = (item) =>
-  item.slot === 'potion' ? '#ef937a' : itemInfo(item).color || gearColors[item.tier]
+const shine = (item) => (item.slot === 'potion' ? '#ef937a' : itemInfo(item).color || gearColors[item.tier])
 const name = (item) => esc(itemInfo(item).name) + (item.rank ? ' +' + item.rank : '')
 const art = ({ slot, tier }) =>
   slot === 'scroll'
@@ -42,76 +42,85 @@ const options = (values, active) =>
     .map(([k, v]) => `<option value="${k}" ${k === active ? 'selected' : ''}>${v}</option>`)
     .join('')
 const button = (action, text, cls = 'framed', disabled = false) =>
-  `<button type="button" class="${cls}" data-market="${action}" ${disabled ? 'disabled' : ''}>${text}</button>`
+  `<button type="button" class="${cls}" data-market="${action}" ${
+    disabled ? 'disabled' : ''
+  }>${text}</button>`
 
 function remaining(ms) {
-  if (ms <= 0) return 'Ready to collect'
+  if (ms <= 0) return tr('market.readyToCollect')
   const minutes = Math.ceil(ms / 60_000)
-  if (minutes > 1440) return Math.ceil(minutes / 1440) + ' days left'
-  if (minutes > 60) return Math.ceil(minutes / 60) + ' hours left'
-  return minutes + ' min left'
+  if (minutes > 1440) return Math.ceil(minutes / 1440) + ` ${tr('market.daysLeft')}`
+  if (minutes > 60) return Math.ceil(minutes / 60) + ` ${tr('market.hoursLeft')}`
+  return minutes + ` ${tr('market.minLeft')}`
 }
 
 function summary(item) {
-  if (!isGear(item.slot)) return itemInfo(item).description
+  if (!isGear(item.slot)) return systemText(itemInfo(item).description)
   const staff = item.slot === 'weapon'
   const bonus = itemInfo(item).bonus + item.rank * (staff ? 2 : 1)
-  const rarity = ['Common', 'Uncommon', 'Rare', 'Epic'][item.tier] || 'Legendary'
-  return `${rarity} · +${bonus} ${staff ? 'spell power' : 'armor'}`
+  const rarity =
+    [tr('market.common'), tr('market.uncommon'), tr('market.rare'), tr('market.epic')][item.tier] ||
+    tr('market.legendary')
+  return `${rarity} · +${bonus} ${staff ? tr('market.spellPower') : tr('market.protection')}`
 }
 
 function row(item, selected, now) {
   const expiry = item.expires <= now
-  const who = item.mine ? 'Your listing' : esc(item.seller)
+  const who = item.mine ? tr('market.yourListing') : esc(item.seller)
   const tag = item.id
     ? expiry
-      ? 'Held for you'
+      ? tr('market.heldForYou')
       : who + ' · ' + remaining(item.expires - now)
     : isGear(item.slot)
-      ? summary(item)
-      : item.count + ' in your bag'
+    ? summary(item)
+    : item.count + ` ${tr('market.inYourBag')}`
   return `<button type="button" class="marketItem" data-market="choose" data-key="${key(item)}"
       style="--shine:${shine(item)}" aria-pressed="${selected}">
     ${art(item)}<span><b>${name(item)}${item.id && item.count > 1 ? ' × ' + item.count : ''}</b>
-      <small>${tag}</small></span>${item.id ? (expiry ? '<strong>Return</strong>' : gold(item.price)) : ''}
+      <small>${tag}</small></span>${
+    item.id ? (expiry ? `<strong>${tr('market.return')}</strong>` : gold(item.price)) : ''
+  }
     </button>`
 }
 
 function empty(tab, filtered) {
   const content = filtered
     ? [
-        'No offers in this category',
-        'Choose another item type or see the whole market.',
-        button('all', 'All items'),
+        tr('market.noOffersInThisCategory'),
+        tr('market.chooseAnotherItemTypeOrSee'),
+        button('all', tr('market.allItems')),
       ]
     : tab === 'sell'
-      ? [
-          'Your bag is empty',
-          'Find potions, scrolls and spare equipment to sell. Equipped gear stays with you.',
-          button('browse', 'Browse'),
-        ]
-      : tab === 'mine'
-        ? [
-            'No active listings',
-            'List a spare item to earn gold, even while you are away.',
-            button('sell', 'Sell an item'),
-          ]
-        : [
-            'Be the first to sell',
-            'Offer potions, scrolls or spare gear to mages across the realm.',
-            button('sell', 'Sell an item'),
-          ]
+    ? [
+        tr('market.yourBagIsEmpty'),
+        tr('market.findPotionsScrollsAndSpareEquipment'),
+        button('browse', tr('market.browse')),
+      ]
+    : tab === 'mine'
+    ? [
+        tr('market.noActiveListings'),
+        tr('market.listASpareItemToEarn'),
+        button('sell', tr('market.sellAnItem')),
+      ]
+    : [
+        tr('market.beTheFirstToSell'),
+        tr('market.offerPotionsScrollsOrSpareGear'),
+        button('sell', tr('market.sellAnItem')),
+      ]
   return `<div class="marketEmpty">
-    <div class="marketDisplay" aria-hidden="true">${art({ slot: 'scroll', tier: 0 })}${itemTile('potion', 0)}${itemTile('armor', 7)}</div>
+    <div class="marketDisplay" aria-hidden="true">${art({ slot: 'scroll', tier: 0 })}${itemTile(
+    'potion',
+    0,
+  )}${itemTile('armor', 7)}</div>
     <p class="lore">${content[0]}</p><small>${content[1]}</small>${content[2]}</div>`
 }
 
 function receipts(sales) {
   if (!sales.length) return ''
-  return `<div class="marketReceipts"><h3>Recent sales</h3>${sales
+  return `<div class="marketReceipts"><h3>${tr('market.recentSales')}</h3>${sales
     .map((item) => `<div><span>${name(item)} × ${item.count}</span>${gold(item.price)}</div>`)
     .join('')}
-    <small>Gold goes straight to your purse.</small></div>`
+    <small>${tr('market.goldGoesStraightToYourPurse')}</small></div>`
 }
 
 function detail(item, now, reviewing, blocked, busy) {
@@ -124,31 +133,47 @@ function detail(item, now, reviewing, blocked, busy) {
   const gear = isGear(item.slot)
   const note =
     action === 'cancel'
-      ? 'Your item returns to your bag. If it is full, collect the item here later.'
+      ? tr('market.yourItemReturnsToYourBag')
       : sell
-        ? `The market holds this item for ${LISTING_DAYS} days. Collect unsold items in My listings.`
-        : active
-          ? 'Sold by ' + esc(item.seller) + ' · ' + remaining(item.expires - now)
-          : 'This item is no longer for sale.'
+      ? `${tr('market.theMarketHoldsThisItemFor')} ${LISTING_DAYS} ${tr('market.daysCollectUnsoldItemsInMy')}`
+      : active
+      ? `${tr('market.soldBy')} ` + esc(item.seller) + ' · ' + remaining(item.expires - now)
+      : tr('market.thisItemIsNoLongerFor')
   const form =
     sell && !confirm
       ? `<div class="marketFields">
-        ${gear ? '' : `<label>Quantity<input aria-label="Quantity" id="marketCount" type="number" inputmode="numeric" min="1" max="${stockCount}" value="1" required></label>`}
-        <label>Total price<input aria-label="Total price" id="marketPrice" type="number" inputmode="numeric" min="1" max="${MAX_PRICE}" placeholder="Gold" required></label>
+        ${
+          gear
+            ? ''
+            : `<label>${tr('market.quantity')}<input aria-label="${tr(
+                'market.quantity',
+              )}" id="marketCount" type="number" inputmode="numeric" min="1" max="${stockCount}" value="1" required></label>`
+        }
+        <label>${tr('market.totalPrice')}<input aria-label="${tr(
+          'market.totalPrice',
+        )}" id="marketPrice" type="number" inputmode="numeric" min="1" max="${MAX_PRICE}" placeholder="${tr(
+          'market.gold',
+        )}" required></label>
        </div>`
-      : `<div class="marketTotal"><span>Quantity <b>${goods.count}</b></span>${active || sell ? gold(goods.price) : ''}</div>`
+      : `<div class="marketTotal"><span>${tr('market.quantity')} <b>${goods.count}</b></span>${
+          active || sell ? gold(goods.price) : ''
+        }</div>`
   return `<section class="marketDetail" style="--shine:${shine(item)}">
-    ${confirm ? '' : button('shelf', '‹ Back', 'marketBack')}
+    ${confirm ? '' : button('shelf', tr('market.back'), 'marketBack')}
     <div class="marketArt">${art(item)}</div>
     <h3>${name(item)}</h3>
     <small>${summary(item)}</small>
-    ${gear ? `<small class="marketStory">${esc(itemInfo(item).description)}</small>` : ''}
+    ${gear ? `<small class="marketStory">${esc(systemText(itemInfo(item).description))}</small>` : ''}
     ${form}
     <small>${note}</small>
-    ${sell && item.tier >= 6 ? '<small class="marketWarning">A completed quest won’t award this item again.</small>' : ''}
-    ${blocked ? `<small class="marketWarning">${esc(blocked)}</small>` : ''}
+    ${
+      sell && item.tier >= 6
+        ? `<small class="marketWarning">${tr('market.aCompletedQuestWonTAward')}</small>`
+        : ''
+    }
+    ${blocked ? `<small class="marketWarning">${esc(systemText(blocked))}</small>` : ''}
     <div class="marketActions">
-    ${confirm ? button('edit', sell ? 'Edit' : 'Back', 'marketEdit', busy) : ''}
+    ${confirm ? button('edit', sell ? tr('market.edit') : tr('market.back2'), 'marketEdit', busy) : ''}
     ${button(confirm ? 'confirm' : action, verbs[action][confirm ? 1 : 0], 'primary', busy || !!blocked)}
     </div></section>`
 }
@@ -167,8 +192,8 @@ export function createMarket(state, send, toast, decorate) {
     responseTimeout = setTimeout(() => {
       if (!root()) return
       reset()
-      root().querySelector('.marketDesk').innerHTML = button('reload', 'Reload')
-      status('No reply. Reload to check your listings and recent sales.')
+      root().querySelector('.marketDesk').innerHTML = button('reload', tr('market.reload'))
+      status(tr('market.noReplyReloadToCheckYour'))
     }, 8000)
   }
   function reset() {
@@ -215,10 +240,10 @@ export function createMarket(state, send, toast, decorate) {
   function unavailable(item, p, ownCount, now) {
     const block = marketBlock(state.world, p)
     if (block) return block
-    if (tab === 'sell')
-      return ownCount >= STALL_SIZE ? 'Collect returns or cancel an offer with the mage who posted it.' : ''
+    if (tab === 'sell') return ownCount >= STALL_SIZE ? tr('market.collectReturnsOrCancelAnOffer') : ''
     if (item.mine && item.expires > now) return ''
-    if (!item.mine && p.gold < item.price) return 'You need ' + (item.price - p.gold) + ' more gold.'
+    if (!item.mine && p.gold < item.price)
+      return `${tr('market.youNeed')} ` + (item.price - p.gold) + ` ${tr('market.moreGold')}`
     return receiveBlock(state.world, p, item)
   }
 
@@ -233,7 +258,7 @@ export function createMarket(state, send, toast, decorate) {
     let item = list.find((s) => key(s) === selected)
     if (selected && !item) {
       choose(null)
-      if (!pending) status('That item is no longer available.')
+      if (!pending) status(tr('market.thatItemIsNoLongerAvailable'))
     }
     item ||= list[0]
     selected = item && key(item)
@@ -253,13 +278,13 @@ export function createMarket(state, send, toast, decorate) {
     const tools =
       tab === 'browse'
         ? `<div class="marketFilters">
-        <select id="marketKind" aria-label="Item type">${options(kinds, filter)}</select>
-        <select id="marketSort" aria-label="Sort listings">${options(
-          { new: 'Newest', low: 'Lowest price', high: 'Highest price' },
-          order,
-        )}</select></div>`
-        : `<small class="marketLimit">${accountSpaces} / ${STALL_SIZE} account spaces · ${
-            tab === 'sell' ? 'Spare gear only' : 'This character’s offers'
+        <select id="marketKind" aria-label="${tr('market.itemType')}">${options(kinds, filter)}</select>
+        <select id="marketSort" aria-label="${tr('market.sortListings')}">${options(
+            { new: tr('market.newest'), low: tr('market.lowestPrice'), high: tr('market.highestPrice') },
+            order,
+          )}</select></div>`
+        : `<small class="marketLimit">${accountSpaces} / ${STALL_SIZE} ${tr('market.accountSpaces')} ${
+            tab === 'sell' ? tr('market.spareGearOnly') : tr('market.thisCharacterSOffers')
           }</small>`
     desk.classList.toggle('marketFocus', detailOpen && !!item)
     desk.classList.toggle('marketSplit', !!item)
@@ -294,7 +319,7 @@ export function createMarket(state, send, toast, decorate) {
     timer = Math.min(now + 60_000, ...snapshot.listings.filter((s) => s.expires > now).map((s) => s.expires))
   }
   function receive(m) {
-    if (m.sold && !root()) toast('Marketplace', m.sold)
+    if (m.sold && !root()) toast(tr('market.marketplace'), m.sold)
     if (!root()) return
     if (!pending || m.message) clearTimeout(responseTimeout)
     if (m.listings) snapshot = { ...m, received: performance.now() }
@@ -307,9 +332,9 @@ export function createMarket(state, send, toast, decorate) {
         choose(null)
       }
     }
-    if (!snapshot) root().querySelector('.marketDesk').innerHTML = button('reload', 'Reload')
+    if (!snapshot) root().querySelector('.marketDesk').innerHTML = button('reload', tr('market.reload'))
     paint()
-    if (m.message || m.sold) status(m.message || m.sold, !!(m.complete || m.sold))
+    if (m.message || m.sold) status(systemText(m.message || m.sold), !!(m.complete || m.sold))
   }
   document.addEventListener('change', (event) => {
     const field = event.target.closest('#market select')
@@ -352,7 +377,7 @@ export function createMarket(state, send, toast, decorate) {
         const price = root().querySelector('#marketPrice').valueAsNumber
         const draft = { action, slot, tier, rank, count, price }
         if (!validLot(draft) || count > item.count)
-          return status('Choose up to ' + item.count + ' and a total price of 1–999,999 gold.')
+          return status(`${tr('market.chooseUpTo')} ` + item.count + ` ${tr('market.andATotalPriceOf1')}`)
         preview(draft)
       } else if (action === 'confirm' && review) {
         pending = true
@@ -375,7 +400,7 @@ export function createMarket(state, send, toast, decorate) {
         .map(([k, v]) => button(k, v, 'marketTab', true))
         .join('')}
         <div class="marketPurse"></div></div><div class="marketStatus" role="status"></div>
-        <div class="marketDesk"><small>Opening the marketplace…</small></div></div>`
+        <div class="marketDesk"><small>${tr('market.openingTheMarketplace')}</small></div></div>`
     },
     refresh() {
       if (!snapshot) return

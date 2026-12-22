@@ -896,6 +896,7 @@ function* buildInside(b, i) {
     }
   }
   for (const sign of signs) {
+    yield
     box('stone', t.wall, sign * (w + 3.46), -1.42, hall ? 0 : 7, 5.54, 2.45, hall ? 2 * d + 1.6 : 39)
     box('stone', t.wall, sign * (w * 0.5 + 2.07), -1.51, d + 3.29, w - 2.51, 2.71, 5.12)
     box('stone', t.edge, sign * 3.47, -0.13, d + 4.4, 0.51, 0.73, 7.36)
@@ -925,7 +926,10 @@ function* buildInside(b, i) {
     box('stone', t.edge, s * (w + 3) * 0.5, 0.49, d + 0.09, w - 2.69, 0.74, 0.46)
     for (const x of [1.92, 2.37]) box('metal', bronze, x * s, 0.121, 0, 0.082, 0.038, 2 * d)
   }
-  for (const [x, z, r] of plan.columns) column(b, t, x, z, r, hall ? 8.19 : Math.abs(z) < 9 ? 4.38 : 5.74)
+  for (const [j, [x, z, r]] of plan.columns.entries()) {
+    if (j % 4 === 0) yield
+    column(b, t, x, z, r, hall ? 8.19 : Math.abs(z) < 9 ? 4.38 : 5.74)
+  }
   for (const [x, z] of plan.braziers)
     brazier(b, x, z, hall && z < 0 ? 0.67 : 0.1, 1.32, i === 2 ? 0xe8833c : 0xff6b23)
   yield
@@ -971,7 +975,7 @@ export function createArchitecture(scene, surface, halo, glyph, camera, warm) {
       approach: house,
       build: (make) => furnishSteps(make, house, i, glyph),
     })),
-    ...VILLAGES.map((p, i) => ({ ...p, build: (make) => buildVillage(make(p.x, p.z), i) })),
+    ...VILLAGES.map((p, i) => ({ ...p, district: true, build: (make) => buildVillage(make(p.x, p.z), i) })),
     ...INTERIORS.map((p, i) => ({ ...p, crown: i, build: (make) => buildGate(make(p.x, p.z), i) })),
     ...INTERIORS.map((p, i) => ({
       x: p.cx,
@@ -985,14 +989,18 @@ export function createArchitecture(scene, surface, halo, glyph, camera, warm) {
   // Keep the current large hall and one adjacent floor. City exteriors own
   // stable footprint IDs; those and the six story rooms are built only once.
   const halls = new Set()
+  // The first crypt has a large cold cost. Use one vacant hall slot only
+  // after town facades finish, never evict a visited room for this shortcut.
+  const firstCrypt = zones.find((p) => p.inside && p.x === DUNGEONS[0].cx)
   function retain(p) {
     if (!p.data.dispose) return
     halls.delete(p)
     halls.add(p)
     if (halls.size <= 2) return
-    const oldest = halls.values().next().value
+    // A speculative arrival must never retire the hall on screen.
+    const oldest = [...halls].find((hall) => hall !== p && !hall.data.group.parent)
+    if (!oldest) return
     halls.delete(oldest)
-    if (oldest.data.group.parent) scene.remove(oldest.data.group)
     oldest.data.dispose()
     oldest.data = null
   }
@@ -1052,7 +1060,9 @@ export function createArchitecture(scene, surface, halo, glyph, camera, warm) {
         if (remaining < distance) {
           upcoming = p
           distance = remaining
-        } else if (p.inside && remaining > 21) p.work = null
+        } else if (p.inside && remaining > 21 && !p.priming && (p !== firstCrypt || halls.size)) {
+          p.work = null
+        }
         continue
       }
       // Teleports can bypass staging. Finish the same job before showing
@@ -1087,7 +1097,15 @@ export function createArchitecture(scene, surface, halo, glyph, camera, warm) {
         lamps.push(l)
       }
     }
-    if (upcoming && !arrived) prepare(upcoming, false)
+    // If the road ahead is ready, use the same one-slice budget for
+    // permanent town facades. Waystone travel can bypass the approach.
+    if (!arrived) {
+      if (zone === -1) {
+        upcoming ??= zones.find((p) => p.district && !p.data)
+        if (!upcoming && !halls.size) upcoming = firstCrypt
+      }
+      if (upcoming && !upcoming.priming) prepare(upcoming, false)
+    }
     sightline(camera.position)
     for (const lamp of lamps)
       if (lamp.plot) {
@@ -1097,7 +1115,7 @@ export function createArchitecture(scene, surface, halo, glyph, camera, warm) {
       }
     return lamps
   }
-  update.prepare = function* (x, z) {
+  update.prepare = function* (x, z, attach = false) {
     const zone = interiorAt(x)
     for (const p of zones) {
       if (!visibleAt(p, zone, x, z)) continue
@@ -1105,8 +1123,29 @@ export function createArchitecture(scene, surface, halo, glyph, camera, warm) {
         prepare(p, false)
         yield
       }
+      if (!started && attach) scene.add(p.data.group)
     }
     if (!started) yield* pedestrians.prepare(x, z)
+  }
+  update.prime = function* (x, z) {
+    const zone = interiorAt(x)
+    for (const p of zones) {
+      // Dungeon and castle waystones land just outside the door. A player
+      // can cross it on the next input, before a normal approach has run.
+      const gate = p.approach
+      const atDoor = gate && (gate.x - x) ** 2 + (gate.z - z) ** 2 < 6 ** 2
+      if (p.data || (!atDoor && !visibleAt(p, zone, x, z))) continue
+      p.priming = true
+      try {
+        while (!p.data) {
+          prepare(p, false)
+          yield
+        }
+      } finally {
+        p.priming = false
+      }
+    }
+    yield* pedestrians.prime(x, z)
   }
   return update
 }

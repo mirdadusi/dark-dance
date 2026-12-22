@@ -1,3 +1,4 @@
+import { t as tr } from '../../i18n/index.js'
 import { charts, paintSeas } from './sea-chart.js'
 import { WAYPOINTS } from '../../world/places.js'
 
@@ -16,29 +17,29 @@ export function expedition(i, j) {
   const area = land && at(land.areas, j)
   if (!area) return ''
   return `<div class="seaKicker">${
-    i === 0 ? 'Playable coast' : i === 1 ? 'Playable desert' : 'Playable fjords'
-  } · Lv. ${land.areas[0].level}–${land.areas.at(-1).level}</div>
+    i === 0 ? tr('map.playCoast') : i === 1 ? tr('map.playDesert') : tr('map.playFjords')
+  } · ${tr('map.level')} ${land.areas[0].level}–${land.areas.at(-1).level}</div>
     <h3>${land.name}</h3>
     <div class="seaSubtitle">${land.climate}</div>
-    <div class="seaStops" role="group" aria-label="Areas in ${land.name}">
+    <div class="seaStops" role="group" aria-label="${tr('map.areas', { land: land.name })}">
       ${land.areas
         .map(
           (a, n) =>
             `<button data-stop="${n}" aria-pressed="${n === j}"><span>${['I', 'II', 'III'][n]}</span>${
               a.name
-            }<small>Lv. ${a.level}</small></button>`,
+            }<small>${tr('map.level')} ${a.level}</small></button>`,
         )
         .join('')}
     </div>
     <div class="seaTale" aria-live="polite">
-      <strong>${area.boss ? 'Boss · ' + area.boss : 'Quest · ' + land.quest}</strong>
+      <strong>${area.boss ? tr('map.boss') + ' · ' + area.boss : tr('map.quest') + ' · ' + land.quest}</strong>
       <p>${area.story}</p>
       <div>${area.task}</div>
     </div>
     ${
       crossing(i) === -1
         ? ''
-        : `<button class="seaOrigin">Locate ${land.origin}<span aria-hidden="true"> ↗</span><small>Ashen Vale · Show on current map</small></button>`
+        : `<button class="seaOrigin">${tr('map.locate', { origin: land.origin })}<span aria-hidden="true"> ↗</span><small>${tr('map.show')}</small></button>`
     }`
 }
 
@@ -46,19 +47,19 @@ export function horizonPanel() {
   return `<div class="seaLayout">
     <div class="seaPlate">
       <div class="seaPaper">
-        <canvas aria-label="Crossings from the Ashen Vale" width="1400" height="960"></canvas>
+        <canvas aria-label="${tr('map.crossings')}" width="1400" height="960"></canvas>
         <span class="seaHome">Ashen Vale</span>
         ${continents
           .map(
             (land, i) =>
               `<button data-land="${i}" style="${position(charts[i].label)};--tint:${
                 land.color
-              }" aria-label="Explore ${land.name}">${land.name}</button>`,
+              }" aria-label="${tr('map.explore', { land: land.name })}">${land.name}</button>`,
           )
           .join('')}
         <div class="seaPins"></div>
       </div>
-      <div class="seaKey"><span>Open crossings</span><button data-future>The Far Shores ↗</button><button data-surveys>New Horizons ↗</button></div>
+      <div class="seaKey"><span>${tr('map.openCrossings')}</span><button data-future>${tr('map.far')} ↗</button><button data-surveys>${tr('map.new')} ↗</button></div>
     </div>
     <div class="seaBook"></div>
     <div class="seaFoot"></div>

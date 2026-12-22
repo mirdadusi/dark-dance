@@ -1,3 +1,4 @@
+import { t as tr, label } from '../../i18n/index.js'
 import './rift.css'
 import { rifts, RIFT_RANGE, RIFT_TOUCH, riftAt, riftPayout, inRift, mayAscend, riftLevel } from './rifts.js'
 import { weaves, WEAVE_WINDOW } from '../../core/attunement.js'
@@ -13,14 +14,14 @@ const paths = [
 export const sigil = (i) =>
   `<svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linejoin="round" aria-hidden="true"><path d="${paths[i]}"/></svg>`
 const lore = [
-  'Orven rang the warning bell until the bronze ran molten. The scorched earth still answers each toll.',
-  'Sythra wove a crown of thorns to shield the forest. Its roots are feeding on the living.',
-  'Veyrith sealed a winter inside the mountain. Now each fracture in the ice takes another breath from the pass.',
+  tr('journey.rifts.orvenRangTheWarningBellUntil'),
+  tr('journey.rifts.sythraWoveACrownOfThorns'),
+  tr('journey.rifts.veyrithSealedAWinterInsideThe'),
 ]
 const danger = [
-  'Move off the burning circle before the bell strikes.',
-  'Dodge across the line of thorns before it erupts.',
-  'Slip between the six ice bursts or blink beyond the ring.',
+  tr('journey.rifts.moveOffTheBurningCircleBefore'),
+  tr('journey.rifts.dodgeAcrossTheLineOfThorns'),
+  tr('journey.rifts.slipBetweenTheSixIceBursts'),
 ]
 const distance = (p, point) => Math.hypot(p.x - point.x, p.z - point.z)
 const cleared = (p, i) => Boolean(p.riftMarks & (1 << i))
@@ -38,45 +39,45 @@ export function approach(p, i) {
   const site = rifts[i],
     stone = WAYPOINTS[site.waypoint]
   const goal = { ...site, range: RIFT_TOUCH - 0.55 }
-  if (interiorAt(p.x) >= 0) return { hint: 'Step outside to start this route.' }
-  if (distance(p, site) < 45) return { goal, label: 'Walk to the rift' }
-  if (atWaystone(p)) return { goal, via: site.waypoint, label: 'Travel via ' + stone.name }
-  return { hint: 'Use a waystone to reach ' + stone.name + '.' }
+  if (interiorAt(p.x) >= 0) return { hint: tr('journey.rifts.stepOutsideToStartThisRoute') }
+  if (distance(p, site) < 45) return { goal, label: tr('journey.rifts.walkToTheRift') }
+  if (atWaystone(p)) return { goal, via: site.waypoint, label: tr('journey.rifts.travelVia') + stone.name }
+  return { hint: tr('journey.rifts.useAWaystoneToReach') + stone.name + '.' }
 }
 
 function availability(w, p, i) {
   const live = w.rifts[i],
     won = cleared(p, i)
-  if (p.level < riftLevel(i, live)) return 'Requires level ' + riftLevel(i, live)
-  if (live?.phase === 'cooldown') return 'Opens in ' + Math.ceil(live.until - w.time) + 's'
-  if (activeRift(live)) return 'Wave ' + live.wave + ' of 3'
-  return won ? 'Ready to replay' : 'Ready to open'
+  if (p.level < riftLevel(i, live)) return tr('journey.rifts.requiresLevel') + riftLevel(i, live)
+  if (live?.phase === 'cooldown') return tr('journey.rifts.opensIn') + Math.ceil(live.until - w.time) + 's'
+  if (activeRift(live)) return tr('journey.rifts.wave') + live.wave + tr('journey.rifts.of3')
+  return won ? tr('journey.rifts.readyToReplay') : tr('journey.rifts.readyToOpen')
 }
 
 function actions(w, p, i) {
   const s = rifts[i],
     live = w.rifts[i],
     open = activeRift(live)
-  if (isFighter(w, p)) return '<span>Finish the siege to visit a rift.</span>'
+  if (isFighter(w, p)) return `<span>${tr('journey.rifts.siege')}</span>`
   if (live?.phase === 'cooldown')
     return (
-      '<span>' + (p.id === 'me' ? 'Resume play to let the seal cool.' : 'The seal is cooling.') + '</span>'
+      '<span>' + (p.id === 'me' ? tr('journey.rifts.resumePlayToLetTheSeal') : tr('journey.rifts.theSealIsCooling')) + '</span>'
     )
   if (p.level < riftLevel(i, live))
-    return '<span>Reach level ' + riftLevel(i, live) + ' to fight here.</span>'
+    return `<span>${tr('journey.rifts.requiredLevel', { level: riftLevel(i, live) })}</span>`
   if (open && distance(p, s) <= RIFT_RANGE)
-    return '<button data-do="resumeRift" class="primary">Return to battle</button>'
+    return `<button data-do="resumeRift" class="primary">${tr('journey.rifts.return')}</button>`
   if (!open && riftAt(p) === i) {
-    const normal = `<button data-do="rift:${i}" class="primary">Open rift</button>`
+    const normal = `<button data-do="rift:${i}" class="primary">${tr('journey.rifts.open')}</button>`
     if (!mayAscend(p, i)) return normal
     const { xp } = riftPayout(p, i, false, p.level)
     return (
       normal +
       `<button data-do="rift:2:ascend" class="raiseCrown">
-      Ascend · Lv. ${p.level}${xp ? ' · ' + xp + ' XP' : ''}</button>`
+      ${tr('journey.rifts.ascend')}${p.level}${xp ? ' · ' + xp + ' XP' : ''}</button>`
     )
   }
-  if (p.combat > 0) return '<span>Finish fighting to use the guide.</span>'
+  if (p.combat > 0) return `<span>${tr('journey.rifts.guide')}</span>`
   const route = approach(p, i)
   return route.goal
     ? `<button data-do="toRift:${i}" class="primary">${route.label}</button>`
@@ -92,24 +93,24 @@ export function riftPanel(w, p, i, tile) {
     .map(
       (r, j) => `<button style="--flame:${r.color}" aria-pressed="${i === j}" data-do="riftTab:${j}">
     ${sigil(j)}<span>${r.name}<small>${
-      cleared(p, j) ? (p.attunement === j ? 'Equipped' : 'Sealed') : 'Level ' + r.level
+      cleared(p, j) ? (p.attunement === j ? tr('journey.rifts.equipped') : tr('journey.rifts.sealed')) : tr('journey.rifts.level') + r.level
     }</small></span></button>`,
     )
     .join('')
   const live = w.rifts[i]
   const { xp, gold } = riftPayout(p, i, !won, live?.ascended)
   const note = live?.ascended
-    ? `Ascended · Level ${live.ascended}. Mages of level ${riftLevel(i, live)} and above can join.`
+    ? tr('journey.rifts.ascended', { level: live.ascended, minimum: riftLevel(i, live) })
     : mayAscend(p, i)
-      ? `At the seal, choose Ascend to fight at your level. Allies need level ${riftLevel(i, { ascended: p.level })}.`
+      ? tr('journey.rifts.ascendHint', { minimum: riftLevel(i, { ascended: p.level }) })
       : ''
   const stages = ['I', 'II', 'III']
-    .map((n, j) => `<li>${n} · ${j === 2 ? s.boss : 'Wave ' + (j + 1)}</li>`)
+    .map((n, j) => `<li>${n} · ${j === 2 ? s.boss : tr('journey.rifts.wave') + (j + 1)}</li>`)
     .join('')
   return `<div class="riftPage" style="--flame:${s.color}">
-    <div role="group" class="riftTabs" aria-label="Rift locations">${tabs}</div>
+    <div role="group" class="riftTabs" aria-label="${tr('journey.rifts.locations')}">${tabs}</div>
     <div class="riftBanner" data-i="${i}">
-      <div><small>${stone.name} &nbsp;·&nbsp; Level ${live?.ascended ?? s.level}</small>
+      <div><small>${stone.name} &nbsp;·&nbsp; ${tr('journey.rifts.level')}${live?.ascended ?? s.level}</small>
       <h3>${s.name}</h3>
       <p>${lore[i]}</p></div>
     </div>
@@ -117,26 +118,26 @@ export function riftPanel(w, p, i, tile) {
     <div class="riftBrief">
       <div><p>${
         danger[i]
-      }</p><small>Fight alone or together. Land a hit and stay alive inside the circle until the boss falls.</small></div>
-      <div class="riftPurse"><small>${live?.ascended ? 'Ascended reward' : won ? 'Replay reward' : 'First victory'}</small><b>${gold} gold${
+      }</p><small>${tr('journey.rifts.survive')}</small></div>
+      <div class="riftPurse"><small>${live?.ascended ? tr('journey.rifts.ascendedReward') : won ? tr('journey.rifts.replayReward') : tr('journey.abyss.firstVictory')}</small><b>${tr('journey.city.reward', { amount: gold })}${
         xp ? ' &nbsp;·&nbsp; ' + xp + ' XP' : ''
       }</b></div>
     </div>
     <section class="weaveInfo">
       <div class="weaveIcon">${sigil(i)}</div>
-      <div><small>${equipped ? 'Equipped mark' : won ? 'Mark unlocked' : 'Unlock this mark'}</small><h4>${
+      <div><small>${equipped ? tr('journey.rifts.equippedMark') : won ? tr('journey.rifts.markUnlocked') : tr('journey.rifts.unlockThisMark')}</small><h4>${
         mark.name
       }</h4>
         <div class="weavePair">${tile(mark.primer)} ${SPELLS[mark.primer].name} <b>→</b> ${tile(
           mark.finisher,
         )} ${SPELLS[mark.finisher].name}</div>
-        <p>Cast in order within ${WEAVE_WINDOW}s. ${mark.effect}</p>
+        <p>${tr('journey.rifts.weave', { seconds: WEAVE_WINDOW })} ${label(mark.effect)}</p>
       </div>
       ${
         won
           ? `<button data-do="attune:${equipped ? -1 : i}" class="framed" ${
               p.combat > 0 || isFighter(w, p) ? 'disabled' : ''
-            }>${equipped ? 'Remove' : 'Equip'}</button>`
+            }>${equipped ? tr('journey.rifts.remove') : tr('journey.rifts.equip')}</button>`
           : ''
       }
     </section>
@@ -144,25 +145,25 @@ export function riftPanel(w, p, i, tile) {
       won
         ? '<small id="riftSwapHint" ' +
           (p.combat > 0 ? '' : 'hidden') +
-          '>Resume play and stay out of combat for five seconds to change marks.</small>'
+          `>${tr('journey.rifts.swap')}</small>`
         : ''
     }
     ${note ? `<p class="crownNote">${note}</p>` : ''}
     <div class="riftFooter"><div><b id="riftAvailability">${availability(w, p, i)}</b>
-    <small>3 waves &nbsp;·&nbsp; ${openCount(w, p, i)}</small></div>
+    <small>${tr('journey.rifts.waves')} &nbsp;·&nbsp; ${openCount(w, p, i)}</small></div>
     <div id="riftAction">${actions(w, p, i)}</div></div>
   </div>`
 }
 function openCount(w, p, i) {
   const count = w.riftCounts?.[i] ?? Object.values(w.players).filter((m) => inRift(m, i, w.rifts[i])).length
-  return count ? count + ' mage' + (count === 1 ? '' : 's') + ' nearby' : 'Solo or co-op'
+  return count ? tr(count === 1 ? 'journey.rifts.nearbyOne' : 'journey.rifts.nearby', { count }) : tr('journey.rifts.soloOrCoOp')
 }
 export function updateRiftPanel(w, p, i) {
   const status = document.getElementById('riftAvailability')
   if (!status) return
   const text = availability(w, p, i)
   if (status.textContent !== text) status.textContent = text
-  const detail = '3 waves  ·  ' + openCount(w, p, i)
+  const detail = tr('journey.rifts.3Waves') + openCount(w, p, i)
   if (status.nextElementSibling.textContent !== detail) status.nextElementSibling.textContent = detail
   const row = document.getElementById('riftAction')
   const content = actions(w, p, i)
@@ -202,7 +203,7 @@ export function riftHud(w, p, tracking, skills, yaw) {
       ? site.name
       : rifts[tracking]
         ? arrow + ' ' + chosen.name + ' · ' + Math.ceil(distance(p, chosen)) + 'm'
-        : 'Rifts · ' + rifts.filter((_, index) => cleared(p, index)).length + '/3'
+        : tr('journey.rifts.rifts') + rifts.filter((_, index) => cleared(p, index)).length + '/3'
   if (text.textContent !== headline) text.textContent = headline
   const mark = weaves[p.attunement],
     primed = !!mark && p.weaveUntil > w.time && !hidden
@@ -216,12 +217,12 @@ export function riftHud(w, p, tracking, skills, yaw) {
     progress = 0
   if (battle && p.level >= riftLevel(local, live)) {
     if (hazard) {
-      line = 'Dodge now'
+      line = tr('journey.rifts.dodgeNow')
       progress = (hazard.end - w.time) / (hazard.end - hazard.start)
-    } else if (distance(p, site) > RIFT_RANGE - 2) line = 'Stay inside the ring'
+    } else if (distance(p, site) > RIFT_RANGE - 2) line = tr('journey.rifts.stayInsideTheRing')
     else if (live.phase === 'opening') {
       line =
-        (live.wave === 3 ? 'Boss incoming' : 'Wave ' + live.wave + ' incoming') +
+        (live.wave === 3 ? tr('journey.rifts.bossIncoming') : tr('journey.rifts.wave') + live.wave + tr('journey.rifts.incoming')) +
         ' · ' +
         Math.ceil(live.until - w.time)
       progress = (live.until - w.time) / 2

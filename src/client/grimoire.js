@@ -1,3 +1,4 @@
+import { t as tr, label as localLabel } from '../i18n/index.js'
 import { rites, riteOf, fee, unlocks, signatureCost, signatureTime } from '../core/disciplines.js'
 import { atWaystone } from '../core/sim.js'
 import { interiorAt } from '../world/places.js'
@@ -16,7 +17,7 @@ function crest(i) {
 }
 export function schoolLink(p) {
   const active = riteOf(p)
-  return `<button class="studyMagic" data-do="schools" style="--flame:${active?.color || '#eed6aa'}">${crest(active?.index ?? 5)}<span>${active?.title || 'Schools of Magic'}</span><small>${p.level < 10 ? 'Level 10' : !active ? 'Choose a school' : active.name} ›</small></button>`
+  return `<button class="studyMagic" data-do="schools" style="--flame:${active?.color || '#eed6aa'}">${crest(active?.index ?? 5)}<span>${active?.title || tr('world.schoolsOfMagic')}</span><small>${p.level < 10 ? tr('world.level10') : !active ? tr('world.chooseASchool') : active.name} ›</small></button>`
 }
 export function academy(p, index) {
   const r = rites[index],
@@ -32,21 +33,21 @@ export function academy(p, index) {
         .slice(j * 2, j * 2 + 2)
         .map(
           ([name, perk], k) =>
-            `<button data-do="branch:${j}:${k + 1}" class="${done === k + 1 ? 'learned' : ''}" ${!chosen || done || lock || p.level < min ? 'disabled' : ''}>${done === k + 1 ? '✓ ' : ''}${name}<small>${perk}</small></button>`,
+            `<button data-do="branch:${j}:${k + 1}" class="${done === k + 1 ? 'learned' : ''}" ${!chosen || done || lock || p.level < min ? 'disabled' : ''}>${done === k + 1 ? '✓ ' : ''}${name}<small>${localLabel(perk)}</small></button>`,
         )
         .join('')
-      return `<div class="lesson"><small>Lv. ${min}</small>${opts}</div>`
+      return `<div class="lesson"><small>${tr('world.lv2')} ${min}</small>${opts}</div>`
     })
     .join('')
   return `<div class="academy" style="--flame:${r.color}">
  <div class="orderTabs">${rites.map((t) => `<button data-do="see:${t.index}" aria-pressed="${r === t}" style="--ink:${t.color}">${crest(t.index)}${t.title}</button>`).join('')}</div>
  <div class="study">
- <div class="regalia"><canvas id="speaker" width="456" height="512" aria-label="${r.title} in your equipment"></canvas><small>${r.title} · ${chosen ? 'Active' : 'Preview'}</small></div>
+ <div class="regalia"><canvas id="speaker" width="456" height="512" aria-label="${tr('labels.gear.inEquipment', { school: r.title })}"></canvas><small>${r.title} · ${chosen ? tr('world.active') : tr('world.preview')}</small></div>
  <section>
- <div class="ritual"><h3>${r.name}</h3><small>${signatureKey()} · ${signatureCost} mana · ${signatureTime}s</small></div>
- <p>${r.description}</p>${lessons}
- ${chosen ? '<small>Choose one permanent gift per row. Your gifts stay with this school.</small>' : `<button data-do="school:${r.index}" class="primary" ${blocked ? 'disabled' : ''}>${p.level < 10 ? 'Unlock at level 10' : lock ? 'Leave combat first' : change ? 'Change school · ' + fee + ' gold' : 'Become a ' + r.title}</button>`}
- <small>${change ? 'Change at an outdoor waystone. You have ' + p.gold + ' gold.' : chosen ? 'School spells are sealed during clan sieges.' : 'Your first school is free. Changing later costs 500 gold.'}</small>
+ <div class="ritual"><h3>${r.name}</h3><small>${signatureKey()} · ${signatureCost} ${tr('world.mana2')} ${signatureTime}s</small></div>
+ <p>${localLabel(r.description)}</p>${lessons}
+ ${chosen ? `<small>${tr('world.chooseOnePermanentGiftPerRow')}</small>` : `<button data-do="school:${r.index}" class="primary" ${blocked ? 'disabled' : ''}>${p.level < 10 ? tr('world.unlockAtLevel10') : lock ? tr('world.leaveCombatFirst') : change ? `${tr('world.changeSchool')} ` + fee + ' ' + tr('labels.gear.gold') : `${tr('world.becomeA')} ` + r.title}</button>`}
+ <small>${change ? `${tr('world.changeAtAnOutdoorWaystoneYou')} ` + p.gold + ' ' + tr('labels.gear.gold') + '.' : chosen ? tr('world.schoolSpellsAreSealedDuringClan') : tr('world.yourFirstSchoolIsFreeChanging')}</small>
  </section></div></div>`
 }
 function signatureKey() {
@@ -62,7 +63,7 @@ export function ultimateButton(el, p, fighter) {
     el.dataset.shortcut = key
     el.style.setProperty('--ink', r.color)
     el.querySelector('span').innerHTML = crest(r.index)
-    el.title = el.ariaLabel = r.name + ' (' + key + ') · ' + signatureCost + ' mana'
+    el.title = el.ariaLabel = r.name + ' (' + key + ') · ' + signatureCost + ' ' + tr('labels.gear.mana')
   }
   el.classList.toggle('dim', p.signatureCd > 0 || p.mp < signatureCost)
   el.querySelector('kbd').textContent = p.signatureCd > 0 ? Math.ceil(p.signatureCd) : key

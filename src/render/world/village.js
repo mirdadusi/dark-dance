@@ -181,10 +181,16 @@ function stall(b, [x, z, w, d], idx, town) {
   barrel(b, x + w / 2 - 0.27, z + 0.9, 0.64)
 }
 
-export function buildVillage(b, i) {
+export function* buildVillage(b, i) {
   const { box, beam, drum, face } = b
-  marketHouses[i].forEach((spec, k) => house(b, spec, k, i))
-  stalls.forEach((spec, k) => stall(b, spec, k, i))
+  for (const [k, spec] of marketHouses[i].entries()) {
+    house(b, spec, k, i)
+    yield
+  }
+  for (const [k, spec] of stalls.entries()) {
+    stall(b, spec, k, i)
+    yield
+  }
   for (const [x, z] of villageLamps) {
     b.footprint(x, z, 0.44, 0.44)
     drum('stone', 0xb5a089, x, 0.23, z, 0.31, 0.38, 0.44, 8)

@@ -70,6 +70,38 @@ function changed(p, peer) {
   return dirty
 }
 
+// Small invitation parties receive a whole-world packet, including the
+// other party members. Keep combat clocks owner-only on this path as well.
+export function partyView(world, viewer) {
+  let players
+  for (const mage of Object.values(world.players)) {
+    if (mage.id === viewer || !mage.duel) continue
+    const { guardUntil, counterUntil, ...duel } = mage.duel
+    if (guardUntil == null && counterUntil == null) continue
+    players ??= { ...world.players }
+    players[mage.id] = { ...mage, duel }
+  }
+  return players ? { ...world, players } : world
+}
+
+// Keep one encoding of the large environment even when several pairs
+// duel at once. Only the small roster varies for an owner with a clock.
+export function partyFrames(world, events) {
+  const view = partyView(world)
+  if (view === world) {
+    const packet = JSON.stringify({ type: 'state', world, events })
+    return () => packet
+  }
+  const common = JSON.stringify({ type: 'state', events, world: { ...world, players: undefined } })
+  const prefix = common.slice(0, -2) + (common.endsWith('{}}') ? '' : ',') + '"players":'
+  const frame = (players) => prefix + JSON.stringify(players) + '}}'
+  let packet
+  return (id) => {
+    if (view.players[id] === world.players[id]) return (packet ??= frame(view.players))
+    return frame({ ...view.players, [id]: world.players[id] })
+  }
+}
+
 export function personal(p, peer) {
   // Include one explicit zero on landing. A changing flight clock must
   // never resend the owner's full inventory on every network frame.

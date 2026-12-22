@@ -1,3 +1,4 @@
+import { t as tr, message as systemText } from '../i18n/index.js'
 import './exchange.css'
 import { esc, itemTile } from './expansion.js'
 import { gearColors } from '../render/palette.js'
@@ -12,8 +13,8 @@ function mage(w, p) {
   return esc(p.name) + suffix
 }
 const stacks = [
-  { id: 'Gold', name: 'Gold', icon: '<span class="tradeCoin" aria-hidden="true">✦</span>' },
-  { id: 'Potions', name: 'Potions', icon: itemTile('potion', 0) },
+  { id: 'Gold', name: tr('market.gold'), icon: '<span class="tradeCoin" aria-hidden="true">✦</span>' },
+  { id: 'Potions', name: tr('market.potions'), icon: itemTile('potion', 0) },
   ...scrolls.map((s, i) => ({
     id: 'Scroll' + i,
     name: ['Recall', 'Passage', 'Hunt'][i],
@@ -26,29 +27,39 @@ function roster(w, p) {
   const others = Object.values(w.players).filter((other) => other.id !== p.id)
   if (!others.length)
     return w.publicRealm
-      ? '<p class="lore">No other mages are nearby.</p><button class="framed" data-do="market">Browse marketplace</button>'
-      : `<p class="lore">No other mages are here yet.</p><p>Invite a friend to join you at the Sanctuary.</p>
-    <button class="framed" data-do="party">Your party</button>`
-  return `<small>Trade gold, supplies and spare gear within six steps of another mage.</small>
+      ? `<p class="lore">${tr(
+          'market.noOtherMagesAreNearby',
+        )}</p><button class="framed" data-do="market">${tr('market.browseMarketplace')}</button>`
+      : `<p class="lore">${tr('market.noOtherMagesAreHereYet')}</p><p>${tr(
+          'market.inviteAFriendToJoinYou',
+        )}</p>
+    <button class="framed" data-do="party">${tr('market.yourParty')}</button>`
+  return `<small>${tr('market.tradeGoldSuppliesAndSpareGear')}</small>
     <div class="tradeMages">${others
       .map((other) => {
         const reason = tradeBlock(w, p, other)
         return `<div class="row"><span><b>${mage(w, other)}</b>
-          <small>Level ${other.level}${other.clan ? ' · ' + esc(w.clans[other.clan]?.name) : ''}</small></span>
+          <small>${tr('market.level')} ${other.level}${
+          other.clan ? ' · ' + esc(w.clans[other.clan]?.name) : ''
+        }</small></span>
           ${
             reason
-              ? `<small>${reason}</small>`
-              : `<button class="framed" data-trade="invite" data-target="${other.id}">Invite to trade</button>`
+              ? `<small>${systemText(reason)}</small>`
+              : `<button class="framed" data-trade="invite" data-target="${other.id}">${tr(
+                  'market.inviteToTrade',
+                )}</button>`
           }</div>`
       })
       .join('')}</div>
-    <small>Both mages must confirm. Closing the trade cancels it.</small>`
+    <small>${tr('market.bothMagesMustConfirmClosingThe')}</small>`
 }
 
 function gear(piece) {
   const { slot, tier, rank } = piece
   const { name, description } = equipment[slot][tier]
-  return `<span class="tradePiece loot" style="--shine:${gearColors[tier]}" title="${esc(description)}">
+  return `<span class="tradePiece loot" style="--shine:${gearColors[tier]}" title="${esc(
+    systemText(description),
+  )}">
     ${itemTile(slot, tier)}<b>${esc(name)}${rank ? ' +' + rank : ''}</b></span>`
 }
 
@@ -61,7 +72,9 @@ function editor(w, p, other, offer) {
   const inputs = stacks.map(({ id, name, icon }, i) => {
     const max = counts(p)[i]
     return `<label>${icon}<span>${name} <small>× ${max}</small></span>
-      <input id="offer${id}" aria-label="Offer ${name.toLowerCase()}" inputmode="numeric" min="0" max="${max}"
+      <input id="offer${id}" aria-label="${tr('market.offerQuantity', {
+      name: name.toLowerCase(),
+    })}" inputmode="numeric" min="0" max="${max}"
         type="number" value="${counts(offer)[i]}" ${max ? '' : 'disabled'}></label>`
   })
   const pieces = owned.map((piece) => {
@@ -70,19 +83,27 @@ function editor(w, p, other, offer) {
     const blocked = !w.publicRealm && duplicate(w, other, slot, tier)
     return `<label><input type="checkbox" data-slot="${slot}" data-tier="${tier}" data-rank="${rank}"
       ${checked ? 'checked' : ''} ${blocked ? 'disabled' : ''}>
-      ${gear(piece)}${blocked ? '<small>Already held</small>' : ''}</label>`
+      ${gear(piece)}${blocked ? `<small>${tr('market.alreadyHeld')}</small>` : ''}</label>`
   })
   return `<div class="tradeStacks">${inputs.join('')}</div>
     ${pieces.length ? `<div class="tradeGear">${pieces.join('')}</div>` : ''}
-    <small>${pieces.length ? 'Forge ranks go with the gear.' : 'Unequip a non-starter item before trading it.'}</small>
-    ${owned.some((g) => g.tier >= 6) ? '<small class="tradeCaution">A quest will not replace a traded legendary.</small>' : ''}`
+    <small>${
+      pieces.length ? tr('market.forgeRanksGoWithTheGear') : tr('market.unequipANonStarterItemBefore')
+    }</small>
+    ${
+      owned.some((g) => g.tier >= 6)
+        ? `<small class="tradeCaution">${tr('market.aQuestWillNotReplaceA')}</small>`
+        : ''
+    }`
 }
 
 function published(title, offer, ready) {
   const quantities = counts(offer)
   return `<section class="tradeSide ${ready ? 'sealed' : ''}">
-    <div class="tradeName">${title}<span>${ready ? '✓ Confirmed' : 'Reviewing'}</span></div>
-    ${isEmpty(offer) ? '<small>Nothing offered</small>' : ''}
+    <div class="tradeName">${title}<span>${
+    ready ? tr('market.confirmed') : tr('market.reviewing')
+  }</span></div>
+    ${isEmpty(offer) ? `<small>${tr('market.nothingOffered')}</small>` : ''}
     ${stacks
       .map(({ name, icon }, i) =>
         quantities[i] ? `<div class="tradeLine">${icon}${name} <b>× ${quantities[i]}</b></div>` : '',
@@ -96,7 +117,7 @@ function receipt(offer) {
   const items = stacks.flatMap(({ name }, i) => (amounts[i] ? [name + ' × ' + amounts[i]] : []))
   for (const { slot, tier, rank } of offer.gear)
     items.push(equipment[slot][tier].name + (rank ? ' +' + rank : ''))
-  return esc(items.join(' · ') || 'Nothing')
+  return esc(items.join(' · ') || tr('market.nothing'))
 }
 
 function draft(root) {
@@ -142,7 +163,7 @@ export function createExchange(state, send, toast, decorate) {
     const invalid =
       dirty &&
       (!counts(proposal).every(Number.isSafeInteger)
-        ? 'Check your quantities.'
+        ? tr('market.checkYourQuantities')
         : capacity(players[i], proposal, opposite) ||
           (!state.world.publicRealm && capacity(players[1 - i], opposite, proposal)))
     el.querySelector('fieldset').disabled = !!lock
@@ -155,7 +176,7 @@ export function createExchange(state, send, toast, decorate) {
     )
     el.querySelector('[data-trade=confirm]').hidden = session.ready[i]
     el.querySelector('[data-trade=withdraw]').hidden = !session.ready[i]
-    status(invalid || (dirty && !posting ? 'Set your offer to share these changes.' : message))
+    status(systemText(invalid) || (dirty && !posting ? tr('market.setYourOfferToShareThese') : message))
   }
 
   function paint() {
@@ -167,33 +188,46 @@ export function createExchange(state, send, toast, decorate) {
     const key = !state.code
       ? 'solo'
       : !session
-        ? roster(w, p)
-        : !other
-          ? 'waiting'
-          : session.id + session.open
+      ? roster(w, p)
+      : !other
+      ? 'waiting'
+      : session.id + session.open
     if (key !== viewKey) {
       viewKey = key
       formKey = null
-      if (!state.code) el.innerHTML = '<p>Join a multiplayer world to trade with other mages.</p>'
+      if (!state.code) el.innerHTML = `<p>${tr('market.joinAMultiplayerWorldToTrade')}</p>`
       else if (!session) el.innerHTML = key
-      else if (!other) el.innerHTML = '<p>Waiting for the other mage…</p>'
+      else if (!other) el.innerHTML = `<p>${tr('market.waitingForTheOtherMage')}</p>`
       else if (!session.open)
         el.innerHTML = `<p class="lore">${
           side() === 0
-            ? 'Waiting for ' + mage(w, other) + ' to accept.'
-            : mage(w, other) + ' invites you to trade.'
+            ? `${tr('market.waitingFor')} ` + mage(w, other) + ` ${tr('market.toAccept')}`
+            : mage(w, other) + ` ${tr('market.invitesYouToTrade')}`
         }</p>
-        <small>Only your final confirmation can transfer items.</small>
-        <div class="tradeActions">${side() ? button('accept', 'Accept invite') : ''}
-        ${button('cancel', side() ? 'Decline' : 'Cancel trade', 'tradeCancel')}</div><small class="tradeTime"></small>`
+        <small>${tr('market.onlyYourFinalConfirmationCanTransfer')}</small>
+        <div class="tradeActions">${side() ? button('accept', tr('market.acceptInvite')) : ''}
+        ${button(
+          'cancel',
+          side() ? tr('market.decline') : tr('market.cancelTrade'),
+          'tradeCancel',
+        )}</div><small class="tradeTime"></small>`
       else
         el.innerHTML = `<div class="tradeWorkspace">
-        <div><h3>Your inventory</h3><fieldset aria-label="Make an offer"></fieldset>
-          ${button('offer', 'Set offer')}</div>
-        <div><h3>Trade with ${mage(w, other)}</h3><div class="tradeReview"></div>
+        <div><h3>${tr('market.yourInventory')}</h3><fieldset aria-label="${tr(
+          'market.makeAnOffer',
+        )}"></fieldset>
+          ${button('offer', tr('market.setOffer'))}</div>
+        <div><h3>${tr('market.tradeWith')} ${mage(w, other)}</h3><div class="tradeReview"></div>
           <small class="tradeTerms"></small>
-          ${button('confirm', 'Confirm trade', 'primary')}${button('withdraw', 'Undo confirmation')}</div>
-        </div><div class="tradeFooter"><small class="tradeTime"></small>${button('cancel', 'Cancel trade', 'tradeCancel')}</div>`
+          ${button('confirm', tr('market.confirmTrade'), 'primary')}${button(
+          'withdraw',
+          tr('market.undoConfirmation'),
+        )}</div>
+        </div><div class="tradeFooter"><small class="tradeTime"></small>${button(
+          'cancel',
+          tr('market.cancelTrade'),
+          'tradeCancel',
+        )}</div>`
       el.insertAdjacentHTML('beforeend', '<div class="tradeStatus" role="status"></div>')
       if (complete) el.insertAdjacentHTML('beforeend', summary)
       status()
@@ -207,14 +241,14 @@ export function createExchange(state, send, toast, decorate) {
       formKey = signature
     }
     el.querySelector('.tradeReview').innerHTML =
-      published('You give', session.offers[i], session.ready[i]) +
-      published('You receive', session.offers[1 - i], session.ready[1 - i])
+      published(tr('market.youGive'), session.offers[i], session.ready[i]) +
+      published(tr('market.youReceive'), session.offers[1 - i], session.ready[1 - i])
     const terms = el.querySelector('.tradeTerms')
     const gift = !isEmpty(session.offers[i]) && isEmpty(session.offers[1 - i])
     terms.classList.toggle('tradeCaution', gift)
     terms.textContent = gift
-      ? 'This is a gift. You will receive nothing in return.'
-      : 'Changing an offer clears both confirmations.'
+      ? tr('market.thisIsAGiftYouWill')
+      : tr('market.changingAnOfferClearsBothConfirmations')
     decorate()
     controls()
   }
@@ -226,7 +260,8 @@ export function createExchange(state, send, toast, decorate) {
     const timer = el.querySelector('.tradeTime')
     if (timer) {
       const t = Math.max(0, Math.ceil((expires - performance.now()) / 1000))
-      timer.textContent = 'Expires in ' + Math.floor(t / 60) + ':' + String(t % 60).padStart(2, '0')
+      timer.textContent =
+        `${tr('market.expiresIn')} ` + Math.floor(t / 60) + ':' + String(t % 60).padStart(2, '0')
     }
   }
 
@@ -235,14 +270,14 @@ export function createExchange(state, send, toast, decorate) {
     if (m.complete && old?.open) {
       const i = side()
       summary = `<div class="tradeReceipt">
-        <div class="row"><b>Given</b><span>${receipt(old.offers[i])}</span></div>
-        <div class="row"><b>Received</b><span>${receipt(old.offers[1 - i])}</span></div>
+        <div class="row"><b>${tr('market.given')}</b><span>${receipt(old.offers[i])}</span></div>
+        <div class="row"><b>${tr('market.received')}</b><span>${receipt(old.offers[1 - i])}</span></div>
       </div>`
     } else summary = ''
     session = m.trade
     posting = inviting = false
     complete = m.complete
-    message = m.message || ''
+    message = systemText(m.message) || ''
     if (session) {
       expires = performance.now() + session.seconds * 1000
       if (abandon) {
@@ -252,10 +287,14 @@ export function createExchange(state, send, toast, decorate) {
       }
       if (!session.open && side() === 1 && old?.id !== session.id && !root()) {
         const partner = state.world.players[session.players[0]]
-        toast('Trade invitation', (partner?.name || 'A mage') + ' · Party → Trade [V]', 7500)
+        toast(
+          tr('market.tradeInvitation'),
+          (partner?.name || tr('market.aMage')) + ` ${tr('market.partyTradeV')}`,
+          7500,
+        )
       }
       if (session.open && old?.open && session.rev !== old.rev) {
-        if (old.ready.some(Boolean)) message ||= 'Confirmations cleared. Check both offers.'
+        if (old.ready.some(Boolean)) message ||= tr('market.confirmationsClearedCheckBothOffers')
         // A click already in progress must not approve changed terms.
         clearTimeout(reviewTimer)
         reviewTimer = setTimeout(() => {
@@ -265,7 +304,7 @@ export function createExchange(state, send, toast, decorate) {
       }
     } else {
       abandon = false
-      if (!root() && message && message !== 'Trade cancelled.') toast(message)
+      if (!root() && message && m.message !== 'Trade cancelled.') toast(message)
     }
     document.body.classList.toggle('tradePending', !!session)
     paint()

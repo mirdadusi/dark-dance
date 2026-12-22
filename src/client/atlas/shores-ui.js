@@ -1,3 +1,4 @@
+import { t as tr } from '../../i18n/index.js'
 import { horizons } from './new-horizons.js'
 import { surveyPage, paintSurvey } from './horizon-charts.js'
 import { shores, shoreStop } from './far-shores.js'
@@ -14,57 +15,59 @@ export function shorePage(i, j) {
   const land = shores[i]
   return `<div class="farSpread" style="--tint:${land.color}">
   <div class="farPlate">
-    <div class="farPicture" role="img" aria-label="Concept art · ${land.view}" style="--row:${i * 50}%">
+    <div class="farPicture" role="img" aria-label="${tr('map.concept', { view: land.view })}" style="--row:${i * 50}%">
       <div><small>${land.climate}</small><strong>${land.name}</strong></div>
     </div>
-    <div class="farRoute" role="group" aria-label="${land.name} stops">
+    <div class="farRoute" role="group" aria-label="${tr('map.stops', { land: land.name })}">
       ${land.stops
         .map(
           (stop, k) =>
             `<button data-way="${k}" ${selected(j, k)}><small>${numerals[k]} · ${
-              stop.boss ? 'Dungeon' : 'City'
+              stop.boss ? tr('map.dungeon') : tr('map.city')
             }</small>${stop.name}</button>`,
         )
         .join('')}
     </div>
   </div>
   <div class="farLeaf" aria-live="polite">
-    <small>${land.live ? 'Playable' : 'Planned'} ${site.boss ? 'dungeon' : 'city'} · Lv. ${site.level}</small>
+    <small>${site.boss
+      ? land.live ? tr('map.playDungeon') : tr('map.plannedDungeon')
+      : land.live ? tr('map.playCity') : tr('map.plannedCity')} · ${tr('map.level')} ${site.level}</small>
     <h3>${site.name}</h3>
     <p>${site.place}</p>
-    <strong>${site.boss ? 'Co-op · ' + site.boss : 'Quest · ' + land.quest}</strong>
+    <strong>${site.boss ? tr('map.coop') + ' · ' + site.boss : tr('map.quest') + ' · ' + land.quest}</strong>
     <div>${site.task}</div>
     ${
       site.boss
-        ? `<button class="framed" data-rehearse>Rehearse encounter</button>`
+        ? `<button class="framed" data-rehearse>${tr('map.startBoss')}</button>`
         : land.live && j === 0
-        ? `<button class="framed" data-via-${land.via.toLowerCase()}>Find the ${land.passage} to ${
-            land.via
-          } →</button>`
-        : `<button class="framed" data-way="${j + 1}">Next · ${land.stops[j + 1].name} →</button>`
+        ? `<button class="framed" data-via-${land.via.toLowerCase()}>${tr(
+            'map.passage', { passage: land.passage, land: land.via },
+          )} →</button>`
+        : `<button class="framed" data-way="${j + 1}">${tr('map.next')} · ${land.stops[j + 1].name} →</button>`
     }
   </div>
   </div>`
 }
 function lessonMarkup(fight) {
   return `<div class="farSpread lesson">
-    <div class="farBoss" tabindex="0" aria-label="${fight.boss} · drag or use arrow keys to rotate">
+    <div class="farBoss" tabindex="0" aria-label="${tr('map.rotate', { boss: fight.boss })}">
       <canvas aria-label="${fight.boss}"></canvas>
-      <span>Drag to turn</span>
+      <span>${tr('map.drag')}</span>
     </div>
     <div class="farLeaf">
-      <small>Practice only · ${fight.name}</small>
+      <small>${tr('map.practice')} · ${fight.name}</small>
       <h3>${fight.boss}</h3>
-      <div class="farRoles" role="group" aria-label="Rehearsal">
-        <button data-role="solo" aria-pressed="true">Solo</button>
-        <button data-role="duo" aria-pressed="false">Duo · simulated</button>
+      <div class="farRoles" role="group" aria-label="${tr('map.lesson')}">
+        <button data-role="solo" aria-pressed="true">${tr('map.solo')}</button>
+        <button data-role="duo" aria-pressed="false">${tr('map.duo')}</button>
       </div>
       <div class="farStatus" role="status"></div>
       <div class="farClock"><i></i></div>
       <div class="farActions">${fight.actions
         .map((a, i) => `<button data-cue="${i}">${a}</button>`)
         .join('')}</div>
-      <div class="farButtons"><button data-return>← Atlas</button><button class="framed" data-start>Start rehearsal</button></div>
+      <div class="farButtons"><button data-return>← ${tr('map.atlas')}</button><button class="framed" data-start>${tr('map.start')}</button></div>
     </div>
   </div>`
 }
@@ -133,16 +136,16 @@ function mountLesson(root, fight, studio, leave) {
     stamp = key
     const active = run.phase === 'active'
     let label = duo
-      ? 'You lead each pair. A partner answers. Deliver the final strike yourself.'
-      : 'Follow the highlighted actions before the bar runs out. Take both roles.'
+      ? tr('map.duoHelp')
+      : tr('map.soloHelp')
     if (active)
       label =
-        run.index + 1 + ' / ' + fight.cues.length + ' · ' + (run.assist ? 'Partner · ' : '') + run.cue.text
-    if (run.phase === 'missed') label = run.reason + ' · Try the sequence again.'
-    if (run.phase === 'complete') label = 'Opening mastered · The final strike landed.'
+        run.index + 1 + ' / ' + fight.cues.length + ' · ' + (run.assist ? tr('map.partner') + ' · ' : '') + run.cue.text
+    if (run.phase === 'missed') label = run.reason + ' · ' + tr('map.repeat')
+    if (run.phase === 'complete') label = tr('map.complete')
     status.textContent = label
     status.dataset.phase = run.phase
-    start.textContent = active ? 'Restart' : run.phase === 'ready' ? 'Start rehearsal' : 'Try again'
+    start.textContent = active ? tr('map.restart') : run.phase === 'ready' ? tr('map.start') : tr('map.retry')
     actions.forEach((b, i) => {
       b.disabled = !active || run.assist
       b.classList.toggle('lit', active && run.cue.slot === i)
@@ -222,14 +225,14 @@ export function mountShores(panel, studio) {
     links.forEach((b, k) => b.setAttribute('aria-pressed', String(k === i)))
     page.querySelector('.farCaption').textContent =
       planned && !entry.live
-        ? `${entry.quest} · ${entry.passage} from ${entry.origin} · ${entry.cycle}s cycle · Travel unavailable`
+        ? tr('map.closed', entry)
         : planned
         ? i === 2
-          ? 'Open · Lethra → Avara → Mireth → Cliff railway at Yewbridge'
+          ? tr('map.othrysRoute')
           : i === 1
-          ? 'Open · Norrveil → Lethra → Avara → Reed barge at Tarnholt'
-          : 'Open · Norrveil → Lethra → Halion → Kite ferry to Avara'
-        : `Open · ${entry.via} → ${entry.origin} → ${entry.name}`
+          ? tr('map.mirethRoute')
+          : tr('map.avaraRoute')
+        : tr('map.via', { via: entry.via, origin: entry.origin, land: entry.name })
     host.innerHTML = text
     if (planned) paintSurvey(host.querySelector('canvas'), i)
     if (focus) host.querySelector(focus)?.focus({ preventScroll: true })
@@ -239,11 +242,11 @@ export function mountShores(panel, studio) {
     planned = proposals
     const entries = planned ? horizons : shores
     page.querySelector('.farPages').innerHTML =
-      '<button data-live>← Live routes</button>' +
+      `<button data-live>← ${tr('map.live')}</button>` +
       entries
         .map(
           (s, i) =>
-            `<button data-shore="${i}">${s.name}<small>Lv. ${s.stops[0].level}–${
+            `<button data-shore="${i}">${s.name}<small>${tr('map.level')} ${s.stops[0].level}–${
               s.stops.at(-1).level
             }</small></button>`,
         )
@@ -251,7 +254,7 @@ export function mountShores(panel, studio) {
     links = page.querySelectorAll('[data-shore]')
     plate.hidden = true
     page.hidden = false
-    title.textContent = planned ? 'New Horizons' : 'The Far Shores'
+    title.textContent = planned ? tr('map.new') : tr('map.far')
     open(...bookmarks[Number(planned)])
     links[land].focus({ preventScroll: true })
   }
@@ -266,7 +269,7 @@ export function mountShores(panel, studio) {
       host.replaceChildren()
       page.hidden = true
       plate.hidden = false
-      title.textContent = 'Drowned Horizon'
+      title.textContent = tr('map.horizon')
       ;(planned ? survey : home).focus({ preventScroll: true })
       if (via >= 0) {
         plate.querySelector('[data-land="' + via + '"]').click()
@@ -286,8 +289,8 @@ export function mountShores(panel, studio) {
 }
 export function shorePanel() {
   return `<section class="farAtlas" hidden>
-    <div class="farPages" role="group" aria-label="Atlas pages"></div>
+    <div class="farPages" role="group" aria-label="${tr('map.pages')}"></div>
     <div class="farContent"></div>
-    <div class="farCaption">Expedition charts</div>
+    <div class="farCaption">${tr('map.charts')}</div>
   </section>`
 }

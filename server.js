@@ -42,7 +42,7 @@ function staticFile(req, res) {
   }
   if (req.url === '/health') {
     res.writeHead(200, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' })
-    return res.end(JSON.stringify({ game: 'dark-dance', version: '0.29.0', online: true }))
+    return res.end(JSON.stringify({ game: 'dark-dance', version: '0.30.0', online: true }))
   }
   return assets(req, res)
 }

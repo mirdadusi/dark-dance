@@ -1,3 +1,4 @@
+import questText from '../i18n/en/quests.json' with { type: 'json' }
 // City stories use independent, per-mage progress. The server and solo game
 // derive every interaction from the same world coordinates and quest state.
 import { BUILDINGS } from './houses.js'
@@ -5,12 +6,12 @@ import { VILLAGES, WILDS, regionAt, wingPoint, interiorAt } from './places.js'
 import { scrolls } from '../core/rewards.js'
 
 export const speakers = [
-  ['Sister Elian', 'sister', 'Keeper of the vigil', -2.2, 10],
-  ['Soren', 'astronomer', 'Court astronomer', -2.5, 6],
-  ['Calder', 'innkeeper', 'Keeper of the Lantern', -2.2, -1],
-  ['Iona', 'chronicler', 'Archivist of the missing', -2.2, -1],
-  ['Linnet', 'weaver', 'Master of the looms', -2.2, -1],
-  ['Bram', 'armorer', 'Brass founder', -2.2, -1],
+  ['Sister Elian', 'sister', questText['quest.tales.keeperOfTheVigil'], -2.2, 10],
+  ['Soren', 'astronomer', questText['quest.tales.courtAstronomer'], -2.5, 6],
+  ['Calder', 'innkeeper', questText['quest.tales.keeperOfTheLantern'], -2.2, -1],
+  ['Iona', 'chronicler', questText['quest.tales.archivistOfTheMissing'], -2.2, -1],
+  ['Linnet', 'weaver', questText['quest.tales.masterOfTheLooms'], -2.2, -1],
+  ['Bram', 'armorer', questText['quest.tales.brassFounder'], -2.2, -1],
 ].map(([name, kind, role, dx, z], building) => {
   const b = BUILDINGS[building]
   return { name, kind, role, x: b.cx + dx, z, building, color: b.color, town: VILLAGES[b.town].name }
@@ -18,14 +19,14 @@ export const speakers = [
 
 export const storyProps = [
   [
-    ['West shrine', 'Light', -16, -4],
-    ['East shrine', 'Light', 16, -4],
-    ['High altar', 'Light', 0, -14],
+    [questText['quest.tales.westShrine'], questText['quest.tales.light'], -16, -4],
+    [questText['quest.tales.eastShrine'], questText['quest.tales.light'], 16, -4],
+    [questText['quest.tales.highAltar'], questText['quest.tales.light'], 0, -14],
   ],
   [
-    ['Star chart', 'Read', -10, 0],
-    ['Prism', 'Align', 10, 0],
-    ['Telescope', 'Focus', 0, -10],
+    [questText['quest.tales.starChart'], questText['quest.tales.read'], -10, 0],
+    [questText['quest.tales.prism'], questText['quest.tales.align'], 10, 0],
+    [questText['quest.tales.telescope'], questText['quest.tales.focus'], 0, -10],
   ],
 ].flatMap((set, building) =>
   set.map(([name, verb, dx, z], index) => ({
@@ -38,26 +39,26 @@ export const storyProps = [
   })),
 )
 
-const rubbings = ['West ward', 'East ward'].map((name, side) => ({ name, ...wingPoint(1, side) }))
+const rubbings = [questText['quest.tales.westWard'], questText['quest.tales.eastWard']].map((name, side) => ({ name, ...wingPoint(1, side) }))
 
 export const stories = [
   {
     name: 'A Light for the Lost',
     opening:
-      'I promised a candle for every boat that failed to come home. Three boats are still out there. Will you light the last three with me?',
-    waiting: 'The wax is cold. Warm it between your hands first. It will catch.',
-    ready: 'For a moment I thought I saw three sails in the candlelight. Did you, too?',
-    end: 'The river has carried those lights all the way to the sea. They know the way home now.',
-    task: 'Light a candle at both side shrines and at the high altar. Visit them in any order.',
+      questText['quest.tales.iPromisedACandleForEvery'],
+    waiting: questText['quest.tales.theWaxIsColdWarmIt'],
+    ready: questText['quest.tales.forAMomentIThoughtI'],
+    end: questText['quest.tales.theRiverHasCarriedThoseLights'],
+    task: questText['quest.tales.lightACandleAtBothSide'],
     targets: storyProps.filter((o) => o.building === 0).map((o) => o.name),
     clues: [
-      'A little boat takes shape in the wax.',
-      'You hear oars in the dark.',
-      'The stone fills with reflected light.',
+      questText['quest.tales.aLittleBoatTakesShapeIn'],
+      questText['quest.tales.youHearOarsInTheDark'],
+      questText['quest.tales.theStoneFillsWithReflectedLight'],
     ],
-    topic: 'Who was Saint Orra?',
+    topic: questText['quest.tales.whoWasSaintOrra'],
     answer:
-      'Our ferryman. When the bridge fell, Orra took the old and the sick across in a wash tub. We made her a saint. She would have preferred a better boat.',
+      questText['quest.tales.ourFerrymanWhenTheBridgeFell'],
     gold: 38,
     xp: 30,
     slot: 'potion',
@@ -66,21 +67,21 @@ export const stories = [
   {
     name: 'The Uncounted Star',
     opening:
-      'I drew every light in this sky. Last night a new one appeared, just below the crown. The glass shakes too much in my hands. Will you look?',
-    waiting: 'Chart, prism, telescope. The order matters. I learned that at the cost of one eyebrow.',
-    ready: 'A row of warm windows in the sky? Then the glass is bending the light of a town.',
-    end: 'I have marked that town on the chart. Tomorrow we start looking for the road.',
-    task: 'Study the chart to the west, align the eastern prism, then focus the northern telescope.',
+      questText['quest.tales.iDrewEveryLightInThis'],
+    waiting: questText['quest.tales.chartPrismTelescopeTheOrderMatters'],
+    ready: questText['quest.tales.aRowOfWarmWindowsIn'],
+    end: questText['quest.tales.iHaveMarkedThatTownOn'],
+    task: questText['quest.tales.studyTheChartToTheWest'],
     targets: storyProps.filter((o) => o.building === 1).map((o) => o.name),
     ordered: true,
     clues: [
-      'The chart points to the eastern prism.',
-      'A thread of blue reaches the telescope.',
-      'You see windows lit against the dark.',
+      questText['quest.tales.theChartPointsToTheEastern'],
+      questText['quest.tales.aThreadOfBlueReachesThe'],
+      questText['quest.tales.youSeeWindowsLitAgainstThe'],
     ],
-    topic: 'Why leave a blank in the chart?',
+    topic: questText['quest.tales.whyLeaveABlankInThe'],
     answer:
-      'That was my mother’s rule. If you fill all the paper, where will you put the thing you never expected to find?',
+      questText['quest.tales.thatWasMyMothersRuleIf'],
     gold: 44,
     xp: 36,
     slot: 'scroll',
@@ -89,23 +90,23 @@ export const stories = [
   {
     name: 'A Place at the Table',
     opening:
-      'My sister Linnet won’t set foot in this inn. We fought over our mother’s last page of recipes. Take it to her. I can make the soup from memory.',
+      questText['quest.tales.mySisterLinnetWontSetFoot'],
     waiting:
-      'You’ll find her at the Silk House in Alderwick. She used to draw flowers down the edge of that page.',
-    ready: 'She sent back a napkin? And she stitched two places on it?',
-    end: 'Two bowls, then. I had better find the good spoons.',
-    task: 'Give Linnet the recipe at the Silk House in Alderwick. Bring her reply back to Calder.',
+      questText['quest.tales.youllFindHerAtTheSilk'],
+    ready: questText['quest.tales.sheSentBackANapkinAnd'],
+    end: questText['quest.tales.twoBowlsThenIHadBetter'],
+    task: questText['quest.tales.giveLinnetTheRecipeAtThe'],
     targets: ['Linnet · The Silk House'],
     deliveries: [
       {
         to: 4,
-        button: 'Give Calder’s recipe',
-        reply: 'He kept the page all this time? Here, take him this napkin. Tell him I’m coming for supper.',
+        button: questText['quest.tales.giveCaldersRecipe'],
+        reply: questText['quest.tales.heKeptThePageAllThis'],
       },
     ],
-    topic: 'What’s in the soup?',
+    topic: questText['quest.tales.whatsInTheSoup'],
     answer:
-      'Barley, mushrooms and the heel of a smoked ham. If you ask Linnet she’ll insist on nettles. If you ask me, she’s right.',
+      questText['quest.tales.barleyMushroomsAndTheHeelOf'],
     gold: 58,
     xp: 42,
     slot: 'scroll',
@@ -114,46 +115,46 @@ export const stories = [
   {
     name: 'The Names in the Bark',
     opening:
-      'The Hollowpine patrols nail their warrants to living trees. My son’s name is on one. Find the knight and hunter who signed it. Bring me their seals.',
+      questText['quest.tales.theHollowpinePatrolsNailTheirWarrants'],
     waiting:
-      'Look west, among the pines. The knight carries a red seal. The hunter keeps a black one on his bow.',
-    ready: 'Give them here. A little wax, a steady hand, and this order of pardon is ready for the road.',
-    end: 'I made a pardon for every name on that tree. It took me all night.',
-    task: 'Defeat a Thorn Guard and a Briar Hunter in Hollowpine. Search north or southeast of the waystone.',
+      questText['quest.tales.lookWestAmongThePinesThe'],
+    ready: questText['quest.tales.giveThemHereALittleWax'],
+    end: questText['quest.tales.iMadeAPardonForEvery'],
+    task: questText['quest.tales.defeatAThornGuardAndA'],
     targets: ['Thorn Guard', 'Briar Hunter'],
     gold: 108,
     xp: 100,
     slot: 'scroll',
     tier: 2,
-    topic: 'Who taught you to copy seals?',
+    topic: questText['quest.tales.whoTaughtYouToCopySeals'],
     answer:
-      'The same man who taught me to spot a forgery. Sometimes I miss being his apprentice. He still checks my work, even from a prison cell.',
+      questText['quest.tales.theSameManWhoTaughtMe'],
   },
   {
     name: 'A Hem of Silver',
     opening:
-      'This shroud bears the names of the drowned. Two lines are still bare. Could you ask the people who kept the records in Rookhaven?',
+      questText['quest.tales.thisShroudBearsTheNamesOf'],
     waiting:
-      'Elian kept the ferry ledger. Iona has the roll of apprentices. I’ve left enough thread for two long names.',
-    ready: 'Orra Vale and Jory Reed. Two short names, after all.',
-    end: 'There. No one will have to guess who lies beneath this stone.',
-    task: 'Ask Sister Elian and Iona in Rookhaven for the missing names.',
+      questText['quest.tales.elianKeptTheFerryLedgerIona'],
+    ready: questText['quest.tales.orraValeAndJoryReedTwo'],
+    end: questText['quest.tales.thereNoOneWillHaveTo'],
+    task: questText['quest.tales.askSisterElianAndIonaIn'],
     targets: ['Sister Elian · Cathedral', 'Iona · Scriptorium'],
     deliveries: [
       {
         to: 0,
-        button: 'Ask about the ferry ledger',
-        reply: 'The last entry reads Orra Vale. I still have her fare tucked into the fold.',
+        button: questText['quest.tales.askAboutTheFerryLedger'],
+        reply: questText['quest.tales.theLastEntryReadsOrraVale'],
       },
       {
         to: 3,
-        button: 'Ask about the apprentices',
-        reply: 'Jory Reed. He was the only apprentice who could sharpen a quill left-handed.',
+        button: questText['quest.tales.askAboutTheApprentices'],
+        reply: questText['quest.tales.joryReedHeWasTheOnly'],
       },
     ],
-    topic: 'How do you make silver thread?',
+    topic: questText['quest.tales.howDoYouMakeSilverThread'],
     answer:
-      'I beat a coin until it lets the light through. Then I cut it in one long spiral and wind it around the silk. One coin buys a hundred names.',
+      questText['quest.tales.iBeatACoinUntilIt'],
     gold: 84,
     xp: 68,
     slot: 'scroll',
@@ -162,15 +163,15 @@ export const stories = [
   {
     name: 'The Founders’ Marks',
     opening:
-      'My father cast both ward rings in Embervault. He split the mould in two so the lord below could never copy it. I need an impression of each half.',
-    waiting: 'Use the charcoal on the scored side of the brass. The pattern shows up even on a cold ring.',
-    ready: 'Those two patterns fit together perfectly. Do you see the little bird inside the lock?',
-    end: 'Father left a way to open the wards from the inside. Clever old bird.',
-    task: 'Stand in each of Embervault’s two ward circles to take a rubbing. Spent circles work, too.',
+      questText['quest.tales.myFatherCastBothWardRings'],
+    waiting: questText['quest.tales.useTheCharcoalOnTheScored'],
+    ready: questText['quest.tales.thoseTwoPatternsFitTogetherPerfectly'],
+    end: questText['quest.tales.fatherLeftAWayToOpen'],
+    task: questText['quest.tales.standInEachOfEmbervaultsTwo'],
     targets: rubbings.map((o) => o.name),
-    topic: 'Why did your father hide a bird?',
+    topic: questText['quest.tales.whyDidYourFatherHideA'],
     answer:
-      'The foundry kept a jackdaw. She could undo any latch they gave her. Father always said she was the best locksmith he ever met.',
+      questText['quest.tales.theFoundryKeptAJackdawShe'],
     gold: 132,
     xp: 116,
     slot: 'scroll',
@@ -209,14 +210,14 @@ export const speakerAt = (p) => speakers.findIndex((n) => near(p, n, 3.4))
 export function speakerLabel(p, i) {
   const { ready, paid, taken } = storyProgress(p, i)
   const status = ready
-    ? 'Reward'
+    ? questText['quest.tales.reward']
     : deliveriesFor(p, i).some((d) => !d.given)
-      ? 'Delivery'
+      ? questText['quest.tales.delivery']
       : paid
         ? speakers[i].role
         : taken
-          ? 'Talk'
-          : 'Quest'
+          ? questText['quest.tales.talk']
+          : questText['quest.tales.quest']
   return speakers[i].name + ' · ' + status
 }
 
@@ -244,7 +245,7 @@ export function storyTargets(p, i) {
 
 export function storyInteraction(p) {
   const i = speakerAt(p)
-  if (i >= 0) return ['dialogue', 'Talk to ' + speakers[i].name]
+  if (i >= 0) return ['dialogue', questText['quest.tales.talkTo'] + speakers[i].name]
   const prop = storyProps.find(
     (o) => p.stories?.[o.building] > 0 && !(storyMask(p, o.building) & (1 << o.index)) && near(p, o, 3.5),
   )
@@ -254,7 +255,7 @@ export function storyInteraction(p) {
 
 function hint(p, i) {
   const { ready, marks, count, total } = storyProgress(p, i)
-  if (ready) return 'Return to ' + speakers[i].name
+  if (ready) return questText['quest.tales.returnTo'] + speakers[i].name
   // When either handover can come first, point to the resident in this room.
   const room = interiorAt(p.x)
   const here = stories[i].deliveries?.findIndex((d, j) => !marks[j] && interiorAt(speakers[d.to].x) === room)
@@ -290,7 +291,7 @@ function mark(p, i, j, events) {
   const { marks, count } = storyProgress(p, i)
   if (marks[j]) return
   const q = stories[i]
-  if (q.ordered && count !== j) return report(p, i, events, 'Next stop · ' + q.targets[count], 'notice')
+  if (q.ordered && count !== j) return report(p, i, events, questText['quest.tales.nextStop'] + q.targets[count], 'notice')
   p.stories[i] += 1 << j
   const clue = q.clues?.[j]
   report(p, i, events, (clue ? clue + '  ' : '') + hint(p, i))
@@ -308,18 +309,18 @@ export function storyAction(p, action, events, grant, gainXP) {
   const who = speakerAt(p)
   if (verb === 'study') {
     const prop = storyProps.find((o) => o.building === i && o.index === Number(step))
-    if (!near(p, prop, 3.5)) return say('Move closer to the ' + prop.name.toLowerCase() + '.')
+    if (!near(p, prop, 3.5)) return say(questText['quest.tales.moveCloserToThe'] + prop.name.toLowerCase() + '.')
     return mark(p, i, prop.index, events)
   }
   if (verb === 'deliver') {
     const j = q.deliveries.findIndex((d) => d.to === who)
-    if (j < 0) return say('Speak to the person listed in your journal.')
+    if (j < 0) return say(questText['quest.tales.speakToThePersonListedIn'])
     return mark(p, i, j, events)
   }
   const n = speakers[i]
   if (who !== i) return say('Speak with ' + n.name + ' in ' + n.town + '.')
   const { paid, taken, ready } = storyProgress(p, i)
-  if (paid) return say('You’ve already received this reward.')
+  if (paid) return say(questText['quest.tales.youveAlreadyReceivedThisReward'])
   if (!taken) {
     p.stories[i] = 1
     return report(p, i, events, hint(p, i))
@@ -333,7 +334,7 @@ export function storyAction(p, action, events, grant, gainXP) {
   const { level, xp } = p
   gainXP(p, q.xp, events)
   const experience = p.level === level && p.xp === xp ? '' : ` · +${q.xp} XP`
-  report(p, i, events, `${space ? name : 'Full stack · extra gold'} · +${gold} gold${experience}`)
+  report(p, i, events, `${space ? name : questText['quest.tales.fullStackExtraGold']} · +${gold} gold${experience}`)
 }
 
 export function storyKill(p, e, events) {

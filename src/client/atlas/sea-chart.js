@@ -1,3 +1,4 @@
+import { t as tr } from '../../i18n/index.js'
 // Display coordinates on a nautical chart. Air and sea passages stop at
 // the parchment edge. None of these coordinates enter the simulation.
 export const charts = [
@@ -427,7 +428,7 @@ function engrave() {
   c.textAlign = 'center'
   c.fillStyle = '#ffdea2'
   c.font = 'bold 14px Georgia'
-  c.fillText('N', 114, 33)
+  c.fillText(tr('map.north'), 114, 33)
   c.font = 'italic 19px Georgia'
   c.fillStyle = '#bfdbd3bc'
   c.save()

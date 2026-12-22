@@ -1,3 +1,4 @@
+import { t as tr } from '../../i18n/index.js'
 import { horizons } from './new-horizons.js'
 
 const romans = ['I', 'II', 'III', 'IV']
@@ -153,7 +154,7 @@ function rose(ctx, x, y) {
   ctx.fillStyle = '#ffedcd'
   ctx.font = '600 17px Georgia'
   ctx.textAlign = 'center'
-  ctx.fillText('N', 0, -45)
+  ctx.fillText(tr('map.north'), 0, -45)
   ctx.restore()
 }
 
@@ -220,7 +221,7 @@ export function surveyPage(i, j) {
   const buttons = (pin) =>
     land.stops
       .map((s, k) => {
-        const label = (s.boss ? 'Dungeon' : 'City') + ' · ' + s.name
+        const label = (s.boss ? tr('map.dungeon') : tr('map.city')) + ' · ' + s.name
         const visual = pin
           ? 'class="chartPin" style="left:' + s.pin[0] + '%;top:' + s.pin[1] + '%" tabindex="-1"'
           : ''
@@ -236,30 +237,32 @@ export function surveyPage(i, j) {
           '">' +
           (pin
             ? romans[k]
-            : '<small>' + romans[k] + ' · ' + (s.boss ? 'Dungeon' : 'City') + '</small>' + s.name) +
+            : '<small>' + romans[k] + ' · ' + (s.boss ? tr('map.dungeon') : tr('map.city')) + '</small>' + s.name) +
           '</button>'
         )
       })
       .join('')
   return `<div class="farSpread survey" style="--tint:${land.color}">
   <div class="farPlate">
-    <div class="surveySheet" role="group" aria-label="Route through ${land.name}">
+    <div class="surveySheet" role="group" aria-label="${tr('map.route', { land: land.name })}">
       <canvas width="720" height="432" aria-hidden="true"></canvas>${buttons(true)}
     </div>
-    <div class="farRoute" role="group" aria-label="${land.name} stops">${buttons(false)}</div>
+    <div class="farRoute" role="group" aria-label="${tr('map.stops', { land: land.name })}">${buttons(false)}</div>
   </div>
   <div class="farLeaf" aria-live="polite">
-    <small>${land.live ? 'Open' : 'Planned'} ${stop.boss ? 'dungeon' : 'city'} · Lv. ${stop.level}</small>
+    <small>${stop.boss
+      ? land.live ? tr('map.openDungeon') : tr('map.plannedDungeon')
+      : land.live ? tr('map.openCity') : tr('map.plannedCity')} · ${tr('map.level')} ${stop.level}</small>
     <h3>${stop.name}</h3>
     <p>${stop.place}</p>
     <strong>${stop.quest}</strong>
     <div>${stop.task}</div>
     ${
       stop.boss
-        ? `<div class="surveyNote">${stop.counter}</div><button class="framed" data-rehearse>Rehearse · ${stop.boss}</button>`
+        ? `<div class="surveyNote">${stop.counter}</div><button class="framed" data-rehearse>${tr('map.rehearse')} · ${stop.boss}</button>`
         : land.live
-        ? `<div class="surveyNote">${land.travel}</div><button class="framed" data-via-norrveil>Find the icebreaker to Norrveil →</button>`
-        : `<div class="surveyNote">${land.travel}</div><button class="framed" data-way="${j + 1}">Next · ${
+        ? `<div class="surveyNote">${land.travel}</div><button class="framed" data-via-norrveil>${tr('map.icebreaker')} →</button>`
+        : `<div class="surveyNote">${land.travel}</div><button class="framed" data-way="${j + 1}">${tr('map.next')} · ${
             land.stops[j + 1].name
           } →</button>`
     }

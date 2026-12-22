@@ -29,3 +29,33 @@ export function runSlices(work, milliseconds = 4) {
     port2.postMessage(null)
   })
 }
+
+// Share one deterministic builder between the approach, a map preview and
+// the actual crossing. Never attach a partial mesh or build it twice if the
+// player crosses the threshold while an asynchronous slice is queued.
+export function stagedScene(build, onReady) {
+  let work, value, pending
+  function step() {
+    work ??= build()
+    const result = work.next()
+    if (result.done) {
+      value = result.value
+      work = undefined
+    }
+  }
+  function* prepare() {
+    while (!value) {
+      step()
+      if (value) onReady?.(value)
+      else yield
+    }
+  }
+  return {
+    prepare,
+    prime: () => (pending ??= runSlices(prepare(), 2)),
+    finish() {
+      while (!value) step()
+      return value
+    },
+  }
+}

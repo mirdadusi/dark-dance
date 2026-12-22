@@ -116,6 +116,13 @@ export function film(renderer, settings) {
         light.setSize(Math.ceil(w / 2), Math.ceil(h / 2))
         uniforms.pixel.value.set(1 / w, 1 / h)
       },
+      prepare(camera,scene) {
+        renderer.setRenderTarget(light)
+        const bloom = renderer.compileAsync(gather, camera, scene)
+        renderer.setRenderTarget(null)
+        const grade = renderer.compileAsync(develop, camera, scene)
+        return Promise.all([bloom,grade])
+      },
       draw(scene, camera) {
         const { near, far } = camera
         uniforms.ndc.value.set((far * near) / (far - near), far / (far - near))
@@ -165,7 +172,10 @@ export function film(renderer, settings) {
       const previous = renderer.getRenderTarget()
       try {
         renderer.setRenderTarget(frame?.world ?? null)
-        return renderer.compileAsync(next, camera, scene)
+        const pass = renderer.compileAsync(next, camera, scene)
+        if (!frame || frame.ready) return pass
+        frame.ready = frame.prepare(camera, scene)
+        return Promise.all([pass, frame.ready])
       } finally {
         renderer.setRenderTarget(previous)
       }

@@ -11,9 +11,13 @@ function visit(file) {
   const name = relative(fileURLToPath(root), fileURLToPath(file))
   if (seen.has(name)) return
   seen.add(name)
+  if (name.endsWith('.json')) {
+    JSON.parse(readFileSync(file, 'utf8'))
+    return
+  }
   const module = new SourceTextModule(readFileSync(file, 'utf8'), { identifier: name })
   for (const entry of module.dependencySpecifiers) {
-    if (entry.startsWith('.') && entry.endsWith('.js')) visit(new URL(entry, file))
+    if (entry.startsWith('.') && (entry.endsWith('.js') || entry.endsWith('.json'))) visit(new URL(entry, file))
     else seen.add(entry)
   }
 }

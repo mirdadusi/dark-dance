@@ -4,19 +4,20 @@
 export function terrainCache(makeTile, dispose, waystones = []) {
   // Town arrivals can be instantaneous. Spend spare slots only after
   // covering the full local view, under the same hard ceiling of 42.
-  const popular = []
-  for (const { x, z } of waystones) {
-    for (let i = Math.floor((x - 23) / 24); i <= Math.floor((x + 23) / 24); i++) {
-      for (let j = Math.floor((z - 23) / 24); j <= Math.floor((z + 23) / 24); j++) {
-        const d = Math.hypot(
-          Math.max(0, Math.abs(24 * i + 12 - x) - 12),
-          Math.max(0, Math.abs(24 * j + 12 - z) - 12),
-        )
-        if (d < 23) popular.push({ key: i + ',' + j, i, j, distance: Infinity, priority: d })
+  function patch(x, z, reach) {
+    const tickets = []
+    for (let i = Math.floor((x - reach) / 24); i <= Math.floor((x + reach) / 24); i++) {
+      for (let j = Math.floor((z - reach) / 24); j <= Math.floor((z + reach) / 24); j++) {
+        const dx = Math.max(0, Math.abs(x - (24 * i + 12)) - 12)
+        const dz = Math.max(0, Math.abs(z - (24 * j + 12)) - 12)
+        const distance = Math.hypot(dx, dz)
+        if (distance < reach) tickets.push({ key: i + ',' + j, i, j, distance })
       }
     }
+    return tickets.sort((a, b) => a.distance - b.distance)
   }
-  popular.sort((a, b) => a.priority - b.priority)
+  const popular = waystones.flatMap(({ x, z }) => patch(x, z, 23)).sort((a, b) => a.distance - b.distance)
+  let travel = []
   const tiles = new Map()
   let queue = []
   let previousX = Infinity
@@ -27,15 +28,15 @@ export function terrainCache(makeTile, dispose, waystones = []) {
     previousX = x
     previousZ = z
     const desired = new Map()
-    const reach = 56
-    for (let i = Math.floor((x - reach) / 24); i <= Math.floor((x + reach) / 24); i++) {
-      for (let j = Math.floor((z - reach) / 24); j <= Math.floor((z + reach) / 24); j++) {
-        const dx = Math.max(0, Math.abs(x - (24 * i + 12)) - 12)
-        const dz = Math.max(0, Math.abs(z - (24 * j + 12)) - 12)
-        const distance = Math.hypot(dx, dz)
-        if (distance > reach) continue
-        const key = i + ',' + j
-        desired.set(key, { key, i, j, distance })
+    if (Number.isFinite(x)) {
+      for (const ticket of patch(x, z, 56)) desired.set(ticket.key, ticket)
+    }
+    // An explicit travel target has priority over speculative town preloads.
+    // The local catchment stays reserved, even when retargeted mid-slice.
+    for (const list of [travel, popular]) {
+      for (const ticket of list) {
+        if (desired.size >= 42) break
+        if (!desired.has(ticket.key)) desired.set(ticket.key, { ...ticket, distance: Infinity })
       }
     }
     queue = []
@@ -63,13 +64,20 @@ export function terrainCache(makeTile, dispose, waystones = []) {
       dispose(tiles.get(key))
       tiles.delete(key)
     }
-    for (const ticket of popular) {
-      if (tiles.size + queue.length >= 42) break
-      if (desired.has(ticket.key) || tiles.has(ticket.key)) continue
-      desired.set(ticket.key, ticket)
-      queue.push(ticket)
-    }
     if (work && !desired.has(work.key)) work = undefined
+  }
+
+  function advance(index, urgent) {
+    const next = queue[index]
+    if (work?.key !== next.key) work = { key: next.key, iterator: makeTile(next.i, next.j) }
+    let part = work.iterator.next()
+    if (urgent) while (!part.done) part = work.iterator.next()
+    if (!part.done) return false
+    part.value.visible = next.distance < 46
+    tiles.set(next.key, part.value)
+    queue.splice(index, 1)
+    work = undefined
+    return true
   }
 
   function movePatch(x, z, staging = false) {
@@ -79,15 +87,7 @@ export function terrainCache(makeTile, dispose, waystones = []) {
       // most one tile per frame, or a third of a tile for distant preloads.
       const close = queue[0].distance < 23
       const index = work && !close ? queue.findIndex((q) => q.key === work.key) : 0
-      const next = queue[index]
-      if (work?.key !== next.key) work = { key: next.key, iterator: makeTile(next.i, next.j) }
-      let part = work.iterator.next()
-      if (!staging && next.distance < 38) while (!part.done) part = work.iterator.next()
-      if (!part.done) break
-      part.value.visible = next.distance < 46
-      tiles.set(next.key, part.value)
-      queue.splice(index, 1)
-      work = undefined
+      if (!advance(index, !staging && queue[index].distance < 38)) break
       if (staging || !close) break
     }
   }
@@ -97,6 +97,22 @@ export function terrainCache(makeTile, dispose, waystones = []) {
     while (previousX === x && previousZ === z && queue[0]?.distance < 23) {
       movePatch(x, z, true)
       yield
+    }
+  }
+  movePatch.prime = function* (x, z) {
+    const tickets = patch(x, z, 23)
+    travel = tickets
+    if (tickets.every(({ key }) => tiles.has(key))) return
+    plan(previousX, previousZ)
+    for (const ticket of tickets) {
+      while (tickets === travel && !tiles.has(ticket.key)) {
+        const index = queue.findIndex((q) => q.key === ticket.key)
+        if (index < 0) break
+        // Complete already-started tiles rather than spinning up a second
+        // generator while a foreground frame is filling the visible patch.
+        advance(work ? queue.findIndex((q) => q.key === work.key) : index, false)
+        yield
+      }
     }
   }
   return movePatch

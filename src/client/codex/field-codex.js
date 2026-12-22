@@ -1,3 +1,4 @@
+import { t as tr } from '../../i18n/index.js'
 import { turnModel } from './study-controls.js'
 import { likeness } from '../../core/lineage.js'
 import { BESTIARY, SPELLS, spellFor } from '../../core/sim.js'
@@ -7,47 +8,47 @@ export const entries = [
   {
     kind: 'knight',
     art: 'knight',
-    tag: 'Shield guard',
-    tell: 'The shield rises first. Watch the sword arm draw back behind the rim.',
+    tag: tr('world.shieldGuard'),
+    tell: tr('world.theShieldRisesFirstWatchThe'),
     counter:
-      'Step clear of the marked circle as the blade rises. Cast Frost Nova to interrupt the blow, then shatter the ice with Arc Bolt.',
+      tr('world.stepClearOfTheMarkedCircle'),
   },
   {
     kind: 'archer',
     art: 'archer',
-    tag: 'Bow hunter',
-    tell: 'The bow bends and the hunter fixes an arrow on your position.',
+    tag: tr('world.bowHunter'),
+    tell: tr('world.theBowBendsAndTheHunter'),
     counter:
-      'Move across the line of fire as the string pulls taut. Close the gap while the hunter backs away.',
+      tr('world.moveAcrossTheLineOfFire'),
   },
   {
     kind: 'wraith',
     art: 'wraith',
-    tag: 'Winged revenant',
-    tell: 'The wings lift and the skull dips before a close strike.',
-    counter: 'Leave room behind you. Freeze the Hollow as it closes, or Blink clear before it reaches you.',
+    tag: tr('world.wingedRevenant'),
+    tell: tr('world.theWingsLiftAndTheSkull'),
+    counter: tr('world.leaveRoomBehindYouFreezeThe'),
   },
   {
     kind: 'mage',
     art: 'woman',
-    tag: 'Mage  ·  Ice',
+    tag: tr('world.mageIce'),
     spell: 2,
     armor: 6,
     weapon: 6,
-    tell: 'A low sweep of the staff sends frost out in a ring.',
+    tell: tr('world.aLowSweepOfTheStaff'),
     counter:
-      'Wait for enemies to gather within reach. The freeze breaks a windup, and an Arc Bolt against a frozen foe deals double damage.',
+      tr('world.waitForEnemiesToGatherWithin'),
   },
   {
     kind: 'mage',
     art: 'man',
-    tag: 'Mage  ·  Storm',
+    tag: tr('world.mageStorm'),
     spell: 4,
     armor: 5,
     weapon: 5,
-    tell: 'The staff rises overhead as the mage gathers lightning.',
+    tell: tr('world.theStaffRisesOverheadAsThe'),
     counter:
-      'Strike a group as it gathers around a single target. Keep enough mana in reserve to Blink out of danger.',
+      tr('world.strikeAGroupAsItGathers'),
   },
 ]
 const name = (e) => (e.kind === 'mage' ? SPELLS[e.spell].name : BESTIARY[e.kind].name)
@@ -90,17 +91,17 @@ export function mageStudy(p, spell) {
   return attackStudy({ kind: 'mage', spell, art: appearance, weapon, armor, gear })
 }
 const motions = [
-  'Watch the wrist turn as the bolt leaves the hand.',
-  'The mage plants a foot and drives the staff forward.',
-  'A broad sweep carries the frost outwards.',
-  'The mage gathers low before slipping through the veil.',
-  'The raised staff draws the storm down through the shoulders.',
+  tr('world.watchTheWristTurnAsThe'),
+  tr('world.theMagePlantsAFootAnd'),
+  tr('world.aBroadSweepCarriesTheFrost'),
+  tr('world.theMageGathersLowBeforeSlipping'),
+  tr('world.theRaisedStaffDrawsTheStorm'),
 ]
 function myEntry(p, spell) {
   const ability = spellFor(p, spell)
   return {
     kind: 'mage',
-    tag: 'Your mage · ' + (p.level < ability.level ? 'Unlocks at Lv. ' + ability.level : 'Equipped gear'),
+    tag: `${tr('world.yourMage')} ` + (p.level < ability.level ? `${tr('world.unlocksAtLv')} ` + ability.level : tr('world.equippedGear')),
     spell,
     ability,
     tell: motions[spell],
@@ -112,19 +113,19 @@ export function profile(e) {
     ability = e.ability ?? SPELLS[e.spell]
   const stats = foe
     ? [
-        ['Windup', Math.round(foe.delay * 1000) + ' ms'],
-        ['Reach', foe.reach + ' m'],
-        ['Recovery', foe.cd + ' s'],
+        [tr('world.windup'), Math.round(foe.delay * 1000) + ' ms'],
+        [tr('world.reach'), foe.reach + ' m'],
+        [tr('world.recovery'), foe.cd + ' s'],
       ]
     : [
-        ['Mana', ability.cost],
-        ['Range', ability.range + ' m'],
-        ['Cooldown', ability.cd + ' s'],
+        [tr('world.mana3'), ability.cost],
+        [tr('world.range'), ability.range + ' m'],
+        [tr('world.cooldown'), ability.cd + ' s'],
       ]
   return `<small>${e.tag}</small><h3>${name(e)}</h3>
  <dl>${stats.map(([stat, value]) => `<div><dt>${stat}</dt><dd>${value}</dd></div>`).join('')}</dl>
  <p class="tell">${e.tell}</p>
- <strong>${foe ? 'How to evade' : 'How to cast'}</strong><p>${e.counter}</p>`
+ <strong>${foe ? tr('world.howToEvade') : tr('world.howToCast')}</strong><p>${e.counter}</p>`
 }
 export function codex() {
   return `<div class="folio">
@@ -133,7 +134,7 @@ export function codex() {
  <div class="studyActor" hidden><canvas></canvas></div>
  </div>
  <div class="studyCopy">
- <div class="studyTabs" role="group" aria-label="Combat studies">${entries
+ <div class="studyTabs" role="group" aria-label="${tr('world.combatStudies')}">${entries
    .map(
      (e, i) =>
        `<button data-study="${i}" class="study-${e.art}" title="${name(e)}" aria-label="${name(
@@ -142,15 +143,15 @@ export function codex() {
    )
    .join(
      '',
-   )}<button data-self-study title="Your mage" aria-label="Your mage"><i class="likeness"></i></button></div>
- <div class="studySpells" hidden role="group" aria-label="Preview your spells">${SPELLS.map(
+   )}<button data-self-study title="${tr('world.yourMage2')}" aria-label="${tr('world.yourMage2')}"><i class="likeness"></i></button></div>
+ <div class="studySpells" hidden role="group" aria-label="${tr('world.previewYourSpells')}">${SPELLS.map(
    (a, i) =>
      `<button data-replay="${i}" title="${a.name}" aria-label="${a.name}"><span class="tile" data-tile="${i}"></span></button>`,
  ).join('')}</div>
  <div aria-live="polite" class="studyText"></div>
  <div class="studyTools">
- <button class="framed" data-model>View attack</button>
- <button class="framed" data-slow aria-pressed="false" hidden>½ speed</button>
+ <button class="framed" data-model>${tr('world.viewAttack')}</button>
+ <button class="framed" data-slow aria-pressed="false" hidden>${tr('world.speed')}</button>
  </div>
  </div></div>`
 }
@@ -182,7 +183,7 @@ export function mountCodex(panel, studio, hero) {
     find('.studyText').innerHTML = profile(e)
     actor.hidden = !showModel
     art.hidden = showModel
-    toggle.textContent = personal ? 'Replay cast' : showModel ? 'View portrait' : 'View attack'
+    toggle.textContent = personal ? tr('world.replayCast') : showModel ? tr('world.viewPortrait') : tr('world.viewAttack')
     toggle.setAttribute('aria-pressed', String(showModel))
     slow.hidden = !showModel
     if (showModel) {
@@ -196,7 +197,7 @@ export function mountCodex(panel, studio, hero) {
       }
       gear.study.rate = slow.getAttribute('aria-pressed') === 'true' ? 0.5 : 1
       const canvas = find('canvas')
-      canvas.ariaLabel = name(e) + ' · drag or use arrow keys to rotate'
+      canvas.ariaLabel = name(e) + ` ${tr('world.dragOrUseArrowKeysTo')}`
       actor.tabIndex = 0
       studio.show(canvas, e.kind, gear)
     }

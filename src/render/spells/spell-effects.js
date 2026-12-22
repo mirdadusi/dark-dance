@@ -1,3 +1,5 @@
+import { glowMaterial as material, shards, stamp } from './crystal.js'
+import { duelEffects } from './duel-effects.js'
 import { weaponTrail } from './weapon-trail.js'
 import * as T from 'three'
 import { lightning, shockwave, stream } from './sorcery.js'
@@ -6,7 +8,6 @@ import { halo } from '../realm.js'
 const { sin, cos, PI, random } = Math
 const tau = PI * 2
 const up = new T.Vector3(0, 1, 0)
-const pose = new T.Object3D()
 
 // A pair of continuous tapered strands in one draw call. The same geometry
 // is aligned to the missile axis, a Blink path or the vertical of a vortex.
@@ -42,27 +43,6 @@ function coilGeometry(funnel) {
 }
 const helix = coilGeometry(false),
   vortex = coilGeometry(true)
-const crystal = new T.OctahedronGeometry(1)
-const positions = crystal.attributes.position
-const light = []
-for (let i = 0; i < positions.count; i++) {
-  const intensity =
-    [1.54, 0.48, 1, 0.32, 0.82, 0.22, 1.38, 0.38][Math.floor(i / 3)] + Math.abs(positions.getY(i)) * 0.5
-  light.push(intensity, intensity, intensity)
-}
-crystal.setAttribute('color', new T.Float32BufferAttribute(light, 3))
-function material(color, side = T.FrontSide) {
-  return new T.MeshBasicMaterial({
-    color,
-    side,
-    vertexColors: true,
-    transparent: true,
-    depthWrite: false,
-    toneMapped: false,
-    blending: T.AdditiveBlending,
-    forceSinglePass: true,
-  })
-}
 function coil(color, funnel = false) {
   const mesh = new T.Mesh(funnel ? vortex : helix, material(color, T.DoubleSide))
   const group = new T.Group()
@@ -82,19 +62,6 @@ function wind(group, angle, r, h, opacity = 1) {
   first.position.set(-r, h, 0)
   last.position.set(r, h, 0)
   first.material.opacity = last.material.opacity = opacity
-}
-function shards(color, n) {
-  const mesh = new T.InstancedMesh(crystal, material(color), n)
-  mesh.instanceMatrix.setUsage(T.DynamicDrawUsage)
-  mesh.frustumCulled = false
-  return mesh
-}
-function stamp(mesh, i, x, y, z, width, height, angle, lean) {
-  pose.position.set(x, y, z)
-  pose.rotation.set(lean, angle, 0, 'YXZ')
-  pose.scale.set(width, height, width)
-  pose.updateMatrix()
-  mesh.setMatrixAt(i, pose.matrix)
 }
 function align(obj, dir) {
   obj.quaternion.setFromUnitVectors(up, dir.clone().normalize())
@@ -172,6 +139,7 @@ export function styleMissile(obj, bolt, color) {
 }
 
 export function spellEffects(effect, settings = { quality: 1 }) {
+  const duel = duelEffects(effect, settings)
   function sweep(actor, color, duration) {
     weaponTrail(effect, actor, material(color, T.DoubleSide), duration)
   }
@@ -325,5 +293,5 @@ export function spellEffects(effect, settings = { quality: 1 }) {
     })
     burst(where, color, 2.2, 0.76, 22)
   }
-  return { cast, blink, impact, arcHit, portal, sweep }
+  return { cast, blink, impact, arcHit, portal, sweep, duel }
 }

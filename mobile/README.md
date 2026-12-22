@@ -8,6 +8,8 @@ Sign out before switching devices, then sign in with the original public mage na
 
 The clients support portrait and landscape, safe areas and a retry screen for failed loads. A broken game socket returns the player to the game's sign-in flow. The clients do not collect credentials or request storage, camera, contact or location permissions. The Android back action opens the pause menu or backs out of the active panel.
 
+**0.30.0 · Words of the Vale** adds English and Czech in the remote game. Choose a language at sign-in or in Settings. Each web view keeps its own preference. The game still uses the original high-detail assets, adjustable graphics and touch controls. The app package version is unchanged.
+
 **0.29.0 · The Cinder Ring** adds a jump button to the right of the play area. Use a second finger to jump while steering. Choose **Menu → First steps** for an optional guide. The ring and roster work through the same HTTPS client. Use an account’s original name to sign in, then choose a character. Scene resolution and shadows are saved in that device’s web view. The service worker can reuse fingerprinted textures where supported. The clients still require a network connection to load the game.
 
 **0.28.0 · Steady Stride** changes the game delivered to the existing web views. Pinch or spread two fingers over the world to zoom. Try steering with one thumb and orbiting or casting with the other. Compare the recent frame readout in Settings after rotating the display. See the [device budget and test plan](../vault/guide/frame-time.md). The native launcher version remains separate from the game version.

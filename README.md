@@ -1,8 +1,16 @@
-# Dark Dance · The Cinder Ring
+# Dark Dance · Words of the Vale
 
 Dark Dance is a dark fantasy action RPG for the browser, Android and iOS. Explore the Vale as a mage, learn one of six schools of magic and defend the cities when the blood moon rises. Play solo, invite a private party or meet other players in one persistent world.
 
 **[Play online](https://relax.inspaired.tech/dark-dance/)** · [Download version 0.10.0](https://github.com/mirdadusi/dark-dance/releases/tag/v0.10.0) · [Controls](#controls) · [Hosting](#host-online) · [Licenses and credits](#licenses-and-credits)
+
+## Words of the Vale · 0.30.0
+
+Choose **English** or **Čeština** at sign-in. In a journey, open **Settings → Language** and confirm **Save & return to title**. Names, places, signature spells, items and player chat stay recognizable across both languages. Each device remembers its own choice.
+
+In a duel, cast **Frost Nova** just before a direct Arc Bolt or Fireball reaches you. It catches one shot during the first half-second. Land a counter by casting **Arc Bolt** within two seconds for 50% extra damage. Dodge explosions and extra relic shots. Press **F2** for the training ring.
+
+City gates, dungeons and the first visible frame now prepare geometry and GPU resources in stages. The graphics controls and high-detail assets are unchanged. See [what was measured](vault/evidence/words.md) and [how to extend the language catalogs](vault/guide/languages.md). Run `npm run check:i18n` before submitting translations.
 
 ## The Cinder Ring · 0.29.0
 
@@ -656,7 +664,7 @@ See [ARTWORK.md](ARTWORK.md) for asset provenance, generation prompts, texture l
 
 ### The Brine Bride
 
-Open the [Vaultbench project](vault/projects/dark-dance.md). Run `npm run check:vault` and `npm run test:bdd` for the 58 requirements and 121 scenarios. Run `node --test tests/eirn.test.js tests/eirn-network.test.js tests/ascent.test.js` for solo, staged two-client and progression checks. After building, run `node tests/eirn-browser.mjs` and `node tests/ascent-browser.mjs`. See [verification scope](vault/evidence/brine-bride.md). Public admission stays at 200.
+Open the [Vaultbench project](vault/projects/dark-dance.md). Run `npm run check:vault` and `npm run test:bdd` for the 63 requirements and 131 scenarios. Run `node --test tests/eirn.test.js tests/eirn-network.test.js tests/ascent.test.js` for solo, staged two-client and progression checks. After building, run `node tests/eirn-browser.mjs` and `node tests/ascent-browser.mjs`. See [verification scope](vault/evidence/brine-bride.md). Public admission stays at 200.
 
 ### Drowned Horizon · 0.16
 

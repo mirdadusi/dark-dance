@@ -1,3 +1,4 @@
+import { t as tr } from '../i18n/index.js'
 import { rifts, RIFT_RANGE } from '../expeditions/rifts/rifts.js'
 import { arenaZone, ring as arena } from '../world/arena.js'
 import { finishNow, runSlices } from '../render/slices.js'
@@ -735,7 +736,7 @@ function roomPlaces(p, i, index) {
     ...storyProps
       .filter((o) => o.building === i)
       .map((o) => ({ ...o, kind: 'seal', done: mask & (1 << o.index), accent: b.color, label: [0, -2.05] })),
-    { ...entrance(index), kind: 'exit', name: 'Exit', accent: '#afdcec', label: [0, 2.4] },
+    { ...entrance(index), kind: 'exit', name: tr('map.exit'), accent: '#afdcec', label: [0, 2.4] },
   ]
 }
 
@@ -976,7 +977,7 @@ function cavePlaces(world, p, c, index) {
     ...(boss
       ? [{ ...boss, kind: 'boss', name: boss.name.split(',')[0], label: [0, 2.1], accent: '#ef7173' }]
       : []),
-    { ...entrance(index), kind: 'exit', name: 'Exit', label: [0, 2.1], accent: '#fff1c6' },
+    { ...entrance(index), kind: 'exit', name: tr('map.exit'), label: [0, 2.1], accent: '#fff1c6' },
   ]
 }
 function waterfallPlaces(i) {
@@ -986,7 +987,7 @@ function waterfallPlaces(i) {
     { ...elders[i], kind: 'village', accent: '#ead89c', label: [4, 0] },
     { ...CAVES[i], kind: 'door', accent: f.color, label: [0, -2.16] },
     { ...springs[i], kind: 'seal', accent: '#95eaf6', label: [-1, 2.34] },
-    { ...f, kind: 'home', name: f.name + ' waystone', accent: '#ecd194', label: [0, 2.16] },
+    { ...f, kind: 'home', name: tr('map.waystone', { place: f.name }), accent: '#ecd194', label: [0, 2.16] },
   ]
 }
 
@@ -1061,14 +1062,14 @@ function interiorDestinations(world, index) {
     ? {
         ...throne(index),
         kind: 'castle',
-        name: banner?.name || 'Throne',
+        name: banner?.name || tr('map.throne'),
         accent: banner?.color || '#e7cd92',
         label: [0, -3.65],
       }
     : {
         ...(boss || bossPoint(d)),
         kind: world.dungeons[d] ? 'exit' : 'boss',
-        name: world.dungeons[d] ? 'Return rift' : DUNGEONS[d].boss,
+        name: world.dungeons[d] ? tr('map.rift') : DUNGEONS[d].boss,
         label: [0, -2.35],
       }
   const wings = castle
@@ -1087,7 +1088,7 @@ function interiorDestinations(world, index) {
   return [
     goal,
     ...wings,
-    { ...entrance(index), kind: 'exit', name: 'Exit', accent: '#afdcec', label: [0, castle ? 3.8 : 2.1] },
+    { ...entrance(index), kind: 'exit', name: tr('map.exit'), accent: '#afdcec', label: [0, castle ? 3.8 : 2.1] },
   ]
 }
 
@@ -1268,7 +1269,7 @@ export function drawMap(canvas, world, id, big = false, cameraYaw = 0, town = -1
                 ...cityDoors(town),
                 {
                   ...VILLAGES[town],
-                  name: 'Market square',
+                  name: tr('map.market'),
                   kind: 'village',
                   accent: '#f2ce85',
                   label: [0, 2.45],

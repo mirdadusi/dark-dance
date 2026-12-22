@@ -1,3 +1,4 @@
+import { t as tr, message, label as localName } from '../../i18n/index.js'
 import { atVeyra } from '../dhoram/dhoram.js'
 import { stops, orsavaZone, inOrsava, sunRegion } from './orsava-plan.js'
 import { atScar, nearStop, scar, guideSafe, stopAction, inArena, sunSpeed } from './orsava.js'
@@ -11,23 +12,23 @@ export function bargeButton(p, free) {
     command: 'barge:0',
     style: 'sun',
     destination: 'Orsava',
-    crossing: 'Cross to Cinder Steps',
+    crossing: tr('journey.orsava.crossToCinderSteps'),
     levels: '19–23',
   })
 }
 export function sunPrompt(w, p) {
-  if (atScar(p)) return ['barge:0', 'Board the barge to Orsava']
+  if (atScar(p)) return ['barge:0', tr('journey.orsava.boardTheBargeToOrsava')]
   if (!inOrsava(p.x)) return
-  if(atVeyra(p))return ['cage:0','Board the freight cage to Dhoram']
+  if(atVeyra(p))return ['cage:0',tr('journey.orsava.boardTheFreightCageToDhoram')]
   const i = station(p)
   if (i === -1) return
-  if (speakers[i]) return ['compass', 'Talk to ' + stops[i].name]
-  const label = stopAction(w, p, i)
+  if (speakers[i]) return ['compass', tr('quest.tales.talkTo') + localName(stops[i].name)]
+  const label = message(stopAction(w, p, i))
   if (label) return [i ? 'sun:' + i : 'barge:1', label]
   if (i === 4 || i === 9)
-    return ['compass', i === 4 ? 'Kiln sealed · Read compass' : 'Court sealed · Read compass']
+    return ['compass', i === 4 ? tr('journey.orsava.kilnSealedReadCompass') : tr('journey.orsava.courtSealedReadCompass')]
 }
-const quest = ['Find Nima', 'Kiln of Mirrors', 'A Furnace for the Sun']
+const quest = [tr('quest.orsava.findNima'), 'Kiln of Mirrors', tr('quest.orsava.aFurnaceForTheSun')]
 const seconds = (t) => Math.max(0, Math.ceil(t)) + 's'
 export function sunTask(w, p) {
   const zone = orsavaZone(p.x)
@@ -36,59 +37,59 @@ export function sunTask(w, p) {
   const go = (i, hint, name = quest[q < 3 ? 0 : q === 3 ? 1 : 2]) => ({ i, name, hint })
   if (zone === 1) {
     if (kiln.fighting) {
-      if (!inArena(p, zone)) return go(8, 'Join the fight beyond the lock', quest[1])
+      if (!inArena(p, zone)) return go(8, tr('journey.orsava.joinTheFightBeyondTheLock'), quest[1])
       if (kiln.echo > 0)
         return go(
           8,
-          'Leave the ' + ['west', 'middle', 'east'][kiln.lane] + ' lane · ' + seconds(kiln.echo),
-          ['Bolt', 'Fire', 'Frost', '', 'Storm'][kiln.spell] + ' reflection',
+          tr('journey.orsava.leaveThe') + [tr('journey.book.west'), tr('journey.book.middle'), tr('journey.book.east')][kiln.lane] + tr('journey.orsava.lane') + seconds(kiln.echo),
+          ['Bolt', 'Fire', 'Frost', '', 'Storm'][kiln.spell] + tr('journey.orsava.reflection'),
         )
-      return go(8, 'Strike the Many-Faced One', 'Dodge the reflection')
+      return go(8, tr('journey.orsava.strikeTheManyFacedOne'), tr('journey.orsava.dodgeTheReflection'))
     }
     const i = mirrors.findIndex((n) => n < 2)
     if (i >= 0)
-      return go(6 + i, 'Turn the ' + stops[6 + i].name.toLowerCase() + ' · ' + mirrors[i] + '/2', quest[1])
-    if (q > 3) return go(5, 'Return to Veyra', 'Kiln cleared')
+      return go(6 + i, tr('journey.eirn.turnThe') + localName(stops[6 + i].name).toLowerCase() + ' · ' + mirrors[i] + '/2', quest[1])
+    if (q > 3) return go(5, tr('quest.orsava.returnToVeyra'), tr('journey.orsava.kilnCleared'))
     return go(
       8,
-      kiln.until > w.time ? 'Lock resets in ' + seconds(kiln.until - w.time) : 'Open the copper lock',
+      kiln.until > w.time ? tr('journey.orsava.lockResetsIn') + seconds(kiln.until - w.time) : tr('journey.orsava.openTheCopperLock'),
     )
   }
   if (zone === 2) {
     if (court.fighting) {
-      if (!inArena(p, zone)) return go(11, 'Join the fight at the cage')
-      if (court.open > 0) return go(11, 'Strike Azra · ' + seconds(court.open), 'Cage broken')
+      if (!inArena(p, zone)) return go(11, tr('journey.orsava.joinTheFightAtTheCage'))
+      if (court.open > 0) return go(11, tr('journey.orsava.strikeAzra') + seconds(court.open), tr('journey.orsava.cageBroken'))
       return go(
         12 + court.anchor,
         p.tether
-          ? 'Hold still until the turn'
+          ? tr('journey.orsava.holdStillUntilTheTurn')
           : court.held
-          ? 'Ally anchored · Stand ready'
-          : 'Hold the ' + stops[12 + court.anchor].name.toLowerCase(),
-        'Inversion · ' + seconds(court.turn),
+          ? tr('journey.orsava.allyAnchoredStandReady')
+          : tr('quest.orsava.holdThe') + localName(stops[12 + court.anchor].name).toLowerCase(),
+        tr('journey.orsava.inversion') + seconds(court.turn),
       )
     }
-    if (q > 4) return go(10, 'Return to Veyra', 'Court cleared')
+    if (q > 4) return go(10, tr('quest.orsava.returnToVeyra'), tr('journey.orsava.courtCleared'))
     return go(
       11,
       court.until > w.time
-        ? 'Cage resets in ' + seconds(court.until - w.time)
-        : 'Awaken Azra at the solar cage',
+        ? tr('journey.orsava.cageResetsIn') + seconds(court.until - w.time)
+        : tr('journey.orsava.awakenAzraAtTheSolarCage'),
     )
   }
-  if (!q) return go(1, 'Meet Glassmaker Iven')
-  if (q === 1) return go(2, guideSafe(w) ? 'Speak with Nima' : 'Slay the mirror hounds')
-  if (q === 2) return go(3, 'Take the compass to Sada')
-  if (q === 3) return go(4, 'Enter the west gate')
-  if (q === 4) return go(9, 'Enter the east gate')
-  if (q === 5) return go(1, 'Bring the ember to Iven')
-  return go(0, 'Sail home or challenge the lords', 'Sun-etched mantle')
+  if (!q) return go(1, tr('journey.orsava.meetGlassmakerIven'))
+  if (q === 1) return go(2, guideSafe(w) ? tr('journey.orsava.speakWithNima') : tr('journey.orsava.slayTheMirrorHounds'))
+  if (q === 2) return go(3, tr('journey.orsava.takeTheCompassToSada'))
+  if (q === 3) return go(4, tr('journey.orsava.enterTheWestGate'))
+  if (q === 4) return go(9, tr('journey.orsava.enterTheEastGate'))
+  if (q === 5) return go(1, tr('journey.orsava.bringTheEmberToIven'))
+  return go(0, tr('journey.orsava.sailHomeOrChallengeTheLords'), 'Sun-etched mantle')
 }
 export function sunObjective(w, p) {
-  if(atVeyra(p))return ['Dhoram · Lv. 32–37','Freight cage to Karstwatch']
+  if(atVeyra(p))return [tr('journey.orsava.dhoramLv3237'),tr('journey.orsava.freightCageToKarstwatch')]
   const task = sunTask(w, p)
   const road = orsavaZone(p.x) === 0 && Math.abs(p.z) < 24
-  return [road ? (sunSpeed(p, w.time) < 5 ? 'Hot sand · Find shade' : 'In the shade') : task.name, task.hint]
+  return [road ? (sunSpeed(p, w.time) < 5 ? tr('journey.orsava.hotSandFindShade') : tr('journey.orsava.inTheShade')) : task.name, task.hint]
 }
 export function compassSpeaker(p) {
   const i = station(p)
@@ -100,7 +101,7 @@ export function compassBook(w, p) {
     voice = compassSpeaker(p)
   const chapter = q < 3 ? 0 : q === 3 ? 1 : 2
   const goal = sunTask(w, p)
-  const action = speakers[i] && stopAction(w, p, i)
+  const action = speakers[i] && message(stopAction(w, p, i))
   const reward = [
     [160, 330],
     [210, 420],
@@ -109,55 +110,55 @@ export function compassBook(w, p) {
   const dialogue = {
     iven:
       q === 6
-        ? 'At dusk, look up. There’s only one shadow at your feet again.'
+        ? tr('journey.orsava.atDuskLookUpTheresOnly')
         : q === 5
-        ? 'Feel how light it is. All that grief, and it fits in the palm of my hand. Let me set it in your mantle.'
-        : 'I counted three shadows this morning. One was mine. Two were hounds made of glass. My guide Nima went after them.',
+        ? tr('journey.orsava.feelHowLightItIsAll')
+        : tr('journey.orsava.iCountedThreeShadowsThisMorning'),
     nima:
       q === 0
-        ? 'Iven sent you? No? Then go south and ask him what’s hunting me.'
+        ? tr('journey.orsava.ivenSentYouNoThenGo')
         : q === 1 && !guideSafe(w)
-        ? 'Behind you! Look for the ripple where the sand turns to glass.'
-        : 'Take my compass. The needle is a sliver of the first mirror. Sada will know which way to turn it.',
+        ? tr('journey.orsava.behindYouLookForTheRipple')
+        : tr('journey.orsava.takeMyCompassTheNeedleIs'),
     sada:
       q < 2
-        ? 'My people made the mirrors beneath Veyra. I need Nima’s compass to open the Kiln.'
+        ? tr('journey.orsava.myPeopleMadeTheMirrorsBeneath')
         : q <= 3
-        ? 'We dark elves kept the city cool by turning its light into the river. Then Azra asked us to make a second sun.'
-        : 'One of you must hold the anchor when the court turns. Let the beam pass through the copper and the cage will shatter.',
+        ? tr('journey.orsava.weDarkElvesKeptTheCity')
+        : tr('journey.orsava.oneOfYouMustHoldThe'),
   }
   const guide = [
-    'Follow the moving shade north. Defeat the mirror hounds, speak with Nima and carry her compass to Sada in Veyra.',
-    'Turn each mirror twice. Open the copper lock and fight beyond it. Your spells return across a marked lane. Move clear before the flash.',
-    'Use the glowing anchor and stay beside it until the court turns. One mage can protect the party. Strike Azra for fourteen seconds, then switch sides.',
+    tr('journey.orsava.followTheMovingShadeNorthDefeat'),
+    tr('journey.orsava.turnEachMirrorTwiceOpenThe'),
+    tr('journey.orsava.useTheGlowingAnchorAndStay'),
   ][chapter]
   const hint =
     i === 3 && q === 2
-      ? 'Give Sada the glass compass to unseal the Kiln of Mirrors. Its gate stands to the west.'
+      ? tr('journey.orsava.giveSadaTheGlassCompassTo')
       : i === 2 && q === 1 && guideSafe(w)
-      ? 'Help Nima up. Take her compass north to Lenskeeper Sada in Veyra.'
+      ? tr('journey.orsava.helpNimaUpTakeHerCompass')
       : q === 6
-      ? 'Your mantle grants 6 spell power. Both gates remain open for another fight.'
+      ? tr('journey.orsava.yourMantleGrants6SpellPower')
       : q === 5
-      ? 'Return the ember to Iven at Cinder Steps for the Sun-etched Mantle and 6 permanent spell power.'
+      ? tr('journey.orsava.returnTheEmberToIvenAt')
       : guide
   return travelBook(p, {
     style: 'glass',
-    speaker: stops[speakers.indexOf(voice)].name,
+    speaker: localName(stops[speakers.indexOf(voice)].name),
     continent: 'Orsava',
     chapter,
     title: quest[chapter],
     dialogue: dialogue[voice],
     hint,
     reward,
-    claimed: q === 6 && 'Claimed · Sun-etched mantle',
+    claimed: q === 6 && tr('journey.orsava.claimedSunEtchedMantle'),
     action: action && ['sun:' + i, action],
     goal,
   })
 }
 export function compassRoutes(w, p) {
   const connecting = orsavaZone(p.x)===0 ? `<button class="cageCross" data-do="${atVeyra(p)?'cage:0':'guide:sun'+stops.length}" ${p.combat>0?'disabled':''}>
-    ${atVeyra(p)?'Board for Dhoram':'Dhoram · Lv. 32–37'}<small>${atVeyra(p)?'Free crossing to Karstwatch':'Walk to the freight cage in Veyra →'}</small></button>` : ''
+    ${atVeyra(p)?tr('journey.orsava.boardForDhoram'):tr('journey.orsava.dhoramLv3237')}<small>${atVeyra(p)?tr('journey.orsava.freeCrossingToKarstwatch'):tr('journey.orsava.walkToTheFreightCageIn')}</small></button>` : ''
   return routeList(w, p, {
     zone: orsavaZone(p.x),
     points: stops,
@@ -167,7 +168,7 @@ export function compassRoutes(w, p) {
     guide: 'sun',
     gates: [0, 4, 5, 9, 10],
     action: 'compass',
-    label: 'Glass compass · ' + sunRegion(p),
+    label: tr('journey.orsava.glassCompass') + sunRegion(p),
     style: 'sun',
     connecting,
     attribute: 'stop',

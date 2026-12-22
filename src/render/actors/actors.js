@@ -6,6 +6,7 @@ import { lunarMotion } from '../motion/lunar-motion.js'
 import { hueColors, spellColors, castLight } from '../palette.js'
 import { sunSuit, sunMantle, solarMotion } from './solar-regalia.js'
 import { castingHand, castingJoints, castPhrase, rigHand } from './casting-hand.js'
+import { duelMotion } from '../motion/duel-motion.js'
 import { northernSuit, starMantle, cantorMotion } from './northern-regalia.js'
 import { hadrun } from './hadrun.js'
 import { mirrorHound } from './mirror-hound.js'
@@ -30,8 +31,8 @@ import { patternCache } from './pattern-cache.js'
 import { finishNow } from '../slices.js'
 import { MeshBuffer } from './mesh-buffer.js'
 import { finishShader } from './surface-detail.js'
-import { sculpt } from './features.js'
-import { mageHead } from './mage-court.js'
+import { stageSculpt } from './features.js'
+import { stageMageHead } from './mage-court.js'
 import { face, skull, specter, helmDetail } from './portrait.js'
 import { people, craftsman } from './people.js'
 export { npcEyes } from './people.js'
@@ -163,9 +164,19 @@ class Suit extends MeshBuffer {
     for (let i = 0; i < joints.length; i++) this.ids[joints[i]] = i
     this.bone = 'spine'
   }
-  grid(mat, cols, rows, point, loop = false) {
+  // Row bands retain global UVs and index offsets. Only the private
+  // builder sees a strip whose final triangles reference the next band.
+  *stageGrid(mat, cols, rows, point, loop = false) {
     const pitch = loop ? cols : cols + 1
     this.reserve(pitch * (rows + 1))
+    for (let first = 0; first <= rows; first += 6) {
+      this.grid(mat, cols, rows, point, loop, first, Math.min(first + 5, rows))
+      yield
+    }
+  }
+  grid(mat, cols, rows, point, loop = false, first = 0, last = rows) {
+    const pitch = loop ? cols : cols + 1
+    this.reserve(pitch * (last - first + 1))
     const { xyz, paint, finish, joints, weights, indices, ids } = this
     const color = new T.Color(mat[0])
     // Pattern coordinates follow cloth, mail, fur and the rims of forged plates.
@@ -178,7 +189,7 @@ class Suit extends MeshBuffer {
       mat[2] === -3 ||
       mat[2] === -8 ||
       mat[3] === 'iris'
-    for (let i = 0; i <= rows; i++)
+    for (let i = first; i <= last; i++)
       for (let j = 0; j < pitch; j++) {
         const [x, y, z, f = 1, skin = this.bone] = point(j / cols, i / rows, j, i)
         const vertex = this.vertexCount++
@@ -298,12 +309,14 @@ export function riggedMesh(joints, build) {
 // Seamless mottling, scratches and a fine crossed warp in the cloth.
 // The shader samples bind-space coordinates, keeping the detail on the
 // moving surface. Cloth, worn metal and gems render in one draw call.
-function weave() {
+function* weave() {
   const n = 256,
     data = new Uint8Array(n * n * 4)
   let seed = 84651
   const rnd = () => (seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0) / 4294967296
-  const noise = Float32Array.from({ length: n * n }, rnd)
+  const noise = new Float32Array(n * n)
+  for (let i = 0; i < noise.length; i++) noise[i] = rnd()
+  yield
   function sample(x, y, s) {
     const a = Math.floor(x / s),
       b = Math.floor(y / s)
@@ -314,7 +327,8 @@ function weave() {
       y / s - b,
     )
   }
-  for (let y = 0; y < n; y++)
+  for (let y = 0; y < n; y++) {
+    if (y && y % 8 === 0) yield
     for (let x = 0; x < n; x++) {
       const i = (y * n + x) * 4
       data[i] =
@@ -323,6 +337,8 @@ function weave() {
       data[i + 2] = 255 * (0.25 + 0.5 * sample(x, y, 16) + 0.25 * sin((x * PI) / 4) * cos((y * PI) / 4))
       data[i + 3] = 255
     }
+  }
+  yield
   // Pack short directional scratches into the unused alpha channel.
   for (let i = 0; i < 375; i++) {
     const x = rnd() * n,
@@ -344,7 +360,19 @@ function weave() {
   return tex
 }
 
-let fabricTexture
+let fabricTexture, weaving
+function* stageWeave() {
+  // A portrait opened during world loading drains this same job.
+  while (!fabricTexture) {
+    const row = (weaving ??= weave()).next()
+    if (!row.done) yield
+    else {
+      fabricTexture = row.value
+      weaving = undefined
+    }
+  }
+}
+
 function surface(hit, remote, fade = 0, school = '') {
   const level = Math.round(clamp(hit) * 6),
     key = school + (level + (remote ? 7 : 0) + fade * 14)
@@ -359,7 +387,7 @@ function surface(hit, remote, fade = 0, school = '') {
   // Keep the distant ally tint neutral on skin, hair and insignia.
   if (remote) m.color.setRGB(0.968, 0.984, 1.02)
   m.emissive.setRGB(level * 0.044, level * 0.013, level * 0.006)
-  fabricTexture ||= weave()
+  if (!fabricTexture) finishNow(stageWeave())
   m.onBeforeCompile = (shader) => {
     shader.uniforms.weave = { value: fabricTexture }
     shader.uniforms.crest = { value: heraldry(school) }
@@ -373,7 +401,11 @@ function surface(hit, remote, fade = 0, school = '') {
   return m
 }
 
-function cloak(g, cloth, trim, mage, ghost, archer, boss, gem, tier, town = false, distant = false) {
+function cloak(...args) {
+  return finishNow(stageCloak(...args))
+}
+
+function* stageCloak(g, cloth, trim, mage, ghost, archer, boss, gem, tier, town = false, distant = false) {
   const ragged = !mage,
     short = archer || (!mage && !ghost && !boss)
   const span = short ? 0.97 : 1.56
@@ -408,7 +440,7 @@ function cloak(g, cloth, trim, mage, ghost, archer, boss, gem, tier, town = fals
       skin,
     ]
   }
-  g.grid(
+  yield* g.stageGrid(
     mage && !town ? [cloth[0], 0, 0, 'heraldry'] : cloth,
     distant ? 15 : town ? 36 : mage ? 60 : 44,
     distant ? 8 : town ? 14 : mage ? 24 : 16,
@@ -1660,7 +1692,7 @@ function* merchant(g, kind) {
     tovan = kind === 'tovan'
   if (people[kind]) {
     if (kind === 'sister' || kind === 'astronomer' || people[kind].elder)
-      cloak(g, cloth, brass, true, false, false, false, stone, 0, true)
+      yield* stageCloak(g, cloth, brass, true, false, false, false, stone, 0, true)
     torso(g, coat, brass, cloth, stone, true, false, false, false, 0, true)
     yield
     for (const s of [-1, 1]) {
@@ -1683,7 +1715,7 @@ function* merchant(g, kind) {
     yield* craftsman(g, kind)
     return
   }
-  if (ysra || tovan) cloak(g, cloth, ysra ? bright : brass, true, false, false, false, stone, 0, true)
+  if (ysra || tovan) yield* stageCloak(g, cloth, ysra ? bright : brass, true, false, false, false, stone, 0, true)
   torso(g, coat, brass, leather, stone, true, false, false, false, 0)
   yield
   for (const s of [-1, 1]) {
@@ -1691,7 +1723,7 @@ function* merchant(g, kind) {
     yield
   }
   g.bone = 'head'
-  sculpt(g, {
+  yield* stageSculpt(g, {
     skin: c,
     hair: d,
     iris: mara ? 0x77a872 : ysra ? 0x87bcef : tovan ? 0xd4a265 : 0x8c754b,
@@ -1700,6 +1732,7 @@ function* merchant(g, kind) {
     nose: mara ? 0.98 : ysra ? 0.93 : 1.15,
     brow: tovan ? 1.26 : mara ? 0.94 : 1.1,
   })
+  yield
   g.oval(hair, 0, 2.025, -0.038, 0.157, 0.168, 0.158, 14, 8)
   for (const s of [-1, 1]) g.oval(gold, s * 0.141, 1.912, 0.013, 0.01, 0.018, 0.01, 6, 3)
   if (mara || ysra) {
@@ -2218,13 +2251,21 @@ function distantOutfit(lady, weapon, armor, elf, dwarf) {
   return geometry
 }
 
-function headGeometry(lady, close, elf = false, dwarf = false) {
+function headGeometry(...args) {
+  return finishNow(stageHead(...args))
+}
+
+function* stageHead(lady, close, elf = false, dwarf = false) {
   const key = 'mageHead-' + Number(lady) + '-' + Number(close) + (dwarf ? '-dwarf' : elf ? '-elf' : '')
   if (patterns.has(key)) return patterns.get(key)
   const g = new Suit(mageBones)
-  mageHead(g, lady, close, elf, dwarf)
+  yield* stageMageHead(g, lady, close, elf, dwarf)
+  yield
   fitCrown(g)
-  const geometry = g.geometry()
+  yield
+  if (patterns.has(key)) return patterns.get(key)
+  const geometry = yield* g.stageGeometry()
+  if (patterns.has(key)) return patterns.get(key)
   patterns.set(key, geometry)
   return geometry
 }
@@ -2233,20 +2274,26 @@ function outfitKey(kind, weapon, armor, hunt, dungeon, wing, cave, rift, abyss, 
   return [kind, weapon, armor, hunt, dungeon, wing, cave, rift, abyss, rank].join('-') + (sailor ? '-coast' : '')
 }
 
-// Keep the suit private until complete. A portrait or another renderer can
-// populate this cache key while a street resident is being tailored.
-export function* stageResident(kind) {
-  const key = outfitKey(kind, 0, 0)
-  if (Object.hasOwn(residents, kind) && !patterns.has(key)) {
-    const g = new Suit()
-    yield* merchant(g, kind)
+// A partially prepared suit never owns a skeleton or a live mesh. The
+// final step attaches only complete buffers, so cancellation is safe.
+export function* prepareActor(kind) {
+  yield* stageWeave()
+  yield* stageOutfit(kind, 0, 0)
+  yield
+  if (kind === 'mage') {
+    yield* stageHead(false, false)
     yield
-    if (!patterns.has(key)) patterns.set(key, g.geometry())
   }
   return createActor(kind)
 }
 
-function outfit(
+export const stageResident = prepareActor
+
+function outfit(...args) {
+  return finishNow(stageOutfit(...args))
+}
+
+function* stageOutfit(
   kind,
   weapon,
   armor,
@@ -2268,8 +2315,11 @@ function outfit(
     if (north) northernSuit(g, kind === 'cantor', cloak, torso, limbs)
     else if (kind === 'kiln' || kind === 'azra') sunSuit(g, kind === 'azra', cloak, torso, limbs)
     else if (kind === 'vessa') brideSuit(g)
-    else finishNow(merchant(g, kind))
-    const geometry = g.geometry()
+    else yield* merchant(g, kind)
+    yield
+    if (patterns.has(key)) return patterns.get(key)
+    const geometry = yield* g.stageGeometry()
+    if (patterns.has(key)) return patterns.get(key)
     patterns.set(key, geometry)
     return geometry
   }
@@ -2343,13 +2393,21 @@ function outfit(
               ? [rank === 2 ? 0xd887fc : 0x69c4ff, 0.08, 2.1]
               : ember
   const facing = mage && armor === 0 ? leather : plate
-  cloak(g, cloth, trim, mage, ghost, archer, boss, gem, armor)
+  yield* stageCloak(g, cloth, trim, mage, ghost, archer, boss, gem, armor)
+  yield
   torso(g, cloth, trim, facing, gem, mage, ghost, armored, boss, armor)
-  for (const s of [-1, 1]) limbs(g, s, cloth, trim, facing, gem, mage, ghost, armored, boss, armor)
+  yield
+  for (const s of [-1, 1]) {
+    limbs(g, s, cloth, trim, facing, gem, mage, ghost, armored, boss, armor)
+    yield
+  }
   if (!boss) fittings(g, kind, trim, facing, gem, armor)
   if (mage) {
+    yield
     tailored(g, armor, plate, trim, gem)
+    yield
     hauberk(g, trim)
+    yield
   }
   if (abyss != null) abyssSuit(g, abyss)
   else if (court && boss) deepCourt(g, kind, cave)
@@ -2366,6 +2424,7 @@ function outfit(
   if (mage) vestments(g, cloth, trim, plate, gem, armor >= 6)
   if (royal) regent(g, dungeon, wing, trim, plate, gem)
   if (mage && armor >= 4) regalia(g, armor, plate, trim, gem)
+  yield
   const garmentIndices = g.indexCount
   if (mage) staff(g, weapon)
   if (archer) bow(g, gem)
@@ -2377,7 +2436,10 @@ function outfit(
   if (rift != null) riftRegalia(g, rift)
   if (!mage) weatherSuit(g)
   if (sailor) shipwreckGear(g, kind)
-  const geometry = g.geometry()
+  yield
+  if (patterns.has(key)) return patterns.get(key)
+  const geometry = yield* g.stageGeometry()
+  if (patterns.has(key)) return patterns.get(key)
   if (mage) geometry.userData.garmentIndices = garmentIndices
   patterns.set(key, geometry)
   return geometry
@@ -2556,6 +2618,7 @@ export function createActor(kind, hunt, accent, dungeon, wing, cave, rift, abyss
   const foundry = (choir || abyss === 4) && foundryMotion(b, choir)
   const gestureTrack = mage && castPhrase(b)
   const casting = mage && castingMotion(b)
+  const duel = mage && duelMotion(b)
   const settle = weightShift()
   const plant = footPlant()
   const feet = !ghost && !bride && footfall(b, root, model.scale)
@@ -2975,6 +3038,7 @@ export function createActor(kind, hunt, accent, dungeon, wing, cave, rift, abyss
     if (mage) {
       casting.apply(params, speed, fall, stagger, flinch)
       gestureTrack(params, speed, fall)
+      duel.sample(time, params, speed, fall)
       if (tailored && tempest) schoolPose(b, tailored, 0.59 * tempest, load)
     }
     if (feet) feet(stride, speed, fall, distance, brace, across, ahead, lungeStep, params.ground, dt, stance, params.waterDepth)
@@ -3017,6 +3081,7 @@ export function createActor(kind, hunt, accent, dungeon, wing, cave, rift, abyss
     root,
     tip,
     animate,
+    duelBeat: duel.cue,
     dispose() {
       patterns.release(model)
       if (visage) patterns.release(visage)

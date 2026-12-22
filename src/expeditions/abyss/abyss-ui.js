@@ -1,3 +1,4 @@
+import { t as tr, label, message } from '../../i18n/index.js'
 import { floorTask, floorBoss, gateAt, checkpoint } from './abyss.js'
 import { floorAt, floors } from './abyss-plan.js'
 
@@ -10,10 +11,10 @@ export function stairChoices(w, p) {
     .reverse()
     .map(
       (f) => `<button data-do="abyss:${f.i}" class="wayRoute" style="--way:${f.color}">
- <span>${['I', 'II', 'III'][f.depth]}</span><b>${f.name}<small>Lv. ${f.level + w.cycle * 4} · ${f.boss}</small></b></button>`,
+ <span>${['I', 'II', 'III'][f.depth]}</span><b>${f.name}<small>${tr('journey.abyss.level')}${f.level + w.cycle * 4} · ${f.boss}</small></b></button>`,
     )
     .join('')
-  return `<section class="vaultRoutes"><h3>Lower floors</h3>${choices}<small>Each lord opens a shortcut to the next floor.</small></section>`
+  return `<section class="vaultRoutes"><h3>${tr('journey.abyss.lowerFloors')}</h3>${choices}<small>${tr('journey.abyss.shortcut')}</small></section>`
 }
 export function floorRoutes(w, p) {
   const f = floorAt(p.x),
@@ -25,24 +26,24 @@ export function floorRoutes(w, p) {
       const done = i < 2 ? s.mask & (1 << i) : i === 2 && s.done
       const subtitle =
         i === task.slot
-          ? 'Current objective'
+          ? tr('journey.vaults.currentObjective')
           : done
-            ? 'Complete'
+            ? tr('journey.city.completeLabel')
             : i === 4
-              ? 'Leave the dungeon'
+              ? tr('journey.abyss.leaveTheDungeon')
               : i === 3 && !s.done
-                ? 'Locked'
+                ? tr('journey.abyss.locked')
                 : ''
-      return `<button data-do="guide:abyss${i}" class="wayRoute" style="--way:${i === task.slot ? f.color : '#ae956a'}"><span>${done ? '✓' : i === task.slot ? '✧' : '◇'}</span><b>${f.points[i].name}${subtitle ? '<small>' + subtitle + '</small>' : ''}</b></button>`
+      return `<button data-do="guide:abyss${i}" class="wayRoute" style="--way:${i === task.slot ? f.color : '#ae956a'}"><span>${done ? '✓' : i === task.slot ? '✧' : '◇'}</span><b>${label(f.points[i].name)}${subtitle ? '<small>' + subtitle + '</small>' : ''}</b></button>`
     })
     .join('')
-  const perk = f.fire ? '+2 spell power' : '+5 max mana'
-  const reward = f.depth === 2 ? ' and ' + (f.fire ? 'Dawnspike' : 'Tideweave') : ''
+  const perk = f.fire ? tr('journey.abyss.2SpellPower') : tr('journey.abyss.5MaxMana')
+  const reward = f.depth === 2 ? tr('journey.abyss.and') + (f.fire ? 'Dawnspike' : 'Tideweave') : ''
   return `<h3>${f.group} · ${f.depth + 1} / 3</h3>
- <p style="color:${f.color}">${task.text}</p>${links}
- <p><b>${f.boss}</b> · Lv. ${f.level + 1 + w.cycle * 4}<br><small>${p.depths & (1 << f.i) ? 'Earned' : 'First victory'} · ${perk}${reward}</small></p>
- <small>Break both seals to restore mana and summon the lord. Finish alive near the boss to earn rewards. Cleared floors renew after two minutes once everyone has left.</small>
- <p><button class="framed" data-do="scrolls">Travel scrolls</button></p>`
+ <p style="color:${f.color}">${message(task.text)}</p>${links}
+ <p><b>${f.boss}</b> · ${tr('journey.abyss.level')}${f.level + 1 + w.cycle * 4}<br><small>${p.depths & (1 << f.i) ? tr('journey.abyss.earned') : tr('journey.abyss.firstVictory')} · ${perk}${reward}</small></p>
+ <small>${tr('journey.abyss.seals')}</small>
+ <p><button class="framed" data-do="scrolls">${tr('journey.abyss.travel')}</button></p>`
 }
 export function floorDestination(p, j) {
   const a = floorAt(p.x)?.points[j]

@@ -1,3 +1,4 @@
+import { t as tr, language, message, label as localLabel } from '../i18n/index.js'
 import { CAVES, FALLS, caveAt, elders, fallAt } from '../world/caverns.js'
 import { WAYPOINTS, entrance, interiorAt, atExit } from '../world/places.js'
 import { atWaystone } from '../core/sim.js'
@@ -5,12 +6,12 @@ import { chapters, boons, chapterIndex, elderAt, nextStep, shrines, springs } fr
 import { MAX_LEVEL, COMBAT_RATE, xpFor, xpUntil, milestones, rankTitle, masteryAvailable } from '../core/ascent.js'
 import './echoes.css'
 
-const reward = (q, i, j) => q.gold + ' gold · ' + q.xp + ' XP' + (j === 2 ? ' · ' + boons[i] : '')
+const reward = (q, i, j) => q.gold + ` ${tr('world.gold')} ` + q.xp + ' XP' + (j === 2 ? ' · ' + localLabel(boons[i]) : '')
 export function riverGoal(p, id) {
   const i = fallAt(p),
     c = caveAt(p.x)
   if (c >= 0) {
-    if (id === 'out') return { ...entrance(interiorAt(p.x)), name: 'South exit', range: 1.55 }
+    if (id === 'out') return { ...entrance(interiorAt(p.x)), name: tr('world.southExit'), range: 1.55 }
     const shrine = shrines[c][Number(id)]
     if (shrine) return { ...shrine, range: 1.96 }
   }
@@ -27,13 +28,13 @@ const travel = (p, i) =>
 const cue = (p, i, w) => {
   const { phase } = p.pilgrimage[i]
   if (phase === 6) return ''
-  if (elderAt(p) === i && [0, 2, 5].includes(phase)) return btn('elder', 'Talk to ' + elders[i].name)
-  if (caveAt(p.x) >= 0 || (fallAt(p) >= 0 && fallAt(p) !== i)) return btn('map', 'Open map')
+  if (elderAt(p) === i && [0, 2, 5].includes(phase)) return btn('elder', `${tr('world.talkTo')} ` + elders[i].name)
+  if (caveAt(p.x) >= 0 || (fallAt(p) >= 0 && fallAt(p) !== i)) return btn('map', tr('world.openMap'))
   if (fallAt(p) === i) {
     const id = phase === 1 ? 'spring' : phase === 3 || phase === 4 ? 'gate' : 'elder'
-    return btn('guide:river' + id, 'Walk to ' + riverGoal(p, id).name, p.combat > 0)
+    return btn('guide:river' + id, `${tr('world.walkTo')} ` + localLabel(riverGoal(p, id).name), p.combat > 0)
   }
-  return atWaystone(p) ? travel(p, i) : btn('map', 'Find a waystone')
+  return atWaystone(p) ? travel(p, i) : btn('map', tr('world.findAWaystone'))
 }
 
 export function elderJournal(p, w) {
@@ -45,17 +46,17 @@ export function elderJournal(p, w) {
 
       return `<article style="--river:${c.color}"><small>${elders[i].name} · ${FALLS[i].name}</small>
       <h3>${c.name}</h3>
-      <div class="riverRange">Cave defenders · Lv. ${c.level + 4 * w.cycle}–${c.level + 2 + 4 * w.cycle}</div>
+      <div class="riverRange">${tr('world.caveDefendersLv')} ${c.level + 4 * w.cycle}–${c.level + 2 + 4 * w.cycle}</div>
       ${chapters[i]
         .map((q, k) => {
           const done = k < j || phase === 6
           return `<div class="riverStep ${done ? 'recorded' : j === k ? 'current' : ''}"><b>${done ? '✓' : k + 1 + ' ·'} ${q.name}</b>
-         ${k === j && !done ? `<p>${q.task}</p>` : ''}<small>${done ? 'Completed' : reward(q, i, k)}</small></div>`
+         ${k === j && !done ? `<p>${localLabel(q.task)}</p>` : ''}<small>${done ? tr('world.completed') : reward(q, i, k)}</small></div>`
         })
         .join('')}
-      <div class="riverHint">${phase === 6 ? boons[i] : nextStep(p, i, w).hint}</div>${cue(p, i, w)}</article>`
+      <div class="riverHint">${phase === 6 ? localLabel(boons[i]) : message(nextStep(p, i, w).hint)}</div>${cue(p, i, w)}</article>`
     }).join('') +
-    '</div><small>Travel from a waystone is free. Meet each elder by the falls. The shrines and blessings remember your mage’s progress.</small>'
+    `</div><small>${tr('world.travelFromAWaystoneIsFree')}</small>`
   )
 }
 export function elderTalk(p, w, i) {
@@ -64,34 +65,34 @@ export function elderTalk(p, w, i) {
     j = chapterIndex(phase),
     q = chapters[i][j]
   const line = [
-    q.line,
-    'Follow the sound. Stand in the spray where the river hits the stone.',
+    localLabel(q.line),
+    tr('world.followTheSoundStandInThe'),
     i
-      ? 'Still hot. I feared as much. Will you go down and speak for me?'
-      : 'There it is. One quiet syllable. Will you go into the hollow and find the rest?',
-    q.line,
-    q.line,
+      ? tr('world.stillHotIFearedAsMuch')
+      : tr('world.thereItIsOneQuietSyllable'),
+    localLabel(q.line),
+    localLabel(q.line),
     i
-      ? 'I heard two hammers ringing, one after the other. My boys are free. Take this ember.'
-      : 'I heard my sister call me by the name she gave me as a child. Come, let me bless your staff.',
+      ? tr('world.iHeardTwoHammersRingingOne')
+      : tr('world.iHeardMySisterCallMe'),
     i
-      ? 'Whenever the steel sings, I know they have found each other.'
-      : 'Sometimes I sit here all morning. Now the river has a thousand stories.',
+      ? tr('world.wheneverTheSteelSingsIKnow')
+      : tr('world.sometimesISitHereAllMorning'),
   ][phase]
   const label =
-    phase === 0 ? 'Accept quest' : phase === 2 ? 'Claim & continue' : phase === 5 ? 'Claim blessing' : null
-  const role = i ? 'Smith of the drowned court' : 'Keeper of the river'
-  const topic = i ? 'Who was Veyrath?' : 'Who silenced the river?'
+    phase === 0 ? tr('world.acceptQuest') : phase === 2 ? tr('world.claimContinue') : phase === 5 ? tr('world.claimBlessing') : null
+  const role = i ? tr('world.smithOfTheDrownedCourt') : tr('world.keeperOfTheRiver')
+  const topic = i ? tr('world.whoWasVeyrath') : tr('world.whoSilencedTheRiver')
   const answer = i
-    ? 'Our king, once. He promised to pay each smith his weight in gold. He never said how he would weigh them.'
-    : 'Istriel was once the keeper of our bells. When the flood came, she hid their song in the ice so no one would hear the warning.'
+    ? tr('world.ourKingOnceHePromisedTo')
+    : tr('world.istrielWasOnceTheKeeperOf')
   return `<div class="cityTalk" style="--story:${n.color}"><aside><div class="speakerPortrait"><canvas id="speaker" width="456" height="512" aria-label="${n.name}"></canvas></div><strong>${role}</strong><small>${FALLS[i].name}</small></aside>
  <section><q>${line}</q>
  <details class="cityTopic"><summary>${topic}</summary><q>${answer}</q></details>
- <div class="cityContract"><div class="cityTitle"><h3>${q.name}</h3><small>${phase === 6 ? 'Fulfilled' : j + 1 + ' / 3'}</small></div>
- <div class="cityGoal">${phase === 6 ? boons[i] : phase === 2 ? 'Water gathered. Next · ' + chapters[i][1].task : phase === 5 ? 'The northern shrine has answered.' : q.task}</div>
- <div class="cityFoot"><small>${phase === 6 ? 'Blessing received' : reward(q, i, j)}</small>${label ? btn('pledge:' + i, label) : cue(p, i, w)}</div></div></section></div>
- <div class="cityExit"><small>${CAVES[i].name} · Recommended level ${CAVES[i].level + w.cycle * 4}+</small><button data-do="pilgrims">Elder tales</button>${btn('done', 'Farewell')}</div>`
+ <div class="cityContract"><div class="cityTitle"><h3>${q.name}</h3><small>${phase === 6 ? tr('world.fulfilled') : j + 1 + ' / 3'}</small></div>
+ <div class="cityGoal">${phase === 6 ? localLabel(boons[i]) : phase === 2 ? `${tr('world.waterGatheredNext')} ` + localLabel(chapters[i][1].task) : phase === 5 ? tr('world.theNorthernShrineHasAnswered') : localLabel(q.task)}</div>
+ <div class="cityFoot"><small>${phase === 6 ? tr('world.blessingReceived') : reward(q, i, j)}</small>${label ? btn('pledge:' + i, label) : cue(p, i, w)}</div></div></section></div>
+ <div class="cityExit"><small>${CAVES[i].name} ${tr('world.recommendedLevel')} ${CAVES[i].level + w.cycle * 4}+</small><button data-do="pilgrims">${tr('world.elderTales')}</button>${btn('done', tr('world.farewell'))}</div>`
 }
 export function riverside(p, w) {
   const c = caveAt(p.x),
@@ -101,64 +102,64 @@ export function riverside(p, w) {
     f = FALLS[i],
     h = p.pilgrimage[i]
   const color = f.color
-  let html = `<h3>${c >= 0 ? cave.name : f.name}</h3><small>${p.combat > 0 ? 'Fight or retreat. Guides pause in combat.' : nextStep(p, i, w).hint}</small>`
+  let html = `<h3>${c >= 0 ? cave.name : f.name}</h3><small>${p.combat > 0 ? tr('world.fightOrRetreatGuidesPauseIn') : message(nextStep(p, i, w).hint)}</small>`
   if (c >= 0) {
     html += shrines[i]
       .map((s, k) =>
         walk(
           p,
           k,
-          s.name,
+          localLabel(s.name),
           h.mask & (1 << k)
-            ? 'Complete'
+            ? tr('world.complete')
             : k === 2
               ? w.caveReturn[i] > w.time
-                ? 'Unsealed'
-                : 'Guardian’s hall'
+                ? tr('world.unsealed')
+                : tr('world.guardianSHall')
               : k
-                ? 'East alcove'
-                : 'West alcove',
+                ? tr('world.eastAlcove')
+                : tr('world.westAlcove'),
           color,
         ),
       )
       .join('')
     html += atExit(w, p, interiorAt(p.x))
-      ? btn('exit', 'Leave cave')
-      : walk(p, 'out', 'South exit', f.name, '#d4c38e')
+      ? btn('exit', tr('world.leaveCave'))
+      : walk(p, 'out', tr('world.southExit'), f.name, '#d4c38e')
   } else {
-    html += walk(p, 'elder', elders[i].name, 'Speak about the falls', color)
-    html += walk(p, 'spring', springs[i].name, 'Water’s edge', color)
-    html += walk(p, 'gate', cave.name, 'Cave · Lv. ' + (cave.level + w.cycle * 4) + '+', color)
-    html += walk(p, 'stone', 'Waystone', 'World travel', '#d4c38e')
+    html += walk(p, 'elder', elders[i].name, tr('world.speakAboutTheFalls'), color)
+    html += walk(p, 'spring', localLabel(springs[i].name), tr('world.waterSEdge'), color)
+    html += walk(p, 'gate', cave.name, `${tr('world.caveLv')} ` + (cave.level + w.cycle * 4) + '+', color)
+    html += walk(p, 'stone', tr('world.waystone'), tr('world.worldTravel'), '#d4c38e')
   }
-  html += btn('pilgrims', 'Elder tales')
+  html += btn('pilgrims', tr('world.elderTales'))
   return `<div class="worldmap townMap"><div><canvas id="chart" width="1040" height="1040"></canvas><small id="mapGoal"></small></div><div class="routes">${html}</div></div>`
 }
 
-const stats = { power: 'spell power', hp: 'health', mp: 'mana', defense: 'armor', regen: 'mana / sec' }
+const stats = { power: tr('world.spellPower2'), hp: tr('labels.gear.health'), mp: tr('labels.gear.mana'), defense: tr('labels.gear.armor'), regen: tr('world.manaSec') }
 export function rankSummary(p) {
   const max = p.level === MAX_LEVEL
-  return `<button data-do="ascent" class="rankLine"><b>${rankTitle(p.level)}</b><span>${masteryAvailable(p) ? 'Choose mastery' : max ? 'Mastery' : p.xp + ' / ' + xpFor(p.level) + ' XP'} &nbsp; ›</span><i style="width:${max ? 100 : (100 * p.xp) / xpFor(p.level)}%"></i></button>`
+  return `<button data-do="ascent" class="rankLine"><b>${rankTitle(p.level)}</b><span>${masteryAvailable(p) ? tr('world.chooseMastery') : max ? tr('world.mastery') : p.xp + ' / ' + xpFor(p.level) + ' XP'} &nbsp; ›</span><i style="width:${max ? 100 : (100 * p.xp) / xpFor(p.level)}%"></i></button>`
 }
 export function ascentPanel(p) {
   const max = p.level === MAX_LEVEL
   const next = milestones.find((m) => p.level < m.level)
   const percent = max ? 100 : (p.xp * 100) / xpFor(p.level)
-  const format = (n) => n.toLocaleString('en-US')
+  const format = new Intl.NumberFormat(language).format
   const horizon = next
-    ? `${next.title} at level ${next.level} · ${format(xpUntil(p, next.level))} XP to go`
-    : 'All fourteen mastery ranks unlocked'
-  const progress = max ? 'Maximum level' : `${format(xpFor(p.level) - p.xp)} XP to level ${p.level + 1}`
+    ? `${next.title} ${tr('world.atLevel')} ${next.level} · ${format(xpUntil(p, next.level))} ${tr('world.xpToGo')}`
+    : tr('world.allFourteenMasteryRanksUnlocked')
+  const progress = max ? tr('world.maximumLevel') : `${format(xpFor(p.level) - p.xp)} ${tr('world.xpToLevel')} ${p.level + 1}`
   const track = milestones
     .map(({ level, title, options }, i) => {
       const locked = level > p.level,
         chosen = p.mastery[i]
-      return `<div class="rankStep ${locked ? 'locked' : chosen ? 'chosen' : 'eligible'}"><div><small>Lv. ${level}</small><b>${title}</b></div>
+      return `<div class="rankStep ${locked ? 'locked' : chosen ? 'chosen' : 'eligible'}"><div><small>${tr('world.lv2')} ${level}</small><b>${title}</b></div>
     ${options.map(({ name, amount, stat }, k) => `<button data-do="mastery:${i}:${k + 1}" ${locked || chosen ? 'disabled' : ''} class="${chosen === k + 1 ? 'picked' : ''}">${chosen === k + 1 ? '✓ ' : ''}${name}<small>+${amount} ${stats[stat]}</small></button>`).join('')}</div>`
     })
     .join('')
   return `<div class="rankIntro">
-   <div class="rankCrest" aria-label="Level ${p.level}">
+   <div class="rankCrest" aria-label="${tr('world.level')} ${p.level}">
      <svg viewBox="0 0 64 64" aria-hidden="true">
        <path d="M32 1 63 32 32 63 1 32Z" fill="#081018" stroke="#ad8b56" />
        <circle cx="32" cy="32" r="20" fill="#10212a" stroke="#614e3a" stroke-width="2"/>
@@ -168,10 +169,10 @@ export function ascentPanel(p) {
      <b>${p.level}</b>
    </div>
    <div><b>${rankTitle(p.level)}</b> · ${progress}<small>${horizon}</small></div>
-   <div class="rankRate">${COMBAT_RATE}× combat XP<small>Level ${MAX_LEVEL} cap</small></div>
+   <div class="rankRate">${COMBAT_RATE}${tr('world.combatXp')}<small>${tr('labels.gear.levelCap', { level: MAX_LEVEL })}</small></div>
  </div>
- ${p.level >= 25 ? `<button class="crownPath" data-do="rifts">Crown of Winter <span>${p.riftMarks & 4 ? 'Ascend at your level' : 'Seal the rift to unlock Ascension'} &nbsp; ›</span></button>` : ''}
- <p>Each level grants a talent point. Choose one permanent mastery per rank. Foes three levels below you or weaker yield less XP. Bosses always pay in full.</p>
+ ${p.level >= 25 ? `<button class="crownPath" data-do="rifts">Crown of Winter <span>${p.riftMarks & 4 ? tr('world.ascendAtYourLevel') : tr('world.sealTheRiftToUnlockAscension')} &nbsp; ›</span></button>` : ''}
+ <p>${tr('world.eachLevelGrantsATalentPoint')}</p>
  <div class="rankSteps">${track}</div>
- <div class="ascentLinks">${btn('hero', 'Talents')}${btn('pilgrims', 'Elder tales')}</div>`
+ <div class="ascentLinks">${btn('hero', tr('world.talents'))}${btn('pilgrims', tr('world.elderTales'))}</div>`
 }

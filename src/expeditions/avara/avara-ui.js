@@ -1,3 +1,4 @@
+import { t as tr, message, label as localName } from '../../i18n/index.js'
 import { atTarnholt } from '../mireth/mireth.js'
 import { lines, avaraZone, avaraRegion, windAt } from './avara-plan.js'
 import { nearLine, avaraAction, avaraCommand, avaraFight, avaraRewards, inAvaraArena } from './avara.js'
@@ -7,42 +8,42 @@ import { rigging } from './avara-rigging.js'
 const chapters = [
   [
     'Against the Wind',
-    'All night the missing bell has been ringing beneath the grass. I felt it through the soles of my boots.',
-    'Read Yrsa’s chart, then tie the rope pulling west at the winch. It lowers the prison stair.',
+    tr('journey.avara.allNightTheMissingBellHas'),
+    tr('journey.avara.readYrsasChartThenTieThe'),
   ],
   [
     'The Last Prisoner',
-    'The last cage is empty, save for a coat. The clapper sewn into its hem is heavy enough to bring the prison down.',
-    'Lower the cage on the left. Set the brake on the right. Strike for five seconds. Dodge the chain and shelter at either winch.',
+    tr('journey.avara.theLastCageIsEmptySave'),
+    tr('journey.avara.lowerTheCageOnTheLeft'),
   ],
   [
     'The Silent Loom',
-    'Bring me the iron tongue. I can make the bell speak through the sails.',
-    'Fit the clapper at the loom in Tarnholt. Pluck the lines from fewest knots to most.',
+    tr('journey.avara.bringMeTheIronTongueI'),
+    tr('journey.avara.fitTheClapperAtTheLoom'),
   ],
   [
     'Soundings in Air',
-    'She rings for the ship beneath her feet. Level the deck and you’ll hear the forest answer.',
-    'Haul starboard then port twice. Strike for five seconds. Stay on the centre keel between the waves.',
+    tr('journey.avara.sheRingsForTheShipBeneath'),
+    tr('journey.avara.haulStarboardThenPortTwiceStrike'),
   ],
 ]
 const goals = [
-  [1, 'Read Yrsa’s chart'],
-  [2, 'Tie the contrary line'],
-  [3, 'Enter the Sky Gaol'],
-  [8, 'Mount the clapper at Tarnholt'],
-  [9, 'Pluck the lines'],
-  [10, 'Enter the Basilica'],
-  [17, 'Trace the drowned forest'],
-  [8, 'Register the tracing at the loom'],
+  [1, tr('quest.avara.readYrsasChart')],
+  [2, tr('quest.avara.tieTheContraryLine')],
+  [3, tr('quest.avara.enterTheSkyGaol')],
+  [8, tr('journey.avara.mountTheClapperAtTarnholt')],
+  [9, tr('journey.avara.pluckTheLines')],
+  [10, tr('journey.avara.enterTheBasilica')],
+  [17, tr('quest.avara.traceTheDrownedForest')],
+  [8, tr('journey.avara.registerTheTracingAtTheLoom')],
 ]
 const cues = {
-  lower: [6, 'Lower cage · west'],
-  brake: [7, 'Set brake · east'],
-  starboard: [14, 'Haul starboard · east'],
-  port: [13, 'Haul port · west'],
-  starboardAgain: [14, 'Again · starboard'],
-  portAgain: [13, 'Again · port'],
+  lower: [6, tr('journey.avara.lowerCageWest')],
+  brake: [7, tr('journey.avara.setBrakeEast')],
+  starboard: [14, tr('journey.avara.haulStarboardEast')],
+  port: [13, tr('journey.avara.haulPortWest')],
+  starboardAgain: [14, tr('journey.avara.againStarboard')],
+  portAgain: [13, tr('journey.avara.againPort')],
 }
 const gates = [0, 3, 4, 10, 11, 15, 16, 18, 19]
 const stop = (p) => lines.findIndex((pt) => nearLine(p, pt.i))
@@ -52,7 +53,7 @@ const seconds = (t) => Math.max(0, Math.ceil(t)) + 's'
 export function windClock(time) {
   const wind = windAt(time)
   return (
-    (wind.gust ? 'Ride open · ' : wind.warning ? 'White pennants · lift in ' : 'Pennants turn in ') +
+    (wind.gust ? tr('journey.avara.rideOpen') : wind.warning ? tr('journey.avara.whitePennantsLiftIn') : tr('journey.avara.pennantsTurnIn')) +
     seconds(wind.remaining)
   )
 }
@@ -61,15 +62,15 @@ export function windTask(w, p) {
     q = p.avaraQuest
   const go = (i, hint, name = chapters[chapter(q)][0]) => ({ i, hint, name })
   if (!z) {
-    if (p.gust) return go(p.gust > 0 ? 19 : 18, 'Landing in ' + seconds(Math.abs(p.gust)), 'Above the ravine')
-    if (p.othrysQuest === 7) return q>=4 && p.z<0 ? go(16,'Sail car to Kestrel Rise','Return to Halion') : go(0,'Kite ferry to Halion','Return to Halion')
+    if (p.gust) return go(p.gust > 0 ? 19 : 18, tr('journey.avara.landingIn') + seconds(Math.abs(p.gust)), tr('journey.avara.aboveTheRavine'))
+    if (p.othrysQuest === 7) return q>=4 && p.z<0 ? go(16,tr('journey.avara.sailCarToKestrelRise'),tr('quest.lethra.returnToHalion')) : go(0,tr('journey.avara.kiteFerryToHalion'),tr('quest.lethra.returnToHalion'))
     if (q >= 8)
       return p.z < 0
-        ? go(16, 'Sail car to Kestrel Rise', 'Channel charted')
-        : go(0, 'Kite ferry to Halion', 'Channel charted')
-    if (q >= 4 && p.z > 0) return go(15, 'Sail car to Tarnholt')
-    if (q < 3 && p.z < 0 && windAt(w.time).gust) return go(19, 'Ride the southbound gust')
-    if (q === 3 && p.z > 42 && p.z < 145 && windAt(w.time).gust) return go(18, 'Ride the northbound gust')
+        ? go(16, tr('journey.avara.sailCarToKestrelRise'), tr('journey.avara.channelCharted'))
+        : go(0, tr('journey.avara.kiteFerryToHalion'), tr('journey.avara.channelCharted'))
+    if (q >= 4 && p.z > 0) return go(15, tr('journey.avara.sailCarToTarnholt'))
+    if (q < 3 && p.z < 0 && windAt(w.time).gust) return go(19, tr('journey.avara.rideTheSouthboundGust'))
+    if (q === 3 && p.z > 42 && p.z < 145 && windAt(w.time).gust) return go(18, tr('journey.avara.rideTheNorthboundGust'))
     return go(...goals[q])
   }
   const prison = z === 1,
@@ -77,55 +78,55 @@ export function windTask(w, p) {
     altar = prison ? 5 : 12,
     lead = prison ? 6 : 14
   if (!f.fighting) {
-    if (q >= (prison ? 3 : 6)) return go(altar - 1, lines[altar - 1].name, 'Cleared')
-    if (f.until > w.time) return go(altar, 'Resting · ' + seconds(f.until - w.time))
+    if (q >= (prison ? 3 : 6)) return go(altar - 1, localName(lines[altar - 1].name), tr('journey.dhoram.cleared'))
+    if (f.until > w.time) return go(altar, tr('journey.selka.resting') + seconds(f.until - w.time))
     if (p.drill)
       return go(
         prison ? 21 : p.drill === 2 ? 23 : 22,
-        prison ? 'Try the brake' : p.drill === 2 ? 'Haul starboard' : 'Haul port',
-        'Practice',
+        prison ? tr('journey.avara.tryTheBrake') : p.drill === 2 ? tr('journey.avara.haulStarboard') : tr('journey.avara.haulPort'),
+        tr('journey.avara.practice'),
       )
-    return go(altar, prison ? 'Awaken Varro' : 'Awaken Vesper')
+    return go(altar, prison ? tr('quest.avara.awakenVarro') : tr('quest.avara.awakenVesper'))
   }
-  if (!inAvaraArena(p, z)) return go(altar, 'Join the crew')
+  if (!inAvaraArena(p, z)) return go(altar, tr('journey.avara.joinTheCrew'))
   const left = ' · ' + seconds(f.remaining)
   if (f.phase === 'strike')
     return go(
       altar,
-      (prison ? 'Dodge the chain' : 'Hold the centre keel') + left,
-      prison ? 'Strike Varro' : 'Strike Vesper',
+      (prison ? tr('journey.avara.dodgeTheChain') : tr('journey.avara.holdTheCentreKeel')) + left,
+      prison ? tr('journey.avara.strikeVarro') : tr('journey.avara.strikeVesper'),
     )
   if (f.phase === 'warning')
     return go(
       prison ? 6 : 12,
-      (prison ? 'Shelter at either winch' : 'Stand on the centre keel') + left,
-      'Take cover',
+      (prison ? tr('journey.avara.shelterAtEitherWinch') : tr('journey.avara.standOnTheCentreKeel')) + left,
+      tr('journey.avara.takeCover'),
     )
   if (f.phase === 'rest')
-    return go(lead, (f.unassisted ? 'Solo lever ready' : 'Take position') + left, 'Recovery')
+    return go(lead, (f.unassisted ? tr('journey.lethra.soloLeverReady') : tr('journey.lethra.takePosition')) + left, tr('journey.selka.recovery'))
   const [station, hint] = cues[f.phase]
   if (station !== lead) {
-    if (f.duo && f.first === p.id) return go(lead, 'Partner answers' + left, 'Hold position')
-    if (!f.duo && nearLine(p, lead)) return go(lead, 'Use the solo lever' + left, 'Solo')
+    if (f.duo && f.first === p.id) return go(lead, tr('journey.dhoram.partnerAnswers') + left, tr('journey.selka.holdPosition'))
+    if (!f.duo && nearLine(p, lead)) return go(lead, tr('journey.selka.useTheSoloLever') + left, 'Solo')
   }
-  return go(station, hint + left, f.duo ? 'Duet' : 'Solo')
+  return go(station, hint + left, f.duo ? tr('journey.dhoram.duet') : 'Solo')
 }
 
 export function windObjective(w, p) {
-  if (atTarnholt(p)) return ['Mireth · Lv. 50–55', 'Reed barge to Iverfen']
+  if (atTarnholt(p)) return [tr('journey.avara.mirethLv5055'), tr('journey.avara.reedBargeToIverfen')]
   const goal = windTask(w, p)
   if (!p.gust && [18, 19].includes(stop(p))) return ['The Ravine', windClock(w.time)]
   return [goal.name, goal.hint]
 }
 export function windPrompt(w, p) {
-  if (atTarnholt(p)) return ['rush:0', 'Board the reed barge to Mireth']
+  if (atTarnholt(p)) return ['rush:0', tr('journey.avara.boardTheReedBargeToMireth')]
   if (p.gust) return
   const i = stop(p)
   if (i < 0) return
-  const text = avaraAction(w, p, i)
+  const text = message(avaraAction(w, p, i))
   if (text) return [[1, 2, 8, 9, 17].includes(i) ? 'spindle' : avaraCommand(w, i), text]
-  if (i === 18 || i === 19) return ['spindle', 'Check the wind']
-  if ([1, 2, 3, 8, 9, 10, 15, 16, 17].includes(i)) return ['spindle', 'Read the Wind Ledger']
+  if (i === 18 || i === 19) return ['spindle', tr('journey.avara.checkTheWind')]
+  if ([1, 2, 3, 8, 9, 10, 15, 16, 17].includes(i)) return ['spindle', tr('journey.avara.readTheWindLedger')]
 }
 export const windSpeaker = (p) => (p.avaraQuest < 3 ? 'yrsa' : 'weaver')
 
@@ -134,42 +135,42 @@ export function windBook(w, p) {
     n = chapter(q),
     i = stop(p)
   let [title, dialogue, hint] = chapters[n]
-  const label = i >= 0 && avaraAction(w, p, i)
+  const label = i >= 0 && message(avaraAction(w, p, i))
   let controls
-  if (q === 2 || q === 5) hint += ' Trade every second cue. Alone, play both at the first control.'
+  if (q === 2 || q === 5) hint += tr('journey.avara.tradeEverySecondCueAlonePlay')
   if (q === 1 && i === 2) {
-    title = 'The west winch'
-    dialogue = 'Watch the tug of each pennant.'
-    hint = 'Choose the line that pulls against the other three.'
+    title = tr('journey.avara.theWestWinch')
+    dialogue = tr('journey.avara.watchTheTugOfEachPennant')
+    hint = tr('journey.avara.chooseTheLineThatPullsAgainst')
     controls = rigging(false, 0)
   }
   if (q === 4 && i === 9) {
-    title = 'The knotted lines'
-    dialogue = 'The fewest knots sing first.'
-    hint = 'Pluck all three in order. A slip restarts the phrase.'
+    title = tr('journey.avara.theKnottedLines')
+    dialogue = tr('journey.avara.theFewestKnotsSingFirst')
+    hint = tr('journey.avara.pluckAllThreeInOrderA')
     controls = rigging(true, p.knots)
   }
   if (q >= 6) {
-    title = q === 8 ? 'A Bell in the Grass' : 'The forest below'
+    title = q === 8 ? 'A Bell in the Grass' : tr('journey.avara.theForestBelow')
     dialogue =
       q === 8
-        ? 'I’ve marked the channel. Find the reed barge by the green lamps in Tarnholt.'
-        : 'The threads are roots. Follow them through the cloth and you can see the streets of Mireth.'
+        ? tr('journey.avara.iveMarkedTheChannelFindThe')
+        : tr('journey.avara.theThreadsAreRootsFollowThem')
     hint =
       q === 6
-        ? 'Take a tracing on the sail bridge outside the Basilica.'
+        ? tr('journey.avara.takeATracingOnTheSail')
         : q === 7
-        ? 'Register the tracing at the loom in Tarnholt.'
-        : 'Sail to Iverfen from the reed pier. Both wardens can be challenged again.'
+        ? tr('journey.avara.registerTheTracingAtTheLoomLabel')
+        : tr('journey.avara.sailToIverfenFromTheReed')
   }
   if (i === 18 || i === 19) {
-    title = 'Above the ravine'
-    dialogue = 'The pennants fly white ten seconds before the lift.'
-    hint = 'Ride during the thirty-second gust, or walk the covered road below.'
+    title = tr('journey.avara.aboveTheRavine')
+    dialogue = tr('journey.avara.thePennantsFlyWhiteTenSeconds')
+    hint = tr('journey.avara.rideDuringTheThirtySecondGust')
   }
   return travelBook(p, {
     style: 'wind',
-    speaker: q < 3 ? 'Yrsa · Navigator' : 'Linnet · Weaver',
+    speaker: q < 3 ? tr('journey.lethra.yrsaNavigator') : tr('journey.avara.linnetWeaver'),
     continent: 'Avara',
     chapter: n,
     chapters: 4,
@@ -177,7 +178,7 @@ export function windBook(w, p) {
     dialogue,
     hint,
     reward: avaraRewards[n],
-    claimed: q >= 6 ? 'Four chapters claimed' : null,
+    claimed: q >= 6 ? tr('journey.lethra.fourChaptersClaimed') : null,
     action: label && !controls && !(p.combat > 0 && gates.includes(i)) ? [avaraCommand(w, i), label] : null,
     controls,
     goal: windTask(w, p),
@@ -208,15 +209,15 @@ export function windRoutes(w, p) {
         `</small><button class="rushCross" data-do="${
           atTarnholt(p) ? 'rush:0' : 'guide:line' + lines.length
         }" ${p.combat > 0 ? 'disabled' : ''}>
-        ${atTarnholt(p) ? 'Board for Mireth' : 'Mireth · Lv. 50–55'}
+        ${atTarnholt(p) ? tr('journey.avara.boardForMireth') : tr('journey.avara.mirethLv5055')}
         <small>${
-          atTarnholt(p) ? 'Free reed barge to Iverfen' : 'Walk to the reed barge in Tarnholt →'
+          atTarnholt(p) ? tr('journey.avara.freeReedBargeToIverfen') : tr('journey.avara.walkToTheReedBargeIn')
         }</small></button>`,
     status(i) {
       const done = ({ 1: 1, 2: 2, 3: 3, 8: 4, 9: 5, 10: 6, 17: 7 }[i] ?? Infinity) <= p.avaraQuest
       const locked = ({ 3: 2, 10: 5, 15: 4, 16: 4 }[i] ?? 0) > p.avaraQuest
       const meters = Math.round(Math.hypot(lines[i].x - p.x, lines[i].z - p.z))
-      return [done, locked ? ' · Sealed' : meters >= 40 ? ' · ' + meters + ' m' : '']
+      return [done, locked ? tr('journey.lethra.sealed') : meters >= 40 ? ' · ' + meters + ' m' : '']
     },
   })
 }
