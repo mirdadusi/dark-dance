@@ -48,6 +48,10 @@ Predict which row loses health before running it. Expect 22 HP lost at the centr
 | How can a 2D control move through 3D space? | [Motion, collision, routing and aim](physics.md) | Predict the result of a diagonal input |
 | Why does a scene look three dimensional? | [The rendering pipeline](renderer.md) | Relate a surface to a normal and a light |
 | How is an existing face, armor set or attack built? | [From a vertex to a spell](characters.md) | Inspect the cast and change one joint |
+| How can I edit existing art by hand? | [Four reversible edits](handcraft.md) | Change an ear, armor, a floor or Fireball |
+| Will an external model or animation fit? | [Import workshop](art-workshop.md) | Compare a GLB against a mage, then attach it to Sada’s prism |
+| What should we fix before the next release? | [Architecture and game design](review-030.md) | Follow a failed save through a clan action |
+| What can we sell or redistribute? | [Commercial release and naming](commercial-readiness.md) | Check rights for an external model |
 | How do I work on a city without trapping players? | [Building environments](environment.md) | Compare a lot and its collision footprint |
 | How do spells, drops and levels fit together? | [Gameplay recipes](gameplay.md) | Follow one cast, then change one rule in a scratch branch |
 | How do two people solve a timed boss? | [Encounter rules](encounters.md) | Interrupt a cue and test recovery |

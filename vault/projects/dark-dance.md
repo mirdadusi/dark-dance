@@ -11,6 +11,10 @@ Open the repository root in VS Code. In **Vaultbench → Projects → Dark Dance
 
 **Words of the Vale · 0.30.0** has 131 executable examples across 63 requirements. Start with [languages, travel and counterplay](../guide/languages.md) and [the verification report](../evidence/words.md). For earlier milestones see [character slots and duels](../guide/cinder-ring.md) and [their tests](../evidence/cinder-ring.md). Follow [a displayed frame](../guide/frame-time.md), the [comparison and limits](../evidence/steady-stride.md) or the [previous release](../evidence/nail-for-the-sky.md). To run one, open its Markdown file and choose **Terminal → Run Task → Dark Dance · Run open requirement**.
 
+**Preparing the next milestone** · [Architecture, game design and mobile versions](../guide/review-030.md) · [Trademark and licensing review](../guide/commercial-readiness.md)
+
+**Art workshop** · [Edit a mage, room and spell](../guide/handcraft.md) · [Adapt external scenes, models and animations](../guide/art-workshop.md) · [Preview a local GLB](../../tools/art-lab.html)
+
 Board the cliff railway in Yewbridge, [Mireth](../design/mireth.md) for [Othrys](../design/othrys.md). Follow [one wheel lock](../guide/othrys.md) through the game and server. Find [all three routes](../design/moving-heavens.md) under **World Map → Atlas → New Horizons** in the Vale. Every dungeon offers a solo and an assisted rehearsal.
 
 **New to 3D development?** Open [Your first 3D game](../guide/start.md), [turn the meridian needle](../guide/lethra.md), [architecture and code review](../guide/architecture.md) or the [source map](../guide/source-map.md). The [interactive lab](../../tools/learning-lab.html) runs under the development server.

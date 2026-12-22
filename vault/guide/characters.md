@@ -7,7 +7,7 @@ status: active
 
 # From a vertex to a spell
 
-[Start here](start.md) · [Architecture](architecture.md) · [Source map](source-map.md)
+[Start here](start.md) · [Architecture](architecture.md) · [Source map](source-map.md) · [Manual edits](handcraft.md) · [External models and clips](art-workshop.md)
 
 An **actor** is the visible body of a player, villager or monster. The simulation owns its position, health and attacks. The renderer gives that state a body, a surface and a pose. Moving a wrist in the renderer changes where a staff appears. Changing when the staff inflicts damage belongs in the rules.
 

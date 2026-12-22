@@ -130,6 +130,8 @@ Open **World Map → Atlas → New Horizons** in the Vale. Select a numbered pin
 
 Open the [beginner guide](vault/guide/start.md) in the [Vaultbench project](vault/projects/dark-dance.md). Start the local development server with `npm run dev` and open [the interactive bridge lab](http://127.0.0.1:4177/tools/learning-lab.html). Step the clock, rotate the camera and watch collision and damage in a disposable world. Follow the [architecture walkthrough](vault/guide/architecture.md) or look up a file in the [source map](vault/guide/source-map.md).
 
+Use the [hands-on art guide](vault/guide/handcraft.md) to change a mesh, scene or spell. To compare a GLB with the existing mage, follow [the Blender and animation workshop](vault/guide/art-workshop.md) and open [the local preview](http://127.0.0.1:4177/tools/art-lab.html) with the development server running. See the [0.30.0 architecture review](vault/guide/review-030.md) and [commercial release review](vault/guide/commercial-readiness.md) before planning distribution.
+
 ![The eclipse over Reedcross](previews/selka-sky.jpg)
 
 ## Against the River · 0.21.0

@@ -11,7 +11,7 @@ status: active
 
 Generated with `npm run guide:write`. Run `npm run guide:check` after moving a file or changing an export.
 
-632 source, configuration and test files. The 402 files in src contain 92712 lines. Local imports include re-exports, literal dynamic imports and relative stylesheet references. Counts exclude third-party packages. A dash in the checks column means no test imports the file directly. Browser tests also exercise modules through the game.
+635 source, configuration and test files. The 402 files in src contain 92712 lines. Local imports include re-exports, literal dynamic imports and relative stylesheet references. Counts exclude third-party packages. A dash in the checks column means no test imports the file directly. Browser tests also exercise modules through the game.
 
 ## Where to start
 
@@ -606,7 +606,7 @@ Procedural modelling, rigging, face detail, equipment and creature materials.
 
 | File | Lines | Local imports / importers¹ | Exports or test subject | Direct check |
 |---|---:|---:|---|---|
-| [actors.js](../../src/render/actors/actors.js) | 3093 | 37 / 6 | `npcEyes`, `riggedMesh`, `prepareActor`, `stageResident`, `dungeonColor`, `createActor` | [actors-frame.test.js](../../tests/actors-frame.test.js) +37 |
+| [actors.js](../../src/render/actors/actors.js) | 3093 | 37 / 7 | `npcEyes`, `riggedMesh`, `prepareActor`, `stageResident`, `dungeonColor`, `createActor` | [actors-frame.test.js](../../tests/actors-frame.test.js) +37 |
 | [armorer.js](../../src/render/actors/armorer.js) | 250 | 0 / 1 | `fittings` | — |
 | [avara-regalia.js](../../src/render/actors/avara-regalia.js) | 207 | 0 / 1 | `fittings` | — |
 | [beast-anatomy.js](../../src/render/actors/beast-anatomy.js) | 59 | 0 / 3 | `tuft`, `throat`, `hornCurve` | — |
@@ -644,7 +644,7 @@ Procedural modelling, rigging, face detail, equipment and creature materials.
 | [solar-regalia.js](../../src/render/actors/solar-regalia.js) | 795 | 1 / 1 | `sunMantle`, `sunSuit`, `solarMotion` | — |
 | [surface-detail.js](../../src/render/actors/surface-detail.js) | 480 | 3 / 1 | `finishShader` | — |
 | [under-court.js](../../src/render/actors/under-court.js) | 585 | 4 / 1 | `underCourt`, `rigPendants`, `abyssSuit` | — |
-| [visages.js](../../src/render/actors/visages.js) | 164 | 0 / 3 | `prepareVisages`, `uploadVisages`, `attachVisages`, `skinCoordinates`, `pigments` | [solar-regalia.test.js](../../tests/solar-regalia.test.js) |
+| [visages.js](../../src/render/actors/visages.js) | 164 | 0 / 4 | `prepareVisages`, `uploadVisages`, `attachVisages`, `skinCoordinates`, `pigments` | [solar-regalia.test.js](../../tests/solar-regalia.test.js) |
 | [warbands.js](../../src/render/actors/warbands.js) | 420 | 0 / 1 | `warband`, `drownedFace` | — |
 
 <a id="group-33"></a>
@@ -815,6 +815,7 @@ Node checks, executable specification steps, socket clients, load tools and brow
 | [appearance.test.js](../../tests/appearance.test.js) | 43 | 2 / 0 | [actors.js](../../src/render/actors/actors.js), [sim.js](../../src/core/sim.js) | — |
 | [arena-network.test.js](../../tests/arena-network.test.js) | 66 | 3 / 0 | [rooms.js](../../src/rooms.js), [arena.js](../../src/world/arena.js) | — |
 | [arena.test.js](../../tests/arena.test.js) | 333 | 8 / 0 | [party-store.js](../../src/server/party-store.js), [sim.js](../../src/core/sim.js), [arena.js](../../src/core/arena.js) | — |
+| [art-lab.mjs](../../tests/art-lab.mjs) | 125 | 0 / 0 | — | — |
 | [ascent-browser.mjs](../../tests/ascent-browser.mjs) | 107 | 2 / 0 | [sim.js](../../src/core/sim.js), [rifts.js](../../src/expeditions/rifts/rifts.js) | — |
 | [ascent.test.js](../../tests/ascent.test.js) | 153 | 3 / 0 | [sim.js](../../src/core/sim.js), [ascent.js](../../src/core/ascent.js), [rifts.js](../../src/expeditions/rifts/rifts.js) | — |
 | [atlas-browser.mjs](../../tests/atlas-browser.mjs) | 110 | 1 / 0 | [horizon.js](../../src/client/atlas/horizon.js) | — |
@@ -1010,6 +1011,8 @@ Build and maintenance commands plus the interactive learning lab. Run through pa
 
 | File | Lines | Local imports / importers¹ | Exports or test subject | Direct check |
 |---|---:|---:|---|---|
+| [art-lab.html](../../tools/art-lab.html) | 85 | 0 / 0 | — | — |
+| [art-lab.js](../../tools/art-lab.js) | 276 | 2 / 0 | — | — |
 | [capacity-report.mjs](../../tools/capacity-report.mjs) | 72 | 0 / 0 | `capacityIssues`, `stageSurvey` | [behaviour.test.js](../../tests/behaviour.test.js) +2 |
 | [code-atlas.mjs](../../tools/code-atlas.mjs) | 289 | 0 / 0 | `sourceGraph`, `reachable`, `runtimeAudit`, `documentGraph` | [dhoram-steps.js](../../tests/dhoram-steps.js) |
 | [housekeeping.mjs](../../tools/housekeeping.mjs) | 123 | 0 / 0 | `captures`, `viteResidue`, `pruneResidue` | [housekeeping.test.js](../../tests/housekeeping.test.js) |
