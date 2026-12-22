@@ -2,9 +2,11 @@
 
 Dark Dance is a dark fantasy action RPG for the browser, Android and iOS. Explore the Vale as a mage, learn one of six schools of magic and defend the cities when the blood moon rises. Play solo, invite a private party or meet other players in one persistent world.
 
-**[Play online](https://relax.inspaired.tech/dark-dance/)** · [Download version 0.10.0](https://github.com/mirdadusi/dark-dance/releases/tag/v0.10.0) · [Controls](#controls) · [Hosting](#host-online) · [Licenses and credits](#licenses-and-credits)
+**[Play online](https://relax.inspaired.tech/dark-dance/)** · [Download version 0.30.0](https://github.com/mirdadusi/dark-dance/releases/tag/v0.30.0) · [Controls](#controls) · [Hosting](#host-online) · [Licenses and credits](#licenses-and-credits)
 
 ## Words of the Vale · 0.30.0
+
+For local play, download [Dark-Dance.zip](https://github.com/mirdadusi/dark-dance/releases/download/v0.30.0/Dark-Dance.zip). Extract the archive and run `npm start` in the **Dark Dance** folder with Node.js 24 LTS or 26. The [mobile test clients](mobile/README.md) remain at 0.11.0 and load the live game.
 
 Choose **English** or **Čeština** at sign-in. In a journey, open **Settings → Language** and confirm **Save & return to title**. Names, places, signature spells, items and player chat stay recognizable across both languages. Each device remembers its own choice.
 

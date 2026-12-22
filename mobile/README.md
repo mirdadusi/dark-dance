@@ -1,6 +1,6 @@
 # Dark Dance mobile clients 0.11.0
 
-The previous [0.10.0 GitHub release](https://github.com/mirdadusi/dark-dance/releases/tag/v0.10.0) includes an Android test APK and an iOS Simulator archive. Both clients carry the [MIT license](../LICENSE), the [M.I.R.D.A. philosophy](../PHILOSOPHY.md) and [third-party notices](../THIRD_PARTY_NOTICES.md). Build from this checkout for 0.11.0. Test packages are written to `mobile-builds/`.
+The [0.30.0 game release](https://github.com/mirdadusi/dark-dance/releases/tag/v0.30.0) includes the 0.11.0 Android test APK and iOS Simulator archive. Both clients carry the [MIT license](../LICENSE), the [M.I.R.D.A. philosophy](../PHILOSOPHY.md) and third-party notices for their build. The [current notices](../THIRD_PARTY_NOTICES.md) cover the game they load. Local builds go to `mobile-builds/`.
 
 Both app targets load the same live [Ashen Vale](https://relax.inspaired.tech/dark-dance/) as the browser. The Android app uses Android System WebView. The iPhone and iPad app uses WKWebView. The game downloads from the server at launch, so gameplay updates reach all three clients together. Each native app needs internet access and WebGL 2.
 
