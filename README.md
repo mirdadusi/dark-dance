@@ -4,9 +4,11 @@ Velthrain is a dark fantasy action RPG for the browser, Android and iOS. Explore
 
 **[Play online](https://relax.inspaired.tech/velthrain/)** · [Download version 0.31.0](https://github.com/mirdadusi/velthrain/releases/tag/v0.31.0) · [Privacy policy](https://relax.inspaired.tech/velthrain/privacy.html) · [Controls](#controls) · [Hosting](#host-online) · [Licenses and credits](#licenses-and-credits)
 
-## Performance and responsiveness · 0.32.0 candidate
+## Performance and responsiveness · 0.32.0
 
-In a local build, move and cast while holding the tablet in landscape. **Settings → Touch controls** lets you place spells next to Jump. The mage starts walking and raising the staff immediately online. The server confirms movement and decides spell costs, hits and rewards. Short network interruptions trigger a limited attempt to rejoin.
+**Updating as a tester** — Close Velthrain completely and reopen it online. The hosted game updates independently of the installed app. Check **Settings** for game 0.32.0 and web revision `D2On--69`. For the Android launch fixes, use **Update** on the [Google Play listing](https://play.google.com/store/apps/details?id=tech.inspaired.velthrain) when available to your enrolled account. Keep the existing installation and stay in your current test.
+
+Move and cast while holding the tablet in landscape. **Settings → Touch controls** lets you place spells next to Jump. The mage starts walking and raising the staff immediately online. The server confirms movement and decides spell costs, hits and rewards. Short network interruptions trigger a limited attempt to rejoin.
 
 **Settings** shows active play time, p95 and p99 frame intervals, freezes and the web build code. Restart after selecting Low for the full lightweight scene. See the [measurements and remaining device checks](vault/evidence/responsiveness-032.md). The public limit remains 200.
 

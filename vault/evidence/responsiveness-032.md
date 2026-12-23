@@ -5,9 +5,9 @@ area: Engineering
 status: active
 ---
 
-# Performance and responsiveness · 0.32.0 candidate
+# Performance and responsiveness · 0.32.0
 
-**23 December 2026. Keep admission at 200.** The current candidate passed a one-minute external trial at that population. An earlier build passed 350 and missed the delivery target at 400. Physical Redmi Pad SE playability remains open. This record covers local code and an isolated host trial. The [closed-test record](../../mobile/play/closed-test-feedback.md) distinguishes the earlier hosted fix from this candidate.
+**23 December 2026. Keep admission at 200.** The current build passed a one-minute external trial at that population. An earlier build passed 350 and missed the delivery target at 400. Physical Redmi Pad SE playability remains open. See the [closed-test record](../../mobile/play/closed-test-feedback.md) for the initial tablet report, deployment and Android rollout.
 
 [Original review](../guide/review-031.md) · [DD-070](../requirements/DD-070-responsiveness.md) · [Frame timing](../guide/frame-time.md) · [Host reproduction](../capacity.md)
 
@@ -67,7 +67,13 @@ Only the final 200 trial includes the restored save barrier. A single tunnel can
 
 The full Node suite passed 886 tests, including 143 executable Vaultbench examples across 70 requirements. Both browser engines passed delayed startup and failed download recovery. Each checked 20 touch and four desktop viewport sizes. The shared-session browser check covered chat, rotation, an elder quest and transferring the same mage between engines. Browser tests also covered the English and Czech interfaces and cache replacement.
 
-Android and iOS wrapper sources target 0.32.0 build 3200. An unsigned Android build passed archive verification with an existing deprecated API warning. Swift compiled for arm64 and passed simulator type checks. There was no mobile distribution or physical hardware run. The web-only candidate package excludes older mobile binaries. The new GitHub workflow is configured for pull requests and manual runs. Its remote runner has not been exercised.
+Android and iOS wrapper sources target 0.32.0 build 3200. An unsigned Android build passed archive verification with an existing deprecated API warning. Swift compiled for arm64 and passed simulator type checks. These local checks preceded Android distribution. Physical testing is still pending. The web-only candidate package excludes older mobile binaries. The new GitHub workflow is configured for pull requests and manual runs. Its remote runner has not been exercised.
+
+## Deployment verification
+
+On 23 December 2026 the [hosted game](https://relax.inspaired.tech/velthrain/) was updated from 0.31.0 to 0.32.0, runtime commit `94ac937`. The deployment ran the full game suite and 31 hosting checks. The public health endpoint reported 0.32.0 and the realm still admitted up to 200 simultaneous players. The index, launcher, manifest, service worker and nine generated assets matched the tested files byte for byte. The index and launcher returned `no-cache` to revalidate on the next visit.
+
+In two clean 1280 × 800 Chromium sessions, one identifying as Android 0.31.0 and one as 0.32.0, load the hosted page, wait for the service worker and reload. Enter solo, open Settings and check the reported client version, game 0.32.0, web build `D2On--69`, frame percentiles and touch editor. Both checks passed. These browser sessions did not exercise the native APK installer or physical WebView.
 
 ## Repeat locally
 

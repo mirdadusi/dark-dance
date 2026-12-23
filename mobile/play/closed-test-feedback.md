@@ -9,7 +9,7 @@
 | Freezing made play impossible even on Low. Treat as a release blocker. | Reduced the work for scenery, lights, outfits and labels. Staged distant actors and prepared common impact, loot and camera fade shaders before play. Added local session timing to Settings. | Repeat the original route on the Redmi Pad SE. Record any freeze, its location, duration, and whether input and sound kept working. |
 | Reaching the centre spell bar was difficult while holding the tablet horizontally. | Put Arc Bolt and Fireball beside Jump. Added compact, tall and classic layouts with six swappable slots and a reset. | Test movement, casting and jumping with both hands on the tablet. Confirm thumb reach, accidental taps and whether the chosen order survives a restart. |
 
-**Delivered on 23 December 2026 at 11:15 UTC.** [The hosted game](https://relax.inspaired.tech/velthrain/) now serves web revision `DnSovcCx` to the existing Android client. The public page and all 13 changed assets matched the tested build. No new Android version code was issued. Use the eight-character web revision in Settings to distinguish runs on the same installed version.
+**Delivered on 23 December 2026 at 11:15 UTC.** [The hosted game](https://relax.inspaired.tech/velthrain/) served web revision `DnSovcCx` to the existing Android client. The public page and all 13 changed assets matched the tested build. No new Android version code was issued. Use the eight-character web revision in Settings to distinguish runs on the same installed version.
 
 ### Developer checks
 
@@ -18,11 +18,17 @@
 - Chromium and WebKit checked 20 touch and four desktop viewport sizes. The test swapped Fireball with the potion, cast by tapping the old potion position, checked mana use, rotated, reloaded and reset the layout. [Reproduction commands and sampling limits](../../vault/guide/frame-time.md).
 - All 853 game tests and 31 hosting checks passed. Browser checks also covered the English and Czech interfaces, cache updates, launch recovery and a shared session across two simulated mobile clients. These are developer checks. The original tablet report remains open.
 
-### 0.32.0 candidate follow-up
+### 0.32.0 follow-up
 
-**Local developer checks only.** The candidate now adapts to recurring stalls on Low, prepares terrain and paths in a worker and keeps movement active during a touch Ultimate. The local spell cue preceded server confirmation in all 60 measured taps in Mac Chromium and WebKit. [Timing, load tests and limitations](../../vault/evidence/responsiveness-032.md) describe this candidate. Earlier hosted revision `DnSovcCx` cannot be used to verify these changes.
+**Developer checks.** The game now adapts to recurring stalls on Low, prepares terrain and paths in a worker and keeps movement active during a touch Ultimate. The local spell cue preceded server confirmation in all 60 measured taps in Mac Chromium and WebKit. [Timing, load tests and limitations](../../vault/evidence/responsiveness-032.md) describe this update. Earlier hosted revision `DnSovcCx` cannot be used to verify these changes.
 
-On a device with the candidate, repeat the original failure first. For the sustained check, spend twenty minutes walking through a city, approaching a crowd, entering a dungeon and alternating casts with camera turns. Compare a session launched on Low, one switched to Low during play and one with adaptive resolution. Keep the eight-character revision, active seconds, p95 and p99 frame intervals, number of intervals ≥250 ms and worst gap. If either the launcher or gameplay freezes, record which screen was visible. Keep this item open until the physical tester confirms playability.
+**Update delivered to the web on 23 December 2026.** [The hosted game](https://relax.inspaired.tech/velthrain/) now serves game 0.32.0, web revision `D2On--69`. A fresh online launch picks up the changes in the existing Android app. Two browser checks verified the game and client labels after a reload. [Deployment verification](../../vault/evidence/responsiveness-032.md#deployment-verification).
+
+**Android submission on 23 December 2026.** Build 3200 passed signing checks against the previous upload certificate. Play Console showed zero newly excluded phones or tablets. The bundle uses D8 without obfuscation, so there is no mapping file for the optional deobfuscation warning. Google Play reported the update available to existing internal testers and accepted the Alpha update for review at 100% of that test track. The release notes credit tester feedback. Tester lists, countries and production distribution were unchanged. This submission record does not confirm individual installations.
+
+For the Android launch fixes, update in place from [Google Play](https://play.google.com/store/apps/details?id=tech.inspaired.velthrain) when offered on the current track. Check for **Client Android 0.32.0**. Keep the installed app, saved data and test enrollment intact.
+
+On a device with this update, repeat the original failure first. For the sustained check, spend twenty minutes walking through a city, approaching a crowd, entering a dungeon and alternating casts with camera turns. Compare a session launched on Low, one switched to Low during play and one with adaptive resolution. Keep the eight-character revision, active seconds, p95 and p99 frame intervals, number of intervals ≥250 ms and worst gap. If either the launcher or gameplay freezes, record which screen was visible. Keep this item open until the physical tester confirms playability.
 
 ### Tester follow-up for the hosted version
 

@@ -11,7 +11,7 @@ Open the repository root in VS Code. In **Vaultbench → Projects → Velthrain*
 
 Earlier releases used **Dark Dance**. The [title decision](../evidence/names.md) explains the change. Keep the existing `DD-` requirement numbers and [save locations](../guide/platforms.md) when working from the [Velthrain repository](https://github.com/mirdadusi/velthrain).
 
-**Performance and responsiveness · 0.32.0 candidate** brings the executable examples to 143 across 70 requirements. Start with [DD-070](../requirements/DD-070-responsiveness.md), [client and server timing](../guide/frame-time.md) and [the verification report](../evidence/responsiveness-032.md).
+**Performance and responsiveness · 0.32.0** brings the executable examples to 143 across 70 requirements. Start with [DD-070](../requirements/DD-070-responsiveness.md), [client and server timing](../guide/frame-time.md) and [the verification report](../evidence/responsiveness-032.md).
 
 **Safe Return to the Vale · 0.31.0** has 140 executable examples across 69 requirements. Open the [guide to returning players](../guide/safe-return.md), [local test record](../evidence/safe-return.md) and [title study](../evidence/names.md).
 
