@@ -46,6 +46,8 @@ On a device with this update, repeat the original failure first. For the sustain
 
 The matched run submitted 46% fewer triangles. The larger buffer contained 56% more pixels and costs additional shading work. Neither comparison establishes a new Redmi frame rate. Two local passes through ten travel stops covered Rookhaven, the cathedral, the observatory and two dungeons. Chromium and WebKit checked touch controls and saved choices across reloads. [Reproduction steps and measurement limits](../../vault/guide/frame-time.md).
 
+**Hosted update verified on 23 December 2026 at 13:40 UTC.** [Game commit 0c76052](https://github.com/mirdadusi/velthrain/commit/0c76052c565857f169463eb2b4ce96ea34a35d1b) passed 899 game tests and 31 hosting checks. The public page, launcher, worker, scripts and stylesheet matched the local build across 21 files. A Chromium session with a Czech locale and Android 0.32.0 user agent loaded `D2On--69` before deployment, picked up `CsOYr1v1` on reload and retained the new graphics choices through another reload. No Android app update or test track change was needed for this web revision. A physical Redmi retest remains outstanding.
+
 ### Tester follow-up for the hosted version
 
 1. Select **Low**, **100%** resolution, **Automatic** shadows and adaptive resolution. Leave the new controls on **Automatic**. Fully close Velthrain and reopen it online. Keep the existing installation and saved data. Check for `CsOYr1v1`.
