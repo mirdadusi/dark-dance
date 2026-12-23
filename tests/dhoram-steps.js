@@ -144,6 +144,7 @@ export const dhoramSteps = {
   'rendering, client and host adapters are unreachable from the rules'({ graph, rules }) {
     const audit = runtimeAudit(graph)
     assert.deepEqual(audit.unreachable, [])
+    assert.ok(audit.independent.includes('src/server/diagnostic-review.js'))
     assert.deepEqual(audit.cycles, [])
     assert.ok(rules.has('src/world/land.js'))
     // A forest sector samples terrain before any trees become colliders.

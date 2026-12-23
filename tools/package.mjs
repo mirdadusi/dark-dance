@@ -43,7 +43,7 @@ try {
   ]) {
     cpSync(entry, join(game, entry), {
       recursive: true,
-      filter: path => !/(^|\/)(\.DS_Store|xcuserdata|DerivedData|build|\.env(\..*)?|local\.properties|.*\.(aab|apks|apk|pfx|jks|keystore|mobileprovision|p12|key|pem|mage\.json|dd-world\.json.*))$/.test(path),
+      filter: path => !/(^|\/)(\.DS_Store|xcuserdata|DerivedData|build|diagnostics|\.env(\..*)?|local\.properties|.*\.(aab|apks|apk|pfx|jks|keystore|mobileprovision|p12|key|pem|mage\.json|dd-world\.json.*))$/.test(path),
     })
   }
   // A web candidate can precede both signed mobile builds. Never mix a

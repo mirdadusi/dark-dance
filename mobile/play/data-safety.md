@@ -1,6 +1,24 @@
 # Velthrain · Google Play review worksheet
 
-Internal draft for `tech.inspaired.velthrain`. This source review covers the Android client and the 0.31.0 game it loads. Recheck the live service, service providers and final bundle before submitting any declarations.
+Internal draft for `tech.inspaired.velthrain`. This source review covers the Android client and the 0.32.0 game it loads. Recheck the live service, service providers and final bundle before submitting any declarations.
+
+## Optional developer reports
+
+[Google’s Data safety instructions](https://support.google.com/googleplay/android-developer/answer/10787469?hl=en) cover closed tests and code delivered in the developer-controlled WebView. A local preview alone stays on the device. A report that a player explicitly sends to the game operator counts as collection. The [User Data policy](https://support.google.com/googleplay/android-developer/answer/10144311?hl=en) also covers the in-app notice, purpose, retention and deletion.
+
+Before enabling `VELTHRAIN_DIAGNOSTICS=1`, reconcile the current form in **Play Console → App content → Data safety** with the whole app. The following entries describe this feature only. Preserve existing declarations. Confirm changes with the account owner and ensure the published disclosure covers collection before switching on the intake.
+
+| Question | Proposed answer for this feature |
+|---|---|
+| Data type | App info and performance → Diagnostics. Includes frame rate, graphics workload, loading and gaps between world updates. |
+| Collected | Yes when uploads are offered. Every report requires the player's affirmative choice. |
+| Shared | No under the confirmed arrangement that the host processes data solely for the operator. Reassess if the provider uses it independently. |
+| Ephemeral processing | No. Reports persist privately for up to 14 days with earlier capacity eviction. |
+| Choice | Optional. A player can access the entire game without sending a report. |
+| Purpose | Analytics, for diagnosing faults and improving performance. No advertising or profiling. |
+| Related categories | Recheck App activity and the analytics purpose for play mode and duration in the app-wide form. The fixed categories accept no free text. The payload includes no crash log, stack trace, device identifier, account identifier or chat. Evaluate standard access logs separately. |
+
+Use the [diagnostics guide](../../vault/guide/diagnostic-reports.md) to verify consent, the public policy in both languages and deletion by receipt. Retain the report directory outside backups. A submission goes to the operator. It does not submit feedback to Google or enroll a tester.
 
 ## Player resources
 

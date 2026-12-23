@@ -1,4 +1,5 @@
 import base from './base.json' with { type: 'json' }
+import diagnostic from './diagnostic.json' with { type: 'json' }
 import entry from './entry.json' with { type: 'json' }
 import game from './game.json' with { type: 'json' }
 import journeys from './journeys.json' with { type: 'json' }
@@ -11,4 +12,4 @@ import ring from './ring.json' with { type: 'json' }
 import touch from './touch.json' with { type: 'json' }
 import world from './world.json' with { type: 'json' }
 
-export default { base, entry, game, journeys, labels, map, market, notices, quests, ring, touch, world }
+export default { base, diagnostic, entry, game, journeys, labels, map, market, notices, quests, ring, touch, world }

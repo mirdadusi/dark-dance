@@ -9,6 +9,7 @@ import { networkInterfaces, homedir } from 'node:os'
 import { execFile } from 'node:child_process'
 import { attachRooms } from './src/rooms.js'
 import { staticSite } from './src/server/static-site.js'
+import { diagnosticIntake } from './src/server/diagnostic-intake.js'
 
 // Read old hosting settings during an in-place upgrade. Existing worlds stay in their original directory.
 const setting = key => process.env['VELTHRAIN_' + key] ?? process.env['DARK_DANCE_' + key]
@@ -39,9 +40,15 @@ const assets = staticSite(dist)
 function staticFile(req, res) {
   res.setHeader('Referrer-Policy', 'no-referrer')
   res.setHeader('X-Frame-Options', 'DENY')
+  if (req.url === '/diagnostics') {
+    if (diagnostics) return diagnostics.submit(req, res)
+    return res.writeHead(404, { 'Cache-Control': 'no-store' }).end()
+  }
   if (req.url === '/realm-status') {
     res.writeHead(200, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' })
-    return res.end(JSON.stringify(server.realmStatus()))
+    const status = server.realmStatus()
+    if (diagnostics?.available(req)) status.diagnostics = true
+    return res.end(JSON.stringify(status))
   }
   if (req.url === '/health') {
     res.writeHead(200, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' })
@@ -62,13 +69,13 @@ const vite = dev
         middlewareMode: true,
         hmr: false,
         fs: {
-          deny: ['.env', '.env.*', '*.{crt,pem}', '**/.git/**', '**/*.dd-world.json*', '**/*.mage.json'],
+          deny: ['.env', '.env.*', '*.{crt,pem}', '**/.git/**', '**/*.dd-world.json*', '**/*.mage.json', '**/diagnostics/**'],
         },
       },
     })
   : null
 const server = http.createServer((req, res) => {
-  if (vite && !['/realm-status', '/health'].includes(req.url)) return vite.middlewares(req, res)
+  if (vite && !['/realm-status', '/health', '/diagnostics'].includes(req.url)) return vite.middlewares(req, res)
   return staticFile(req, res)
 })
 const dataDir =
@@ -78,6 +85,7 @@ const dataDir =
     '.dark-dance',
     friends ? 'friends-worlds' : lan ? 'lan-worlds' : dev ? 'dev-worlds' : 'worlds',
   )
+const trustProxy = setting('TRUST_PROXY') === '1'
 const stopRooms = attachRooms(server, {
   dataDir,
   hostKey,
@@ -85,8 +93,14 @@ const stopRooms = attachRooms(server, {
   capacity: setting('REALM_SIZE') === undefined
     ? undefined
     : Number(setting('REALM_SIZE')),
-  trustProxy: setting('TRUST_PROXY') === '1',
+  trustProxy,
   getOrigin: () => publicOrigin,
+})
+const diagnostics = await diagnosticIntake({
+  dataDir, published, trustProxy,
+  enabled: process.env.VELTHRAIN_DIAGNOSTICS === '1' && !hostKey && !lan && !friends,
+}).catch(() => {
+  console.error('Diagnostic intake unavailable. Check the private data directory.')
 })
 let stopping = false
 async function shutdown() {
@@ -96,6 +110,7 @@ async function shutdown() {
   stopRooms()
   server.close()
   server.closeAllConnections()
+  await diagnostics?.close()
   await vite?.close()
 }
 for (const signal of ['SIGINT', 'SIGTERM', 'SIGHUP']) process.once(signal, shutdown)

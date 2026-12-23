@@ -40,6 +40,7 @@ export function privacyPanel(privacy, native = false) {
      target="${native ? '_self' : '_blank'}" rel="noopener noreferrer">${tr('entry.fullPolicy')} ↗</a>
   <p>${tr('entry.privacyContact')}<br>Miroslav Dusek · <a href="mailto:mirda.dusi@gmail.com">mirda.dusi@gmail.com</a></p>
   <p>${tr('entry.soloProgressGuideChoicesPreferencesPrivate')}</p>
+  <p>${tr('diagnostic.privacy')}</p>
   <p>${tr('entry.toSignYouInAndSave')}</p>
   <p>${tr('entry.recoveryPrivacy')}</p>
   <p>${tr('entry.worldAndClanChatGoTo')}</p>

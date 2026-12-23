@@ -88,8 +88,12 @@ export function runtimeAudit(graph) {
   const files = [...graph.keys()].filter((f) => f.startsWith('src/'))
   const browser = reachable(graph, 'src/main.js'),
     host = reachable(graph, 'server.js')
-  const simulation = reachable(graph, 'src/core/sim.js'),
-    admin = reachable(graph, 'src/server/moderate.js')
+  const simulation = reachable(graph, 'src/core/sim.js')
+  // These operator tools run only from the host terminal.
+  const admin = new Set([
+    ...reachable(graph, 'src/server/moderate.js'),
+    ...reachable(graph, 'src/server/diagnostic-review.js'),
+  ])
   const seen = new Set(),
     active = new Set(),
     cycles = []

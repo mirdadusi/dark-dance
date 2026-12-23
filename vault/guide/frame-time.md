@@ -11,6 +11,8 @@ A display refreshing 60 times a second has about 16.7 ms between pictures. A sin
 
 ## Reproduce the problem
 
+Open [Game diagnostics](diagnostic-reports.md) before leaving the world for a chart of recent activity, loading times and world update gaps. The frame sampler stays local. A separate preview lets the player choose whether to submit one report on servers where this feature is enabled.
+
 In a fresh local profile join the shared realm and stand at the starting point. Turn the camera all the way around, walk in a straight line and cast a spell. Repeat once. Open **Menu → Settings**. The first line reports up to five seconds of play, the slowest interval in that window and the current 3D buffer size. A very short session needs half a second of samples first. Pauses and background intervals are excluded. [The sampler](../../src/client/frame-report.js) keeps up to 1,200 durations in memory and sends nothing. Compare the same camera path with adaptive resolution off before attributing an improvement to a faster shader.
 
 The last line identifies the active weather effects and averages the last 60 submitted frames. A triangle is one face handed to WebGL. Each draw is a request to render a batch of geometry. Shadows and film passes count too. The game loop time spans the update and draw submission, including any waits inside the graphics driver. GPU work can finish later. For example, 15 fps means around 67 ms between frames. If the loop reports 8 ms, the gap alone cannot tell you whether the device was waiting for the GPU, the compositor or something else. Keep the route, camera, thermal conditions and other controls constant and change one variable at a time.

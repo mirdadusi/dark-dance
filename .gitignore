@@ -9,6 +9,7 @@ previews/*
 !previews/age-moon.jpg
 !previews/cinder-ring.jpg
 *.dd-world.json*
+diagnostics/
 *.mage.json*
 .dark-dance/
 .velthrain/

@@ -10,3 +10,4 @@
 !node_modules/ws/
 !node_modules/ws/**
 **/*.dd-world.json*
+**/diagnostics/**

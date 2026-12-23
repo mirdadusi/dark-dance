@@ -1,0 +1,89 @@
+#panel .diagnostic {
+  text-align: left;
+  overflow-wrap: anywhere;
+}
+#panel .diagnostic label {
+  margin: 10px 0;
+}
+#panel .diagnostic select {
+  max-width: 62%;
+  font-size: 16px;
+  padding-inline: 5px;
+}
+#panel .diagnostic summary,
+#panel .diagnostic a {
+  display: block;
+  padding: 11px 0;
+  color: var(--sky);
+  cursor: pointer;
+}
+#panel .diagnostic pre {
+  padding: 12px;
+  white-space: pre-wrap;
+  max-height: 36dvh;
+  overflow-y: auto;
+  background: #070d1280;
+  margin: 0;
+  font-size: 14px;
+}
+#panel .diagnostic p {
+  margin: 6px 0;
+  font-size: 16px;
+}
+#panel .diagnostic pre,
+#diagnosticStatus,
+#diagnosticSummary {
+  font-variant-numeric: tabular-nums;
+  user-select: text;
+  -webkit-user-select: text;
+}
+#diagnosticSummary {
+  display: grid;
+  padding: 12px 14px;
+  background: #060e15a6;
+  gap: 5px;
+  border-block: 1px solid #aa8c596b;
+}
+#diagnosticSummary strong {
+  color: var(--cream);
+  font-size: 21px;
+}
+#diagnosticSummary .performanceBars {
+  height: 52px;
+  display: flex;
+  align-items: flex-end;
+  gap: 1px;
+  background: linear-gradient(transparent 49%, #808f9677 49% 51%, transparent 51%);
+  border-bottom: 1px solid #745f3d;
+}
+.performanceBars i {
+  background: #72c6c7;
+  flex: 1;
+  max-width: 14px;
+}
+.performanceBars i.stall {
+  background: #fc9964;
+}
+#panel #diagnosticConsent {
+  flex: 0 0 21px;
+  width: 21px;
+  height: 21px;
+  cursor: pointer;
+}
+#panel .diagnostic button, #panel .diagnostic label.pledge {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  min-height: 44px;
+  max-width: 100%;
+  margin: 8px auto;
+  white-space: normal;
+}
+#panel .diagnostic button:disabled {
+  opacity: .52;
+}
+#diagnosticStatus:not(:empty) {
+  padding: 12px;
+  color: var(--cream);
+  background: #0c202a;
+}
