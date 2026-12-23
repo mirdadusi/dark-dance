@@ -32,11 +32,35 @@ The percentile uses the sample at zero-based index `floor(sample count × percen
 * Every receiver must average at least eight updates per second with p95 below 200 ms, both overall and in each workload. An interruption lasting a second or longer fails the run. A single slow receiver cannot pass on the pooled value.
 * Simulation speed must stay between 99% and 101% over the full run. Every account must receive world chat. All intended sockets must remain connected. At least 27 control samples and four transmitted input packets per player per second on average keep a slow generator from qualifying.
 * [Realm operations](../../src/server/realm-ops.js) supplies the five-second health samples. Preserve the union of critical alerts and warnings, active simulation steps, checkpoint attempts, skipped deliveries, queue peaks and the worst sampled latencies. A critical alert, failed checkpoint, skipped delivery or missing activity from the server fails the run. Report warnings separately so an operator can inspect headroom.
-* The final checkpoint must reload with the expected number of accounts and each original hero ID. A successful reload alone cannot prove every balance, inventory or reward survived. Test crash recovery and economy invariants separately.
+* Server observations must cover the measured run to within one second. A sampling interval of six seconds or longer fails coverage. Cross-check the server's 20 Hz step count against the 99–101% clock range and delivery attempts against the eight-update minimum. Allow for a tick or a delivery at the sample boundary. The generator cancels if wall time and monotonic time diverge by at least one second, including after a long system suspension.
+* The server must complete the shutdown checkpoint successfully. An older background save could still contain every account after a failed final write. Check the shutdown write separately and require the expected number of accounts and every original hero ID exactly once on reload. A successful reload alone cannot prove every balance, inventory or reward survived. Test crash recovery and economy invariants separately.
 
 The [report tool](../../tools/capacity-report.mjs) reads the run and its own restore record together. Only the full mixed two-hour run with a 200-player admission ceiling and 200 active mages qualifies for this local endurance label. A passing local trial cannot authorize a larger live population. See [the operating procedure](../capacity.md#local-endurance) and [the deterministic checks](../../tests/realm-endurance.test.js).
 
+## Running a private trial on macOS
+
+Use a quiet machine on power with the lid open. Avoid builds, browser profiling and other load generators until the trial finishes. Run one fresh world at a time. Allow additional time for 200 registrations and the shutdown checkpoint. A 180- or 300-second rehearsal covers three or five complete cycles, including repeated departures and returns. For a rehearsal use the short report command. The full command below also enforces the intended population, duration, workload and admission cap.
+
+```bash
+set -eu
+umask 077
+mkdir -p test-results
+trial=$(mktemp -d test-results/endurance.XXXXXXXX)
+echo "$trial"
+VELTHRAIN_REALM_SIZE=200 caffeinate -i node tests/realm-capacity.mjs 200 7200 30 --play --soak --mixed \
+  > "$trial/measurement.jsonl" 2> "$trial/progress.log"
+node tools/capacity-report.mjs --soak "$trial/measurement.jsonl" --require-endurance
+```
+
+For a rehearsal, change `7200` to `180` or `300` and omit `--require-endurance`. The [manual workflow](../../.github/workflows/endurance.yml) uses the strict flag. Always check both exit codes. A failed trial with two intact rows can still be inspected using the report command. The parser accepts exactly two JSON lines with the same random run identifier, one measurement and one restore. The identifier prevents accidental pairing across trials. It provides no protection against deliberate editing.
+
+The sleep assertion lasts for the command. Keep the session open. Ctrl+C, termination and hangup cancel the trial. A normal cancellation removes the temporary world. Forced termination or power loss can bypass cleanup. Never resume by appending to an earlier file. The logs contain aggregate measurements, receiver ordinals and minute progress. Keep them private and outside Git. Retain the current comparison and remove only your own superseded trial directories.
+
+The generator clears server stall history after admission. The report retains the longest observed server stall even when it ages out of the dashboard. Compare its end time with the largest receiver gap in each workload. Both times are milliseconds from the start of measurement. A peak in a save barrier, a slow update and a pause between callbacks point to different investigations. The peaks may occur at different times, and matching timestamps alone cannot establish cause.
+
 ## Harness verification
+
+The historical observations below predate run identifiers, health coverage validation and the separate shutdown checkpoint check. Archived reports lack these fields and cannot pass the current gate. The [report tests](../../tests/realm-endurance.test.js) exercise both a synthetic full-duration pair and short, incomplete or mismatched evidence without opening any sockets.
 
 On 23 December 2026 the local development checkout ran eight clients for ten seconds in crowd mode. Direct loopback, an eight-seat cap and fresh accounts exercised normal registration. All eight mages reached the assigned location, moved, cast and received chat. The ninth account was refused. The server measured 200 simulation steps, three completed saves and 1,600 attempted deliveries with zero skips, critical alerts or write failures. World speed was 100%. The worst client p95 was 53.8 ms, the worst p99 was 58.4 ms and the longest gap was 61.5 ms. All eight original hero IDs matched the restored roster. This was a smoke check. The local configuration used neither a proxy nor external users.
 

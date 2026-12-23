@@ -86,6 +86,10 @@ Freezes on the Redmi Pad SE remain a physical-device check. [Developer checks](.
 
 **Hosted verification on 23 December 2026 at 20:30 UTC.** [The release checks](../../vault/evidence/production-033.md#hosted-verification--23-december-2026-at-2030-utc) confirmed the same browser profile changed from `CR17pifP` to `DzOnCSGz` after closing and reopening. The Czech profiler worked with consent off and no report sent. The browser probes used Android user agents. Keep the physical Redmi Pad SE retest open. No new Play bundle was submitted for this hosted change.
 
+### Checkpoint timing · 0.33.1
+
+The [developer measurements](../../vault/evidence/checkpoints-0331.md) separate local rendering, server timing and message delivery. Gameplay checkpoints on large rosters can reuse unchanged offline records. Account changes still rebuild them. The 200-player tests measure network and server performance. Keep the physical Redmi Pad SE retest open. The report preview and consent flow are unchanged.
+
 ### Tester follow-up for the hosted version
 
 1. Select **Low**, **100%** resolution, **Automatic** shadows and adaptive resolution. Leave the new controls on **Automatic**. Fully close Velthrain and reopen it online. Keep the existing installation and saved data. Check for `CR17pifP`. Turn past the trees and braziers near Sanctuary, then fight an enemy of your level. Note the in-game time and weather if spots appear.
@@ -95,7 +99,7 @@ Freezes on the Redmi Pad SE remain a physical-device check. [Developer checks](.
 
 **Czech retest request**
 
-> Ahoj, díky za zpětnou vazbu. Zavři prosím Velthrain úplně, znovu ho otevři online a v nastavení ověř verzi 0.33.0 (DzOnCSGz). Ve světě otevři Nastavení → Diagnostika hry a zvol Spustit měření. Po minutě hraní si tam můžeš prohlédnout výsledky. Měření se nikam neodesílá. Na nízké kvalitě zkus otočit kameru za stromem a u ohniště v Sanctuary. Jsou ještě vidět černé tečky nebo rozmazaný obraz? Pokud ano, napiš prosím, kde se to stalo, kolik bylo ve hře hodin a jaké bylo počasí. Pomůže i snímek bez jmen a chatu. Zkus také souboj s příšerou na stejné úrovni a napiš, jakou máš zbraň a kolik kouzel bylo potřeba. Diagnostiku můžeš poslat přímo z nastavení.
+> Ahoj, díky za zpětnou vazbu. Zavři prosím Velthrain úplně, znovu ho otevři online a v nastavení ověř verzi 0.33.1 (CH5TLCTo). Ve světě otevři Nastavení → Diagnostika hry a zvol Spustit měření. Po minutě hraní si tam můžeš prohlédnout výsledky. Měření se nikam neodesílá. Na nízké kvalitě zkus otočit kameru za stromem a u ohniště v Sanctuary. Jsou ještě vidět černé tečky nebo rozmazaný obraz? Pokud ano, napiš prosím, kde se to stalo, kolik bylo ve hře hodin a jaké bylo počasí. Pomůže i snímek bez jmen a chatu. Zkus také souboj s příšerou na stejné úrovni a napiš, jakou máš zbraň a kolik kouzel bylo potřeba. Diagnostiku můžeš poslat přímo z nastavení.
 
 ## Draft wording for the Google Play production access application
 

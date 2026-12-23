@@ -21,4 +21,4 @@ jobs:
         run: node tests/realm-capacity.mjs 200 7200 30 --play --soak --mixed > "$RUNNER_TEMP/soak.jsonl"
       - name: Check client delivery, clock, saves and reload
         if: always()
-        run: node tools/capacity-report.mjs --soak "$RUNNER_TEMP/soak.jsonl"
+        run: node tools/capacity-report.mjs --soak "$RUNNER_TEMP/soak.jsonl" --require-endurance

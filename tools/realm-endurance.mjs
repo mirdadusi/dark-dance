@@ -32,6 +32,7 @@ function histogram() {
 // The elapsed times and frame counts of each workload stay separate.
 export function deliveryMeter(count) {
   const pooled = histogram()
+  let peakAt = 0
   const clients = Array.from({ length: count }, () => ({ frames: 0, last: 0, gaps: histogram() }))
   return {
     receive(index, time, previous = clients[index].last) {
@@ -41,12 +42,15 @@ export function deliveryMeter(count) {
       client.last = time
       client.frames++
       client.gaps.add(gap)
+      if (gap > pooled.max()) peakAt = time
       pooled.add(gap)
     },
     finish(elapsedMs, ending = true) {
+      let worstGapAtMs = peakAt
       const receivers = clients.map(({ frames, last, gaps }, index) => {
         // A stalled connection can end with no final message to time.
         const worst = Math.max(gaps.max(), ending ? elapsedMs - last : 0)
+        if (worst > pooled.max()) worstGapAtMs = elapsedMs
         const p95 = gaps.quantile(.95)
         const p99 = gaps.quantile(.99)
         return {
@@ -60,6 +64,7 @@ export function deliveryMeter(count) {
         worstClientP95Ms: Math.max(...receivers.map(r => r.p95 ?? 0)),
         worstClientP99Ms: Math.max(...receivers.map(r => r.p99 ?? 0)),
         worstGapMs: Math.max(...receivers.map(r => r.worstMs)),
+        worstGapAtMs: rounded(worstGapAtMs),
         missed: receivers.filter(r => !r.pass).length,
         receivers,
       }
@@ -106,6 +111,7 @@ export function approach(input, client, places, target, preparing, retry) {
 export function healthRollup() {
   const critical = new Set(), warnings = new Set()
   const summary = {
+    elapsedMs: 0, longestWindowMs: 0,
     windows: 0, steps: 0, saves: 0, failures: 0, deliveries: 0, skipped: 0, peakBytes: 0,
     worstLoopP99Ms: 0, loopPeakMs: 0, worstTickP95Ms: 0, worstLateMs: 0, longestBarrierMs: 0, longestBackgroundMs: 0,
     longestUnsavedMs: 0, firstRssMiB: null, lastRssMiB: null,
@@ -115,6 +121,10 @@ export function healthRollup() {
       for (const reason of errors) critical.add(reason)
       for (const warning of alerts) warnings.add(warning)
       summary.windows++
+      summary.elapsedMs += sample.elapsedMs
+      summary.longestWindowMs = Math.max(summary.longestWindowMs, sample.elapsedMs)
+      if (sample.worstStall && sample.worstStall.gapMs > (summary.worstStall?.gapMs ?? 0))
+        summary.worstStall = sample.worstStall
       summary.steps += sample.steps
       summary.saves += sample.background.count + sample.barrier.count
       summary.failures += sample.failures
@@ -143,6 +153,18 @@ function delivered(row, count, duration) {
       Number.isFinite(r.worstMs) && r.worstMs < 1000 && r.pass === true)
 }
 
+// Compare the server's wall-clock samples with the client's monotonic
+// duration. The final partial sample includes IPC and snapshot overhead.
+// One tick and one delivery can straddle the measurement boundary.
+function observed(health, seconds, count) {
+  return health?.windows >= Math.floor(seconds / 6) &&
+    Math.abs(health.elapsedMs - seconds * 1000) < 1000 &&
+    health.longestWindowMs > 0 && health.longestWindowMs < 6000 &&
+    health.steps >= Math.floor(seconds * 19.8) && health.steps <= Math.ceil(seconds * 20.2) &&
+    health.deliveries >= (seconds * 8 - 1) * count &&
+    health.saves > 0 && health.critical?.length === 0 && health.failures === 0 && health.skipped === 0
+}
+
 export function workloadIssues(row) {
   const { count, seconds, mode, serverHealth: health } = row
   const mixed = mode === 'mixed'
@@ -162,8 +184,7 @@ export function workloadIssues(row) {
         w.moved >= target && w.cast >= target && w.positioned >= target),
     delivery: delivered(row.delivery, count, row.elapsed) &&
       (!mixed || (delivered(row.distributed, count, seconds / 2) && delivered(row.crowd, count, seconds / 2))),
-    health: health?.windows > 0 && health.steps > 0 && health.deliveries > 0 && health.saves > 0 &&
-      health.critical?.length === 0 && health.failures === 0 && health.skipped === 0,
+    health: observed(health, row.elapsed, count),
   }
   return Object.keys(checks).filter(key => !checks[key])
 }
@@ -171,7 +192,8 @@ export function workloadIssues(row) {
 export function soakReport(row, restored) {
   const issues = workloadIssues(row)
   if (row.pass !== true) issues.push('benchmark')
-  if (restored?.matchingHeroes !== row.count || restored?.online !== row.count ||
+  if (!row.runId || row.runId !== restored?.runId || restored.finalSave !== true ||
+    restored.matchingHeroes !== row.count || restored.online !== row.count ||
     restored?.restored !== row.count || !Number.isInteger(restored?.capacity) || restored.capacity < row.count)
     issues.push('restore')
   const endurance = !issues.length && row.seconds === 7200 && row.mode === 'mixed' &&

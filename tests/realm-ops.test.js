@@ -11,8 +11,9 @@ import { setTimeout as wait } from 'node:timers/promises'
 import { WebSocket } from 'ws'
 import { attachRooms } from '../src/rooms.js'
 import { PUBLIC_CODE } from '../src/server/citizens.js'
+import { realmClock } from '../src/server/realm-clock.js'
 import { intervalMs, opsFile, readiness, realmMetrics, realmOps } from '../src/server/realm-ops.js'
-import { readDashboard } from '../src/server/realm-dashboard.js'
+import { dashboard, readDashboard } from '../src/server/realm-dashboard.js'
 
 const realm = { available: true, online: 2, capacity: 200 }
 async function directory(t) {
@@ -50,6 +51,100 @@ test('Operator windows count every attempt, bound percentile storage and clear o
   })
   const fresh = metrics.sample(realm)
   assert.deepEqual([fresh.attempts, fresh.failures, fresh.barrier.count, fresh.tick.max], [0, 0, 0, 0])
+})
+
+test('Peak interval separates waits from update work across window boundaries and expires', () => {
+  let at = 9000
+  const ops = realmMetrics('vale', () => at)
+  ops.beginTick(50)
+  ops.tick(1, 5, 0)
+  ops.save('private-party', 'barrier', 12, true)
+  assert.equal(ops.sample(realm).worstStall, undefined)
+  ops.save('vale', 'barrier', 8, true)
+  ops.beginTick(100)
+  ops.save('vale', 'background', 800, true)
+  ops.save('private-party', 'barrier', 45, false)
+  ops.tick(1, 120, 70)
+  const first = ops.sample(realm)
+  assert.deepEqual(first.worstStall, {
+    at, gapMs: 165, outsideMs: 45, updateMs: 120,
+    outsideBarrierMs: 20, updateBarrierMs: 45, steps: 1, lateMs: 70,
+  })
+  assert.ok(!JSON.stringify(first).includes('private-party'))
+  at += intervalMs
+  ops.beginTick(221)
+  ops.tick(3, 70, 41)
+  assert.deepEqual(ops.sample(realm).worstStall, first.worstStall)
+  at += 59 * intervalMs
+  const next = ops.sample(realm).worstStall
+  assert.deepEqual(next, {
+    at: 14000, gapMs: 71, outsideMs: 1, updateMs: 70,
+    outsideBarrierMs: 0, updateBarrierMs: 0, steps: 3, lateMs: 41,
+  })
+  at += intervalMs
+  assert.equal(ops.sample(realm).worstStall, undefined)
+})
+
+test('A host suspension survives deadline reset and a larger stall replaces the peak without changing prior reports', () => {
+  const ops = realmMetrics('vale', () => 6000)
+  const clock = realmClock(0)
+  function run(start) {
+    const { steps, deadline } = clock(start)
+    ops.beginTick(start)
+    ops.tick(steps, 5, Math.max(0, start + 5 - deadline))
+    return ops.sample(realm)
+  }
+  assert.equal(run(50).worstStall, undefined)
+  const late = run(355)
+  const suspended = run(2500)
+  assert.deepEqual(late.worstStall, {
+    at: 6000, gapMs: 305, outsideMs: 300, updateMs: 5,
+    outsideBarrierMs: 0, updateBarrierMs: 0, steps: 4, lateMs: 60,
+  })
+  assert.deepEqual(suspended.worstStall, {
+    at: 6000, gapMs: 2145, outsideMs: 2140, updateMs: 5,
+    outsideBarrierMs: 0, updateBarrierMs: 0, steps: 4, lateMs: 0,
+  })
+})
+
+test('A measured run can discard warm-up peaks, previous completion and pending barrier time', () => {
+  const ops = realmMetrics('vale', () => 6000)
+  ops.beginTick(50)
+  ops.tick(1, 200, 150)
+  assert.equal(ops.sample(realm).worstStall.gapMs, 200)
+  ops.save('vale', 'barrier', 120, true)
+  ops.resetStalls()
+  ops.beginTick(1200)
+  ops.tick(1, 5, 0)
+  assert.equal(ops.sample(realm).worstStall, undefined)
+  ops.beginTick(1250)
+  ops.tick(1, 75, 25)
+  const peak = ops.sample(realm).worstStall
+  assert.equal(peak.gapMs, 120)
+  assert.equal(peak.outsideBarrierMs, 0)
+})
+
+test('Dashboard accepts earlier snapshots and restricts a retained interval to known numeric fields', async t => {
+  const dir = await directory(t)
+  const ops = realmMetrics('vale')
+  const write = data => writeFile(join(dir, opsFile), JSON.stringify(data), { mode: 0o600 })
+  const host = { cpuPct: 0, rssMiB: 10, loopP99Ms: 20, freeMiB: 4096 }
+  await write({ ...ops.sample(realm), ...host })
+  assert.equal(readDashboard(dir).ready, true)
+  ops.beginTick(10)
+  ops.tick(1, 100, 50)
+  ops.sample(realm)
+  const raw = { ...ops.sample(realm), ...host }
+  await write(raw)
+  const report = readDashboard(dir)
+  assert.deepEqual(report.warnings, [])
+  assert.match(dashboard(report), /Recent peak.*100 ms/)
+  assert.match(dashboard(report), /Outside update.*0 ms.*synchronous saves.*0 ms/)
+  assert.match(dashboard(report), /Inside update.*100 ms.*synchronous saves.*0 ms/)
+  for (const worstStall of [123, null, { ...raw.worstStall, secret: 'private' }, { ...raw.worstStall, steps: 'private' }]) {
+    await write({ ...raw, worstStall })
+    assert.throws(() => readDashboard(dir))
+  }
 })
 
 test('Idle time cannot create an overdue save or hide an unresolved write failure', () => {
@@ -168,7 +263,16 @@ test('Real public room measures committed joins, delivery and disconnects withou
   const dir = await directory(t)
   const metrics = realmMetrics(PUBLIC_CODE)
   const http = createServer()
-  const stop = attachRooms(http, { dataDir: dir, ops: metrics })
+  let starts = 0
+  const ops = {
+    ...metrics,
+    beginTick(start) {
+      assert.ok(Number.isFinite(start))
+      starts++
+      metrics.beginTick(start)
+    },
+  }
+  const stop = attachRooms(http, { dataDir: dir, ops })
   http.listen(0, '127.0.0.1')
   await once(http, 'listening')
   const host = '127.0.0.1:' + http.address().port
@@ -190,6 +294,7 @@ test('Real public room measures committed joins, delivery and disconnects withou
     const sample = metrics.sample(http.realmStatus())
     assert.equal(sample.online, 1)
     assert.ok(sample.attempts && sample.steps && sample.tick.count && sample.barrier.count)
+    assert.equal(starts, sample.tick.count)
     assert.equal(sample.failed, false)
     assert.ok(Number.isInteger(sample.saveAgeMs))
     for (const secret of ['Sanne', welcome.id, welcome.ticket]) assert.ok(!JSON.stringify(sample).includes(secret))

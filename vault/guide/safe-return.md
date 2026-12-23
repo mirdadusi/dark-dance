@@ -20,12 +20,12 @@ Follow [DD-066](../requirements/DD-066-offline-recovery.md) through the [form](.
 ## Keep a castle and a full roster
 
 1. Reproduce [DD-064](../requirements/DD-064-clan-save.md) with the last member of a clan that owns a castle. The [room](../../src/rooms.js) must save the mutation before announcing success. On failure, verify the member, ownership and current siege in memory and again after restart. Retry once.
-2. Follow [DD-065](../requirements/DD-065-dormant-loot.md) into [party-store](../../src/server/party-store.js). Loot for a benched mage belongs to that slot. An offline seller can still earn gold. Only immutable lists of dormant drops qualify for reuse between saves. Always serialize current heroes, profiles, market escrow and active drops.
+2. Follow [DD-065](../requirements/DD-065-dormant-loot.md) into [party-store](../../src/server/party-store.js). Loot for a benched mage belongs to that slot. An offline seller can still earn gold. The drop codec reuses only immutable lists of dormant items. A compressed page can be reused after a reload if the validated list serializes to the original bytes. If terrain migration moves even one item, recompress the updated list. A separate [roster cache](../design/progress-commit.md#reusing-offline-records) can retain encoded offline rows across simulation saves. Always serialize live heroes, escrow, active drops and the world afresh. Account transactions rebuild every row.
 3. At 256 or more public accounts, schema 3 can store a compressed page per dormant character. The [codec](../../src/server/drop-pages.js) caps inflated output at 16 KiB per page. Larger original lists stay inline. Restoring checks owners and existing save validation still runs. Reject malformed files without starting an empty replacement world. The whole checkpoint still has a 32 MiB ceiling.
 
 ### Changes in 0.33
 
-An interrupted session can now encounter a pending save. A return attempt waits within the existing reconnect window and sends only the admission request. A manual sign-in may need to wait until the room recovers. Follow [the save boundary](../design/progress-commit.md) for what persists across a crash, and [the operator guide](../design/realm-ops.md) for recovery checks. A web update to 0.33.0 works with the released 0.31 and 0.32 mobile shells.
+An interrupted session can now encounter a pending save. A return attempt waits within the existing reconnect window and sends only the admission request. A manual sign-in may need to wait until the room recovers. Follow [the save boundary](../design/progress-commit.md) for what persists across a crash, and [the operator guide](../design/realm-ops.md) for recovery checks. Web builds in 0.33 work with the released 0.31 and 0.32 mobile shells.
 
 ### Upgrade and rollback rehearsal
 

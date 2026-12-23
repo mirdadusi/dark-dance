@@ -12,6 +12,8 @@ A thousand registered accounts do not demonstrate a playable realm. Require 60 s
 
 For the current 200-player admission limit, first exercise the release candidate on a disposable loopback realm. Use a two-hour mixed run for local endurance evidence. Each receiver in each workload must average at least eight updates per second with p95 delivery below 200 ms. Record p99 and the longest gap. Fail any interruption of a second or longer. Check actual arrivals, movement and casts in every complete ten-second interval. A shorter replay exercises the harness. Only a separate, representative encrypted trial can justify changing public capacity.
 
+The endurance gate must reject shorter captures, partial server observations and mismatched restore records. Require a successful shutdown checkpoint and the same run identifier on the measurement and restore. Every original hero must be present after the reload.
+
 ## Acceptance criteria
 
 ```gherkin
@@ -29,6 +31,11 @@ Scenario: Detect one slow receiver in a busy crowd
   Given a crowd of 200 test mages receiving ten updates per second
   When one mage receives a late update every tenth packet
   Then the crowd fails the receiver check despite a fast pooled percentile
+
+Scenario: Reject a restore from a different run
+  Given a measurement and a restored roster of 200 mages
+  When the checkpoint belongs to a different measurement
+  Then the restore check fails even though both rosters have 200 heroes
 ```
 
 ## Decisions

@@ -244,14 +244,14 @@ export function attachRooms(
   }
   // Transactions, admission, final disconnect and shutdown are barriers.
   // Never publish a success acknowledgement before the commit reaches disk.
-  function checkpoint(room) {
+  function checkpoint(room, save = store.save) {
     room.nextSave = Date.now() + SAVE_MS
     // The last public account can be deleted. Replace the old checkpoint
     // with an empty roster so that restarting cannot resurrect it.
     if (!room.accounts.size && !room.world.publicRealm) return false
     const start = performance.now()
     try {
-      store.save(room)
+      save(room)
     } catch (error) {
       ops?.save(room.code, 'barrier', performance.now() - start, false)
       return saveFailed(room, error)
@@ -260,11 +260,14 @@ export function attachRooms(
     return saved(room)
   }
 
+  // Only gameplay can reuse offline records. Social, market and roster
+  // transactions always use the general checkpoint, including staged rooms.
+  const saveProgress = room => checkpoint(room, store.saveProgress)
   const scheduled = new WeakMap()
   function backgroundSave(room) {
     room.nextSave = Date.now() + SAVE_MS
     const start = performance.now()
-    const pending = store.schedule(room)
+    const pending = store.schedule(room, { gameplayOnly: true })
     if (scheduled.get(room) === pending) return
     scheduled.set(room, pending)
     pending.then(
@@ -644,12 +647,13 @@ export function attachRooms(
   }
   function update(steps, deadline) {
     const start = performance.now()
+    ops?.beginTick?.(start)
     const now = Date.now()
     for (const room of rooms.values()) {
       if (room.blockedProgress) {
         if (room === realm) room.at = now
         if (now >= room.nextSave) {
-          const events = retryProgress(room, checkpoint)
+          const events = retryProgress(room, saveProgress)
           if (events && room.departures) {
             for (const id of room.departures) presence(room, id)
             room.departures = null
@@ -678,7 +682,7 @@ export function attachRooms(
         }
         room.at = now
       }
-      if (room.members.size) tick(room, now, steps, deadline, checkpoint, ops)
+      if (room.members.size) tick(room, now, steps, deadline, saveProgress, ops)
       if (!room.blockedProgress && now >= room.nextSave) {
         if (room.members.size) backgroundSave(room)
         else checkpoint(room)

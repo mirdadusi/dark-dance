@@ -72,6 +72,7 @@ async function serve(dataDir, tls) {
       previousCPU = reference = process.cpuUsage()
       if (ops) {
         ops.sample(http.realmStatus())
+        ops.resetStalls()
         monitor = setInterval(observe, intervalMs).unref()
       }
       process.send('ready')
@@ -93,7 +94,15 @@ async function serve(dataDir, tls) {
       return
     }
     const report = { ...http.realmStatus(), peakMiB: Math.round(max / 1048576) }
+    const pending = ops?.sample(report)
     stop()
+    if (ops) {
+      // An old but readable background save could contain every hero.
+      // Observe this shutdown barrier separately from the timed workload.
+      const final = ops.sample(http.realmStatus())
+      report.finalSave = !pending.failed && !pending.failures && final.barrier.count === 1 && !final.failures
+      report.finalSaveMs = final.barrier.max
+    }
     http.close()
     await proxy?.close()
     process.send(report)
@@ -113,6 +122,7 @@ async function run(count, seconds, hz) {
   const play = process.argv.includes('--play')
   const stages = process.argv.includes('--stages')
   const soak = process.argv.includes('--soak')
+  const runId = soak && randomUUID()
   const mixed = process.argv.includes('--mixed')
   const crowd = process.argv.includes('--crowd')
   const mode = mixed ? 'mixed' : crowd ? 'crowd' : 'distributed'
@@ -151,9 +161,12 @@ async function run(count, seconds, hz) {
   const cancel = () => stop.abort()
   process.once('SIGINT', cancel)
   process.once('SIGTERM', cancel)
+  process.once('SIGHUP', cancel)
   const destination = (i, ms) => (workload(mode, ms) === 'crowd' ? 1 : i % 12)
   try {
-    const [{ host, ca }] = await Promise.race([once(child, 'message'), exits.then(() => [{}])])
+    const [{ host, ca }] = await Promise.race([
+      once(child, 'message', { signal: stop.signal }), exits.then(() => [{}]),
+    ])
     if (!host) throw Error('Local test server exited before listening.')
     const origin = 'https://' + host
     async function seat(i) {
@@ -298,7 +311,7 @@ async function run(count, seconds, hz) {
       clients[0].ws.send(JSON.stringify({ type: 'chat', channel: 'world', text: 'All present' }))
       for (const c of clients)
         c.ws.send(JSON.stringify({ type: 'input', action: 'travel:' + destination(c.index, 0) }))
-      await pause(1250)
+      await pause(1250, undefined, { signal: stop.signal })
       assert.equal(clients.filter((c) => c.online === count).length, count)
       for (const c of clients) {
         c.startX = c.x
@@ -307,6 +320,7 @@ async function run(count, seconds, hz) {
       await command('start')
       const cpu = process.cpuUsage()
       const start = performance.now(),
+        wallStart = Date.now(),
         worldStart = clients[0].time
       windows = Array.from({ length: Math.ceil(seconds / 10) }, (_, i) =>
         soak ? {
@@ -320,6 +334,10 @@ async function run(count, seconds, hz) {
       playing = setInterval(() => {
         const now = performance.now()
         const ms = now - start
+        if (soak && Math.abs(Date.now() - wallStart - ms) >= 1000) {
+          stop.abort(Error('Wall and monotonic clocks diverged by at least one second'))
+          return
+        }
         const bucket = soak && windows[Math.floor(ms / 10000)]
         if (soak && now - start >= nextProgress * 1000) {
           const recent = windows[nextProgress / 10 - 1]
@@ -409,6 +427,7 @@ async function run(count, seconds, hz) {
         packets / count / elapsed >= (sampleControls ? 4 : hz * 0.9)
       if (soak) {
         Object.assign(result, {
+          runId, startedAt: new Date(wallStart).toISOString(),
           seconds, mode, delivery: summary, available: report.available, serverHealth: report.serverHealth,
           rssMiB: report.rssMiB,
           ...(mixed ? {
@@ -453,14 +472,20 @@ async function run(count, seconds, hz) {
     if (play && process.argv.includes('--compare')) await measure(count, seconds, hz, false)
     closing = true
     const report = await command('save')
-    await exits
+    const [exitCode] = await exits
+    stop.signal.throwIfAborted()
+    if (soak) assert.equal(exitCode, 0, 'Isolated server did not exit cleanly')
     const restored = independent ? {accounts:{size:report.restored}} : partyStore(dataDir).realm()
     if (soak) {
+      report.runId = runId
       const ids = new Set([...restored.accounts.values()].map(entry => entry.hero.id))
-      report.matchingHeroes = clients.filter(c => ids.has(c.id)).length
+      report.matchingHeroes = clients.filter(c => ids.delete(c.id)).length
     }
     console.log(JSON.stringify({ ...report, restored: restored.accounts.size }))
-    if (soak) assert.equal(report.matchingHeroes, count)
+    if (soak) {
+      assert.equal(report.finalSave, true, 'Shutdown checkpoint failed')
+      assert.equal(report.matchingHeroes, count)
+    }
     assert.equal(report.online, count)
     assert.equal(restored.accounts.size, count)
     assert.ok(
@@ -472,6 +497,7 @@ async function run(count, seconds, hz) {
     clearInterval(playing)
     process.off('SIGINT', cancel)
     process.off('SIGTERM', cancel)
+    process.off('SIGHUP', cancel)
     if (child.connected) child.disconnect()
     await exits
     for (const c of clients) c.ws.terminate()

@@ -82,19 +82,19 @@ Use the [two-socket test](../../tests/dhoram-network.test.js) when stepping thro
 
 **Registries.** [Regions](../../src/expeditions/regions.js) maps world positions to rooms. [Journeys](../../src/expeditions/expedition-ui.js) resolves interface behavior. Preserve historical room numbers, item slots, player fields and station IDs. They appear in saves and messages far beyond the file where they were first declared.
 
-## Repository review at 0.33
+## Repository review at 0.33.1
 
 [The generated map](source-map.md) inventories all application modules and styles, plus tests, tools, launchers and mobile sources. The generator parses JavaScript, checks literal local imports, lists exports and links directly importing tests. The following counts are reachability through imports in this revision. A dynamically loaded module counts once, regardless of how often the game uses it.
 
 | Starting point | Files reached under src |
 | --- | ---: |
 | Browser entry | 412 |
-| HTTP host | 120 |
+| HTTP host | 121 |
 | Shared by both paths | 94 |
 | Simulation alone | 89 |
 | Independent operator commands | 4 additional |
 
-The browser, HTTP host, [moderation command](../../src/server/moderate.js) [diagnostic review command](../../src/server/diagnostic-review.js), [backup command](../../src/server/realm-backup.js) and [dashboard](../../src/server/realm-dashboard.js) account for all 442 runtime files. The latter two read private files from separate operator processes. [Health measurements](../../src/server/realm-ops.js) run in the server. [Saving a reward](../design/progress-commit.md) happens between the simulation step and replication, so a failed checkpoint can hold back that room’s outcome. The browser and the server import the same [report schema](../../src/net/diagnostics.js). Only an operator with private file access can read the inbox. See the [diagnostic workflow](diagnostic-reports.md). This scan found no import cycles. A structural audit cannot prove that a code path executes or determine what a computed URL will resolve to. Templates, native calls, CSS selectors, shader strings and gameplay still need focused reviews and runtime checks.
+The browser, HTTP host, [moderation command](../../src/server/moderate.js), [diagnostic review command](../../src/server/diagnostic-review.js), [backup command](../../src/server/realm-backup.js) and [dashboard](../../src/server/realm-dashboard.js) account for all 443 runtime files. The latter two read private files from separate operator processes. [Health measurements](../../src/server/realm-ops.js) run in the server. [Saving a reward](../design/progress-commit.md) happens between the simulation step and replication, so a failed checkpoint can hold back that room’s outcome. The browser and the server import the same [report schema](../../src/net/diagnostics.js). Only an operator with private file access can read the inbox. See the [diagnostic workflow](diagnostic-reports.md). This scan found no import cycles. A structural audit cannot prove that a code path executes or determine what a computed URL will resolve to. Templates, native calls, CSS selectors, shader strings and gameplay still need focused reviews and runtime checks.
 
 For [Othrys](othrys.md), the district geometry sits in its own cacheable bundle. It excludes transitive dependencies because collision, the map and the simulation also use the district coordinates. A shared import of the plan must never preload Three.js before the player starts. The [browser test](../../tests/mobile-safety-browser.mjs) checks the deletion page for every rendering bundle.
 

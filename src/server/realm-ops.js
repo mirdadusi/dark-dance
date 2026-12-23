@@ -1,5 +1,5 @@
 // Aggregate server measurements only. No account, room, message or socket
-// identifiers enter the snapshot. One bounded window per server process.
+// identifiers enter the snapshot. One current window and one recent peak.
 import { monitorEventLoopDelay } from 'node:perf_hooks'
 import { rename, rm, statfs, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
@@ -8,6 +8,63 @@ import { STEP_MS } from './realm-clock.js'
 export const opsFile = 'realm-ops.json'
 export const intervalMs = 5000
 const round = value => Math.round(value * 10) / 10
+export const stallShape = Object.freeze({
+  at: 0, gapMs: 0, outsideMs: 0, updateMs: 0,
+  outsideBarrierMs: 0, updateBarrierMs: 0, steps: 0, lateMs: 0,
+})
+
+// Keep one candidate per five-second bucket. Measure gaps on the host's
+// monotonic clock, even when the simulation discards excessive backlog.
+// Wall time only dates the peak and expires old buckets. No per-tick objects.
+function stallHistory(now) {
+  const peaks = Array.from({ length: 60 }, () => ({ ...stallShape }))
+  const bucket = at => Math.floor(at / intervalMs)
+  let start, previousEnd, outsideBarrierMs = 0, updateBarrierMs = 0
+  return {
+    // The isolated load harness starts a measurement after admission.
+    reset() {
+      for (const peak of peaks) Object.assign(peak, stallShape)
+      start = previousEnd = undefined
+      outsideBarrierMs = updateBarrierMs = 0
+    },
+    begin(startMs) { start = startMs },
+    barrier(ms) {
+      if (start != null) updateBarrierMs += ms
+      else if (previousEnd != null) outsideBarrierMs += ms
+    },
+    finish(steps, ms, late) {
+      if (start == null) return
+      const outside = previousEnd == null ? 0 : Math.max(0, start - previousEnd)
+      const gap = outside + ms
+      if (gap >= 2 * STEP_MS || ms >= STEP_MS || late >= STEP_MS) {
+        const at = now(), index = bucket(at)
+        const peak = peaks[index % peaks.length]
+        if (bucket(peak.at) !== index || gap >= peak.gapMs) {
+          peak.at = at
+          peak.gapMs = gap
+          peak.outsideMs = round(outside)
+          peak.updateMs = round(ms)
+          peak.outsideBarrierMs = round(outsideBarrierMs)
+          peak.updateBarrierMs = round(updateBarrierMs)
+          peak.steps = steps
+          peak.lateMs = round(late)
+        }
+      }
+      previousEnd = start + ms
+      start = undefined
+      outsideBarrierMs = updateBarrierMs = 0
+    },
+    worst(at) {
+      let best
+      const cutoff = bucket(at) - peaks.length
+      for (const peak of peaks) {
+        if (!peak.steps || peak.at > at || bucket(peak.at) <= cutoff) continue
+        if (!best || peak.gapMs > best.gapMs || (peak.gapMs === best.gapMs && peak.at > best.at)) best = peak
+      }
+      return best && { ...best, gapMs: round(best.gapMs) }
+    },
+  }
+}
 
 // One window normally has 100 simulation calls. Even a burst of expensive
 // transactions retains at most 256 latencies plus its exact count and peak.
@@ -31,16 +88,21 @@ function timings() {
 
 export function realmMetrics(publicCode, now = Date.now) {
   const tick = timings(), barrier = timings(), background = timings()
+  const stalls = stallHistory(now)
   let steps = 0, lateMs = 0, attempts = 0, skipped = 0, peakBytes = 0
   let disconnects = 0, abnormal = 0, reconnects = 0, failures = 0
   let previous, activeSince, lastSaved, failed = false
   return {
+    resetStalls: stalls.reset,
+    beginTick: stalls.begin,
     tick(n, ms, late) {
+      stalls.finish(n, ms, late)
       steps += n
       tick.add(ms)
       lateMs = Math.max(lateMs, late)
     },
     save(code, kind, ms, ok) {
+      if (kind === 'barrier') stalls.barrier(ms)
       const series = kind === 'background' ? background : barrier
       series.add(ms)
       if (!ok) failures++
@@ -73,6 +135,8 @@ export function realmMetrics(publicCode, now = Date.now) {
         unsavedMs: online ? Math.max(0, at - Math.max(activeSince, lastSaved ?? 0)) : 0,
         attempts, skipped, peakBytes, disconnects, abnormal, reconnects,
       }
+      const worst = stalls.worst(at)
+      if (worst) report.worstStall = worst
       previous = at
       steps = lateMs = attempts = skipped = peakBytes = 0
       disconnects = abnormal = reconnects = failures = 0

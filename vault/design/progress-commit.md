@@ -21,6 +21,22 @@ Previously [the room loop](../../src/rooms.js) attempted a checkpoint for a rift
 4. Retry the save after three seconds, sooner if someone leaves. Reuse the ID. Never repeat the kill, purchase, drop roll or XP calculation. A departure moves the mage into the dormant roster. Recheck trades and notify friends after saving. A [reconnect](../../src/net/reconnect.js) can retry a temporary saving response without spending its single-use ticket or reissuing a command. The existing 36-second deadline remains.
 5. On success resume delivery, once, to remaining sockets. A disconnected mage gets the balance on the next welcome. A client with a full outgoing queue can miss the celebration and recover its state on a new baseline. A recently disconnected character's private events, level and travel notices cannot follow the account to another slot.
 
+## Reusing offline records
+
+From 0.33.1 a public roster at the existing 256-account threshold can reuse UTF-8 bytes between gameplay checkpoints. [The simulation](../../src/core/sim.js) owns active heroes. It has no reference to the offline roster. The [cache](../../src/server/roster-pages.js) lives in the store and never in a world or outgoing packet. Only the current generation is retained. A weak key lets removed entries be collected. Cached rows collectively fit within the public checkpoint limit after publication. The complete file is still assembled, flushed and replaced for every durable batch.
+
+| Entry point | What it may reuse | When to use it |
+| --- | --- | --- |
+| `saveProgress` | Unchanged, offline public rows in schema 3 | The simulation commits a gameplay outcome or retries it |
+| `save` | No encoded roster rows from earlier saves | Accounts, login changes, escrow, clans, social settings, moderation, departure or shutdown |
+| `schedule` | Always captures independently. By default also clears the progress cache | Routine asynchronous snapshots. Only the room loop can identify a movement-only capture |
+
+Always call the full checkpoint for new code that changes an account outside the simulation. A seller can earn gold or a moderator can expire a restriction on an object that keeps its identity. Clear the generation before attempting the transaction, including one staged on a room copy. On failure discard any tentative bytes, since rollback can change those objects again.
+
+An active player always bypasses the cache. A deferred departure changes the hero or drop list even if another transaction has yet to run. Check the account key, hero, drops, profile, slot, bench and both cycle numbers. A new cycle invalidates expired ground loot. Serialize the header before yielding to the background writer. Its private copy of the active drop list lets it append unpaged drops without changing the map. All subsequent I/O operates on the serialized header.
+
+The [full comparison](../../tests/roster-progress.test.js) ignores only the capture timestamp. It also checks a sale to a benched mage, a blocked transaction, account deletion, an older pending snapshot and a character entering and leaving between writes. [The codec tests](../../tests/drop-pages.test.js) cover position changes on load. See the [performance record](../evidence/checkpoints-0331.md) for what still consumes time.
+
 ## Limits and recovery
 
 The additional top-level progress ID is optional for schemas 1–3. Existing checkpoints require no conversion. It identifies the last gameplay batch for restore checks. It does not deduplicate arbitrary client commands across sessions. Player-to-player trades, clans, accounts and the marketplace keep their own synchronous save and rollback rules. Solo storage is unchanged.

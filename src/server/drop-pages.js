@@ -17,7 +17,10 @@ function check(condition) {
   if (!condition) throw new Error('Invalid party checkpoint.')
 }
 
-export function dormantDrops(drops) {
+export function dormantDrops(drops, source) {
+  // Loading can move a drop out of a newly blocked path. Only retain the
+  // compressed bytes when the restored record still matches byte for byte.
+  if (source && JSON.stringify(drops) === source.json) pages.set(drops, source.data)
   for (const drop of drops) Object.freeze(drop)
   return Object.freeze(drops)
 }
@@ -35,7 +38,7 @@ export function packDrops(drops) {
   return data
 }
 
-function unpack(data, owner) {
+function unpack(data, owner, sources) {
   if (Array.isArray(data)) {
     check(data.every(d => d?.owner === owner))
     return data
@@ -45,7 +48,9 @@ function unpack(data, owner) {
   check(bytes.toString('base64') === data)
   let drops
   try {
-    drops = JSON.parse(inflateSync(bytes, { maxOutputLength: maxPage }))
+    const json = inflateSync(bytes, { maxOutputLength: maxPage }).toString('utf8')
+    drops = JSON.parse(json)
+    sources?.set(owner, { json, data })
   } catch {
     throw new Error('Invalid party checkpoint.')
   }
@@ -57,13 +62,14 @@ function unpack(data, owner) {
 // coordinates and validCharacters validates every benched character's drops.
 export function unpackRoster(roster, snapshot) {
   check(Array.isArray(snapshot?.world?.drops))
+  const sources = new Map()
   const active = new Set(snapshot.world.drops.map(d => d.owner))
   for (const account of roster) {
     const { hero, bench = [], stored } = account
     check(Array.isArray(bench) && bench.length < CHARACTER_LIMIT)
     if (stored !== undefined) {
       check(!active.has(hero.id))
-      for (const drop of unpack(stored, hero.id)) snapshot.world.drops.push(drop)
+      for (const drop of unpack(stored, hero.id, sources)) snapshot.world.drops.push(drop)
     }
     for (const slot of bench) {
       const drops = unpack(slot.drops, hero.id)
@@ -71,4 +77,5 @@ export function unpackRoster(roster, snapshot) {
       slot.drops = drops
     }
   }
+  return sources
 }

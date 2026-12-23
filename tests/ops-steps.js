@@ -31,4 +31,28 @@ export const opsSteps = {
     assert.equal(c.stale.ready, false)
     assert.ok(c.stale.critical.includes('stale'))
   },
+  'a short realm update that finished late after a long gap'(c) {
+    c.metrics = realmMetrics('public', () => 6000)
+    c.metrics.beginTick(50)
+    c.metrics.tick(1, 5, 0)
+    c.metrics.save('public', 'barrier', 70, true)
+    c.metrics.beginTick(315)
+    c.metrics.save('public', 'barrier', 4, true)
+    c.metrics.tick(4, 8, 23)
+    sample(c.metrics, 6000)
+  },
+  'the next five seconds of play run on time'(c) {
+    for (let i = 0; i < 100; ++i) {
+      c.metrics.beginTick(350 + i * 50)
+      c.metrics.tick(1, 5, 0)
+    }
+    c.recovered = sample(c.metrics, 11000)
+  },
+  'the dashboard stays ready and separates the earlier wait from update work and synchronous saves'(c) {
+    assert.deepEqual(readiness(c.recovered, 11000), { ready: true, critical: [], warnings: [] })
+    assert.deepEqual(c.recovered.worstStall, {
+      at: 6000, gapMs: 268, outsideMs: 260, updateMs: 8,
+      outsideBarrierMs: 70, updateBarrierMs: 4, steps: 4, lateMs: 23,
+    })
+  },
 }

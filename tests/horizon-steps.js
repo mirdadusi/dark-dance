@@ -4,10 +4,20 @@ import { createWorld, join } from '../src/core/sim.js'
 import { realmBroadcast } from '../src/server/realm-stream.js'
 import { readState } from '../src/net/stream.js'
 import { stageSurvey } from '../tools/capacity-report.mjs'
-import { deliveryMeter } from '../tools/realm-endurance.mjs'
+import { deliveryMeter, soakReport } from '../tools/realm-endurance.mjs'
 import { stage } from './survey-fixture.js'
 
 export const horizonSteps = {
+  'a measurement and a restored roster of 200 mages'(c) {
+    c.measurement = { runId: 'first', count: 200 }
+    c.restored = { runId: 'first', online: 200, capacity: 200, restored: 200, matchingHeroes: 200, finalSave: true }
+  },
+  'the checkpoint belongs to a different measurement'(c) {
+    c.restored.runId = 'second'
+  },
+  'the restore check fails even though both rosters have 200 heroes'(c) {
+    assert.ok(soakReport(c.measurement, c.restored).issues.includes('restore'))
+  },
   'a crowd of 200 test mages receiving ten updates per second'(c) {
     c.count = 200
   },

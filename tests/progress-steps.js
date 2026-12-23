@@ -2,8 +2,25 @@ import assert from 'node:assert/strict'
 import { commitProgress, retryProgress } from '../src/server/progress-commit.js'
 import { createWorld, join } from '../src/core/sim.js'
 import { rifts, tickRifts } from '../src/expeditions/rifts/rifts.js'
+import { rosterPages } from '../src/server/roster-pages.js'
 
 export const progressSteps = {
+  'a large Vale roster with a cached offline merchant'(c) {
+    c.cache = rosterPages()
+    c.seller = { hero: { gold: 10 }, cycle: 1 }
+    c.encode = () => Buffer.from(JSON.stringify(c.seller.hero))
+    c.before = c.cache.row(c.seller, 'seller', 1, c.encode)
+  },
+  'an offline payout commits before a second gameplay save'(c) {
+    c.seller.hero.gold += 7
+    c.cache.clear()
+    c.after = c.cache.row(c.seller, 'seller', 1, c.encode)
+  },
+  'the seller keeps the payout and unchanged mages need no new encoding'(c) {
+    assert.equal(JSON.parse(c.after).gold, 17)
+    assert.notEqual(c.before, c.after)
+    assert.equal(c.cache.row(c.seller, 'seller', 1, () => assert.fail('encoded twice')), c.after)
+  },
   'a rift with only a spectator left in the ring'(c) {
     const world = createWorld()
     const spectator = join(world, 'observer', 'Hale', { level: rifts[0].level })

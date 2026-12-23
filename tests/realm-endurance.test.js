@@ -1,5 +1,7 @@
 import assert from 'node:assert/strict'
+import { spawnSync } from 'node:child_process'
 import { test } from 'node:test'
+import { fileURLToPath } from 'node:url'
 import {
   approach, deliveryMeter, positionStatus, workload, workloadIssues, healthRollup, soakReport,
 } from '../tools/realm-endurance.mjs'
@@ -66,6 +68,7 @@ test('the 200 ms threshold, tails and a silent finish are measured for each clie
   assert.deepEqual(row.receivers.map(r => [r.p95, r.pass]), [[199.9, true], [200, false], [100, false]])
   assert.equal(row.receivers[0].p99, 199.9)
   assert.equal(row.worstGapMs, 1000)
+  assert.equal(row.worstGapAtMs, 10000)
   assert.equal(row.missed, 2)
 })
 
@@ -80,28 +83,36 @@ test('a late first message, a missing peer and a slow receiver cannot pass', () 
   assert.equal(receivers[0].p99, 1520)
   assert.equal(receivers[1].p95, null)
   assert.equal(receivers[2].p95, 130)
+  assert.equal(meter.finish(2600, false).worstGapAtMs, 1520)
   assert.ok(receivers.every(r => !r.pass))
   assert.throws(() => meter.receive(2, 0), /Invalid delivery time/)
 })
 
-function result() {
-  const meter = deliveryMeter(2)
-  const half = deliveryMeter(2)
-  for (let i = 0; i < 2; i++) {
-    for (let f = 1; f <= 600; f++) {
-      meter.receive(i, f * 100)
-      if (f <= 300) half.receive(i, f * 100)
-    }
+function result(count = 2, seconds = 60) {
+  // Synthesize identical timing for every receiver without opening sockets.
+  function feed(duration) {
+    const meter = deliveryMeter(1)
+    for (let f = 1; f <= duration * 10; f++) meter.receive(0, f * 100)
+    const row = meter.finish(duration * 1000)
+    row.receivers = Array.from({ length: count }, (_, index) => ({ ...row.receivers[0], index }))
+    return row
   }
   return {
-    count: 2, seconds: 60, mode: 'mixed', elapsed: 60, input: 'client', transport: 'direct WS',
-    samplesHz: 30, perPlayerInputHz: 5, clockPercent: 100, online: 2, unexpected: 0, available: true, chat: 2,
-    activity: Array.from({ length: 6 }, (_, i) =>
-      ({ mode: workload('mixed', i * 10000), moved: 2, cast: 2, positioned: 2 })),
-    delivery: meter.finish(60000), distributed: half.finish(30000), crowd: half.finish(30000),
-    serverHealth: { windows: 12, steps: 1200, deliveries: 2400, failures: 0, saves: 20, skipped: 0, critical: [] },
+    runId: 'original', count, seconds, mode: 'mixed', elapsed: seconds, input: 'client', transport: 'direct WS',
+    samplesHz: 30, perPlayerInputHz: 5, clockPercent: 100, online: count, unexpected: 0, available: true, chat: count,
+    activity: Array.from({ length: seconds / 10 }, (_, i) =>
+      ({ mode: workload('mixed', i * 10000), moved: count, cast: count, positioned: count })),
+    delivery: feed(seconds), distributed: feed(seconds / 2), crowd: feed(seconds / 2),
+    serverHealth: {
+      windows: seconds / 5, elapsedMs: seconds * 1000, longestWindowMs: 5000,
+      steps: seconds * 20, deliveries: seconds * 10 * count, failures: 0, saves: seconds / 3, skipped: 0, critical: [],
+    },
     pass: true,
   }
+}
+
+function restore(count) {
+  return { runId: 'original', online: count, capacity: count, restored: count, matchingHeroes: count, finalSave: true }
 }
 
 test('dispersed frames cannot cover a failed crowd, a missed travel or a degraded server', () => {
@@ -115,10 +126,13 @@ test('dispersed frames cannot cover a failed crowd, a missed travel or a degrade
 
 test('no full endurance claim on a smoke run, mismatched reload, or incomplete capture', () => {
   const row = result()
-  const restored = { online: 2, capacity: 2, restored: 2, matchingHeroes: 2 }
+  const restored = restore(2)
   assert.deepEqual(soakReport(row, restored), { issues: [], endurance: false })
   assert.ok(soakReport(row, { ...restored, matchingHeroes: 1 }).issues.includes('restore'))
   assert.ok(soakReport(row, { ...restored, capacity: undefined }).issues.includes('restore'))
+  assert.ok(soakReport(row, { ...restored, finalSave: false }).issues.includes('restore'))
+  assert.ok(soakReport(row, { ...restored, runId: 'unrelated' }).issues.includes('restore'))
+  assert.ok(soakReport({ ...row, runId: undefined }, { ...restored, runId: undefined }).issues.includes('restore'))
   assert.ok(soakReport(row, null).issues.includes('restore'))
   row.elapsed = 45
   row.crowd.receivers.pop()
@@ -127,15 +141,45 @@ test('no full endurance claim on a smoke run, mismatched reload, or incomplete c
   assert.ok(['duration', 'delivery', 'activity'].every(i => issues.includes(i)))
 })
 
+test('one healthy sample, a suspended clock or a partial step count cannot certify a two-hour capture', () => {
+  const row = result(200, 7200)
+  const restored = restore(200)
+  assert.equal(soakReport(row, restored).endurance, true)
+  for (const cut of [
+    { windows: 1, elapsedMs: 5000 }, { elapsedMs: 7260000 }, { longestWindowMs: 9000 },
+    { steps: 1200 }, { deliveries: 1000 },
+  ]) {
+    const incomplete = { ...row, serverHealth: { ...row.serverHealth, ...cut } }
+    assert.ok(soakReport(incomplete, restored).issues.includes('health'))
+  }
+})
+
+test('the strict CLI accepts only a complete mixed pair at the intended size and duration', () => {
+  const script = fileURLToPath(new URL('../tools/capacity-report.mjs', import.meta.url))
+  const inspect = (records, strict = true) => spawnSync(process.execPath,
+    [script, '--soak', ...(strict ? ['--require-endurance'] : [])],
+    { input: records.map(row => JSON.stringify(row)).join('\n'), encoding: 'utf8' })
+  const short = [result(200, 180), restore(200)]
+  assert.equal(inspect(short, false).status, 0)
+  const rejected = inspect(short)
+  assert.equal(rejected.status, 1)
+  assert.match(rejected.stdout, /two-hour/)
+  const full = [result(200, 7200), restore(200)]
+  assert.equal(inspect(full).status, 0)
+  assert.equal(inspect(full.slice(0, 1)).status, 1)
+  assert.equal(inspect([...full, ...short]).status, 1)
+})
+
 test('a transient save failure remains visible after a successful window', () => {
   const health = healthRollup()
   const latency = { p95: 8, max: 14, count: 1 }
   const sample = {
-    steps: 100, loopP99Ms: 22.1, loopPeakMs: 28.7, tick: latency, lateMs: 2, background: latency, barrier: latency,
+    elapsedMs: 5010, steps: 100, loopP99Ms: 22.1, loopPeakMs: 28.7, tick: latency, lateMs: 2, background: latency, barrier: latency,
     failures: 1, skipped: 1, attempts: 200, peakBytes: 120, unsavedMs: 4000,
+    worstStall: { at: 4020, gapMs: 208, updateMs: 160, updateBarrierMs: 145 },
   }
   health.add(sample, ['save-failed'], ['save-errors'], 220)
-  health.add({ ...sample, failures: 0, skipped: 0 }, [], [], 223)
+  health.add({ ...sample, failures: 0, skipped: 0, worstStall: { at: 7440, gapMs: 110 } }, [], [], 223)
   const summary = health.report()
   assert.deepEqual(summary.critical, ['save-failed'])
   assert.equal(summary.failures, 1)
@@ -143,5 +187,8 @@ test('a transient save failure remains visible after a successful window', () =>
   assert.equal(summary.deliveries, 400)
   assert.equal(summary.saves, 4)
   assert.equal(summary.windows, 2)
+  assert.equal(summary.elapsedMs, 10020)
+  assert.equal(summary.longestWindowMs, 5010)
+  assert.deepEqual(summary.worstStall, sample.worstStall)
   assert.equal(summary.worstLoopP99Ms, 22.1)
 })

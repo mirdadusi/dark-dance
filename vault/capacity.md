@@ -24,7 +24,7 @@ For the two-hour run, budget extra time for registration, refusal of the surplus
 ```bash
 mkdir -p test-results
 VELTHRAIN_REALM_SIZE=200 node tests/realm-capacity.mjs 200 7200 30 --play --soak --mixed >test-results/realm-200-soak.jsonl
-npm run report:capacity -- --soak test-results/realm-200-soak.jsonl
+npm run report:capacity -- --soak test-results/realm-200-soak.jsonl --require-endurance
 ```
 
 The [manual GitHub Actions workflow](../.github/workflows/endurance.yml) runs the same two-hour exercise in isolation on a hosted runner. It uses no production connection. Record the runner class when sharing the results. Only start this job deliberately, since it consumes over two hours of runner time.

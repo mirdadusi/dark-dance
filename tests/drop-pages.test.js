@@ -7,7 +7,7 @@ import { deflateSync } from 'node:zlib'
 import { join } from '../src/core/sim.js'
 import { partyStore } from '../src/server/party-store.js'
 import { PUBLIC_CODE } from '../src/server/citizens.js'
-import { PAGE_THRESHOLD, PAGE_SCHEMA } from '../src/server/drop-pages.js'
+import { PAGE_THRESHOLD, PAGE_SCHEMA, dormantDrops, packDrops, unpackRoster } from '../src/server/drop-pages.js'
 
 test('a growing public roster upgrades and shrinks without mixing dormant drops, balances or owners', t => {
   const dir = mkdtempSync(pathJoin(tmpdir(), 'velthrain-pages-'))
@@ -69,4 +69,23 @@ test('a growing public roster upgrades and shrinks without mixing dormant drops,
   store.save(after)
   assert.equal(JSON.parse(readFileSync(file, 'utf8')).schema, 2)
   assert.deepEqual(store.realm().accounts.get(key(0)).bench[0].drops, bench.drops)
+})
+
+test('a restored page is reused only while its validated drops still match the compressed source', () => {
+  const owner = 'p0000000000000001'
+  const original = Array.from({ length: 10 }, (_, n) => ({
+    id: 'item' + n, owner, slot: 'scroll', tier: 0, name: 'Passage', x: n, z: 2,
+  }))
+  const stored = deflateSync(JSON.stringify(original), { level: 0 }).toString('base64')
+  const snapshot = { world: { drops: [] } }
+  const sources = unpackRoster([{ hero: { id: owner }, stored }], snapshot)
+  const restored = structuredClone(snapshot.world.drops)
+  dormantDrops(restored, sources.get(owner))
+  assert.equal(packDrops(restored), stored)
+  const moved = structuredClone(restored)
+  moved[0].x += 2
+  dormantDrops(moved, sources.get(owner))
+  const roundTrip = { world: { drops: [] } }
+  unpackRoster([{ hero: { id: owner }, stored: packDrops(moved) }], roundTrip)
+  assert.deepEqual(roundTrip.world.drops, moved)
 })

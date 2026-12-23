@@ -54,21 +54,26 @@ export function stageSurvey(rows, final) {
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
   const independent = process.argv[2] === '--independent'
   const soak = process.argv[2] === '--soak'
-  const data = readFileSync(process.argv[independent || soak ? 3 : 2] ?? 0, 'utf8')
+  const strict = process.argv.includes('--require-endurance')
+  const paths = process.argv.slice(independent || soak ? 3 : 2).filter(arg => arg !== '--require-endurance')
+  if ((strict && !soak) || paths.length > 1) throw Error('Use --soak [FILE] [--require-endurance] for one capture')
+  const data = readFileSync(paths[0] ?? 0, 'utf8')
     .trim()
     .split(/\r?\n/)
-    .filter((s) => s.startsWith('{'))
+    .filter((s) => soak || s.startsWith('{'))
     .map((s) => JSON.parse(s))
   if (soak) {
     if (data.length !== 2) throw Error('Expected one soak measurement and one restore report')
     const [row, restored] = data
     const { issues, endurance } = soakReport(row, restored)
+    if (strict && !endurance) issues.push('two-hour mixed run with 200 seats and players required')
     console.log(row.count, 'local players,', row.seconds, 'seconds,', row.mode)
     for (const phase of ['delivery', 'distributed', 'crowd']) {
       const result = row[phase]
       if (!result) continue
       console.log(phase, 'worst receiver p95 / p99 / max in ms',
-        result.worstClientP95Ms, result.worstClientP99Ms, result.worstGapMs, 'misses', result.missed)
+        result.worstClientP95Ms, result.worstClientP99Ms, result.worstGapMs,
+        'peak ended at ms', result.worstGapAtMs, 'misses', result.missed)
     }
     if (row.activity?.length) {
       if (row.activity[0].deaths != null) {
@@ -84,6 +89,9 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
       }
     }
     console.log('Server health', row.serverHealth)
+    if (row.serverHealth?.worstStall && row.startedAt)
+      console.log('Worst server stall ended at ms', row.serverHealth.worstStall.at - Date.parse(row.startedAt))
+    console.log('Final checkpoint saved', restored.finalSave === true)
     console.log('Matching restored heroes', restored.matchingHeroes)
     if (issues.length) {
       console.log('Missed', issues.join(', '))

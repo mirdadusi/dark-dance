@@ -46,6 +46,23 @@ The [collector](../../src/server/realm-ops.js) samples five-second windows betwe
 | Process | CPU time as a percentage of one core, resident memory and observed p99 event-loop delay at a 20 ms sampling period. |
 | Disk | MiB available to the process on the data volume. |
 
+### Investigate a pause after recovery
+
+The optional **Recent peak** section and JSON field `worstStall` show the longest qualifying interval between two host update completions. A five-second window can look healthy again by the time an operator opens the terminal. The peak survives across windows and has no effect on readiness, warnings, exit codes or log alerts. Read the file with the dashboard packaged with the running server. The new reader accepts earlier schema 1 files, while a 0.33.0 reader rejects the extra field.
+
+The collector uses the same [monotonic timestamps as the room loop](../../src/rooms.js). It considers an interval when the completion gap reaches 100 ms, the update itself reaches 50 ms or the completion misses its next deadline by at least 50 ms. It keeps one candidate in each of 60 preallocated five-second buckets and reports the largest gap, preferring the latest tie. Candidates expire as the wall clock advances, after roughly 295 to 300 seconds. A restart clears the in-memory history. No extra timers or disk writes are involved.
+
+| Peak field | How to read it |
+| --- | --- |
+| `at` | Completion time in Unix milliseconds. The terminal prints UTC. Check snapshot freshness before interpreting the time. |
+| `gapMs` | Elapsed time since the previous callback finished. The first update measures only its own duration because the preceding interval is unknown. |
+| `outsideMs` | Time from the previous completion to this update's start. This includes the normal timer wait, incoming requests and any delay before the host ran the next update. |
+| `updateMs` | Elapsed time inside the host update across rooms. This and `outsideMs` add up to `gapMs` within rounding. |
+| `outsideBarrierMs`, `updateBarrierMs` | Time already included in the respective part during synchronous checkpoint attempts, including failed attempts. A background save can run concurrently, so its completion time is excluded from both subtotals. |
+| `steps`, `lateMs` | Fixed simulation steps and overrun relative to the next deadline for that same callback. The [clock](../../src/server/realm-clock.js) can discard long backlogs. A recovered deadline can show zero overrun after a long pause. |
+
+For example, the [executable scenario](../../tests/ops-steps.js) observes a 268 ms gap with 260 ms outside the update and 8 ms inside. Synchronous commits occupied 70 ms outside and 4 ms inside. Start by inspecting work between callbacks and host scheduling. For an interval dominated by update time, profile the simulation, save barriers and packet assembly. These are elapsed times. They cannot establish whether a disk operation, garbage collection, CPU contention or another event caused the pause. A freeze on one player's screen also needs client and delivery evidence.
+
 ## Alert policy
 
 These are initial operator thresholds. They do not automatically restart the host, change admission limits or modify rewards.
@@ -64,13 +81,17 @@ These are initial operator thresholds. They do not automatically restart the hos
 
 The only output file is `realm-ops.json` in the private data directory. Each write stages a mode 0600 file beside it, then renames it. One write can be active at a time. Shutdown publishes a final stopped marker. A crashed process leaves its last sample, which the reader marks stale after 15 seconds. The collector logs a write failure and retries on a later interval. Existing samples can remain apparently healthy until the stale deadline.
 
-The collector never writes names, room codes, account keys, addresses, messages, uploaded diagnostics or individual packets. It stores no historical series. The reader rejects unexpected fields, non-private permissions, symlinks and oversized files. It opens no game checkpoint and requires no public route. Keep the report out of player exports and public assets.
+The collector never writes names, room codes, account keys, addresses, messages, uploaded diagnostics or individual packets. Only the current snapshot and its single recent peak go to disk. The reader rejects unexpected fields, non-private permissions, symlinks and oversized files. It opens no game checkpoint and requires no public route. Keep the report out of player exports and public assets.
 
 ## Verification
 
 Run `node --test tests/realm-ops.test.js` and `node --test --test-name-pattern=DD-076 tests/behaviour.test.js`. [The focused tests](../../tests/realm-ops.test.js) check bounded windows, pressure and recovery, CLI permission checks, invalid snapshots and a disposable loopback host when a web build exists. [The examples](../../tests/ops-steps.js) distinguish a quiet realm from a stalled writer and prove that only a public save can clear its failure signal. The checks do not prove external alert delivery, restoration time or physical network capacity.
 
 The local 0.33 run passed six operator checks and two Vaultbench examples. A real WebSocket registered a temporary mage, received a state update and closed normally. The monitor recorded commits, simulation work, delivery and departure without the name, ID or return ticket. On a separate loopback server, both the snapshot and staging URL returned 404. The public status retained its original fields and a graceful exit wrote a stopped marker. The disabled server created no report.
+
+The local run with peak reporting passed ten operator checks and three Vaultbench examples. The loopback test counted a start for each measured host update. The deterministic checks exercise a long update, an overdue short update, suspension with a reset deadline, a gap spanning a sampling boundary, peak expiry and rejection of extra fields. These examples use synthetic timings. They do not measure the production host.
+
+The [isolated load harness](../../tests/realm-capacity.mjs) can call `resetStalls()` between callbacks after admission. This clears peaks, the previous completion and any unassigned checkpoint time. Drain the warm-up counters with `sample()` separately. Normal server sampling preserves peaks across windows.
 
 ## Capture and rehearse a recovery point
 

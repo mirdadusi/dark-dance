@@ -19,6 +19,7 @@ import { join as pathJoin, resolve, sep } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { validMarket } from './market.js'
 import { checkpointWriter, checkSaveSize } from './checkpoint-writer.js'
+import { rosterPages } from './roster-pages.js'
 import { validCharacters } from './characters.js'
 import { dormantDrops, packDrops, PAGE_SCHEMA, PAGE_THRESHOLD, unpackRoster } from './drop-pages.js'
 import { persistArena } from '../core/arena.js'
@@ -55,11 +56,17 @@ function cleanName(value, limit) {
   return name
 }
 
-function archive(room, background = false) {
+const comma = Buffer.from(',')
+const endRoster = Buffer.from(']}')
+
+function archive(room, background = false, pages) {
   const { world, accounts, code } = room
   // Dormant mages cannot be attacked or receive rewards. Keep their unclaimed
   // drops private until they return. Shots from absent mages expire on exit.
-  const snapshot = saveWorld({ ...world, players: {}, bolts: world.bolts.filter((b) => b.hostile) })
+  // Serialize the entire header before yielding to the event loop. Isolate
+  // the list for dormant append operations without cloning every live drop.
+  const snapshot = saveWorld({ ...world, players: {}, drops: [], bolts: world.bolts.filter(b => b.hostile) })
+  snapshot.world.drops = world.drops.slice()
   const paged = code === PUBLIC_CODE && accounts.size >= PAGE_THRESHOLD
   const rows = []
   let hasBench = false
@@ -89,7 +96,11 @@ function archive(room, background = false) {
     // fresh object. Depart replaces the account's hero and drops, so hold
     // the original references here. All other changes to dormant records
     // (sales, profile edits, slot switches) cross the sync save barrier.
-    rows.push(background && !current ? row : encode(row))
+    if (paged && pages) {
+      const bytes = () => Buffer.from(encode(row))
+      if (rows.length) rows.push(comma)
+      rows.push(current ? bytes() : pages.row(entry, hash, world.cycle, bytes))
+    } else rows.push(background && !current ? row : encode(row))
     if (entry.bench !== undefined) hasBench = true
     if (!paged && stored) snapshot.world.drops.push(...stored)
   }
@@ -105,6 +116,14 @@ function archive(room, background = false) {
   })
   const prefix = head.slice(0, -1) + ',"roster":['
   if (background) return { prefix, rows, encode, limit: maxBytes(code) }
+  if (paged && pages) {
+    // Limit the encoded byte count before allocating the final block. A
+    // single non-ASCII name must not widen a multi-megabyte JSON string.
+    const parts = [Buffer.from(prefix), ...rows, endRoster]
+    const size = parts.reduce((sum, b) => sum + b.length, 0)
+    checkSaveSize(size, maxBytes(code))
+    return Buffer.concat(parts, size)
+  }
   return prefix + rows.join(',') + ']}'
 }
 
@@ -122,7 +141,8 @@ function restore(code, file) {
       (roster.length > 0 || code === PUBLIC_CODE) &&
       roster.length <= (code === PUBLIC_CODE ? MAX_ACCOUNTS : MAX_HEROES),
   )
-  if (schema === PAGE_SCHEMA) unpackRoster(roster, snapshot)
+  let sources
+  if (schema === PAGE_SCHEMA) sources = unpackRoster(roster, snapshot)
   else check(roster.every(entry => entry.stored === undefined))
   const world = loadWorld(snapshot, { party: true })
   check(world && !Object.keys(world.players).length)
@@ -147,7 +167,7 @@ function restore(code, file) {
         Object.assign(entry, { slot, bench })
       }
       check(validCharacters(entry, names, world.cycle))
-      dormantDrops(drops)
+      dormantDrops(drops, sources?.get(hero.id))
       for (const other of bench ?? []) dormantDrops(other.drops)
     } else check(slot === undefined && bench === undefined)
     accounts.set(hash, entry)
@@ -222,13 +242,39 @@ export function partyStore(
   }
   const validate = room => check(CODE.test(room.code) || (room.code === PUBLIC_CODE && room.world.publicRealm))
   const writer = checkpointWriter(room => archive(room, true), destination, committed, abandoned)
+  const pages = rosterPages()
+  function publish(room, gameplayOnly) {
+    validate(room)
+    writer.supersede(room.code)
+    const file = destination(room.code)
+    const temp = file + '.tmp'
+    const shared = room.code === PUBLIC_CODE
+    // Transactions can mutate a profile, seller or bench in place, or
+    // present a staged copy. Invalidate before encoding and after rollback.
+    if (shared && (!gameplayOnly || room.accounts.size < PAGE_THRESHOLD)) pages.clear()
+    try {
+      const json = archive(room, false, shared ? pages : undefined)
+      checkSaveSize(Buffer.byteLength(json), maxBytes(room.code))
+      // Keep flush and rename as the publication boundary on both paths.
+      rmSync(temp, { force: true })
+      writeFileSync(temp, json, { mode: 0o600, flag: 'wx', flush: true })
+      renameSync(temp, file)
+      committed(room.code)
+    } catch (error) {
+      if (shared) pages.clear()
+      throw error
+    }
+  }
   return {
     directory: dir,
     // Reserving a routine checkpoint may coalesce with a waiting request.
     // The returned promise resolves true after publication and false if
     // superseded by a transaction. Failures reject so the host can retry.
-    schedule(room) {
+    schedule(room, { gameplayOnly = false } = {}) {
       validate(room)
+      // The async writer always captures its own state and never populates
+      // the synchronous cache. Only known movement saves may retain it.
+      if (!gameplayOnly && room.code === PUBLIC_CODE) pages.clear()
       return writer.schedule(room)
     },
     realm() {
@@ -257,20 +303,8 @@ export function partyStore(
       check(statSync(file).size <= maxBytes(code))
       return restore(code, readFileSync(file, 'utf8'))
     },
-    save(room) {
-      validate(room)
-      writer.supersede(room.code)
-      const file = destination(room.code)
-      const temp = file + '.tmp'
-      const json = archive(room)
-      checkSaveSize(Buffer.byteLength(json), maxBytes(room.code))
-      // A stale temporary can remain after a power cut. The previous good
-      // save stays in place until the replacement has been written and synced.
-      rmSync(temp, { force: true })
-      writeFileSync(temp, json, { mode: 0o600, flag: 'wx', flush: true })
-      renameSync(temp, file)
-      committed(room.code)
-    },
+    save(room) { publish(room, false) },
+    saveProgress(room) { publish(room, true) },
   }
 }
 

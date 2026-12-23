@@ -16,7 +16,10 @@ const samples = 24
 // The opt-in performance check belongs on an isolated runner. Report
 // both entry cost and total durability latency for the asynchronous case.
 const enforce = process.argv.includes('--assert-budget')
-const background = enforce || process.argv.includes('--background')
+const gameplay = process.argv.includes('--gameplay')
+const reference = process.argv.includes('--full')
+const background = (!gameplay && enforce) || process.argv.includes('--background')
+assert.ok(!gameplay || !background, 'Gameplay commits are synchronous')
 const hex = (i, n) => i.toString(16).padStart(n, '0')
 const idOf = i => 'p' + hex(i, 16)
 const round = ms => Math.round(ms * 10) / 10
@@ -77,18 +80,27 @@ try {
     assert.ok(resumeHero(room.world, hero.id, hero))
     room.world.drops.push(...drops)
   }
+  // Separate first publication after login from steady-state play. Capture
+  // both costs, including the first time dormant drops are compressed.
+  const cold = performance.now()
+  if (gameplay) store.save(room)
+  const afterLoginMs = gameplay ? round(performance.now() - cold) : undefined
   const saves = [], lateness = [], publication = []
   for (let i = 0; i < samples; i++) {
     // One 50 ms deadline per save. Simulate a movement clock and balance
-    // changes for a live hero, inactive seller and dormant slot on each pass.
+    // changes for a live hero. The full transaction workload also credits
+    // an inactive seller and a benched character on every pass.
     const tick = performance.now()
     const due = wait(STEP_MS)
     step(room.world, {}, STEP_MS / 1000)
     room.world.players[idOf(i % online)].gold++
-    room.accounts.get(hex(online + i, 64)).hero.gold++
-    room.accounts.get(hex(i, 64)).bench[1].hero.gold++
+    if (!gameplay) {
+      room.accounts.get(hex(online + i, 64)).hero.gold++
+      room.accounts.get(hex(i, 64)).bench[1].hero.gold++
+    }
     const save = performance.now()
-    const pending = background ? store.schedule(room) : store.save(room)
+    const pending = background ? store.schedule(room) :
+      gameplay && !reference ? store.saveProgress(room) : store.save(room)
     saves.push(performance.now() - save)
     // Wait independently. A large snapshot can finish after the next tick.
     const committed = Promise.resolve(pending).then(published => {
@@ -125,7 +137,7 @@ try {
   assert.ok(bytes < REALM_BYTES)
   const saveMs = percentiles(saves), publicationMs = percentiles(publication)
   console.log({ accounts: MAX_ACCOUNTS, characters, online, drops, bytes, remaining: REALM_BYTES - bytes,
-    samples, coldSaveMs, background, saveMs, publicationMs, tickOverrunMs: percentiles(lateness), reloadMs })
+    samples, coldSaveMs, afterLoginMs, background, gameplay, reference, saveMs, publicationMs, tickOverrunMs: percentiles(lateness), reloadMs })
   if (enforce) assert.ok(saveMs.p95 < STEP_MS, 'p95 synchronous checkpoint capture exceeded one server tick')
 } finally {
   rmSync(dir, { recursive: true, force: true })

@@ -22,7 +22,14 @@ Scenario: An idle map is different from a stale monitor
   Given a fresh snapshot of an empty realm
   When the operator checks it immediately and again after sixteen seconds
   Then the empty map starts ready and the stale report demands investigation
+
+Scenario: A pause is still visible after the host recovers
+  Given a short realm update that finished late after a long gap
+  When the next five seconds of play run on time
+  Then the dashboard stays ready and separates the earlier wait from update work and synchronous saves
 ```
+
+Keep one recent worst interval visible for up to five minutes, even after a healthy sampling window. Distinguish time spent inside the update from the time between callbacks. Show synchronous checkpoint time within each part. Leave the cause open and calculate alerts from current conditions only. Keep the existing private file and publication schedule.
 
 ## Recoverability
 

@@ -8,7 +8,7 @@ status: active
 
 # Preserve loot across large roster checkpoints
 
-Keep the realm file bounded, retaining unclaimed drops and their owners. Reject invalid pages before a world becomes playable.
+Keep the realm file bounded, retaining unclaimed drops and their owners. Reject invalid pages before a world becomes playable. Reuse an existing compressed page after loading only if its restored list still matches, including positions corrected by terrain migration.
 
 ## Acceptance criteria
 
@@ -21,7 +21,7 @@ Scenario: Dormant inventory
 
 ## Decisions
 
-[Implementation and operational limits](../guide/safe-return.md) · [Earlier review](../guide/review-030.md)
+[Gameplay and transaction checkpoints](../design/progress-commit.md) · [Implementation and operational limits](../guide/safe-return.md) · [Earlier review](../guide/review-030.md)
 
 ## Implementation
 
