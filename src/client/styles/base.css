@@ -344,6 +344,12 @@ footer .tools button {
   background: #02060a9c;
   backdrop-filter: blur(5px);
 }
+@media (pointer: coarse) {
+  #veil {
+    backdrop-filter: none;
+    background: #02060aca;
+  }
+}
 #loading {
   z-index: 20;
   flex-direction: column;

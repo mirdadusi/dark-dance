@@ -47,6 +47,38 @@ export function compactActors(settings = {}) {
     (settings.characters !== 'full' && settings.mobile && settings.quality < 0.75)
 }
 
+// Only the covered online view is paced. The socket and active panel still
+// process every state message. Animation gets elapsed time, never catch-up draws.
+export function menuClock() {
+  let elapsed = 0
+  return (dt, covered, settings) => {
+    if (!covered) {
+      elapsed = 0
+      return dt
+    }
+    elapsed += dt
+    const fps = settings.mobile ? settings.quality < 1 ? 10 : 15 : 20
+    if (elapsed + 1e-6 < 1 / fps) return 0
+    const step = Math.min(0.1, elapsed)
+    elapsed = 0
+    return step
+  }
+}
+
+// A secondary canvas can otherwise have more pixels than the entire world.
+// Retain the detailed head for face inspection even on a small device.
+export function portraitBudget(settings, framing, dpr) {
+  const low = settings.mobile && settings.quality < 1
+  const inspect = framing === 'face' || framing === 'armor'
+  return {
+    scale: Math.min(dpr, low && !inspect ? 0.75 : low ? 1 : 1.5),
+    interval: 1000 / (low ? 12 : 30),
+    reduced: !inspect && settings.characters !== 'full' && (low || settings.characters === 'light'),
+    shadows: settings.shadow !== 0 && !low,
+    probe: !low,
+  }
+}
+
 // At the last adaptive step, first simplify the scene without lowering
 // the number of pixels. Give it a complete window to reach a playable
 // cadence. A single cut or pause should not soften the image.

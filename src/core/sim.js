@@ -72,6 +72,7 @@ import {
 } from './siege.js'
 import {
   hunts,
+  fieldHealth,
   rankEnemy,
   ranks,
   advanceHunts,
@@ -318,7 +319,7 @@ function openSpot(x, z) {
   return { x: 0, z: 0 }
 }
 
-function spawn(w, kind, x, z, level, site = -1) {
+function spawnBase(w, kind, x, z, level, site = -1) {
   const home = openSpot(x, z)
   const spec = BESTIARY[kind]
   level += w.cycle * 4
@@ -345,6 +346,11 @@ function spawn(w, kind, x, z, level, site = -1) {
     aggro: false,
   })
   return rankEnemy(w.enemies.at(-1))
+}
+
+// Timed waves and the castle garrison have their own encounter budgets.
+function spawn(...args) {
+  return fieldHealth(spawnBase(...args))
 }
 
 // Only patrols close to an explorer move.
@@ -467,10 +473,10 @@ function populateInterior(w, i) {
   const { cx } = INTERIORS[i]
   if (i < CASTLES.length) {
     for (const side of [-1, 1]) {
-      const guard = spawn(w, side === 1 ? 'archer' : 'knight', cx + side * 4, -2, 4 + 2 * i)
+      const guard = spawnBase(w, side === 1 ? 'archer' : 'knight', cx + side * 4, -2, 4 + 2 * i)
       guard.castle = i
     }
-    const captain = spawn(w, 'knight', cx, -5, 6 + 2 * i)
+    const captain = spawnBase(w, 'knight', cx, -5, 6 + 2 * i)
     captain.castle = i
     captain.name = 'Captain of the Guard'
     captain.maxHp *= 3
@@ -1879,7 +1885,7 @@ export function advanceTime(w, delta, events = [], combatStep = false) {
   if (!combatStep) skipRiftTime(w, delta)
   if (w.won) return
   if (w.publicRealm) renewRealm(w, previous, events)
-  vigil(w, spawn, events)
+  vigil(w, spawnBase, events)
   for (const i of [0, 1]) {
     if (!w.caveReturn[i] || w.caveReturn[i] > w.time) continue
     w.caveReturn[i] = 0
@@ -1959,7 +1965,7 @@ export function step(w, inputs = {}, dt = 1 / 60) {
         : survivors.filter((b) => b.duel == null || w.players[b.owner]?.duel?.id === b.duel)
     }
     w.enemies = w.enemies.filter(alive)
-    tickRifts(w, players, events, spawn, damage, gainXP)
+    tickRifts(w, players, events, spawnBase, damage, gainXP)
     tickExpeditions(w, players, delta, events, damage, spawn)
     tickWar(w, delta, events)
   }
@@ -2162,6 +2168,7 @@ export function loadWorld(snapshot, { party = false } = {}) {
   // original post so they don't double up on the first new day.
   for (const e of restored.enemies) {
     rankEnemy(e)
+    if (e.rift == null && !e.raid && e.castle == null) fieldHealth(e)
     if (e.patrol && e.post == null) e.post = postIndex(e)
     Object.assign(e, openSpot(e.x, e.z))
     e.home = openSpot(e.home.x, e.home.z)

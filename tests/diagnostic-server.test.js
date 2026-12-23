@@ -59,6 +59,7 @@ async function fixture(t, options) {
 test('Only reviewed fields are stored privately. The receipt never exposes a public read or delete', async t => {
   const { dir, send, url } = await fixture(t)
   const report = exampleReport()
+  report.session.menu = { stalls: 2, longestFrameMs: 444, responses: 8, slowResponses: 1, longestResponseMs: 483 }
   report.timeline = Array(60).fill(report.timeline[0])
   const result = await send(JSON.stringify(report), {
     'user-agent': 'Test tablet', cookie: 'secret=values', 'x-real-ip': '192.0.2.1',

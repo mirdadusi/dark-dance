@@ -74,7 +74,22 @@ function playing(value) {
   if (score) score.gain.setTargetAtTime(inWorld ? 0.57 : 0.88, ctx.currentTime, 1.3)
 }
 
+let unavailable = false
 function start() {
+  if (unavailable || !level) return
+  try {
+    initializeSound()
+  } catch (error) {
+    // Audio hardware may be unavailable to a WebView. A failed constructor
+    // must not swallow a click or cause a retry on each subsequent tap.
+    unavailable = true
+    ctx?.close?.().catch(() => {})
+    ctx = master = hall = score = strings = noise = gates = undefined
+    console.warn('Audio unavailable', error)
+  }
+}
+
+function initializeSound() {
   const Audio = globalThis.AudioContext || globalThis.webkitAudioContext
   if (!Audio) return
   if (!ctx) {

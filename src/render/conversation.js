@@ -1,6 +1,10 @@
 import * as T from 'three'
 import { hueColors, spellColors, castLight } from './palette.js'
-import { createActor, npcEyes } from './actors/actors.js'
+import { prepareActor, npcEyes } from './actors/actors.js'
+import { runSlices } from './slices.js'
+import { stagePrograms, textureJobs, yieldTurn } from './loading.js'
+import { uploadVisages } from './actors/visages.js'
+import { portraitBudget } from './frame-budget.js'
 import { reflectionProbe } from './probe.js'
 import { inspectionGeometry } from './inspection.js'
 
@@ -16,12 +20,15 @@ const lights = {
 // lights to keep a face readable in all six interiors and at midnight.
 // Keep one portrait canvas through panel repaints and let the world run
 // independently (including when a solo campaign has paused).
-export function conversation() {
+export function conversation(settings = {}) {
   let renderer,
     actor,
     display,
     started,
     kind,
+    pending,
+    budget,
+    probe,
     now = 0
   const scene = new T.Scene()
   const camera = new T.PerspectiveCamera(26, 456 / 512, 0.2, 9)
@@ -43,57 +50,99 @@ export function conversation() {
   Object.assign(key.shadow.camera, { near: 0.2, far: 7, left: -1.55, right: 1.55, top: 1.55, bottom: -1.55 })
   key.shadow.camera.updateProjectionMatrix()
   scene.add(key, key.target, fill, edge, candle, flare)
-  let fire = 1.16
+  let fire = 1.16, warming = false
+  async function warmStudio() {
+    // The world and portrait share decoded images, but each WebGL context
+    // needs its own GPU uploads. Submit one atlas per task while the shaders
+    // link. Keep tab input live and show the latest choice when ready.
+    warming = true
+    try {
+      await yieldTurn()
+      const uploads = textureJobs(renderer)
+      uploadVisages(uploads)
+      await Promise.all([uploads.drain({ retry: true }), renderer.compileAsync(scene, camera)])
+      await runSlices(stagePrograms(renderer), 2)
+    } finally {
+      warming = false
+    }
+  }
   function show(canvas, id, gear) {
-    flare.intensity = 0
-    display = gear
-    started = performance.now()
     if (!canvas) return
-    if (!renderer) {
-      renderer = new T.WebGLRenderer({ canvas, alpha: true, antialias: true })
-      if (renderer.extensions.has('EXT_color_buffer_float')) reflectionProbe(scene)
-      renderer.shadowMap.enabled = true
-      renderer.shadowMap.type = T.PCFShadowMap
-      renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.5))
-      renderer.setSize(456, 512, false)
-      renderer.toneMapping = T.ACESFilmicToneMapping
-      renderer.toneMappingExposure = 1.14
-    } else if (canvas !== renderer.domElement) {
-      // A Codex or Atlas preview has no ID. A journal uses #speaker to
-      // size the same WebGL surface inside its portrait, including on rotation.
-      if (canvas.id) renderer.domElement.id = canvas.id
-      else renderer.domElement.removeAttribute('id')
-      renderer.domElement.ariaLabel = canvas.ariaLabel || id
-      canvas.replaceWith(renderer.domElement)
+    if (renderer && canvas !== renderer.domElement) {
+      // Preserve the single WebGL surface across all portrait hosts.
+      const surface = renderer.domElement
+      if (canvas.id) surface.id = canvas.id
+      else surface.removeAttribute('id')
+      surface.ariaLabel = canvas.ariaLabel || id
+      canvas.replaceWith(surface)
+      canvas = surface
     }
+    const next = portraitBudget(settings, gear?.framing, window.devicePixelRatio || 1)
     const rig = gear?.rig
-    const modelKey = rig ? id + ':' + (rig.variant ?? rig.abyss) : id
-    if (modelKey !== kind) {
-      if (actor) {
-        scene.remove(actor.root)
-        actor.dispose()
+    const model = [id, rig?.variant ?? rig?.abyss, !!gear?.study, next.reduced].join(':')
+    pending = undefined
+    if (model === kind) return displayActor(id, gear, next)
+
+    // Paint the interactive controls first. A rapid tab switch or dismissal
+    // invalidates unfinished work before it can replace the selected model.
+    const request = {}
+    pending = request
+    const current = () => pending === request && canvas.isConnected
+    requestAnimationFrame(() => setTimeout(async () => {
+      let prepared
+      try {
+        if (!current()) return
+        const params = id === 'mage'
+          ? { ...gear, portrait: !next.reduced, reduced: next.reduced }
+          : { abyss: rig?.abyss, variant: rig?.variant, rank: gear?.study ? 2 : 0,
+              accent: gear?.study ? true : undefined, reduced: next.reduced }
+        prepared = await runSlices(prepareActor(id, params), 3, current)
+        if (!prepared) return
+        if (!current()) return
+        const cold = !renderer
+        if (cold) {
+          renderer = new T.WebGLRenderer({ canvas, alpha: true, antialias: !settings.mobile || settings.quality > 1 })
+          if (import.meta.env?.PROD) renderer.debug.checkShaderErrors = false
+          renderer.shadowMap.type = T.PCFShadowMap
+          renderer.toneMapping = T.ACESFilmicToneMapping
+        }
+        if (actor) {
+          scene.remove(actor.root)
+          actor.dispose()
+        }
+        actor = prepared
+        prepared = undefined
+        kind = model
+        const eyes = id === 'mage' ? 1.45 : npcEyes(id)
+        camera.position.set(0.12, eyes, 2.53)
+        camera.lookAt(0, eyes - 0.105, 0)
+        scene.add(actor.root)
+        displayActor(id, gear, next)
+        if (cold) await warmStudio()
+      } catch (error) {
+        // A device can refuse a second context. The school controls and
+        // character actions must remain usable without the live model.
+        console.warn('Portrait unavailable', error)
+      } finally {
+        prepared?.dispose()
+        if (pending === request) pending = undefined
       }
-      kind = modelKey
-      actor =
-        gear?.study && id !== 'mage'
-          ? createActor(
-              id,
-              undefined,
-              true,
-              undefined,
-              undefined,
-              undefined,
-              undefined,
-              rig?.abyss,
-              2,
-              rig?.variant,
-            )
-          : createActor(id)
-      const eyes = id === 'mage' ? 1.45 : npcEyes(id)
-      camera.position.set(0.12, eyes, 2.53)
-      camera.lookAt(0, eyes - 0.105, 0)
-      scene.add(actor.root)
+    }, 0))
+  }
+
+  function displayActor(id, gear, next) {
+    const rig = gear?.rig
+    if (next.scale !== budget?.scale) renderer.setDrawingBufferSize(456, 512, next.scale)
+    if (next.probe && !probe && renderer.extensions.has('EXT_color_buffer_float')) {
+      reflectionProbe(scene)
+      probe = scene.environment
     }
+    scene.environment = next.probe ? probe ?? null : null
+    renderer.shadowMap.enabled = next.shadows
+    budget = next
+    flare.intensity = 0
+    if (!display?.school || !gear?.school || id !== 'mage') started = performance.now()
+    display = gear
     const light = lights[gear?.light] || lights.studio
     fire = light.fire
     const focus = gear?.framing === 'face'
@@ -163,7 +212,7 @@ export function conversation() {
     now = 0
   }
   function update(ms) {
-    if (!renderer?.domElement.isConnected || ms - now < 33) return
+    if (pending || warming || !budget || !renderer.domElement.isConnected || ms - now < budget.interval - 0.5) return
     const dt = now ? Math.min(0.08, (ms - now) / 1000) : 1 / 30
     now = ms
     const t = ms * 0.001
@@ -179,6 +228,7 @@ export function conversation() {
     const inspect = display?.framing === 'face' || display?.framing === 'armor'
     if (display?.study) {
       const pose = display.study(t, dt)
+      if (budget.reduced) pose.portrait = false
       actor.animate(display.study.time, dt * display.study.rate, pose)
       if (pose.spell != null) {
         actor.tip.getWorldPosition(flare.position)
@@ -202,7 +252,7 @@ export function conversation() {
             darkElf: display.darkElf,
             dwarf: display.dwarf,
             starMantle: !inspect && display.starMantle,
-            portrait: true,
+            portrait: !budget.reduced,
             faceCamera: display.framing === 'face',
           }
         : { talking: true, gaze: -0.105 },

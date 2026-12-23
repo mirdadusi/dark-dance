@@ -74,6 +74,14 @@ function overview({ id, receivedAt, report: { session, timeline } }) {
     'session ' + session.seconds + ' s', 'p95 ' + tail(session.p95), 'p99 ' + tail(session.p99),
     'longest ' + session.longest + ' ms', session.stalls + ' frames ≥250 ms',
   )
+  const menu = session?.menu
+  if (menu?.longestFrameMs) parts.push(
+    'longest menu frame ' + menu.longestFrameMs + ' ms', menu.stalls + ' menu frames ≥250 ms',
+  )
+  if (menu?.responses) parts.push(
+    'longest estimated menu response ' + menu.longestResponseMs + ' ms',
+    menu.slowResponses + '/' + menu.responses + ' menu responses ≥250 ms',
+  )
   return parts.join(' · ')
 }
 

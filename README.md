@@ -6,9 +6,11 @@ Velthrain is a dark fantasy action RPG for the browser, Android and iOS. Explore
 
 ## Performance and responsiveness · 0.32.0
 
-**Updating as a tester** — Close Velthrain completely and reopen it online. The hosted game updates independently of the installed app. Check **Settings** for game 0.32.0 and web revision `6vyNwM-n`. For the Android launch fixes, use **Update** on the [Google Play listing](https://play.google.com/store/apps/details?id=tech.inspaired.velthrain) when available to your enrolled account. Keep the existing installation and stay in your current test.
+**Updating as a tester** — Close Velthrain completely and reopen it online. The hosted game updates independently of the installed app. Check **Settings** for game 0.32.0 and web revision `KqaO8wkI`. For the Android launch fixes, use **Update** on the [Google Play listing](https://play.google.com/store/apps/details?id=tech.inspaired.velthrain) when available to your enrolled account. Keep the existing installation and stay in your current test.
 
-**Settings → Game diagnostics** shows a chart of recent performance. After a slowdown, open it before leaving the game. Choose the problem and review the exact report. You can copy it or, when the server accepts reports, consent to a single upload and keep your receipt. Closing the preview sends no report. [How diagnostics work](vault/guide/diagnostic-reports.md).
+**Schools of Magic** puts activation above the gifts. At level 10, leave combat and choose your first school for free. Your gear stays equipped. The robe takes the school colors and its sigil casts the signature spell. Gifts unlock at levels 14 and 20. The Spellbook and school tabs now keep their buttons in place when you switch. Ordinary elite enemies have more health, so try combining a control spell with a damage spell.
+
+**Settings → Game diagnostics** shows a chart of recent performance and separate menu response measurements. After a slowdown, open it before leaving the game. Choose the problem and review the exact report. You can copy it or, when the server accepts reports, consent to a single upload and keep your receipt. Closing the preview sends no report. [How diagnostics work](vault/guide/diagnostic-reports.md).
 
 On a slower tablet, start with **Low**, **100%** resolution and **Adaptive resolution** on. **Weather effects** lets you reduce rain, snow, flashes and mist separately. In **Scene detail and performance**, choose **Reduced** for terrain or characters. If the picture looks blurry, try **Sharp image** under **Adaptive priority**. It keeps more pixels on screen and can cost frames. [Tablet testing notes](mobile/play/closed-test-feedback.md) explain how to compare runs.
 

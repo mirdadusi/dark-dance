@@ -1,7 +1,8 @@
 // Keep the last five seconds of timings, up to 60 one-second summaries
 // and session totals in memory. Rendering never writes to disk or the network.
-export function frameReport() {
+export function frameReport(afterRender = afterMenuRender) {
   const timeline = frameHistory()
+  const panel = menuTiming(afterRender)
   const durations = new Float32Array(1200)
   // Four KiB, independent of session length. The final bucket is overflow.
   const histogram = new Uint32Array(1024)
@@ -40,8 +41,10 @@ export function frameReport() {
     completed = samples = active = 0
     histogram.fill(0)
     timeline.reset()
+    panel.reset()
   }
-  function sample(now, playing) {
+  function sample(now, playing, inMenu = false) {
+    panel.sample(inMenu && !playing ? now : undefined)
     const elapsed = now - previous
     previous = playing && Number.isFinite(now) ? now : undefined
     if (previous === undefined || !(elapsed > 0)) {
@@ -80,7 +83,57 @@ export function frameReport() {
   }
   const tails = () => ({ seconds: Math.round(active / 1000), p95: percentile(.95), p99: percentile(.99) })
   const session = () => ({ stalls, longest: Math.round(longest) })
-  return { reset, sample, read, tails, submitted, work, history: timeline.history, session }
+  return {
+    reset, sample, read, tails, submitted, work, history: timeline.history, session,
+    menuClick: panel.click, menu: panel.snapshot,
+  }
+}
+
+// A task following the next animation frame estimates when the browser
+// could have painted. The GPU and server can still be working at that point.
+function afterMenuRender(callback) {
+  requestAnimationFrame(() => setTimeout(() => callback(document.hidden ? undefined : performance.now()), 0))
+}
+
+function menuTiming(afterRender) {
+  const increment = n => Math.min(n + 1, 126144000)
+  const milliseconds = value => Math.min(60000, Math.round(value))
+  let previous, pending, stalls, longestFrameMs, responses, slowResponses, longestResponseMs
+  function reset() {
+    previous = pending = undefined
+    stalls = longestFrameMs = responses = slowResponses = longestResponseMs = 0
+  }
+  function sample(now) {
+    if (!Number.isFinite(now)) {
+      previous = pending = undefined
+      return
+    }
+    const gap = now - previous
+    previous = now
+    if (gap >= 250) stalls = increment(stalls)
+    if (gap > longestFrameMs) longestFrameMs = milliseconds(gap)
+  }
+  // Keep the earliest click per render opportunity. A single token prevents
+  // an old callback from crossing a visibility, gameplay or session boundary.
+  function click(start) {
+    if (pending || !Number.isFinite(start) || start < 0) return
+    const token = pending = {}
+    afterRender(now => {
+      if (token !== pending) return
+      pending = undefined
+      const delay = now - start
+      if (!Number.isFinite(delay) || delay < 0) return
+      responses = increment(responses)
+      if (delay >= 250) slowResponses = increment(slowResponses)
+      longestResponseMs = Math.max(longestResponseMs, milliseconds(delay))
+    })
+  }
+  function snapshot() {
+    if (!longestFrameMs && !responses) return
+    return { stalls, longestFrameMs, responses, slowResponses, longestResponseMs }
+  }
+  reset()
+  return { sample, click, reset, snapshot }
 }
 
 // Each valid frame interval owns the submission that follows its sample.

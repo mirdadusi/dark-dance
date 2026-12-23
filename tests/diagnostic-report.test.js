@@ -55,6 +55,31 @@ test('Message timing measures only active world intervals and resets on session 
   assert.deepEqual(timing.snapshot(), { startupMs: 150, rendererMs: 330, longestGapMs: 0, gaps: 0 })
 })
 
+test('Only bounded menu aggregates may accompany an in-game session and older reports still validate', () => {
+  const frames = frameReport(callback => callback(562))
+  frames.sample(10, false, true)
+  frames.sample(520, false, true)
+  frames.menuClick(80)
+  const input = {
+    frames, timing: diagnosticTiming(), settings: exampleReport().graphics,
+    canvas: { width: 658, height: 395 }, userAgent: 'Web',
+  }
+  const data = snapshot({ ...input, mode: 'solo' })
+  const menu = data.session.menu
+  assert.deepEqual(menu, {
+    stalls: 1, longestFrameMs: 510, responses: 1, slowResponses: 1, longestResponseMs: 482,
+  })
+  assert.ok(validReport(data))
+  assert.ok(validReport(exampleReport()))
+  assert.equal(snapshot({ ...input, mode: 'menu' }).session, null)
+  for (const bad of [null, [], {}, { ...menu, input: 'unexpected' }, { ...menu, stalls: -1 },
+    { ...menu, responses: 1.5 }, { ...menu, slowResponses: 2 }, { ...menu, longestFrameMs: 60001 },
+    { ...menu, longestResponseMs: 60001 }, { ...menu, responses: 0, slowResponses: 0 },
+  ]) {
+    assert.equal(validReport({ ...data, session: { ...data.session, menu: bad } }), false)
+  }
+})
+
 test('Nested extra fields, invalid counters and arbitrary text are refused', () => {
   for (const issue of diagnosticIssues) assert.ok(validReport({ ...exampleReport(), issue }))
   for (const edit of [
@@ -81,6 +106,9 @@ test('Nested extra fields, invalid counters and arbitrary text are refused', () 
     assert.equal(validReport(data), false)
   }
   const full = exampleReport()
+  full.session.menu = {
+    stalls: 126144000, longestFrameMs: 60000, responses: 126144000, slowResponses: 126144000, longestResponseMs: 60000,
+  }
   full.timeline = Array(60).fill({
     ms: 60000, frames: 1000, worst: 60000, stalls: 1000, loop: 59999.9, draws: 1000000,
     triangles: 1000000000, width: 32768, height: 32768, effects: 'minimal',

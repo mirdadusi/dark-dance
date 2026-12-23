@@ -255,6 +255,7 @@
   "labels.vault.position": "Stoupni si k nehlídané pečeti nebo k vyvolávací plošině.",
   "labels.school.combat": "Magii se můžeš učit mimo boj od 10. úrovně.",
   "labels.school.fee": "U cestovního kamene můžeš změnit školu za 500 zlata.",
+  "labels.school.signature": "{spell} · Stiskni X nebo klepni na znak školy.",
   "labels.river.neris": "Vstup do jeskyně The Glass Hollow",
   "labels.river.thane": "Vstup do jeskyně Cinderdeep",
   "labels.river.kings": "Poraz Veyratha",

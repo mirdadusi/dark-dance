@@ -48,16 +48,28 @@ The matched run submitted 46% fewer triangles. The larger buffer contained 56% m
 
 **Hosted update verified on 23 December 2026 at 13:40 UTC.** [Game commit 0c76052](https://github.com/mirdadusi/velthrain/commit/0c76052c565857f169463eb2b4ce96ea34a35d1b) passed 899 game tests and 31 hosting checks. The public page, launcher, worker, scripts and stylesheet matched the local build across 21 files. A Chromium session with a Czech locale and Android 0.32.0 user agent loaded `D2On--69` before deployment, picked up `CsOYr1v1` on reload and retained the new graphics choices through another reload. No Android app update or test track change was needed for this web revision. A physical Redmi retest remains outstanding.
 
+### Tablet menus and combat · 23 December 2026
+
+**Direct tester feedback on `6vyNwM-n`**. The player reported slow or missed menu taps, difficulty activating a school after reaching level 10 and ordinary same-level enemies dying to one spell. The Redmi Pad SE trace identified the hosted game as 0.32.0 and the Android app as 0.31.0. Play Console separately marked Alpha build 3200 and the optional Diagnostics declaration published.
+
+**Physical device evidence**. Online, Low, adaptive quality 0.60, shadows off, minimal weather, 658 × 395. Over 211 seconds of active play the p95 frame time was 67 ms, p99 was 84 ms and the longest frame took 551 ms. Three frames lasted at least 250 ms. The last 60.8 seconds averaged 25.1 fps. The client saw 59 world update gaps of at least 250 ms, the longest 608 ms. Client processing can delay updates too. The old recorder excluded menu time, so it cannot establish the cause of the missed taps. No raw correspondence or report is included here.
+
+**Changes in `KqaO8wkI`**. The game prepares audio at sign-in, builds the portrait in steps, and draws the covered online world at a lower rate while keeping the network live. The spellbook and school buttons stay in place. The school panel explains combat restrictions, free activation, retained equipment and gift levels. Fast repeated free selections cannot turn into a paid change. Optional diagnostics now include aggregate menu timings. Elite health scales with level and saved enemies retain their injury percentage.
+
+**Developer checks**. The [tablet test](../../tests/tablet-menus-browser.mjs) used a disposable online level 10 character with zero gold, Czech controls, a 1097 × 659 touch viewport and Low graphics. In a Chromium run the first click to the next animation frame fell from 212 ms to 14 ms. All eight clicks in the revised run took 14–20 ms by that measure. The controls can paint while the portrait is still loading. Chromium and WebKit both confirmed enrolment through the server and a saved school. At 100 spell power an elite level 10 wraith or archer now takes two ordinary Fireballs. The Stormcaller signature can still kill both in one cast. [Combat regression tests](../../tests/elite-combat.test.js).
+
+**Physical retest pending**. Ask the tester to switch schools rapidly in preview, activate a first school outside combat if still eligible, check the sigil and fight an enemy of their own level. Avoid buying a switch just to retest. Record spell, rune, player power and enemy type when comparing kills. Use the voluntary report immediately after a slowdown.
+
 ### Tester follow-up for the hosted version
 
-1. Select **Low**, **100%** resolution, **Automatic** shadows and adaptive resolution. Leave the new controls on **Automatic**. Fully close Velthrain and reopen it online. Keep the existing installation and saved data. Check for `6vyNwM-n`.
+1. Select **Low**, **100%** resolution, **Automatic** shadows and adaptive resolution. Leave the new controls on **Automatic**. Fully close Velthrain and reopen it online. Keep the existing installation and saved data. Check for `KqaO8wkI`.
 2. Repeat the original route for a minute. Before leaving the world, open **Menu → Settings → Game diagnostics**. Review the report and copy it if needed. If sending is available, choose whether to send one report and save its code. Record whether movement and image quality improved. If blurry, repeat with **Sharp image**. If still slow, try **Minimal** weather and **Reduced** terrain and character detail, keeping adaptive priority automatic. Start a fresh session to compare percentiles.
 3. Under **Touch controls**, try Compact and Tall. Swap a spell with the potion. Move and cast simultaneously, jump, rotate and relaunch. Check that the player can reach each control comfortably.
 4. Record the follow-up date, model, Android and WebView versions, mode, route, time played, measurements and the tester's assessment. Keep personal details and private messages out of this record. A failed retest keeps the issue open.
 
 **Czech retest request**
 
-> Ahoj, díky za první zpětnou vazbu. Můžeš prosím na Redmi Pad SE úplně zavřít Velthrain, znovu ho otevřít s nízkou kvalitou grafiky a zopakovat, při čem se hra zasekávala? V nastavení najdeš Dotykové ovládání. Zkus dvěma klepnutími prohodit kouzlo s lektvarem a při chůzi kouzlit i skákat. Dej mi prosím vědět, jak se ti na tlačítka dosáhne. Pokud se hra zasekne, napiš mi, kde a po jaké době, a pošli prosím výřez z nastavení s údaji o snímcích a verzí hry. Díky!
+> Ahoj, díky za hlášení z tabletu. Zavři prosím Velthrain úplně a znovu ho otevři online. V nastavení zkontroluj verzi KqaO8wkI. Zkus několikrát přepnout záložky ve Školách magie a v knize kouzel. Od 10. úrovně si můžeš mimo boj zdarma aktivovat první školu. Pokud už školu máš, stačí vyzkoušet náhledy. Nemusíš utrácet zlato. Při souboji se stejně silnou příšerou si prosím všimni, kolik kouzel bylo potřeba. Pokud se hra zasekne, můžeš v Nastavení → Diagnostika hry zkontrolovat hlášení a dobrovolně ho odeslat vývojáři. Díky!
 
 ## Draft wording for the Google Play production access application
 
@@ -65,10 +77,10 @@ Use the [Google Play guidance](https://support.google.com/googleplay/android-dev
 
 **About your closed test — feedback and collection**
 
-> A tester contacted us directly about a Redmi Pad SE. The game froze even on Low graphics, making it unplayable. In landscape, reaching the central spell bar was difficult. The tester suggested placing configurable spell buttons beside Jump.
+> A tester contacted us directly about a Redmi Pad SE. The game froze even on Low graphics, making it unplayable. In landscape, reaching the central spell bar was difficult. The tester suggested placing configurable spell buttons beside Jump. Follow-up feedback described slow menu navigation, unclear school activation and enemies dying too quickly.
 
 **About your production readiness — changes following feedback**
 
-> We moved spells beside Jump and added three layouts with swappable slots. A Redmi Pad SE run on Low still showed 15 fps. We reduced scene geometry and weather effects, added separate detail and sharpness controls and expanded local diagnostics. The next physical retest is pending.
+> We moved spells beside Jump and added three layouts with swappable slots. A Redmi Pad SE run on Low still showed 15 fps. We reduced scene geometry and weather effects, added separate detail and sharpness controls and expanded local diagnostics. We also reduced work behind menus, made school activation clearer, added menu timings to optional reports and adjusted elite health. A physical retest is pending.
 
 **Readiness decision** remains open. Update it from real tester outcomes and unresolved issues before applying. Automated checks are developer evidence and must be kept separate from participant feedback.

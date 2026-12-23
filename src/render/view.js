@@ -1621,7 +1621,7 @@ export async function createView(canvas, labels, settings) {
     return Promise.all([grotto.prime(x, z), terrain.prime(x, z)])
   }
   return {
-    portrait: conversation(),
+    portrait: conversation(settings),
     prime,
     async prepare(spawn, imageBatches) {
       const tiles = terrain.prepare(spawn?.x, spawn?.z)

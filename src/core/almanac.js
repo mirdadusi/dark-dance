@@ -41,6 +41,23 @@ export function rankEnemy(e) {
   return e
 }
 
+// Tune ordinary elites against a fixed equipment curve, never the strongest
+// player nearby. Around level 10 a trained mage with Nightfall hits for ~100.
+// Fireball deals three bolts, Tempest four and Forked Heaven five.
+const eliteBolts = { wraith: 4.25, archer: 4.75, knight: 6 }
+export function fieldHealth(e) {
+  if (e.rank !== 2 || e.kind === 'warden') return e
+  // Ease in over the first elite levels, then follow spell power growth.
+  const power = Math.min(20 * (e.level - 4), 50 + 5 * e.level)
+  const floor = Math.round(eliteBolts[e.kind] * power)
+  if (e.maxHp > 0 && e.maxHp < floor) {
+    // Apply the same floor to old saves once, retaining the fraction wounded.
+    e.hp = Math.round((e.hp / e.maxHp) * floor)
+    e.maxHp = floor
+  }
+  return e
+}
+
 // These clear stretches of road have room for the mage and three companions.
 // The scroll lands outside melee range with a clear line of sight to the boss.
 export const hunts = [

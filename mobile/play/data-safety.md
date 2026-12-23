@@ -6,11 +6,13 @@ Internal draft for `tech.inspaired.velthrain`. This source review covers the And
 
 [Google’s Data safety instructions](https://support.google.com/googleplay/android-developer/answer/10787469?hl=en) cover closed tests and code delivered in the developer-controlled WebView. A local preview alone stays on the device. A report that a player explicitly sends to the game operator counts as collection. The [User Data policy](https://support.google.com/googleplay/android-developer/answer/10144311?hl=en) also covers the in-app notice, purpose, retention and deletion.
 
-Before enabling `VELTHRAIN_DIAGNOSTICS=1`, reconcile the current form in **Play Console → App content → Data safety** with the whole app. The following entries describe this feature only. Preserve existing declarations. Confirm changes with the account owner and ensure the published disclosure covers collection before switching on the intake.
+On 23 December 2026 Play Console marked the updated disclosure as published. It covers optional Diagnostics for Analytics and adds Analytics to optional Other actions for gameplay mode and duration. Existing App interactions already included Analytics.
+
+Before enabling `VELTHRAIN_DIAGNOSTICS=1` on any deployment, reconcile the current form in **Play Console → App content → Data safety** with the whole app. The following entries describe this feature only. Preserve existing declarations. Confirm changes with the account owner and ensure the published disclosure covers collection before switching on the intake.
 
 | Question | Proposed answer for this feature |
 |---|---|
-| Data type | App info and performance → Diagnostics. Includes frame rate, graphics workload, loading and gaps between world updates. |
+| Data type | App info and performance → Diagnostics. Includes frame rate, graphics workload, menu timings, loading and gaps between world updates. |
 | Collected | Yes when uploads are offered. Every report requires the player's affirmative choice. |
 | Shared | No under the confirmed arrangement that the host processes data solely for the operator. Reassess if the provider uses it independently. |
 | Ephemeral processing | No. Reports persist privately for up to 14 days with earlier capacity eviction. |

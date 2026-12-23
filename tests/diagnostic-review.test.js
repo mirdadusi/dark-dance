@@ -61,6 +61,11 @@ test('operator review groups identical settings and calculates FPS from the dura
   assert.match(detail, /p95/)
   assert.match(detail, /menu ready 890 ms.*renderer preparation 2011 ms/)
   assert.match(detail, /longest world update gap 478 ms.*5 update gaps ≥250 ms/)
+  assert.doesNotMatch(detail, /menu frame|menu response/)
+  report.session.menu = { stalls: 3, longestFrameMs: 530, responses: 7, slowResponses: 2, longestResponseMs: 500 }
+  store(second, report)
+  assert.match(review(), /longest menu frame 530 ms.*3 menu frames ≥250 ms/)
+  assert.match(review('show', second), /longest estimated menu response 500 ms.*2\/7 menu responses ≥250 ms/)
   const timing = { startupMs: 890, rendererMs: 0, longestGapMs: 0, gaps: 0 }
   store(second, { ...report, mode: 'menu', session: null, timeline: [], timing })
   assert.match(review('show', second), /No frame samples/)

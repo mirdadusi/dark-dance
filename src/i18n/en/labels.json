@@ -255,6 +255,7 @@
   "labels.vault.position": "Stand by an unguarded seal or the summoning dais.",
   "labels.school.combat": "Learn magic outside combat from level 10.",
   "labels.school.fee": "Changing schools costs 500 gold at a waystone.",
+  "labels.school.signature": "{spell} · Press X or tap the sigil.",
   "labels.river.neris": "Enter The Glass Hollow",
   "labels.river.thane": "Enter Cinderdeep",
   "labels.river.kings": "Defeat Veyrath",

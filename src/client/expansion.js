@@ -202,14 +202,29 @@ export function market(p, i) {
     })
     .join('')}</div><small>${tr('world.defeatEnemiesToEarnGoldBetter')}</small>`
 }
+function spellLabel(p, n) {
+  const spell = spellFor(p, n)
+  return (p.level < spell.level ? tr('world.level') + ' ' + spell.level : bindings[n]) + ' · ' + RUNES[spell.rune].name
+}
 export function book(p, i) {
+  return `<div class="workshop"><div class="spells">${SPELLS.map((base, n) =>
+    `<button class="item ${i === n ? 'active' : ''}" aria-pressed="${i === n}" data-do="select:${n}">${tile(n)}<div><b>${base.name}</b><small>${spellLabel(p, n)}</small></div></button>`
+  ).join('')}</div>${spellDetail(p, i)}</div>`
+}
+export function refreshBook(panel, p, i) {
+  // Retain the hit targets across server confirmations and rapid taps.
+  panel.querySelectorAll('.spells .item').forEach((button, n) => {
+    button.classList.toggle('active', n === i)
+    button.setAttribute('aria-pressed', String(n === i))
+    const label = button.querySelector('small'), text = spellLabel(p, n)
+    if (label.textContent !== text) label.textContent = text
+  })
+  panel.querySelector('.ritual').outerHTML = spellDetail(p, i)
+}
+function spellDetail(p, i) {
   const s = spellFor(p, i),
     color = hueColors[s.hue] || spellColors[i]
-  return `<div class="workshop"><div class="spells">${SPELLS.map((base, n) => {
-    const a = spellFor(p, n)
-    return `<button class="item ${i === n ? 'active' : ''}" data-do="select:${n}">${tile(n)}<div><b>${a.name}</b><small>${p.level < a.level ? `${tr('world.level')} ` + a.level : bindings[n]} · ${RUNES[a.rune].name}</small></div></button>`
-  }).join('')}</div>
-  <div class="ritual" style="--magic:${color};--speed:${[12, 18, 6][s.rune]}s;--scale:${[1, 1.21, 0.84][s.rune]}">
+  return `  <div class="ritual" style="--magic:${color};--speed:${[12, 18, 6][s.rune]}s;--scale:${[1, 1.21, 0.84][s.rune]}">
     <div class="sigil style-${s.style}"><div class="traces">${Array.from({ length: 12 }, (_, i) => `<i style="--angle:${i * 30}deg;--delay:-${i * 0.16}s"></i>`).join('')}</div><span>${['✧', '☀', '❄', '✥', 'ϟ'][i]}</span></div>
     <h3>${s.name}</h3><small>${s.cost} ${tr('world.mana')} ${+s.cd.toFixed(3)}${tr('world.sCooldown')} ${i === 3 ? tr('labels.gear.range', { distance: +s.range.toFixed(2) }) : Math.round(s.multiplier * 100) + tr('world.power')}</small>
     <p>${localLabel(s.description)}</p>
@@ -217,7 +232,7 @@ export function book(p, i) {
     <small class="animationLabel">${tr('world.animation')}</small><div class="runes styles" aria-label="${tr('world.spellAnimation')}">${[tr('world.classic'), tr('world.spiral'), tr('world.shatter')].map((name, n) => `<button data-do="style:${i}:${n}" aria-pressed="${s.style === n}">${name}</button>`).join('')}</div>
     <div class="runes">${RUNES.map((r, n) => `<button data-do="rune:${i}:${n}" aria-pressed="${s.rune === n}">${r.name}</button>`).join('')}</div>
     <small>${i === 3 && s.rune === 2 ? tr('world.30ShorterCooldownCosts15More') : localLabel(RUNES[s.rune].description)}</small>
-  </div></div>`
+  </div>`
 }
 const banner = (b) =>
   `<i class="banner" style="--flag:${/^#[\da-f]{6}$/i.test(b.color) ? b.color : '#e8c48a'}"></i>${esc(b.name)}`

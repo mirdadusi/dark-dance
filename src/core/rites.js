@@ -1,5 +1,5 @@
 import { expeditionBoss } from '../expeditions/expedition-combat.js'
-import { riteOf, signatureCost, signatureTime } from './disciplines.js'
+import { riteOf, schoolLevel, signatureCost, signatureTime } from './disciplines.js'
 import { clearShot } from '../world/land.js'
 import { inRift } from '../expeditions/rifts/rifts.js'
 
@@ -22,7 +22,7 @@ function freeze(e, seconds) {
 }
 export function signature(w, p, events, hit, notice) {
   const r = riteOf(p)
-  if (!r || p.level < 10 || p.signatureCd > 0 || p.frozen > 0 || w.won) return
+  if (!r || p.level < schoolLevel || p.signatureCd > 0 || p.frozen > 0 || w.won) return
   const [a, b] = p.branches[r.index]
   const key = p.school
   const radius = key === 'fire' || key === 'death' || key === 'storm' ? 18 : b === 1 ? 13 : 9

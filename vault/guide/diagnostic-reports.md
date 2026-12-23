@@ -13,7 +13,16 @@ Ask the tester to open **Settings → Game diagnostics** during the affected ses
 
 [The recorder](../../src/client/frame-report.js) overwrites the oldest of 60 summaries. Each covers roughly a second of active frame intervals. The newest can be partial. A long frame belongs to one interval and can extend it. For each interval, the client combines frame count, elapsed time, worst frame, frames taking at least 250 ms, mean game loop time, mean draw and triangle counts, last buffer dimensions and the weather effects tier. The chart caps each bar at 60 fps. The raw counters preserve higher rates. Session percentiles at 1023 mean at least 1023 ms. Individual timeline durations saturate at 60,000 ms.
 
-The [snapshot](../../src/client/diagnostic-report.js) adds startup, renderer preparation, current graphics settings, public build versions, session totals and the longest gap and count of gaps of at least 250 ms between world updates. Menus and hidden tabs break timing continuity. Loading a new world, reconnecting with a fresh baseline or returning home clears play statistics. Startup and first renderer preparation describe the current page. Zero can mean no measurement yet. Closing the page clears the entire buffer. A hard crash before opening the panel leaves no saved report.
+The [snapshot](../../src/client/diagnostic-report.js) adds startup, renderer preparation, current graphics settings, public build versions, session totals and the longest gap and count of gaps of at least 250 ms between world updates. Menus and hidden tabs break active-play timing continuity. Loading a new world, reconnecting with a fresh baseline or returning home clears play and menu statistics. Startup and first renderer preparation describe the current page. Zero can mean no measurement yet. Closing the page clears the entire buffer. A hard crash before opening the panel leaves no saved report.
+
+## Investigating slow menus
+
+Open the affected panel, switch tabs several times and let the view settle before opening diagnostics. Play FPS excludes time in a panel. Look for the optional `session.menu` block in solo or online reports. Older reports and the title screen lack these measurements.
+
+- `longestFrameMs` and `stalls` measure the longest gap between consecutive browser animation frames with a panel open and the number of gaps of at least 250 ms. A deliberate limit on the background world's rendering rate leaves these callbacks running.
+- `responses`, `slowResponses` and `longestResponseMs` summarize estimated menu response times. The clock starts at the browser click timestamp, including time queued before the handler, and ends in a task after the next animation frame. Multiple clicks during that wait contribute one sample starting at the first click. A slow response takes at least 250 ms.
+
+Both maxima saturate at 60,000 ms. Hiding the game or returning to gameplay interrupts a pending measurement. The report contains no menu names, button identities, event timestamps or input text. The estimate measures a chance to repaint. It cannot confirm that pixels reached the display, that a server action succeeded or that a tap generated a click. Compare a cold opening against repeated visits in separate sessions to distinguish initial setup from sustained delays.
 
 ## What crosses the network
 

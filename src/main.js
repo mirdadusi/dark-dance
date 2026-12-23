@@ -17,8 +17,9 @@ import { vaultJournal, vaultDestination } from './expeditions/vaults/vault-ui.js
 import { floorAt, floors } from './expeditions/abyss/abyss-plan.js'
 import { floorDestination } from './expeditions/abyss/abyss-ui.js'
 import { cartNear, threatened, roadTarget } from './world/vigil.js'
-import { academy, schoolLink, ultimateButton } from './client/grimoire.js'
-import { riteOf, rites } from './core/disciplines.js'
+import './client/grimoire.css'
+import { academy, schoolChanged, schoolLink, studyContent, ultimateButton } from './client/grimoire.js'
+import { riteOf, rites, trainingAction } from './core/disciplines.js'
 import { climate, skyNames } from './world/climate.js'
 import { controlChannel } from './net/control-channel.js'
 import { decodeEffects } from './net/packed.js'
@@ -48,7 +49,7 @@ import './client/gamepad.css'
 import { frameReport } from './client/frame-report.js'
 import { diagnosticTiming, snapshot as diagnosticSnapshot } from './client/diagnostic-report.js'
 import { diagnosticPanel, mountDiagnostics } from './client/diagnostic-ui.js'
-import { adaptiveBuffer, weatherQuality } from './render/frame-budget.js'
+import { adaptiveBuffer, menuClock, weatherQuality } from './render/frame-budget.js'
 import { detailControls, detailSummary, graphicsPreferences, mountDetailControls } from './client/graphics-settings.js'
 import { adaptiveGraphics, clientBuild, mobileDevice, nativeBridge } from './client/mobile-runtime.js'
 import { lineageOf, likeness, mageLook, traits } from './core/lineage.js'
@@ -71,7 +72,7 @@ import { warPanel, updateWar } from './client/war-ui.js'
 import { dial, huntJournal, updateJournal, workshop, scrollCase, passage } from './client/chronicle.js'
 import { hunts } from './core/almanac.js'
 import { SCROLL_CAP, scrolls } from './core/rewards.js'
-import { esc, interaction, objective, equipment, trader, book, atlas, dominion } from './client/expansion.js'
+import { esc, interaction, objective, equipment, trader, book, refreshBook, atlas, dominion } from './client/expansion.js'
 import { districtAt } from './world/plan.js'
 import { LIMIT, WAYPOINTS, VILLAGES, INTERIORS, ROOMS, buildingAt, interiorAt, regionAt } from './world/places.js'
 import { hueColors } from './render/palette.js'
@@ -186,10 +187,10 @@ const icons = {
   Heart,
   Droplet,
 }
-function decorate() {
-  for (const node of document.querySelectorAll('[data-icon]'))
+function decorate(root = document) {
+  for (const node of root.querySelectorAll('[data-icon]'))
     node.replaceWith(createElement(icons[node.dataset.icon]))
-  for (const el of document.querySelectorAll('[data-tile]')) {
+  for (const el of root.querySelectorAll('[data-tile]')) {
     const i = +el.dataset.tile
     const px = [0.125, 0.375, 0.625, 0.875][i % 4],
       py = [0.117, 0.354, 0.592, 0.852][Math.floor(i / 4)]
@@ -250,6 +251,10 @@ const graphics = {
 graphics.bufferQuality = buffer.quality(graphics)
 const newMage = () => (prefs.appearance === 'woman' ? 'woman' : 'man')
 const state = { panel: '', world: null, me: 'me', code: '', loading: false, view: null }
+$('#panel').addEventListener('click', e => {
+  if (state.world && state.panel && !state.loading && !document.hidden)
+    performanceReport.menuClick(e.timeStamp)
+}, true)
 const self = () => state.world?.players[state.me]
 let socket = null,
   queue = [],
@@ -299,6 +304,7 @@ function updateGraphics(quality) {
 function volume(n, sync = true) {
   prefs.volume = n
   audio.volume(n)
+  if (n && sync) audio.start()
   $('#sound').replaceChildren(createElement(n ? Volume2 : VolumeX))
   if ($('#volume')) $('#volume').value = n
   save('settings', prefs)
@@ -704,7 +710,7 @@ function open(key, returnTo = '') {
   if (key === 'schools') {
     heading = tr('game.schoolsOfMagic')
     mode = 'schools'
-    body = academy(p, preview)
+    body = academy(p, preview, { solo: !online(), fighter: isFighter(w, p) })
   }
   if (key === 'ascent') {
     heading = tr('game.pathOfTheMage')
@@ -973,7 +979,7 @@ function open(key, returnTo = '') {
     heading +
     '</h2><div class="rule"></div>' +
     body
-  decorate()
+  decorate(panel)
   panel.scrollTop = 0
   if (key === 'codex') mountCodex(panel, state.view.portrait, p)
   if (key === 'horizon') mountHorizon(panel, (n) => {
@@ -1373,6 +1379,9 @@ async function connect(create, importedToken, account) {
     put('.notice', tr('game.enterTheFiveLetterPartyCode'))
     return
   }
+  // Account forms bypass the regular menu click handler. Start audio in
+  // the submit gesture so the first in-world action never pays setup cost.
+  audio.start()
   await initialize()
   put('.notice', tr('game.contactingTheVale'))
   const url = new URL('party', location.href)
@@ -1472,14 +1481,8 @@ function listen(ws, url, citizen, deadline) {
       anticipation.receive(m.ack, m.events, state.me)
       const now = self()
       if (isFighter(m.world, now) && !isFighter(before, prev)) open('')
-      if (
-        state.panel === 'schools' &&
-        (prev.level !== now.level ||
-          prev.school !== now.school ||
-          String(prev.branches) !== String(now.branches) ||
-          !!prev.combat !== !!now.combat ||
-          !!prev.echo !== !!now.echo)
-      )
+      if (state.panel === 'schools' &&
+          (schoolChanged(prev, now) || isFighter(before, prev) !== isFighter(m.world, now)))
         repaint()
       if (state.panel === 'wagon' && prev.gold !== now.gold) repaint()
       if (state.panel === 'elder' && elderAt(prev) !== elderAt(now)) open('')
@@ -1595,7 +1598,24 @@ function listen(ws, url, citizen, deadline) {
     }, lost)
   }
 }
+// A pressed tab must survive an intervening network update until touch-up.
+// Keep focus, scroll position and the WebGL surface across preview changes.
+function refreshSchool() {
+  const p = self(), r = rites[preview], academy = $('#panel .academy')
+  academy.style.setProperty('--flame', r.color)
+  for (const button of academy.querySelectorAll('.orderTabs button'))
+    button.setAttribute('aria-pressed', String(button.dataset.do === 'see:' + preview))
+  academy.querySelector('.study section').innerHTML = studyContent(p, preview,
+    { solo: !online(), fighter: isFighter(state.world, p) })
+  academy.querySelector('.regalia small').textContent =
+    r.title + ' · ' + (riteOf(p) === r ? tr('world.active') : tr('world.preview'))
+  const canvas = academy.querySelector('#speaker')
+  canvas.ariaLabel = tr('labels.gear.inEquipment', { school: r.title })
+  state.view.portrait.show(canvas, 'mage', { ...p, school: r.key })
+}
 function repaint() {
+  if (state.panel === 'schools') return refreshSchool()
+  if (state.panel === 'book') return refreshBook($('#panel'), self(), selected)
   const panel = $('#panel'),
     scroll = panel.scrollTop
   const name = $('#clanName')?.value,
@@ -1736,7 +1756,7 @@ document.addEventListener('click', async (e) => {
     selectedRift = Number(id.split(':')[1])
     return open('rifts', backTo)
   }
-  if (id === 'resumeRift') return open('')
+  if (id === 'resumeRift' || id === 'resumePlay') return open('')
   if (id.startsWith('toRift:')) return toRift(Number(id.split(':')[1]))
   if (id === 'rifts') return open('rifts', state.panel)
   if (id.startsWith('atlas:')) {
@@ -1796,13 +1816,28 @@ document.addEventListener('click', async (e) => {
     return connect(false)
   }
   if (id.startsWith('see:')) {
+    if (state.panel !== 'schools' || preview === Number(id.slice(4))) return
     preview = Number(id.slice(4))
-    return repaint()
+    return refreshSchool()
   }
   if (id === 'ultimate') return act(id)
+  if (online() && state.panel === 'schools' && /^(school|branch):/.test(id)) {
+    const button = e.target.closest('button')
+    button.disabled = true
+    button.setAttribute('aria-busy', 'true')
+    $('#schoolHint').textContent = tr('entry.waitingForTheRealm')
+    act(trainingAction(self(), id))
+    // The authoritative repaint normally removes this button. If a command
+    // was refused or lost, restore the current choices without retrying it.
+    setTimeout(() => {
+      if (button.isConnected && state.panel === 'schools') refreshSchool()
+    }, 3000)
+    return
+  }
   if (id === 'schools' || id === 'appearance') return open(id, state.panel)
   if (id.startsWith('select:')) {
-    selected = Number(id.split(':')[1])
+    if (state.panel !== 'book' || selected === Number(id.slice(7))) return
+    selected = Number(id.slice(7))
     return repaint()
   }
   if (id === 'interact') {
@@ -2195,16 +2230,17 @@ function hud() {
   else if (!w.won && p.hp <= 0 && !isFighter(w, p) && state.panel !== 'death') open('death')
   else if (p.hp > 0 && !w.won && ['death', 'victory'].includes(state.panel)) open('')
 }
+const coveredStep = menuClock()
 function frame(now) {
   requestAnimationFrame(frame)
   const elapsed = (now - frameTime) * 0.001
-  const dt = Math.max(0.001, Math.min(0.1, elapsed))
+  let dt = Math.max(0.001, Math.min(0.1, elapsed))
   frameTime = now
   if (document.hidden) return
   control.pollPad(dt)
   if (!state.world || state.loading) return
   const began = performance.now()
-  performanceReport.sample(now, !state.panel)
+  performanceReport.sample(now, !state.panel, !!state.panel)
   if (prefs.adaptive && !state.panel) {
     const next = governor.sample(elapsed)
     if (next !== undefined) updateGraphics(next)
@@ -2219,6 +2255,10 @@ function frame(now) {
     (state.panel === 'horizon' && $('#panel .farBoss')))
     state.view.portrait.update(now)
   if (!online() && state.panel) return
+  // The local panel, gamepad and network run independently. Keep events
+  // queued for the next covered frame so a hit or death is never discarded.
+  dt = coveredStep(dt, !!state.panel, graphics)
+  if (!dt) return
   // A cross-city route follows the road back to the local waystone.
   // Never spend a scroll, skip combat or send a travel action from afar.
   if (state.guide?.transfer && self().hp > 0 && self().combat <= 0 && atWaystone(self()))

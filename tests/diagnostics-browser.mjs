@@ -61,6 +61,9 @@ try {
   const report = async () => {
     await page.click('[data-do=pause]')
     await page.click('#panel [data-do=settings]')
+    // Let the post-render timing task run before freezing the preview.
+    await page.evaluate(() => new Promise(resolve =>
+      requestAnimationFrame(() => requestAnimationFrame(() => setTimeout(resolve, 0)))))
     await diagnostics()
   }
   const submit = async () => {
@@ -111,6 +114,9 @@ try {
   assert.ok(data.timeline.length >= 2 && data.timeline.at(-1).triangles > 0)
   assert.ok(data.timing.rendererMs > 0 && data.timing.longestGapMs > 0)
   assert.ok(data.session.seconds >= 2)
+  assert.ok(data.session.menu.responses >= 1)
+  assert.ok(data.session.menu.longestFrameMs > 0)
+  assert.match(await page.innerText('#diagnosticSummary'), safari ? /Estimated menu response/ : /Odhad odezvy nabídek/)
   assert.equal(data.graphics.preset, 0.75)
   assert.ok(!raw.includes(password) && !raw.includes('PrivateMage') && !raw.includes('sampleSecret'))
   if (process.env.SHOW_DIAGNOSTICS && !safari) {

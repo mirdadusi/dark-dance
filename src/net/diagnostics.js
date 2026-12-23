@@ -23,9 +23,20 @@ const graphics = exact({
   weather: oneOf('auto', 'minimal', 'light', 'full'), effects,
   scenery: detail, characters: detail, width: size, height: size,
 })
-const session = exact({
+const sessionFields = {
   seconds: int(0, 31536000), p95: int(0, 1023), p99: int(0, 1023),
   stalls: int(0, 126144000), longest: int(0, 86400000),
+}
+const menuFields = exact({
+  stalls: int(0, 126144000), longestFrameMs: int(0, 60000),
+  responses: int(0, 126144000), slowResponses: int(0, 126144000), longestResponseMs: int(0, 60000),
+})
+// Older clients and saves have no menu counters. Keep both shapes closed.
+const session = exact(sessionFields)
+const sessionWithMenu = exact({
+  ...sessionFields,
+  menu: m => menuFields(m) && m.slowResponses <= m.responses && (m.responses > 0 || !m.longestResponseMs) &&
+    (!m.stalls || m.longestFrameMs >= 250) && (!m.slowResponses || m.longestResponseMs >= 250),
 })
 const interval = exact({
   ms: int(1, 60000), frames: int(1, 1000), worst: int(1, 60000), stalls: int(0, 1000),
@@ -38,7 +49,7 @@ const schema = exact({
   shell: text(/^(Web|(Android|iOS) \d{1,4}\.\d{1,4}(\.\d{1,4})?)$/),
   revision: text(/^(dev|[\w-]{8})$/), mode: oneOf('menu', 'solo', 'online'),
   timing: exact({ startupMs: duration, rendererMs: duration, longestGapMs: duration, gaps: int(0, 126144000) }),
-  graphics, session: data => data === null || (session(data) && data.p95 <= data.p99),
+  graphics, session: data => data === null || ((session(data) || sessionWithMenu(data)) && data.p95 <= data.p99),
   timeline: data => Array.isArray(data) && data.length <= 60 &&
     data.every(row => interval(row) && row.worst <= row.ms && row.stalls <= row.frames),
 })

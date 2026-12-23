@@ -107,12 +107,13 @@ export const rites = [
   perks: [0, 1, 2, 3].map((i) => [perks[i * 2], perks[i * 2 + 1]]),
 }))
 export const riteOf = (p) => rites.find((r) => r.key === p?.school)
+export const schoolLevel = 10
 export const unlocks = [14, 20]
 export const fee = 500
 export const signatureCost = 45
 export const signatureTime = 22
 export function schooling(level, profile) {
-  const school = level >= 10 ? riteOf(profile)?.key || '' : ''
+  const school = level >= schoolLevel ? riteOf(profile)?.key || '' : ''
   const branches = rites.map((_, i) =>
     unlocks.map((min, j) => {
       const rank = profile?.branches?.[i]?.[j]
@@ -134,14 +135,28 @@ export function schoolStats(p) {
   ][r.index]
   p[stat] += n
 }
-export const isRite = (s) => /^(school:[0-5]|branch:[01]:[12]|ultimate)$/.test(s)
+// Older clients send unqualified actions. New clients include the school they
+// were viewing so a second free tap cannot become a paid change in flight.
+export const isRite = (s) => /^(school:[0-5](?::(none|[0-5]))?|branch:[01]:[12](?::[0-5])?|ultimate)$/.test(s)
+export function trainingAction(p, action) {
+  return action + ':' + (riteOf(p)?.index ?? 'none')
+}
+// The first school is free anywhere. Only changing an existing school
+// checks the waystone and gold, never learning a gift.
+export function trainingLock(p) {
+  if (p.level < schoolLevel) return 'level'
+  if (p.combat > 0) return 'combat'
+  if (p.echo) return 'spell'
+}
 export function train(p, action, stats, events, notice, resting) {
-  if (p.level < 10 || p.combat > 0 || p.echo) return notice('Learn magic outside combat from level 10.')
-  const [verb, k, val] = action.split(':'),
+  if (trainingLock(p)) return notice('Learn magic outside combat from level 10.')
+  const [verb, k, val, school] = action.split(':'),
     i = Number(k)
   const old = riteOf(p),
     health = p.maxHp,
     mana = p.maxMp
+  const expected = verb === 'school' ? val : school
+  if (expected !== undefined && expected !== String(old?.index ?? 'none')) return
   let name
   if (verb === 'school') {
     if (old === rites[i]) return
