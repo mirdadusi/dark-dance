@@ -9,7 +9,7 @@ import { skyFragment } from './sky-shader.js'
 // The sky is projected at infinity, so its angular size and the roundness of
 // the eclipse survive portrait devices. Layers closer to the mage move in
 // parallax. Mist covers the boundary of the streamed ground patch.
-export function panorama(scene, key) {
+export function panorama(scene, key, settings = {}) {
   let ranges
   const sky = new T.Mesh(
     new T.PlaneGeometry(2, 2),
@@ -31,11 +31,14 @@ export function panorama(scene, key) {
         drift: { value: new Float32Array(14) },
         daylight: { value: 0 },
         eclipse: { value: 0 },
+        singleCloudProbe: { value: false },
       },
       vertexShader: `
-        varying vec2 uvSky;
+        uniform vec2 crop;
+        uniform mat3 orientation;
+        varying vec3 skyDirection;
         void main() {
-          uvSky=uv;
+          skyDirection=orientation*vec3((uv*2.-1.)*crop,-1.);
           gl_Position=vec4(position.xy,1.,1.);
         }
       `,
@@ -83,6 +86,7 @@ export function panorama(scene, key) {
     u.orientation.value.setFromMatrix4(camera.matrixWorld)
     u.eclipse.value = air.eclipse ?? 0
     u.daylight.value = state.day * (1 - state.eclipse)
+    u.singleCloudProbe.value = !!settings.mobile && settings.quality <= 0.75
     scene.fog.color.lerp(haze, v).lerp(twilightMist, v * twilight * 0.6)
     scene.fog.color
       .lerp(bloodMist, blood)

@@ -23,6 +23,16 @@
   animation: show 0.18s ease-out;
   text-align: center;
 }
+html[data-startup="loading"] #panel,
+html[data-startup="error"] #panel {
+  background: radial-gradient(ellipse at 50% 0, #193042, #071017 80%);
+}
+#launch .sig {
+  margin: 0 auto;
+}
+html[data-startup="error"] #launch .sig {
+  animation: none;
+}
 #panel.wide {
   width: min(94vw, 590px);
 }
@@ -104,6 +114,10 @@
   font-size: 15px;
   color: #b1bfca;
   line-height: 1.27;
+}
+#panel #frameReport, #panel #clientBuild {
+  -webkit-user-select: text;
+  user-select: text;
 }
 #panel #frameReport {
   display: block;

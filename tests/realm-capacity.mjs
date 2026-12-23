@@ -70,14 +70,17 @@ async function serve(dataDir, tls) {
 
 async function run(count, seconds, hz) {
   const packed = !process.argv.includes('--plain')
-  const tls = process.argv.includes('--tls')
+  const independent = process.argv.includes('--independent')
+  const tls = independent || process.argv.includes('--tls')
   const play = process.argv.includes('--play')
   const stages = process.argv.includes('--stages')
   assert.ok(Number.isInteger(seconds) && seconds >= 10 && seconds <= 600)
   assert.ok([10, 20, 30].includes(hz))
   assert.ok(Number.isInteger(count) && count >= 2 && count <= capacity)
   const dataDir = mkdtempSync(join(tmpdir(), 'velthrain-capacity-'))
-  const child = fork(new URL(import.meta.url), ['--server', dataDir, tls ? '--tls' : '--direct'])
+  const child = independent
+    ? fork(new URL('./independent-server.mjs', import.meta.url), [dataDir])
+    : fork(new URL(import.meta.url), ['--server', dataDir, tls ? '--tls' : '--direct'])
   const exits = once(child, 'exit')
   const clients = []
   let windowStart,
@@ -96,7 +99,7 @@ async function run(count, seconds, hz) {
       const dest = tls ? 'wss://' + host + '/velthrain/party?stream=2' : 'ws://' + host + '/party?stream=2'
       // The TLS proxy obtains its peer address from a real loopback socket.
       const options = tls
-        ? { ca, localAddress: '127.10.' + Math.floor(i / 250) + '.' + (1 + (i % 250)) }
+        ? independent ? {ca} : { ca, localAddress: '127.10.' + Math.floor(i / 250) + '.' + (1 + (i % 250)) }
         : { headers: { 'X-Real-IP': '2001:db8::' + (i + 1).toString(16) } }
       const ws = new WebSocket(dest, { origin, ...options })
       const c = { ws, frames: 0, chat: 0, index: i }
@@ -246,6 +249,7 @@ async function run(count, seconds, hz) {
           }
           if (sampleControls && !c.channel(input, now)) continue
           packets++
+          input.seq = frame + 1
           c.ws.send(JSON.stringify(input))
         }
         frame++
@@ -265,7 +269,7 @@ async function run(count, seconds, hz) {
       const report = await command('sample')
       const result = {
         packed,
-        transport: tls ? 'loopback WSS + Caddy' : 'direct WS',
+        transport: independent ? 'independent WSS + Caddy over SSH' : tls ? 'loopback WSS + Caddy' : 'direct WS',
         count,
         input: sampleControls ? 'client' : 'raw',
         samplesHz: +(frame / elapsed).toFixed(1),
@@ -332,7 +336,7 @@ async function run(count, seconds, hz) {
     closing = true
     const report = await command('save')
     await exits
-    const restored = partyStore(dataDir).realm()
+    const restored = independent ? {accounts:{size:report.restored}} : partyStore(dataDir).realm()
     console.log(JSON.stringify({ ...report, restored: restored.accounts.size }))
     assert.equal(report.online, count)
     assert.equal(restored.accounts.size, count)

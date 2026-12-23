@@ -29,7 +29,7 @@ export function wheelZoom({deltaY,deltaMode,ctrlKey}) {
   return Math.min(0.15, Math.max(-0.15, deltaY * unit * 0.00075))
 }
 
-export function controls(state, open, back) {
+export function controls(state, open, back, onCast, onStop, onCancelCast) {
   const keys = new Set(),
     held = new Map()
   const canvas = document.querySelector('#realm')
@@ -98,6 +98,7 @@ export function controls(state, open, back) {
     const input = { id, cast, auto, point }
     pending = input
     held.set(id, input)
+    onCast?.(cast)
   }
   function clearPad() {
     if (!padLive) return
@@ -147,9 +148,10 @@ export function controls(state, open, back) {
     forgetAim()
     pending = moveGoal = action = null
     stopStick()
+    onStop?.()
   }
   function input() {
-    if (!playing()) return { cast: -1 }
+    if (!playing()) return { x: 0, z: 0, cast: -1 }
     const p = state.world.players[state.me]
     const moves = (key, arrow) => Number(keys.has(key) || (!state.vista && keys.has(arrow)))
     let x = stickX + padX + moves('KeyD', 'ArrowRight') - moves('KeyA', 'ArrowLeft')
@@ -399,7 +401,10 @@ export function controls(state, open, back) {
         if (g.touch) forgetAim()
       }
     }
-    if (e.type !== 'pointerup' && pending?.id === e.pointerId && held.has(e.pointerId)) pending = null
+    if (e.type !== 'pointerup' && pending?.id === e.pointerId && held.has(e.pointerId)) {
+      pending = null
+      onCancelCast?.()
+    }
     held.delete(e.pointerId)
     if (e.pointerId === stickId) stopStick()
   }

@@ -31,6 +31,8 @@ try {
   const [width, height, deviceScaleFactor] = {
     mac: [1440, 900, 2],
     tablet: [1194, 834, 2],
+    // 1920 × 1200 touch display. This models viewport pressure, not a particular GPU.
+    landscape: [1280, 800, 1.5],
     phone: [390, 844, 3],
   }[device]
   const page = await browser.newPage({
@@ -140,7 +142,12 @@ try {
   const info = await page.evaluate(() => {
     const gl = document.querySelector('#realm').getContext('webgl2')
     const ext = gl.getExtension('WEBGL_debug_renderer_info')
-    return ext ? gl.getParameter(ext.UNMASKED_RENDERER_WEBGL) : 'WebGL2'
+    const labels = document.querySelector('#labels')
+    return {
+      gpu: ext ? gl.getParameter(ext.UNMASKED_RENDERER_WEBGL) : 'WebGL2',
+      msaa: gl.getContextAttributes().antialias,
+      labels: labels.width + 'x' + labels.height,
+    }
   })
   console.log(
     JSON.stringify({

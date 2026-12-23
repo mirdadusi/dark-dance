@@ -1,6 +1,6 @@
-# Velthrain mobile clients 0.31.0
+# Velthrain mobile clients 0.32.0
 
-Android, iPhone and iPad build **3100** use the new application identifier `tech.inspaired.velthrain`. This is a fresh install with a separate local storage area. Solo mages and device preferences stay with the installation that created them. Keep that installation if you still need it. Private parties can use the current game’s export and restore controls. The app’s settings show the game version and the native client version separately.
+Android, iPhone and iPad build **3200** retain the application identifier `tech.inspaired.velthrain` from build 3100. Update in place through the same distribution channel to preserve local saves and preferences. Removing the app can erase solo progress. The app’s settings show the downloaded game version and the installed native client version separately.
 
 Both clients carry the [MIT license](../LICENSE), the [M.I.R.D.A. philosophy](../PHILOSOPHY.md) and [third-party notices](../THIRD_PARTY_NOTICES.md) for their build. Local outputs go to `mobile-builds/`.
 
@@ -8,7 +8,9 @@ Both app targets load the same live [Ashen Vale](https://relax.inspaired.tech/ve
 
 Sign out before switching devices, then sign in with the original public mage name and password. Characters, progress, friends, clans and marketplace listings follow the account. Each app has its own persistent web storage for solo mages and private party return keys. Export a private party mage before removing the app. A solo save stays in the app on its original device.
 
-The clients support portrait and landscape, safe areas and a retry screen for failed loads. A broken game socket returns the player to the game's sign-in flow. Online credentials go from the game to the server over WSS. Native controls receive no credentials and request no storage, camera, contact or location permissions. The Android back action opens the pause menu or backs out of the active panel.
+The clients support portrait and landscape, safe areas and a retry screen for failed loads. After a brief interruption the game tries to reconnect to the current session. If recovery fails, sign in again. Online credentials go from the game to the server over WSS. Native controls receive no credentials and request no storage, camera, contact or location permissions. The Android back action opens the pause menu or backs out of the active panel.
+
+**0.32.0 · Performance and responsiveness** gives both launchers the same readiness checks. A partially loaded translation can display a Reload button before the game menu is ready. Both clients wait for the page to report its state and expose the web recovery controls if the game download fails. See [startup and hardware checks](native.md). These version numbers describe the source builds. Store availability depends on separate signing and distribution.
 
 **0.31.0 · Safe Return to the Vale** adds optional account recovery. Sign out on all devices. At sign-in choose **Account recovery**, create a code with the original name and current password and keep it offline. Each reset replaces the code. See the [privacy policy](https://relax.inspaired.tech/velthrain/privacy.html) for how the server handles account data.
 
@@ -28,7 +30,7 @@ To explore the regions from **0.21.0 · Against the River**, start at the world 
 
 ## Settings and safety
 
-The [native settings guide](native.md) covers the loading screen, device controls and combat feedback. **Settings → Controller guide** explains standard controller mappings. Touch profiles start at Balanced. Adaptive resolution reduces scene detail below 27 frames per second over a sustained interval. Text and touch targets retain their layout.
+The [native settings guide](native.md) covers the loading screen, device controls and combat feedback. **Settings → Controller guide** explains standard controller mappings. Touch profiles start at Balanced. Adaptive resolution reacts to sustained slow frames and repeated stalls, including on Low. Text and touch targets retain their layout.
 
 **Friends → Privacy & safety** controls incoming chat, new friend requests and trades. Reports can include a message that the server delivered to the reporting player. The [moderation guide](../src/server/MODERATION.md) covers private review and sanctions. The [web deletion page](https://relax.inspaired.tech/velthrain/?delete=1) also works without installing an app.
 
@@ -38,7 +40,7 @@ Use Android 8 or later with an up-to-date System WebView and OpenGL ES 3. From t
 
 ### Google Play candidate
 
-The Android wrapper is **0.31.0 (3100)**, with package ID `tech.inspaired.velthrain`. It targets Android 16 (API 36), supports API 26 and later, and loads the live web game. See the [Play checklist](play/README.md) for signing, testing and store materials.
+The Android wrapper is **0.32.0 (3200)**, with package ID `tech.inspaired.velthrain`. It targets Android 16 (API 36), supports API 26 and later, and loads the live web game. See the [Play checklist](play/README.md) for signing, testing and store materials.
 
 Build from the game directory with JDK 17, Android SDK platform 36, build-tools 36, Node.js, Python 3, ZIP and unzip. Set `ANDROID_HOME` to your SDK directory and optionally `BUILD_TOOLS` to the build-tools folder. The script also supports the Xamarin.Android tools on macOS and the [Android 16 public API stubs](https://android.googlesource.com/platform/prebuilts/sdk/+/refs/tags/android-16.0.0_r1/36/public/android.jar) using `ANDROID_JAR`. Provide the decoded jar file. The tested stubs have SHA-256 `738e68485655e955b2703adfdd838f27b62a2f5fc4f95b2ad1be82ca3d7a9f46`.
 

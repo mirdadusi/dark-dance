@@ -51,6 +51,13 @@ final class GameController: UIViewController, WKNavigationDelegate, WKDownloadDe
     private var game: WKWebView!
     private var current: WKNavigation?
     private var timeout: Timer?
+    private var probing = false
+    private var gameReady = false
+    // Keep this expression identical to the Android probe. The localized
+    // application may still be loading when the first Reload button appears.
+    private static let startupState = """
+        (function() { var state = document.documentElement.dataset.startup;if (state !== undefined) return state;return document.querySelector('#panel button, #play:not([hidden])') ? 'ready' : 'loading'; })()
+        """
     private var transfers: [ObjectIdentifier: URL] = [:]
     private var settings = DeviceSettings.load()
     private var lastHaptic = Date.distantPast
@@ -65,7 +72,7 @@ final class GameController: UIViewController, WKNavigationDelegate, WKDownloadDe
         config.websiteDataStore = .default()
         config.allowsInlineMediaPlayback = true
         config.limitsNavigationsToAppBoundDomains = true
-        config.applicationNameForUserAgent = "VelthrainiOS/0.31.0"
+        config.applicationNameForUserAgent = "VelthrainiOS/0.32.0"
         let bridge = GameBridge()
         bridge.owner = self
         config.userContentController.add(bridge, name: "velthrain")
@@ -169,7 +176,7 @@ final class GameController: UIViewController, WKNavigationDelegate, WKDownloadDe
     }
 
     fileprivate func receive(_ message: WKScriptMessage) {
-        guard message.webView === game, game.url == Self.endpoint, message.frameInfo.isMainFrame,
+        guard gameReady, message.webView === game, game.url == Self.endpoint, message.frameInfo.isMainFrame,
               message.frameInfo.request.url == Self.endpoint,
               let command = message.body as? String, command.utf8.count <= 48 else { return }
         if command == "sync" { syncSettings(); return }
@@ -201,7 +208,7 @@ final class GameController: UIViewController, WKNavigationDelegate, WKDownloadDe
     }
 
     private func syncSettings() {
-        guard game.url == Self.endpoint else { return }
+        guard gameReady, game.url == Self.endpoint else { return }
         game.callAsyncJavaScript("""
             if (location.href === endpoint)
                 window.dispatchEvent(new CustomEvent('dd-native-settings', {detail}))
@@ -211,7 +218,15 @@ final class GameController: UIViewController, WKNavigationDelegate, WKDownloadDe
     }
 
     @objc private func connect() {
+        guard let navigation = game.load(URLRequest(url: Self.endpoint)) else { fail(); return }
+        begin(navigation)
+    }
+
+    private func begin(_ navigation: WKNavigation) {
         timeout?.invalidate()
+        current = navigation
+        probing = false
+        gameReady = false
         cover.isHidden = false
         game.accessibilityElementsHidden = true
         progress.progress = 0
@@ -221,11 +236,12 @@ final class GameController: UIViewController, WKNavigationDelegate, WKDownloadDe
         timeout = Timer.scheduledTimer(withTimeInterval: 35, repeats: false) { [weak self] _ in
             self?.fail("The realm took too long to respond.")
         }
-        current = game.load(URLRequest(url: Self.endpoint))
     }
 
     private func fail(_ reason: String = "Check your connection and try again.") {
         current = nil
+        probing = false
+        gameReady = false
         timeout?.invalidate()
         cover.isHidden = false
         game.accessibilityElementsHidden = true
@@ -267,19 +283,37 @@ final class GameController: UIViewController, WKNavigationDelegate, WKDownloadDe
         }
     }
 
+    func webView(_ webView: WKWebView, didStartProvisionalNavigation navigation: WKNavigation!) {
+        // Reload and language changes start from the web page, outside connect().
+        guard webView === game, let navigation, current !== navigation else { return }
+        begin(navigation)
+    }
+
     func webView(_ webView: WKWebView, didFinish navigation: WKNavigation!) {
-        guard current === navigation else { return }
-        game.evaluateJavaScript("!!document.querySelector('#panel button, #play:not([hidden])')") { [weak self] result, _ in
-            guard let self, self.current === navigation else { return }
-            self.timeout?.invalidate()
-            if result as? Bool == true {
-                self.current = nil
-                self.cover.isHidden = true
-                self.game.accessibilityElementsHidden = false
-                self.syncSettings()
-            } else {
-                self.fail("The game could not start. Check your connection and try again.")
+        guard webView === game, let navigation, current === navigation, !probing else { return }
+        probing = true
+        awaitStartup(navigation)
+    }
+
+    private func awaitStartup(_ navigation: WKNavigation) {
+        guard current === navigation, game.url == Self.endpoint else { return }
+        game.evaluateJavaScript(Self.startupState) { [weak self] result, _ in
+            guard let self, self.current === navigation, self.game.url == Self.endpoint else { return }
+            let state = result as? String
+            guard state == "ready" || state == "error" else {
+                // A late callback cannot complete a newer navigation or reset its deadline.
+                DispatchQueue.main.asyncAfter(deadline: .now() + 0.2) { [weak self] in
+                    self?.awaitStartup(navigation)
+                }
+                return
             }
+            self.timeout?.invalidate()
+            self.current = nil
+            self.probing = false
+            self.gameReady = state == "ready"
+            self.cover.isHidden = true
+            self.game.accessibilityElementsHidden = false
+            if self.gameReady { self.syncSettings() }
         }
     }
 

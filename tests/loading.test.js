@@ -3,6 +3,39 @@ import assert from 'node:assert/strict'
 import * as T from 'three'
 import { prepareShadows } from '../src/render/shadow-programs.js'
 import { watchAssets, textureJobs, finishUploads, stagePrograms } from '../src/render/loading.js'
+test('mobile Low preloads small ground tiles and preserves faces, unsupported decoders and live textures', async t => {
+  const original = globalThis.createImageBitmap
+  t.after(() => {
+    if (original) globalThis.createImageBitmap = original
+    else delete globalThis.createImageBitmap
+  })
+  let calls = 0, options
+  globalThis.createImageBitmap = async (image, params) => {
+    calls++
+    if (image.fail) throw new Error('unsupported')
+    options = params
+    return { width: 512, height: 512 }
+  }
+  const make = (tile, fail = false) => ({
+    image: { width: 1024, height: 1024, fail }, userData: { landscapeTile: tile },
+    isTexture: true, flipY: true, anisotropy: 4,
+  })
+  const sent = []
+  const renderer = { initTexture: t => sent.push(t.image.width) }
+  const jobs = textureJobs(renderer, true)
+  const soil = make(true)
+  for (const map of [soil, soil, make(false), make(true, true)]) jobs.initTexture(map)
+  await jobs.drain()
+  jobs.initTexture(make(true))
+  await jobs.drain()
+  const normal = textureJobs(renderer)
+  normal.initTexture(make(true))
+  await normal.drain()
+  assert.equal(options.imageOrientation, 'flipY')
+  assert.equal(soil.flipY, false)
+  assert.equal(calls, 2)
+  assert.deepEqual(sent, [512, 1024, 1024, 1024, 1024])
+})
 test('wait for the last image batch and restore existing three.js callbacks', async () => {
   const events = []
   const manager = { onStart: (v) => events.push(v), onLoad: () => events.push('end') }

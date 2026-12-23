@@ -13,6 +13,10 @@ import { partyStore, REALM_BYTES } from '../src/server/party-store.js'
 
 const online = 200
 const samples = 24
+// The opt-in performance check belongs on an isolated runner. Report
+// both entry cost and total durability latency for the asynchronous case.
+const enforce = process.argv.includes('--assert-budget')
+const background = enforce || process.argv.includes('--background')
 const hex = (i, n) => i.toString(16).padStart(n, '0')
 const idOf = i => 'p' + hex(i, 16)
 const round = ms => Math.round(ms * 10) / 10
@@ -73,7 +77,7 @@ try {
     assert.ok(resumeHero(room.world, hero.id, hero))
     room.world.drops.push(...drops)
   }
-  const saves = [], lateness = []
+  const saves = [], lateness = [], publication = []
   for (let i = 0; i < samples; i++) {
     // One 50 ms deadline per save. Simulate a movement clock and balance
     // changes for a live hero, inactive seller and dormant slot on each pass.
@@ -84,10 +88,16 @@ try {
     room.accounts.get(hex(online + i, 64)).hero.gold++
     room.accounts.get(hex(i, 64)).bench[1].hero.gold++
     const save = performance.now()
-    store.save(room)
+    const pending = background ? store.schedule(room) : store.save(room)
     saves.push(performance.now() - save)
+    // Wait independently. A large snapshot can finish after the next tick.
+    const committed = Promise.resolve(pending).then(published => {
+      if (background) assert.equal(published, true)
+      publication.push(performance.now() - save)
+    })
     await due
     lateness.push(Math.max(0, performance.now() - tick - STEP_MS))
+    await committed
   }
   const bytes = statSync(pathJoin(dir, PUBLIC_CODE + '.dd-world.json')).size
   const read = performance.now()
@@ -113,8 +123,10 @@ try {
   assert.equal(characters, MAX_ACCOUNTS * CHARACTER_LIMIT)
   assert.equal(drops, characters * SCROLL_CAP * scrolls.length)
   assert.ok(bytes < REALM_BYTES)
-  console.log({ accounts: MAX_ACCOUNTS, characters, online, drops, bytes, remaining: REALM_BYTES - bytes, samples, coldSaveMs,
-    saveMs: percentiles(saves), tickOverrunMs: percentiles(lateness), reloadMs })
+  const saveMs = percentiles(saves), publicationMs = percentiles(publication)
+  console.log({ accounts: MAX_ACCOUNTS, characters, online, drops, bytes, remaining: REALM_BYTES - bytes,
+    samples, coldSaveMs, background, saveMs, publicationMs, tickOverrunMs: percentiles(lateness), reloadMs })
+  if (enforce) assert.ok(saveMs.p95 < STEP_MS, 'p95 synchronous checkpoint capture exceeded one server tick')
 } finally {
   rmSync(dir, { recursive: true, force: true })
 }

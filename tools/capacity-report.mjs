@@ -3,10 +3,10 @@
 import { readFileSync } from 'node:fs'
 import { pathToFileURL } from 'node:url'
 
-function issuesAt(row, final, target, total) {
+function issuesAt(row, final, target, total, transport = 'loopback WSS + Caddy') {
   const active = Math.ceil(target * 0.95)
   const checks = {
-    transport: row.transport === 'loopback WSS + Caddy',
+    transport: row.transport === transport,
     online: row.count === target && row.online === target && row.unexpected === 0,
     elapsed: row.elapsed >= 60,
     clock: row.clockPercent >= 99 && row.clockPercent <= 101,
@@ -25,6 +25,16 @@ function issuesAt(row, final, target, total) {
 }
 export const capacityIssues = (row, final) => issuesAt(row, final, 1000, 1000)
 
+// Each independent run gets a fresh roster and its own restart check.
+// Never combine one run's delivery with another run's restored count.
+export function independentTrial(row, final) {
+  const n = row.count
+  if (!Number.isInteger(n) || n < 2 || n > 1000) throw Error('Invalid population')
+  const issues = issuesAt(row, final, n, n, 'independent WSS + Caddy over SSH')
+  if (final?.capacity !== n || final?.online !== n) issues.push('admission')
+  return { count:n, issues }
+}
+
 // Keep every connected account through the entire ramp. The final roster
 // must match the largest stage, including when a larger stage was slow.
 export function stageSurvey(rows, final) {
@@ -41,32 +51,42 @@ export function stageSurvey(rows, final) {
   return { ceiling, firstMiss, stages }
 }
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
-  const data = readFileSync(process.argv[2] ?? 0, 'utf8')
+  const independent = process.argv[2] === '--independent'
+  const data = readFileSync(process.argv[independent ? 3 : 2] ?? 0, 'utf8')
     .trim()
     .split(/\r?\n/)
     .filter((s) => s.startsWith('{'))
     .map((s) => JSON.parse(s))
-  const rows = data.filter((row) => row.count === 1000)
-  const final = data.at(-1)
-  const survey = stageSurvey(
-    data.filter((r) => r.count && r.input === 'client'),
-    final,
-  )
-  if (survey.stages.length) {
-    for (const s of survey.stages)
-      console.log(s.count, s.issues.length ? 'Missed ' + s.issues.join(', ') : 'Passed')
-    console.log('Highest passing stage before first miss', survey.ceiling)
-    if (survey.firstMiss != null) process.exitCode = 1
-  }
-  if (!rows.length) throw Error('Missing 1,000-player measurement.')
-  for (const row of rows) {
-    const issues = capacityIssues(row, final)
-    console.log(
-      row.input,
-      issues.length
-        ? 'Failed ' + issues.join(', ')
-        : 'Passed the loopback target. Verify on a separate generator before raising capacity.',
+  if (independent) {
+    if (!data.length || data.length % 2 !== 0) throw Error('Expected pairs of stage and restore reports')
+    for (let i=0; i<data.length; i+=2) {
+      const {count,issues} = independentTrial(data[i], data[i+1])
+      console.log(count, issues.length ? 'Missed ' + issues.join(', ') : 'Passed the independent stage')
+      if (issues.length) process.exitCode = 1
+    }
+  } else {
+    const rows = data.filter((row) => row.count === 1000)
+    const final = data.at(-1)
+    const survey = stageSurvey(
+      data.filter((r) => r.count && r.input === 'client'),
+      final,
     )
-    if (issues.length) process.exitCode = 1
+    if (survey.stages.length) {
+      for (const s of survey.stages)
+        console.log(s.count, s.issues.length ? 'Missed ' + s.issues.join(', ') : 'Passed')
+      console.log('Highest passing stage before first miss', survey.ceiling)
+      if (survey.firstMiss != null) process.exitCode = 1
+    }
+    if (!rows.length) throw Error('Missing 1,000-player measurement.')
+    for (const row of rows) {
+      const issues = capacityIssues(row, final)
+      console.log(
+        row.input,
+        issues.length
+          ? 'Failed ' + issues.join(', ')
+          : 'Passed the loopback target. Verify on a separate generator before raising capacity.',
+      )
+      if (issues.length) process.exitCode = 1
+    }
   }
 }

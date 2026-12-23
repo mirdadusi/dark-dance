@@ -75,6 +75,56 @@ function checkHud(touch) {
   return issues
 }
 
+async function tabletControls(page) {
+  const tap = selector => page.tap('#touchLayout ' + selector)
+  const order = () => page.locator('#actions .skill').evaluateAll(buttons =>
+    buttons.map((el, i) => ({ i, slot: +el.style.order })).sort((a, b) => a.slot - b.slot).map(b => b.i))
+  const defaults = [5, 4, 2, 3, 1, 0]
+  await page.setViewportSize({ width: 1280, height: 800 })
+  await page.waitForSelector('#touchLayout[data-preview=compact]')
+  assert.deepEqual(await order(), defaults)
+  assert.match(await page.innerText('#frameReport'), /This session .*250 ms/)
+  await tap('[data-layout=classic]')
+  assert.deepEqual(await order(), [0, 1, 2, 3, 4, 5])
+  await tap('[data-layout=tall]')
+  assert.deepEqual(await order(), defaults)
+  await tap('[data-slot="4"]')
+  await tap('[data-slot="0"]')
+  const customized = [1, 4, 2, 3, 5, 0]
+  assert.deepEqual(await order(), customized)
+  await page.setViewportSize({ width: 390, height: 844 })
+  await page.waitForSelector('#touchLayout[data-preview=classic]')
+  assert.deepEqual(await order(), customized)
+  await page.setViewportSize({ width: 1280, height: 800 })
+  await page.waitForSelector('#touchLayout[data-preview=tall]')
+  await page.tap('#panel [data-do=done]')
+  await page.tap('#panel [data-do=done]')
+  assert.deepEqual(await page.evaluate(checkHud, true), [])
+  const jump = await page.locator('#leap').boundingBox()
+  const bolt = await page.locator('#actions .skill').first().boundingBox()
+  assert.ok(Math.abs(jump.y - bolt.y) < 3 && jump.x - bolt.x < 85 && jump.x > bolt.x)
+  const bounds = await page.locator('#actions').boundingBox()
+  assert.ok(bounds.width < 160 && bounds.height > 180)
+  await page.tap('#leap')
+  await page.waitForSelector('#leap[data-cool="1"]')
+  await page.waitForFunction(() => !document.querySelector('.skill:nth-child(2) em').style.background)
+  const mana = () => page.locator('#mp').evaluate(el => parseInt(el.textContent))
+  const initial = await mana()
+  // The slot that previously held the potion should cast Fireball now.
+  await page.touchscreen.tap(bounds.x + 30, bounds.y + 30)
+  await page.waitForFunction(mp => parseInt(document.querySelector('#mp').textContent) < mp, initial)
+  await page.reload()
+  await page.waitForSelector('.census.ready')
+  assert.deepEqual(await order(), customized)
+  await page.tap('.gateway [data-do=enter]')
+  await page.waitForSelector('#heroName')
+  await page.tap('[data-do=pause]')
+  await page.tap('#panel [data-do=settings]')
+  await tap('[data-reset-layout]')
+  assert.deepEqual(await order(), defaults)
+  assert.equal(await page.locator('#actions').getAttribute('data-layout'), 'compact')
+}
+
 async function tour(touch) {
   const sizes = touch
     ? [
@@ -89,6 +139,11 @@ async function tour(touch) {
         [932, 430],
         [768, 1024],
         [820, 1180],
+        [720, 480],
+        [960, 600],
+        [1024, 600],
+        [1280, 800],
+        [1536, 960],
         [1024, 768],
         [1180, 820],
         [1366, 1024],
@@ -116,6 +171,9 @@ async function tour(touch) {
   for (const [width, height] of sizes) {
     await page.setViewportSize({ width, height })
     await page.waitForFunction(([w, h]) => innerWidth === w && innerHeight === h, [width, height])
+    if (touch) await page.waitForFunction(
+      () => document.querySelector('#hud').classList.contains('touchCluster') === (innerWidth >= 720 && innerHeight >= 480),
+    )
     const issues = await page.evaluate(checkHud, touch)
     assert.deepEqual(issues, [], width + '×' + height + ' ' + issues.join(', '))
   }
@@ -176,9 +234,11 @@ async function tour(touch) {
     const ratio = Math.min(+quality, Math.sqrt(limit / (result.w * result.h)))
     assert.equal(result.width, Math.floor(result.w * ratio))
     assert.equal(result.height, Math.floor(result.h * ratio))
-    const labelScale = Math.min(2, Math.sqrt(4000000 / (result.w * result.h)))
+    const labelScale = Math.min(touch && +quality < 1 ? 1 : 2, Math.sqrt(4000000 / (result.w * result.h)))
     assert.equal(result.label, Math.floor(result.w * labelScale))
   }
+  if (touch) await tabletControls(page)
+  else assert.equal(await page.locator('#touchLayout').count(), 0)
   await page.reload()
   const saved = await page.evaluate(() => JSON.parse(localStorage.getItem('dd.settings')))
   assert.equal(saved.adaptive, false)

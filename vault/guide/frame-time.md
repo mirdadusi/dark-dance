@@ -13,6 +13,8 @@ A display refreshing 60 times a second has about 16.7 ms between pictures. A sin
 
 In a fresh local profile join the shared realm and stand at the starting point. Turn the camera all the way around, walk in a straight line and cast a spell. Repeat once. Open **Menu → Settings**. The recent-play line reports the preceding five seconds of play, the slowest interval and current 3D buffer size. A very short session needs half a second of samples first. Pauses and background intervals are excluded. [The sampler](../../src/client/frame-report.js) keeps up to 1,200 durations in memory and sends nothing. Compare the same camera path with adaptive resolution off before attributing an improvement to a faster shader.
 
+The second line counts gameplay frame intervals of at least 250 ms and reports the longest interval since entering the world. That count survives opening Settings and resets on the next entry. The eight-character code next to the client version identifies the hosted build. The third line reports active play seconds and p95 and p99 frame intervals. A p95 of 33 ms means 95% of the sampled intervals rounded to 33 ms or less. A fixed 4 KiB histogram groups intervals of 1,023 ms or longer together. Check the maximum and freeze count too, because rare pauses can fall outside both percentiles. For an Android report, collect all three lines with the steps in the [closed-test record](../../mobile/play/closed-test-feedback.md). Avoid screenshots of account details or chat.
+
 Run the paired test on an otherwise idle machine. Use the same browser build and power mode. Run one command at a time. Use an installed WebKit Playwright launcher via `WEBKIT_BIN` to repeat the run. `FIXED_QUALITY=1` requests Balanced without adaptive changes. No remote login is used.
 
 ```sh
@@ -21,6 +23,8 @@ npm run build
 npm run profile:frames -- mac
 npm run profile:frames -- tablet
 npm run profile:frames -- phone
+FIXED_QUALITY=0.75 node tests/frame-profile.mjs landscape
+FIXED_QUALITY=0.75 ROUNDS=2 node tests/travel-profile.mjs landscape
 node tests/controls-browser.mjs
 node tests/cache-browser.mjs
 ```
@@ -42,7 +46,11 @@ node tests/cache-browser.mjs
 
 The [simulation](../../src/core/sim.js) on the [server clock](../../src/server/realm-clock.js) advances in 50 ms steps. An ordinary shared session receives up to 20 updates per second. Above 128 connected players the server can combine two or more ticks. A 60 Hz display usually draws three frames per update. Damping toward a fixed sample makes one large step followed by two short ones, even on a perfect network.
 
-[DD-049](../requirements/DD-049-motion.md) separates display coordinates from collision coordinates. On each new snapshot measure distance between confirmed points divided by the server time difference. Use this speed to choose how long it takes to finish the remaining segment from the last drawn point. Start moving with a small buffer, clamp catch-up, and stop at the newest confirmed point. Large jumps, rewinds and long gaps snap. The same horizontal point drives the local camera and mage. Other actors and missiles own separate tracks that disappear with them. Solo keeps its own simulation loop. Spell costs, target selection, hit events, boss deadlines and saves never read the display track. This adds a short visual delay. It cannot recover missing packets or remove network latency.
+[DD-049](../requirements/DD-049-motion.md) separates display coordinates from collision coordinates. For remote actors and clients without prediction, on each new snapshot measure distance between confirmed points divided by the server time difference. Use this speed to choose how long it takes to finish the remaining segment from the last drawn point. Start moving with a small buffer, clamp catch-up, and stop at the newest confirmed point. Large jumps, rewinds and long gaps snap. The same horizontal point drives the local camera and mage. Other actors and missiles own separate tracks that disappear with them. Solo keeps its own simulation loop. Spell costs, target selection, hit events, boss deadlines and saves never read the display track. This adds a short visual delay. It cannot recover missing packets or remove network latency.
+
+With [DD-070](../requirements/DD-070-responsiveness.md), the local mage and camera can move ahead of the last confirmed sample. [Prediction](../../src/client/prediction.js) replays up to 32 unacknowledged movement samples through the same walking and collision function as the server. It stops projecting after 300 ms. Small corrections ease out over 85 ms. A teleport, death or long gap clears the old path. The acknowledgement travels only to the sender. A spell press can start the staff gesture and button cue. Only a confirmed event releases a spell. A refusal clears the gesture. Use the same presentation time for horizontal motion and the height of a jump or projectile.
+
+[World preparation](../../src/client/world-jobs.js) moves numerical terrain and route work to a module worker when available. The scene and WebGL objects stay on the main thread. If the job is stale, its answer must never replace a newer route. Compare time spent dispatching work with elapsed time until results arrive in the [verification report](../evidence/responsiveness-032.md).
 
 ### Spend the frame where it shows
 
@@ -50,13 +58,19 @@ The [simulation](../../src/core/sim.js) on the [server clock](../../src/server/r
 
 | Tier | Desktop pixels, millions | Mobile pixels, millions | Shadow depth side, desktop / mobile |
 | --- | ---: | ---: | --- |
-| Temporary fallback | 0.76 | 0.54 | Off |
+| Temporary fallback | 0.76 | 0.34 | Off |
 | Low | 1.18 | 0.81 | Off |
 | Balanced | 2 | 1.35 | 1024 |
 | High | 3.2 | 2.1 | 1536 / 1024 |
 | Ultra | 6 | 3 | 2048 |
 
-Adaptive resolution defaults on. Two seconds of samples can lower a tier below 43 fps at Balanced and above, below 32 at Low, or after four frames over 50 ms. Steady 30 Hz pacing can hold Balanced. Allow three seconds to settle after a change. Four consecutive smooth windows at 54 fps or higher allow a step back up to the saved ceiling. A background gap resets the sample window. The desktop film pass retains its HDR targets while resizing within High. The mobile path renders directly. Size changes coalesce into the next animation frame.
+Adaptive resolution defaults on. Two seconds of samples can lower a tier below 43 fps at Balanced and above, below 32 at Low, or after four frames over 50 ms. A steady 30 Hz cap can hold Balanced or Low. Repeated 250–2,000 ms gaps can force a further step down even on Low. A lone interruption cannot cause this change. Allow three seconds to settle after a change. Four consecutive smooth windows at 54 fps or higher allow a step back up to the saved ceiling. A background gap resets the sample window. The desktop film pass retains its HDR targets while resizing within High. The mobile path renders directly. Size changes coalesce into the next animation frame.
+
+Three consecutive frames longer than 250 ms and at most two seconds can lower one step even during the warm-up interval. Hiding the game clears that count. On mobile Low, the label canvas uses at most one pixel per CSS pixel, the HUD refreshes roughly 15 times a second between events and the map refreshes at most once per 150 ms. Game input and combat still use their original clocks.
+
+For a fair comparison, select the preset before entering and restart the app between runs. WebGL chooses multisampling at context creation. Mobile Low and Balanced start without it. A Low launch also uses two local fire lights and one missile light, plus the staff. [Startup uploads](../../src/render/loading.js) request 512 × 512 copies of common 1K surface maps on supported browsers, preserving face textures and the original files in the download cache. These choices last for the renderer's lifetime. [Outfits](../../src/render/actors/actors.js) retain the detail level they were built with until the rig is recreated.
+
+During play, [visibility checks](../../src/render/world/visibility.js) compare groups of 128 triangles with the camera's viewing volume. A single visible run changes the GPU draw range. Separated runs share one index update. Enabling shadows restores offscreen casters. [Approaching actors](../../src/render/actors/approach.js) share one incremental build slot. Combat, allies within 15 m and marked threats can finish immediately. Compare a cold teleport to the second visit because the first can still require new geometry or shader programs.
 
 [DD-051](../requirements/DD-051-lights.md) reuses the depth image from the light between updates. Balanced and High refresh shadows about 30 times per second, immediately on cuts and after resizing. Ultra refreshes every frame. This trades fine shadow motion for headroom. The colour pass, foot planting, attack cues and light directions run each frame. A distant torch skips ember animation and upload. The visible batch uploads only the active range.
 

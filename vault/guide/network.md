@@ -26,15 +26,15 @@ All three use [the same simulation](../../src/core/sim.js). A chart of a shared 
 1. [main.js](../../src/main.js) opens a socket relative to the game page in `connect`. A root-mounted server receives `/party?stream=2` for public accounts and `/party` for private parties. A site mounted under a path prefix needs the proxy to forward the matching WebSocket path as well as ordinary HTTP. HTTPS pages use `wss`.
 2. [server.js](../../server.js) attaches [rooms.js](../../src/rooms.js) to the HTTP server. The first client message is `account` for a public registration or login, or `join` for a private party. The server checks admission and sends `welcome` with the assigned `id`, world, code and capacity. Private parties also return the mage token. Keep account messages, invites, tokens, backups and private saves out of logs and screenshots.
 3. [control-channel.js](../../src/net/control-channel.js) decides which control samples to transmit. The browser samples up to 30 times per second. A press, turn, release or order can send immediately on the next sample. Steady motion needs a refresh only about every 160 ms. An idle client can stay silent.
-4. [realm-input.js](../../src/server/realm-input.js) records a direction, a pending cast and a queue of up to eight accepted actions. It consumes one cast slot and one queued action per host step. After more than 300 ms without another input, movement stops. A stale direction cannot keep walking a disconnected mage off a bridge.
+4. [realm-input.js](../../src/server/realm-input.js) records a direction, a pending cast and a queue of up to eight accepted actions. It consumes one cast slot and one queued action per host step. After more than 300 ms without another movement sample, movement stops. A separate button-only action leaves direction and expiry unchanged. A stale direction cannot keep walking a disconnected mage off a bridge.
 5. [rooms.js](../../src/rooms.js) passes the input to `step` under the socket's assigned ID. The simulation owns movement, collision, spell costs, cooldowns and damage. It returns temporary events alongside the changes it made to the world.
 6. [realm-stream.js](../../src/server/realm-stream.js) selects what each player sees. [stream.js](../../src/net/stream.js) reconstructs the next world. The browser uses that state for the HUD and [view.js](../../src/render/view.js) uses it to update 3D actors.
 
 These are separate JSON text messages, shown in arrival order. The first moves east, the second requests spell slot 1 with automatic aim and the third attempts the low bell for cue 148. They can come from the same socket, whose identity is already known.
 
 ```json
-{"type":"input","x":1,"z":0}
-{"type":"input","x":0,"z":0,"cast":1,"auto":true}
+{"type":"input","seq":41,"x":1,"z":0}
+{"type":"input","seq":42,"x":0,"z":0,"cast":1,"auto":true}
 {"type":"input","action":"bell:6:148"}
 ```
 
@@ -48,7 +48,9 @@ An action number can be syntactically valid and still arrive after its deadline.
 
 Suppose two host deadlines at 50 and 100 ms have passed when the loop wakes at 128 ms. It runs two ticks, spends the pending spell on the first, collects events from both and schedules the next deadline for 150 ms. Elapsed time in the simulation is 100 ms. Updating the world once by an arbitrary 128 ms would change input timing.
 
-**Why movement looks continuous.** The online client has no separate system for predicting the result of a command and replaying inputs after acknowledgement. Instead the visible actor eases toward the latest known position. For a gap of at most three metres, `view.js` uses a fraction `1 − exp(−21 × dt)` of the remaining distance each frame. At 60 frames per second, that is about 29.5% per frame. After six frames approximately 12.2% of the original gap remains if the destination stays fixed. A gap above three metres snaps into place, useful for travel. The actor's visible position and the server's interaction position can briefly differ.
+**Why movement looks continuous.** For the local online mage, [prediction](../../src/client/prediction.js) replays recent stick directions from the last authoritative position, sharing the simulation’s walking and collision rules. When the host consumes sample 42 it includes `ack: 42` only in this player's envelope. The device discards acknowledged inputs and replays newer movement. Small corrections fade out. Large changes such as teleports reset the path. Only the gesture of a spell can start early. The server owns release, damage and mana. Remote actors use [display tracks](../../src/render/presentation.js) timed to the received motion. See [the frame guide](frame-time.md) for limits.
+
+A [private party](../../src/net/party-stream.js) can opt into `partyStream: 3` on join. The first state contains the full party view. Each next patch replaces changed fields, deletes expired fields and preserves enemy order. Owner-only duel clocks are attached separately. If the socket is too slow for a write, the next state must be complete again. A [reconnection](platforms.md) also starts with a new baseline.
 
 ## Read the public stream
 
@@ -131,7 +133,7 @@ The world can hold more actors than one phone needs to draw. Showing only the re
 
 **Public realm.** [citizens.js](../../src/server/citizens.js) handles accounts. The public file is `ashen-vale.dd-world.json`. [party-store.js](../../src/server/party-store.js) writes the world with an empty online-player table, hostile shots and a separate roster holding the heroes. A disconnect moves the player's character and personal drops out of active play. Same-cycle returns can resume the saved character and drops. A changed cycle starts the hero in the new world using retained profile data.
 
-An active room normally checkpoints every three seconds. Important events such as quest rewards also cause saves. The host writes a temporary file, flushes it and renames it over the previous checkpoint. A write failure leaves the room available for retries. A graceful shutdown checkpoints connected players before closing sockets. An abrupt process failure can lose changes since the last successful save.
+Every three seconds an active room normally asks the [ordered writer](../../src/server/checkpoint-writer.js) for a background save. A busy writer combines queued requests for the same room and captures the latest state at the head of the queue. Live data is captured before yielding. Encoding dormant rows, writing and flushing continue in stages. A synchronous save for an important event such as a quest reward supersedes older pending work. See the [failure and ordering tests](../../tests/checkpoint-writer.test.js). The host writes a temporary file, flushes it and renames it over the previous checkpoint. A write failure leaves the room available for retries. A graceful shutdown checkpoints connected players before closing sockets. An abrupt process failure can lose changes since the last successful save.
 
 ### What keeps running offline?
 

@@ -34,6 +34,7 @@ try {
   const [width, height, deviceScaleFactor] = {
     mac: [1440, 900, 2],
     tablet: [1194, 834, 2],
+    landscape: [1280, 800, 1.5],
     phone: [390, 844, 3],
   }[device]
   const page = await browser.newPage({
@@ -61,7 +62,8 @@ try {
       }
     })
   })
-  await page.addInitScript(() => {
+  await page.addInitScript((quality) => {
+    if (quality) localStorage.setItem('dd.settings', JSON.stringify({ quality, adaptive: false }))
     window.samples = []
     let last = 0
     function tick(now) {
@@ -70,7 +72,7 @@ try {
       requestAnimationFrame(tick)
     }
     requestAnimationFrame(tick)
-  })
+  }, Number(process.env.FIXED_QUALITY))
   await page.goto('http://127.0.0.1:' + port + '/')
   await page.waitForSelector('.census.ready')
   await page.fill('#accountName', 'Rowan')

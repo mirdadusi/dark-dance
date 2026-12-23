@@ -1,0 +1,1427 @@
+{
+  "study": "Velthrain architecture review 2026-12-23",
+  "version": "0.31.0",
+  "baseCommit": "2530c78fa10ee864e99e4919cdd809d3336c162b",
+  "workingTree": "Includes Android startup and tablet changes outside the base commit",
+  "bundle": "index-DnSovcCx.js",
+  "entryScriptSHA256": "2c741cd17fad1feee115e8281d8e46b32dd3843f9c95250b82a0517078d80693",
+  "host": {
+    "cpu": "Apple M2 Pro",
+    "memoryGiB": 16,
+    "macOS": "26.7.3",
+    "node": "26.15.1",
+    "chrome": "159.0.8154.113"
+  },
+  "staticSourceGraph": {
+    "audit": {
+      "total": 413,
+      "browser": 393,
+      "host": 112,
+      "shared": 93,
+      "simulation": 89,
+      "independent": [
+        "src/server/moderate.js"
+      ],
+      "unreachable": [],
+      "cycles": []
+    },
+    "sha256": "63e419df2b323ca5a3450e072050add195132e55b05cf5f86f419b19c99a4f9f",
+    "largest": [
+      {
+        "name": "src/main.js",
+        "lines": 2138,
+        "imports": 85
+      },
+      {
+        "name": "src/render/view.js",
+        "lines": 1692,
+        "imports": 65
+      },
+      {
+        "name": "src/render/actors/actors.js",
+        "lines": 3148,
+        "imports": 37
+      },
+      {
+        "name": "src/core/sim.js",
+        "lines": 2166,
+        "imports": 33
+      },
+      {
+        "name": "src/expeditions/expedition-ui.js",
+        "lines": 283,
+        "imports": 32
+      },
+      {
+        "name": "src/world/land.js",
+        "lines": 251,
+        "imports": 29
+      },
+      {
+        "name": "src/world/terrain.js",
+        "lines": 341,
+        "imports": 25
+      }
+    ]
+  },
+  "unitTests": {
+    "tests": "853",
+    "pass": "853",
+    "fail": "0",
+    "cancelled": "0",
+    "skipped": "0",
+    "todo": "0"
+  },
+  "liveReadOnly": {
+    "capacity": 200,
+    "entryScriptMatchesLocal": true
+  },
+  "simulation": [
+    {
+      "mode": "travel",
+      "count": 200,
+      "seconds": 20,
+      "casts": 8000,
+      "events": 10020,
+      "peakBolts": 155,
+      "arrivalMs": 9.95,
+      "meanTickMs": 0.833,
+      "p95TickMs": 1.623
+    },
+    {
+      "mode": "crowd",
+      "count": 200,
+      "seconds": 20,
+      "casts": 8000,
+      "events": 12835,
+      "peakBolts": 112,
+      "arrivalMs": 8.66,
+      "meanTickMs": 0.674,
+      "p95TickMs": 1.049
+    },
+    {
+      "mode": "held",
+      "count": 200,
+      "seconds": 20,
+      "casts": 11600,
+      "events": 13533,
+      "peakBolts": 292,
+      "arrivalMs": 8.01,
+      "meanTickMs": 0.804,
+      "p95TickMs": 1.603
+    },
+    {
+      "mode": "travel",
+      "count": 1000,
+      "seconds": 20,
+      "casts": 40000,
+      "events": 49385,
+      "peakBolts": 753,
+      "arrivalMs": 38.61,
+      "meanTickMs": 2.832,
+      "p95TickMs": 4.255
+    },
+    {
+      "mode": "crowd",
+      "count": 1000,
+      "seconds": 20,
+      "casts": 40000,
+      "events": 63246,
+      "peakBolts": 462,
+      "arrivalMs": 26.58,
+      "meanTickMs": 2.306,
+      "p95TickMs": 3.208
+    },
+    {
+      "mode": "held",
+      "count": 1000,
+      "seconds": 20,
+      "casts": 58000,
+      "events": 68303,
+      "peakBolts": 1507,
+      "arrivalMs": 41.82,
+      "meanTickMs": 3.016,
+      "p95TickMs": 4.782
+    }
+  ],
+  "combatGridComparison": [
+    {
+      "mode": "travel",
+      "count": 1000,
+      "seconds": 20,
+      "casts": 40000,
+      "events": 49385,
+      "peakBolts": 753,
+      "arrivalMs": 39.36,
+      "meanTickMs": 2.79,
+      "p95TickMs": 3.942,
+      "trial": 1,
+      "grid": "on",
+      "finalWorldSHA256": "07cd589cfafbf980378646eafd4eb68e9baf7745610d672ad785de230feae9ff"
+    },
+    {
+      "mode": "travel",
+      "count": 1000,
+      "seconds": 20,
+      "casts": 40000,
+      "events": 49385,
+      "peakBolts": 753,
+      "arrivalMs": 45.47,
+      "meanTickMs": 2.89,
+      "p95TickMs": 3.928,
+      "trial": 2,
+      "grid": "on",
+      "finalWorldSHA256": "07cd589cfafbf980378646eafd4eb68e9baf7745610d672ad785de230feae9ff"
+    },
+    {
+      "mode": "travel",
+      "count": 1000,
+      "seconds": 20,
+      "casts": 40000,
+      "events": 49385,
+      "peakBolts": 753,
+      "arrivalMs": 40.19,
+      "meanTickMs": 2.828,
+      "p95TickMs": 3.95,
+      "trial": 3,
+      "grid": "on",
+      "finalWorldSHA256": "07cd589cfafbf980378646eafd4eb68e9baf7745610d672ad785de230feae9ff"
+    },
+    {
+      "mode": "travel",
+      "count": 1000,
+      "seconds": 20,
+      "casts": 40000,
+      "events": 49385,
+      "peakBolts": 753,
+      "arrivalMs": 44.65,
+      "meanTickMs": 13.575,
+      "p95TickMs": 15.389,
+      "trial": 1,
+      "grid": "off",
+      "finalWorldSHA256": "07cd589cfafbf980378646eafd4eb68e9baf7745610d672ad785de230feae9ff"
+    },
+    {
+      "mode": "travel",
+      "count": 1000,
+      "seconds": 20,
+      "casts": 40000,
+      "events": 49385,
+      "peakBolts": 753,
+      "arrivalMs": 45.15,
+      "meanTickMs": 15.708,
+      "p95TickMs": 31.583,
+      "trial": 2,
+      "grid": "off",
+      "finalWorldSHA256": "07cd589cfafbf980378646eafd4eb68e9baf7745610d672ad785de230feae9ff"
+    },
+    {
+      "mode": "travel",
+      "count": 1000,
+      "seconds": 20,
+      "casts": 40000,
+      "events": 49385,
+      "peakBolts": 753,
+      "arrivalMs": 44.14,
+      "meanTickMs": 13.794,
+      "p95TickMs": 15.617,
+      "trial": 3,
+      "grid": "off",
+      "finalWorldSHA256": "07cd589cfafbf980378646eafd4eb68e9baf7745610d672ad785de230feae9ff"
+    },
+    {
+      "mode": "crowd",
+      "count": 1000,
+      "seconds": 20,
+      "casts": 40000,
+      "events": 63246,
+      "peakBolts": 462,
+      "arrivalMs": 26.18,
+      "meanTickMs": 2.32,
+      "p95TickMs": 3.386,
+      "trial": 1,
+      "grid": "on",
+      "finalWorldSHA256": "f501bbe4d43def6c5eeacc310396ac594155779beb3c55ab6d2a14618b05376a"
+    },
+    {
+      "mode": "crowd",
+      "count": 1000,
+      "seconds": 20,
+      "casts": 40000,
+      "events": 63246,
+      "peakBolts": 462,
+      "arrivalMs": 26.54,
+      "meanTickMs": 2.443,
+      "p95TickMs": 3.48,
+      "trial": 2,
+      "grid": "on",
+      "finalWorldSHA256": "f501bbe4d43def6c5eeacc310396ac594155779beb3c55ab6d2a14618b05376a"
+    },
+    {
+      "mode": "crowd",
+      "count": 1000,
+      "seconds": 20,
+      "casts": 40000,
+      "events": 63246,
+      "peakBolts": 462,
+      "arrivalMs": 26.81,
+      "meanTickMs": 2.378,
+      "p95TickMs": 3.365,
+      "trial": 3,
+      "grid": "on",
+      "finalWorldSHA256": "f501bbe4d43def6c5eeacc310396ac594155779beb3c55ab6d2a14618b05376a"
+    },
+    {
+      "mode": "crowd",
+      "count": 1000,
+      "seconds": 20,
+      "casts": 40000,
+      "events": 63246,
+      "peakBolts": 462,
+      "arrivalMs": 30.66,
+      "meanTickMs": 12.836,
+      "p95TickMs": 14.339,
+      "trial": 1,
+      "grid": "off",
+      "finalWorldSHA256": "f501bbe4d43def6c5eeacc310396ac594155779beb3c55ab6d2a14618b05376a"
+    },
+    {
+      "mode": "crowd",
+      "count": 1000,
+      "seconds": 20,
+      "casts": 40000,
+      "events": 63246,
+      "peakBolts": 462,
+      "arrivalMs": 31.59,
+      "meanTickMs": 13.07,
+      "p95TickMs": 14.52,
+      "trial": 2,
+      "grid": "off",
+      "finalWorldSHA256": "f501bbe4d43def6c5eeacc310396ac594155779beb3c55ab6d2a14618b05376a"
+    },
+    {
+      "mode": "crowd",
+      "count": 1000,
+      "seconds": 20,
+      "casts": 40000,
+      "events": 63246,
+      "peakBolts": 462,
+      "arrivalMs": 31.76,
+      "meanTickMs": 12.953,
+      "p95TickMs": 14.429,
+      "trial": 3,
+      "grid": "off",
+      "finalWorldSHA256": "f501bbe4d43def6c5eeacc310396ac594155779beb3c55ab6d2a14618b05376a"
+    }
+  ],
+  "project1000": [
+    {
+      "mode": "compact",
+      "trial": 1,
+      "estimatedMbps": 190.224272,
+      "simulation": {
+        "meanMs": 6.31,
+        "p95Ms": 8.88
+      },
+      "world": {
+        "meanMs": 1.1,
+        "p95Ms": 1.87
+      },
+      "recipients": {
+        "meanMs": 10.78,
+        "p95Ms": 13.62
+      },
+      "cycle": {
+        "meanMs": 18.18,
+        "p95Ms": 23.86
+      }
+    },
+    {
+      "mode": "compact",
+      "trial": 2,
+      "estimatedMbps": 190.182639,
+      "simulation": {
+        "meanMs": 6.3,
+        "p95Ms": 8.28
+      },
+      "world": {
+        "meanMs": 1.03,
+        "p95Ms": 1.59
+      },
+      "recipients": {
+        "meanMs": 10.55,
+        "p95Ms": 12.95
+      },
+      "cycle": {
+        "meanMs": 17.88,
+        "p95Ms": 22.19
+      }
+    },
+    {
+      "mode": "compact",
+      "trial": 3,
+      "estimatedMbps": 190.203344,
+      "simulation": {
+        "meanMs": 6.42,
+        "p95Ms": 8.59
+      },
+      "world": {
+        "meanMs": 1.04,
+        "p95Ms": 1.66
+      },
+      "recipients": {
+        "meanMs": 10.75,
+        "p95Ms": 12.75
+      },
+      "cycle": {
+        "meanMs": 18.2,
+        "p95Ms": 22.09
+      }
+    },
+    {
+      "mode": "plain",
+      "trial": 1,
+      "estimatedMbps": 289.271184,
+      "simulation": {
+        "meanMs": 6.32,
+        "p95Ms": 8.62
+      },
+      "world": {
+        "meanMs": 1.04,
+        "p95Ms": 1.71
+      },
+      "recipients": {
+        "meanMs": 10.85,
+        "p95Ms": 13.0
+      },
+      "cycle": {
+        "meanMs": 18.21,
+        "p95Ms": 21.07
+      }
+    },
+    {
+      "mode": "plain",
+      "trial": 2,
+      "estimatedMbps": 289.229755,
+      "simulation": {
+        "meanMs": 6.29,
+        "p95Ms": 8.42
+      },
+      "world": {
+        "meanMs": 1.1,
+        "p95Ms": 1.86
+      },
+      "recipients": {
+        "meanMs": 10.95,
+        "p95Ms": 13.17
+      },
+      "cycle": {
+        "meanMs": 18.34,
+        "p95Ms": 20.39
+      }
+    },
+    {
+      "mode": "plain",
+      "trial": 3,
+      "estimatedMbps": 289.160412,
+      "simulation": {
+        "meanMs": 6.34,
+        "p95Ms": 8.33
+      },
+      "world": {
+        "meanMs": 1.04,
+        "p95Ms": 1.61
+      },
+      "recipients": {
+        "meanMs": 11.07,
+        "p95Ms": 12.99
+      },
+      "cycle": {
+        "meanMs": 18.46,
+        "p95Ms": 22.46
+      }
+    },
+    {
+      "mode": "village",
+      "trial": 1,
+      "estimatedMbps": 214.77555,
+      "simulation": {
+        "meanMs": 4.52,
+        "p95Ms": 6.07
+      },
+      "world": {
+        "meanMs": 1.26,
+        "p95Ms": 2.35
+      },
+      "recipients": {
+        "meanMs": 7.15,
+        "p95Ms": 8.72
+      },
+      "cycle": {
+        "meanMs": 12.93,
+        "p95Ms": 16.1
+      }
+    },
+    {
+      "mode": "village",
+      "trial": 2,
+      "estimatedMbps": 214.779429,
+      "simulation": {
+        "meanMs": 4.46,
+        "p95Ms": 5.61
+      },
+      "world": {
+        "meanMs": 1.33,
+        "p95Ms": 2.43
+      },
+      "recipients": {
+        "meanMs": 7.48,
+        "p95Ms": 9.34
+      },
+      "cycle": {
+        "meanMs": 13.28,
+        "p95Ms": 16.42
+      }
+    },
+    {
+      "mode": "village",
+      "trial": 3,
+      "estimatedMbps": 214.794303,
+      "simulation": {
+        "meanMs": 4.55,
+        "p95Ms": 6.44
+      },
+      "world": {
+        "meanMs": 1.32,
+        "p95Ms": 2.21
+      },
+      "recipients": {
+        "meanMs": 7.51,
+        "p95Ms": 9.46
+      },
+      "cycle": {
+        "meanMs": 13.38,
+        "p95Ms": 16.54
+      }
+    }
+  ],
+  "localWebSocket": [
+    {
+      "result": {
+        "packed": true,
+        "transport": "direct WS",
+        "count": 200,
+        "input": "client",
+        "samplesHz": 29.5,
+        "perPlayerInputHz": 5.9,
+        "elapsed": 60,
+        "serverCPU": 17.9,
+        "clientCPU": 8.5,
+        "online": 200,
+        "peakMiB": 287,
+        "chat": 200,
+        "moved": 200,
+        "cast": 200,
+        "activity": [
+          {
+            "moved": 200,
+            "cast": 200
+          },
+          {
+            "moved": 200,
+            "cast": 200
+          },
+          {
+            "moved": 200,
+            "cast": 200
+          },
+          {
+            "moved": 200,
+            "cast": 200
+          },
+          {
+            "moved": 200,
+            "cast": 200
+          },
+          {
+            "moved": 200,
+            "cast": 200
+          }
+        ],
+        "unexpected": 0,
+        "minFrames": 599,
+        "maxFrames": 600,
+        "clockPercent": 100,
+        "p95FrameGapMs": 106.5,
+        "outgoingMbps": 28.9,
+        "pass": true
+      },
+      "restored": 200,
+      "rejected": 201
+    },
+    {
+      "result": {
+        "packed": true,
+        "transport": "direct WS",
+        "count": 1000,
+        "input": "client",
+        "samplesHz": 29.7,
+        "perPlayerInputHz": 5.9,
+        "elapsed": 60,
+        "serverCPU": 46.6,
+        "clientCPU": 27.3,
+        "online": 1000,
+        "peakMiB": 346,
+        "chat": 1000,
+        "moved": 1000,
+        "cast": 1000,
+        "activity": [
+          {
+            "moved": 1000,
+            "cast": 1000
+          },
+          {
+            "moved": 1000,
+            "cast": 1000
+          },
+          {
+            "moved": 1000,
+            "cast": 1000
+          },
+          {
+            "moved": 1000,
+            "cast": 1000
+          },
+          {
+            "moved": 1000,
+            "cast": 1000
+          },
+          {
+            "moved": 1000,
+            "cast": 1000
+          }
+        ],
+        "unexpected": 0,
+        "minFrames": 600,
+        "maxFrames": 600,
+        "clockPercent": 100,
+        "p95FrameGapMs": 104.5,
+        "outgoingMbps": 167.4,
+        "pass": true
+      },
+      "restored": 1000,
+      "rejected": 1001
+    }
+  ],
+  "castResponseMs": [
+    {
+      "timing": {
+        "count": 128,
+        "sent": 5057,
+        "matched": 5049,
+        "overlap": 0,
+        "unmatched": 0,
+        "p50": 31.99,
+        "p95": 54.04,
+        "p99": 56.76,
+        "max": 65.95
+      },
+      "benchmark": {
+        "packed": true,
+        "transport": "direct WS",
+        "count": 128,
+        "input": "client",
+        "samplesHz": 29.6,
+        "perPlayerInputHz": 6,
+        "elapsed": 20,
+        "serverCPU": 22.1,
+        "clientCPU": 10.1,
+        "online": 128,
+        "peakMiB": 266,
+        "chat": 128,
+        "moved": 128,
+        "cast": 128,
+        "activity": [
+          {
+            "moved": 128,
+            "cast": 128
+          },
+          {
+            "moved": 128,
+            "cast": 128
+          }
+        ],
+        "unexpected": 0,
+        "minFrames": 400,
+        "maxFrames": 400,
+        "clockPercent": 100,
+        "p95FrameGapMs": 52.8,
+        "outgoingMbps": 31.2,
+        "pass": true
+      },
+      "restored": 128
+    },
+    {
+      "timing": {
+        "count": 129,
+        "sent": 5064,
+        "matched": 5040,
+        "overlap": 0,
+        "unmatched": 0,
+        "p50": 61.55,
+        "p95": 105.81,
+        "p99": 111.89,
+        "max": 124.57
+      },
+      "benchmark": {
+        "packed": true,
+        "transport": "direct WS",
+        "count": 129,
+        "input": "client",
+        "samplesHz": 29.4,
+        "perPlayerInputHz": 5.9,
+        "elapsed": 20,
+        "serverCPU": 18.7,
+        "clientCPU": 7.3,
+        "online": 129,
+        "peakMiB": 265,
+        "chat": 129,
+        "moved": 129,
+        "cast": 129,
+        "activity": [
+          {
+            "moved": 129,
+            "cast": 129
+          },
+          {
+            "moved": 129,
+            "cast": 129
+          }
+        ],
+        "unexpected": 0,
+        "minFrames": 200,
+        "maxFrames": 200,
+        "clockPercent": 100,
+        "p95FrameGapMs": 107.1,
+        "outgoingMbps": 17.1,
+        "pass": true
+      },
+      "restored": 129
+    }
+  ],
+  "touchResponseMs": [
+    {
+      "addedMsPerLeg": 0,
+      "count": 32,
+      "send": {
+        "median": 18.05,
+        "p95": 29.6,
+        "max": 29.9
+      },
+      "recv": {
+        "median": 44.8,
+        "p95": 63,
+        "max": 79.1
+      },
+      "raf": {
+        "median": 50.8,
+        "p95": 67.7,
+        "max": 83.9
+      }
+    },
+    {
+      "addedMsPerLeg": 40,
+      "count": 32,
+      "send": {
+        "median": 17.8,
+        "p95": 29.3,
+        "max": 30.8
+      },
+      "recv": {
+        "median": 119.65,
+        "p95": 152.2,
+        "max": 152.6
+      },
+      "raf": {
+        "median": 133.45,
+        "p95": 167.9,
+        "max": 168.2
+      }
+    }
+  ],
+  "fourPlayerCodec": [
+    {
+      "trial": 1,
+      "mode": "public",
+      "bytes": {
+        "mean": 1056.61,
+        "p95": 1509
+      },
+      "encode4ms": {
+        "mean": 0.313503,
+        "p95": 0.442875
+      },
+      "decode1ms": {
+        "mean": 0.030729,
+        "p95": 0.055875
+      }
+    },
+    {
+      "trial": 1,
+      "mode": "private",
+      "bytes": {
+        "mean": 52143.25,
+        "p95": 53100
+      },
+      "encode4ms": {
+        "mean": 0.14488,
+        "p95": 0.170375
+      },
+      "decode1ms": {
+        "mean": 0.170071,
+        "p95": 0.225958
+      }
+    },
+    {
+      "trial": 2,
+      "mode": "public",
+      "bytes": {
+        "mean": 1056.61,
+        "p95": 1509
+      },
+      "encode4ms": {
+        "mean": 0.285273,
+        "p95": 0.372916
+      },
+      "decode1ms": {
+        "mean": 0.031375,
+        "p95": 0.053875
+      }
+    },
+    {
+      "trial": 2,
+      "mode": "private",
+      "bytes": {
+        "mean": 52143.25,
+        "p95": 53100
+      },
+      "encode4ms": {
+        "mean": 0.130069,
+        "p95": 0.175083
+      },
+      "decode1ms": {
+        "mean": 0.162296,
+        "p95": 0.199667
+      }
+    },
+    {
+      "trial": 3,
+      "mode": "public",
+      "bytes": {
+        "mean": 1056.61,
+        "p95": 1509
+      },
+      "encode4ms": {
+        "mean": 0.286091,
+        "p95": 0.388458
+      },
+      "decode1ms": {
+        "mean": 0.028259,
+        "p95": 0.049417
+      }
+    },
+    {
+      "trial": 3,
+      "mode": "private",
+      "bytes": {
+        "mean": 52143.25,
+        "p95": 53100
+      },
+      "encode4ms": {
+        "mean": 0.123257,
+        "p95": 0.144709
+      },
+      "decode1ms": {
+        "mean": 0.162221,
+        "p95": 0.196834
+      }
+    }
+  ],
+  "heldMotionTicksMsXAction": [
+    {
+      "kind": "held",
+      "ticks": [
+        [
+          50,
+          1,
+          null
+        ],
+        [
+          100,
+          1,
+          null
+        ],
+        [
+          150,
+          1,
+          null
+        ],
+        [
+          200,
+          1,
+          null
+        ]
+      ]
+    },
+    {
+      "kind": "touch",
+      "ticks": [
+        [
+          50,
+          0,
+          "ultimate"
+        ],
+        [
+          100,
+          0,
+          null
+        ],
+        [
+          150,
+          0,
+          null
+        ],
+        [
+          200,
+          1,
+          null
+        ]
+      ]
+    },
+    {
+      "kind": "keyboard",
+      "ticks": [
+        [
+          50,
+          1,
+          "ultimate"
+        ],
+        [
+          100,
+          1,
+          null
+        ],
+        [
+          150,
+          1,
+          null
+        ],
+        [
+          200,
+          1,
+          null
+        ]
+      ]
+    }
+  ],
+  "adaptiveGraphics": [
+    {
+      "quality": 1,
+      "pre": 0,
+      "stall": 0.25,
+      "initial": 1,
+      "fps": 31.034483,
+      "final": 0.6,
+      "changes": [
+        {
+          "i": 114,
+          "elapsed": 3.533333,
+          "next": 0.75,
+          "fps": 32.264151
+        },
+        {
+          "i": 275,
+          "elapsed": 8.783333,
+          "next": 0.6,
+          "fps": 31.309298
+        }
+      ]
+    },
+    {
+      "quality": 1,
+      "pre": 0,
+      "stall": 0.251,
+      "initial": 1,
+      "fps": 30.970406,
+      "final": 1,
+      "changes": []
+    },
+    {
+      "quality": 1,
+      "pre": 0,
+      "stall": 0.8,
+      "initial": 1,
+      "fps": 14.516129,
+      "final": 1,
+      "changes": []
+    },
+    {
+      "quality": 1,
+      "pre": 3,
+      "stall": 0.25,
+      "initial": 0.75,
+      "fps": 31.034483,
+      "final": 0.6,
+      "changes": [
+        {
+          "i": 162,
+          "elapsed": 5.033333,
+          "next": 0.6,
+          "fps": 32.18543
+        }
+      ]
+    },
+    {
+      "quality": 1,
+      "pre": 3,
+      "stall": 0.251,
+      "initial": 0.75,
+      "fps": 30.970406,
+      "final": 1,
+      "changes": [
+        {
+          "i": 712,
+          "elapsed": 22.880333,
+          "next": 1,
+          "fps": 31.118428
+        }
+      ]
+    },
+    {
+      "quality": 1,
+      "pre": 3,
+      "stall": 0.8,
+      "initial": 0.75,
+      "fps": 14.516129,
+      "final": 1,
+      "changes": [
+        {
+          "i": 712,
+          "elapsed": 48.683333,
+          "next": 1,
+          "fps": 14.625128
+        }
+      ]
+    },
+    {
+      "quality": 0.75,
+      "pre": 0,
+      "stall": 0.25,
+      "initial": 0.75,
+      "fps": 31.034483,
+      "final": 0.6,
+      "changes": [
+        {
+          "i": 114,
+          "elapsed": 3.533333,
+          "next": 0.6,
+          "fps": 32.264151
+        }
+      ]
+    },
+    {
+      "quality": 0.75,
+      "pre": 0,
+      "stall": 0.251,
+      "initial": 0.75,
+      "fps": 30.970406,
+      "final": 0.75,
+      "changes": []
+    },
+    {
+      "quality": 0.75,
+      "pre": 0,
+      "stall": 0.8,
+      "initial": 0.75,
+      "fps": 14.516129,
+      "final": 0.75,
+      "changes": []
+    }
+  ],
+  "rosterStress": {
+    "accounts": 2048,
+    "characters": 8192,
+    "online": 200,
+    "drops": 221184,
+    "bytes": 14753553,
+    "remaining": 18800879,
+    "samples": 24,
+    "coldSaveMs": 278.2,
+    "saveMs": {
+      "p50": 35.1,
+      "p95": 51.9,
+      "p99": 100.5
+    },
+    "tickOverrunMs": {
+      "p50": 1.9,
+      "p95": 3.1,
+      "p99": 53.9
+    },
+    "reloadMs": 297.6
+  },
+  "routeMs": [
+    {
+      "name": "wing",
+      "points": 1,
+      "n": 30,
+      "p50": 1.043375,
+      "p95": 1.349167,
+      "max": 1.504667
+    },
+    {
+      "name": "escape",
+      "points": 6,
+      "n": 30,
+      "p50": 8.593167,
+      "p95": 9.47675,
+      "max": 9.4955
+    },
+    {
+      "name": "rift0",
+      "points": 2,
+      "n": 30,
+      "p50": 0.98425,
+      "p95": 1.583542,
+      "max": 1.660083
+    },
+    {
+      "name": "rift8",
+      "points": 1,
+      "n": 30,
+      "p50": 0.809834,
+      "p95": 0.932958,
+      "max": 1.203542
+    },
+    {
+      "name": "rift7",
+      "points": 1,
+      "n": 30,
+      "p50": 0.565083,
+      "p95": 0.825333,
+      "max": 1.235541
+    }
+  ],
+  "chromeLandscape": [
+    {
+      "quality": 0.75,
+      "trial": 1,
+      "launch": {
+        "device": "landscape",
+        "width": 1280,
+        "height": 800,
+        "deviceScaleFactor": 1.5,
+        "info": {
+          "gpu": "ANGLE (Apple, ANGLE Metal Renderer: Apple M2 Pro, Unspecified Version)",
+          "msaa": false,
+          "labels": "1280x800"
+        },
+        "version": "159.0.8154.113",
+        "entryMs": 1448
+      },
+      "startupMaxGapMs": 66.8,
+      "movement": {
+        "name": "move-turn-cast",
+        "seconds": 8,
+        "fps": 60,
+        "frameMs": [
+          16.7,
+          16.7,
+          16.8
+        ],
+        "speed": [
+          5.8,
+          5.8,
+          5.9
+        ],
+        "slowCalls": [],
+        "over50ms": 0,
+        "over100ms": 0,
+        "meanCalls": 94,
+        "meanTriangles": 310935,
+        "calls": [
+          90,
+          116,
+          124
+        ],
+        "triangles": [
+          294706,
+          375024,
+          394847
+        ],
+        "buffers": [
+          "960x600"
+        ]
+      }
+    },
+    {
+      "quality": 0.75,
+      "trial": 2,
+      "launch": {
+        "device": "landscape",
+        "width": 1280,
+        "height": 800,
+        "deviceScaleFactor": 1.5,
+        "info": {
+          "gpu": "ANGLE (Apple, ANGLE Metal Renderer: Apple M2 Pro, Unspecified Version)",
+          "msaa": false,
+          "labels": "1280x800"
+        },
+        "version": "159.0.8154.113",
+        "entryMs": 1391
+      },
+      "startupMaxGapMs": 83.2,
+      "movement": {
+        "name": "move-turn-cast",
+        "seconds": 8,
+        "fps": 60,
+        "frameMs": [
+          16.7,
+          16.8,
+          16.8
+        ],
+        "speed": [
+          5.8,
+          5.9,
+          5.9
+        ],
+        "slowCalls": [],
+        "over50ms": 0,
+        "over100ms": 0,
+        "meanCalls": 95,
+        "meanTriangles": 311115,
+        "calls": [
+          90,
+          122,
+          130
+        ],
+        "triangles": [
+          296527,
+          375730,
+          406357
+        ],
+        "buffers": [
+          "960x600"
+        ]
+      }
+    },
+    {
+      "quality": 0.75,
+      "trial": 3,
+      "launch": {
+        "device": "landscape",
+        "width": 1280,
+        "height": 800,
+        "deviceScaleFactor": 1.5,
+        "info": {
+          "gpu": "ANGLE (Apple, ANGLE Metal Renderer: Apple M2 Pro, Unspecified Version)",
+          "msaa": false,
+          "labels": "1280x800"
+        },
+        "version": "159.0.8154.113",
+        "entryMs": 1387
+      },
+      "startupMaxGapMs": 66.7,
+      "movement": {
+        "name": "move-turn-cast",
+        "seconds": 8,
+        "fps": 60,
+        "frameMs": [
+          16.7,
+          16.7,
+          16.8
+        ],
+        "speed": [
+          5.8,
+          5.8,
+          5.9
+        ],
+        "slowCalls": [],
+        "over50ms": 0,
+        "over100ms": 0,
+        "meanCalls": 96,
+        "meanTriangles": 311665,
+        "calls": [
+          95,
+          115,
+          125
+        ],
+        "triangles": [
+          302145,
+          380812,
+          414181
+        ],
+        "buffers": [
+          "960x600"
+        ]
+      }
+    },
+    {
+      "quality": 1.0,
+      "trial": 1,
+      "launch": {
+        "device": "landscape",
+        "width": 1280,
+        "height": 800,
+        "deviceScaleFactor": 1.5,
+        "info": {
+          "gpu": "ANGLE (Apple, ANGLE Metal Renderer: Apple M2 Pro, Unspecified Version)",
+          "msaa": false,
+          "labels": "1920x1200"
+        },
+        "version": "159.0.8154.113",
+        "entryMs": 1427
+      },
+      "startupMaxGapMs": 100,
+      "movement": {
+        "name": "move-turn-cast",
+        "seconds": 8,
+        "fps": 58.1,
+        "frameMs": [
+          16.7,
+          16.8,
+          266.7
+        ],
+        "speed": [
+          5.8,
+          5.9,
+          85.7
+        ],
+        "slowCalls": [],
+        "over50ms": 1,
+        "over100ms": 1,
+        "meanCalls": 126,
+        "meanTriangles": 707518,
+        "calls": [
+          128,
+          172,
+          193
+        ],
+        "triangles": [
+          616136,
+          1025986,
+          1156541
+        ],
+        "buffers": [
+          "1280x800"
+        ]
+      }
+    },
+    {
+      "quality": 1.0,
+      "trial": 2,
+      "launch": {
+        "device": "landscape",
+        "width": 1280,
+        "height": 800,
+        "deviceScaleFactor": 1.5,
+        "info": {
+          "gpu": "ANGLE (Apple, ANGLE Metal Renderer: Apple M2 Pro, Unspecified Version)",
+          "msaa": false,
+          "labels": "1920x1200"
+        },
+        "version": "159.0.8154.113",
+        "entryMs": 1583
+      },
+      "startupMaxGapMs": 116.8,
+      "movement": {
+        "name": "move-turn-cast",
+        "seconds": 8.02,
+        "fps": 60,
+        "frameMs": [
+          16.7,
+          16.7,
+          16.8
+        ],
+        "speed": [
+          5.8,
+          5.8,
+          5.9
+        ],
+        "slowCalls": [
+          [
+            "getProgramParameter",
+            11
+          ]
+        ],
+        "over50ms": 0,
+        "over100ms": 0,
+        "meanCalls": 122,
+        "meanTriangles": 695153,
+        "calls": [
+          125,
+          168,
+          180
+        ],
+        "triangles": [
+          567517,
+          1015666,
+          1072666
+        ],
+        "buffers": [
+          "1280x800"
+        ]
+      }
+    },
+    {
+      "quality": 1.0,
+      "trial": 3,
+      "launch": {
+        "device": "landscape",
+        "width": 1280,
+        "height": 800,
+        "deviceScaleFactor": 1.5,
+        "info": {
+          "gpu": "ANGLE (Apple, ANGLE Metal Renderer: Apple M2 Pro, Unspecified Version)",
+          "msaa": false,
+          "labels": "1920x1200"
+        },
+        "version": "159.0.8154.113",
+        "entryMs": 1418
+      },
+      "startupMaxGapMs": 83.3,
+      "movement": {
+        "name": "move-turn-cast",
+        "seconds": 8,
+        "fps": 60,
+        "frameMs": [
+          16.7,
+          16.7,
+          16.8
+        ],
+        "speed": [
+          5.8,
+          5.8,
+          5.9
+        ],
+        "slowCalls": [],
+        "over50ms": 0,
+        "over100ms": 0,
+        "meanCalls": 124,
+        "meanTriangles": 699070,
+        "calls": [
+          127,
+          171,
+          181
+        ],
+        "triangles": [
+          871647,
+          1016392,
+          1115201
+        ],
+        "buffers": [
+          "1280x800"
+        ]
+      }
+    }
+  ]
+}

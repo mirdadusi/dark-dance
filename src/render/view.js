@@ -20,7 +20,7 @@ import { prepareShadows } from './shadow-programs.js'
 import { yieldTurn, textureJobs, finishUploads, stagePrograms, watchAssets } from './loading.js'
 import { prepareVisages, uploadVisages } from './actors/visages.js'
 import { present } from './presentation.js'
-import { shadowClock, shadowSize, labelScale } from './frame-budget.js'
+import { shadowClock, shadowSize, labelScale, lightBudget } from './frame-budget.js'
 import { renderScale } from '../client/mobile-runtime.js'
 import { vaultSigns } from '../expeditions/vaults/vault-signs.js'
 import { floors, floorAt } from '../expeditions/abyss/abyss-plan.js'
@@ -28,6 +28,7 @@ import { directBoss, titleCard } from '../expeditions/abyss/abyss-film.js'
 import { createWagon } from './world/wagon.js'
 import { troves, caravan, hiddenDoors } from '../world/vigil.js'
 import { ritualFX } from './spells/ritual-fx.js'
+import { shockwave } from './spells/sorcery.js'
 import { springs, shrines } from '../core/pilgrimage.js'
 import { createGrotto } from './world/grotto.js'
 import { CAVES, caveAt, fallAt, elders } from '../world/caverns.js'
@@ -52,7 +53,8 @@ import { climate } from '../world/climate.js'
 import { fauna } from './world/fauna.js'
 import { film } from './motion/film.js'
 import { atmosphere } from './weather.js'
-import { createActor, prepareActor, dungeonColor, stageResident } from './actors/actors.js'
+import { prepareActor, dungeonColor, stageResident, fadedActorSample } from './actors/actors.js'
+import { approachingActor } from './actors/approach.js'
 import { VILLAGES, INTERIORS, entrance, interiorAt, buildingAt, bossPoint } from '../world/places.js'
 import { hueColors, gearColors, castLight, spellColors } from './palette.js'
 import { height, clearShot } from '../world/land.js'
@@ -131,10 +133,15 @@ function flashLine(points, color, width = 0.035) {
 const staffTint = new T.Color()
 
 export async function createView(canvas, labels, settings) {
-  const renderer = new T.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' })
+  const reduced = () => settings.mobile && settings.quality < 1
+  // WebGL fixes multisampling at context creation. Avoid extra color and
+  // depth samples when entering on mobile Low or the adaptive default.
+  const renderer = new T.WebGLRenderer({
+    canvas, antialias: !settings.mobile || settings.quality > 1, powerPreference: 'high-performance',
+  })
   // Three's development diagnostics synchronize each program with the driver.
   if (import.meta.env?.PROD) renderer.debug.checkShaderErrors = false
-  const uploads = textureJobs(renderer)
+  const uploads = textureJobs(renderer, reduced())
   await yieldTurn()
   renderer.toneMapping = T.ACESFilmicToneMapping
   renderer.toneMappingExposure = 1.13
@@ -142,6 +149,13 @@ export async function createView(canvas, labels, settings) {
   renderer.shadowMap.type = T.PCFShadowMap
   const lens = film(renderer, settings)
   const scene = new T.Scene()
+  // The world root never moves. Avoid descending through every previously
+  // visited (hidden) city and dungeon to refresh its matrices on each draw.
+  scene.matrixWorldAutoUpdate = false
+  function drawWorld() {
+    for (const root of scene.children) if (root.visible) root.updateMatrixWorld()
+    lens.render(scene, camera)
+  }
   const camera = new T.PerspectiveCamera(39, 1, 0.25, 92)
   const moon = new T.DirectionalLight(0xb9dbff, 2.7)
   const sky = new T.HemisphereLight(0xc2dcff, 0x664a41, 1.05)
@@ -156,11 +170,11 @@ export async function createView(canvas, labels, settings) {
   moon.shadow.normalBias = 0.027
   moon.shadow.radius = 2
   scene.add(sky, moon, moon.target, staff)
-  const sparks = Array.from({ length: 3 }, () => new T.PointLight(0x87edff, 0, 8))
+  const sparks = Array.from({ length: lightBudget(settings).missiles }, () => new T.PointLight(0x87edff, 0, 8))
   scene.add(...sparks)
   scene.background = new T.Color(0x33485b)
   scene.fog = new T.Fog(0x42596b, 20, 45)
-  const skyView = panorama(scene, moon)
+  const skyView = panorama(scene, moon, settings)
   const lightState = {}
   const arena = cinderRing(scene, camera)
   // Compile detached architecture against the live light set and colour
@@ -170,7 +184,7 @@ export async function createView(canvas, labels, settings) {
     uploads.stage(group)
     return lens.prepare(scene, camera, group)
   }
-  const terrain = await createRealmAsync(scene, camera, skyView.uniforms, warm)
+  const terrain = await createRealmAsync(scene, camera, skyView.uniforms, warm, settings)
   await yieldTurn()
   const grotto = createGrotto(scene, camera, warm)
   await yieldTurn()
@@ -247,7 +261,7 @@ export async function createView(canvas, labels, settings) {
     }
     shadowDirty = true
     lens.resize()
-    const textScale = labelScale(innerWidth, innerHeight, devicePixelRatio)
+    const textScale = labelScale(innerWidth, innerHeight, devicePixelRatio, reduced())
     if (
       labels.width !== Math.floor(innerWidth * textScale) ||
       labels.height !== Math.floor(innerHeight * textScale)
@@ -495,7 +509,9 @@ export async function createView(canvas, labels, settings) {
     }
     if (type === 'cast') {
       if (a) {
-        a.cast = t
+        // Continue a predicted wind-up only on confirmation. Damage,
+        // sound, particles and projectiles still originate in this event.
+        a.cast = t - openingTime(e.spell, e.anticipatedAt)
         a.spell = e.spell
         a.windup = castDuration(e.spell)
         a.facing = e.yaw
@@ -700,13 +716,14 @@ export async function createView(canvas, labels, settings) {
     }
   }
   const residents = [...VILLAGES, ...villagers]
+  const resident = kind => stageResident(kind, { reduced: reduced() })
   const merchants = []
   const stallKind = (v, i) => v.trader ? (i ? 'orin' : 'mara') : v.name.toLowerCase()
   // One partially tailored rig at a time. Prioritise stall keepers while
   // approaching a town and the indoor speaker when approaching a door.
   let tailoring
   function prepared(kind) {
-    if (tailoring?.kind !== kind) return createActor(kind)
+    if (tailoring?.kind !== kind) return finishNow(resident(kind))
     const actor = finishNow(tailoring.job)
     tailoring = null
     return actor
@@ -741,7 +758,7 @@ export async function createView(canvas, labels, settings) {
       tailoring = null
       return
     }
-    if (tailoring?.kind !== candidate.kind) tailoring = { ...candidate, job: stageResident(candidate.kind) }
+    if (tailoring?.kind !== candidate.kind) tailoring = { ...candidate, job: resident(candidate.kind) }
     const next = tailoring.job.next()
     if (!next.done) return
     const a = next.value
@@ -801,7 +818,7 @@ export async function createView(canvas, labels, settings) {
         q = hero.pilgrimage[i]
       let actor = mentors.get(i)
       if (!actor) {
-        actor = createActor(n.kind)
+        actor = finishNow(resident(n.kind))
         actor.root.position.copy(at(n.x, n.z))
         const shade = new T.Mesh(shadeGeo, shadowMat)
         shade.position.y = 0.065
@@ -908,7 +925,7 @@ export async function createView(canvas, labels, settings) {
   // without any approach frames. Reuse an existing partial job if possible.
   function* stageResidents() {
     function* build(kind) {
-      if (tailoring?.kind !== kind) return yield* stageResident(kind)
+      if (tailoring?.kind !== kind) return yield* resident(kind)
       const work = tailoring.job
       tailoring = null
       return yield* work
@@ -942,16 +959,22 @@ export async function createView(canvas, labels, settings) {
     return { hunt, rank, look, abyss, ward, regionalBoss, regent, accent }
   }
 
+  const approaching = approachingActor()
+  function distantMage(position, wasDistant = false) {
+    const limit = (reduced() ? 12 : 21) - (wasDistant ? 3 : 0)
+    return camera.position.distanceToSquared(position) > limit * limit
+  }
   function* stageArrivalActor(p, me, style) {
     if (p.kind) {
       return yield* prepareActor(p.kind, {
+        reduced: reduced(),
         hunt: p.hunt, accent: style.accent, dungeon: p.dungeon, wing: p.wing, cave: p.cave,
         rift: p.riftBoss ? p.rift : undefined, abyss: style.abyss, rank: p.rank, variant: style.look.variant,
       })
     }
     const remote = p.id !== me
-    const distant = remote && camera.position.distanceToSquared(at(p.x, p.z)) > 21 * 21
-    const actor = yield* prepareActor('mage', { ...p, remote, distant }, remote ? undefined : firstMage)
+    const distant = remote && distantMage(at(p.x, p.z))
+    const actor = yield* prepareActor('mage', { ...p, remote, distant, reduced: reduced() }, remote ? undefined : firstMage)
     if (!remote) firstMage = null
     return actor
   }
@@ -960,10 +983,7 @@ export async function createView(canvas, labels, settings) {
     const { hunt, rank, look, abyss, ward, regionalBoss, regent, accent } = style
     let a = actors.get(p.id)
     if (!a) {
-      a = staged ?? createActor(
-        p.kind || 'mage', p.hunt, accent, p.dungeon, p.wing, p.cave,
-        p.riftBoss ? p.rift : undefined, abyss, p.rank, look.variant,
-      )
+      a = staged
       const shadow = new T.Mesh(shadeGeo, shadowMat)
       const warning = glyph(0xff351f, 1, 0.8)
       const frozen = halo(0x4eceff, 3.8, 0.66)
@@ -996,14 +1016,14 @@ export async function createView(canvas, labels, settings) {
     a.seen = true
     a.root.visible = true
     a.died = null
-    const pos = !network ? p : p.id === me ? heroTrack :
+    const pos = !network ? p : p.id === me ? localPose ?? heroTrack :
       present(a.track ??= {}, p, world.time, dt, p.gust ? 9 : 3)
     const here = a.root.position,
       dest = at(pos.x, pos.z)
     if (!p.kind && interiorAt(pos.x) < 0) dest.y = Math.max(-0.73, height(pos.x, pos.z))
     if (p.gust) dest.y += airLift(p)
     a.shadow.visible = !p.gust
-    const lift = liftAt(leapTime, p)
+    const lift = network ? liftAt(pos.time, p, p.id === me ? heroTrack.leap : pos.leap) : liftAt(world.time, p)
     const d = Math.hypot(dest.x - here.x, dest.z - here.z)
     const movingAngle = Math.atan2(dest.x - here.x, dest.z - here.z)
     const moveFraction = network || d > (p.gust ? 9 : 3) ? 1 : 1 - Math.exp(-dt * (p.gust ? 12 : 21))
@@ -1019,16 +1039,19 @@ export async function createView(canvas, labels, settings) {
       a.facing = p.yaw
     }
     a.charging = p.windup > 0
-    const heading = t - a.cast < 0.2 ? a.facing : p.yaw
+    const windup = p.id === me && localCast && p.hp > 0 && !p.frozen && !p.gust ? localCast : null
+    const spell = windup?.spell ?? a.spell
+    const heading = t - a.cast < 0.2 ? a.facing : pos.yaw ?? p.yaw
     if (!(p.frozen > 0)) a.root.rotation.y = turnTowards(a.root.rotation.y, heading, dt)
     const duration = a.windup || 0.357
-    const action = Math.max(0, 1 - (t - a.cast) / duration)
+    const action = windup ? 1 - openingTime(spell, windup.start) / castDuration(spell) :
+      Math.max(0, 1 - (t - a.cast) / duration)
     // Ease locally between snapshots and hold the last frame until
     // the server releases the blow or interrupts it with a freeze.
     const telegraph = a.charging ? Math.max(0.001, Math.min(action, p.windup / duration)) : 0
     const remote = !p.kind && p.id !== me
     // Hysteresis keeps armor detail stable while a player crosses the boundary.
-    a.distant = remote && camera.position.distanceToSquared(here) > (a.distant ? 18 * 18 : 21 * 21)
+    a.distant = remote && distantMage(here, a.distant)
     const fade = remote && !rival && p.hp > 0 && rig.landscapeMix(tilt) > 0.6 ? companionFade(cx, cz, camera.position, here) : 0
     a.animate(t, dt, {
       waterDepth: selkaZone(p.x) === 0 ? Math.max(0,waterLevel(world.time)-here.y) : 0,
@@ -1040,8 +1063,8 @@ export async function createView(canvas, labels, settings) {
       movingAngle,
       moving: !p.gust && d > 0.008 && d <= 3,
       velocity: p.gust ? 0 : (d * moveFraction) / Math.max(0.001, dt),
-      spell: a.spell,
-      hue: p.hues?.[a.spell],
+      spell,
+      hue: p.hues?.[spell],
       cast: p.frozen > 0 ? 0 : p.kind ? telegraph : action,
       frozen: p.frozen > 0,
       hitAngle: a.hitAngle,
@@ -1093,7 +1116,7 @@ export async function createView(canvas, labels, settings) {
         )
       }
     }
-    const glow = !p.kind && p.hp > 0 && !p.frozen && a.spell != null ? castLight(a.spell, action) : 0
+    const glow = !p.kind && p.hp > 0 && !p.frozen && spell != null ? castLight(spell, action) : 0
     if (!p.kind) {
       const temper = p.forged?.armor?.[p.armor] || 0
       const honing = p.forged?.weapon?.[p.weapon] || 0
@@ -1121,7 +1144,7 @@ export async function createView(canvas, labels, settings) {
       staff.intensity = p.weapon * 0.28
       staff.color.set(p.weapon >= 2 ? gearColors[p.weapon] : 0x5dcdff)
       if (glow > 0) {
-        staff.color.lerp(staffTint.set(hueColors[p.hues?.[a.spell]] || spellColors[a.spell]), glow)
+        staff.color.lerp(staffTint.set(hueColors[p.hues?.[spell]] || spellColors[spell]), glow)
         staff.intensity += 18 * glow
       }
     }
@@ -1202,6 +1225,7 @@ export async function createView(canvas, labels, settings) {
   const prismCharm = prismMount(undefined, 0.17)
   function clearActors() {
     prismCharm.update(null)
+    approaching.clear()
     arrival++
     for (const a of actors.values()) discardActor(a)
     actors.clear()
@@ -1221,10 +1245,11 @@ export async function createView(canvas, labels, settings) {
   const pile = new Map()
   const arrowAxis = new T.Vector3(0, 1, 0), tangent = new T.Vector3()
   let heroTrack = {}, arrival = 0
-  let lastStamp, aimedDuel, firstMage, leapTime = 0
+  let aimedDuel, firstMage, localPose, localCast
+  function openingTime(spell, start) {
+    return start == null ? 0 : Math.min(castDuration(spell) * .28, Math.max(0, performance.now() - start) / 1000)
+  }
   function* assemble(world, me, dt, events, hover, network, loading = false) {
-    leapTime = network && world.time === lastStamp ? Math.min(world.time + 0.05, leapTime + dt) : world.time
-    lastStamp = world.time
     const hero = world.players[me]
     const match = hero.duel
     if (match?.phase !== 'fight') aimedDuel = null
@@ -1241,7 +1266,8 @@ export async function createView(canvas, labels, settings) {
     // Match the visible actor's XZ filtering. A teleport snaps all axes,
     // including small offsets, before testing the new surroundings.
     const jumped = (hero.x - cx) ** 2 + (hero.z - cz) ** 2 > (hero.gust ? 81 : 9) || !actors.has(me)
-    const pos = network ? present(heroTrack, hero, world.time, dt, hero.gust ? 9 : 3) : hero
+    if (network) present(heroTrack, hero, world.time, dt, hero.gust ? 9 : 3)
+    const pos = network ? localPose ?? heroTrack : hero
     const follow = (v, d) => (jumped || network ? d : T.MathUtils.damp(v, d, 21, dt))
     cx = follow(cx, pos.x)
     cz = follow(cz, pos.z)
@@ -1412,14 +1438,28 @@ export async function createView(canvas, labels, settings) {
     if (loading) yield
     for (const a of actors.values()) a.seen = false
     const near = (p) => hypot(p.x - cx, p.z - cz) < 27
-    for (const p of [...Object.values(world.players), ...world.enemies])
-      if (near(p)) {
+    approaching.begin()
+    for (const group of [Object.values(world.players), world.enemies]) {
+      for (const p of group) {
+        const d2 = (p.x - cx) ** 2 + (p.z - cz) ** 2
+        if (d2 >= 27 ** 2 && (d2 >= 29 ** 2 || !actors.has(p.id))) continue
         const rival = !p.kind && opponent(world, hero, p)
         const style = actorStyle(p, rival, world)
-        const staged = loading && !actors.has(p.id) ? yield* stageArrivalActor(p, me, style) : undefined
+        let staged
+        if (!actors.has(p.id)) {
+          const build = () => stageArrivalActor(p, me, style)
+          // Don't hold a nearby combatant, a duel opponent or an attack
+          // cue behind background scenery. Arrival already runs in slices.
+          const urgent = p.id === me || rival || p.aggro || p.windup > 0 || p.combat > 0 ||
+            p.kind === 'warden' || d2 <= 15 ** 2
+          staged = loading ? yield* build() : approaching.prepare(p.id, build, urgent)
+          if (!staged) continue
+        }
         updateActor(p, me, dt, hover, world.clans[p.clan], rival, world, network, style, staged)
         if (loading) yield
       }
+    }
+    approaching.end()
     // In Dhoram the unlocked instrument echoes on the local mage's staff.
     const prismBearer = gorge >= 0 && hero.dhoramQuest >= 1 && hero.hp > 0
     prismCharm.update(prismBearer ? actors.get(me)?.tip : null, world.time)
@@ -1464,7 +1504,7 @@ export async function createView(canvas, labels, settings) {
       }
       obj.visible = true
       const flight = network ? present(obj.userData.flight ??= {}, b, world.time, dt, 7) : b
-      const remaining = b.life - (leapTime - world.time)
+      const remaining = network ? b.life + (world.time - flight.time) : b.life
       const altitude = boltHeight(b, remaining)
       obj.position.copy(at(flight.x, flight.z, altitude))
       if (b.kind === 'arrow') {
@@ -1558,9 +1598,12 @@ export async function createView(canvas, labels, settings) {
       shadowDirty = false
     }
   }
-  function render(world, me, dt, events, hover, network = false) {
+  function render(world, me, dt, events, hover, network = false, pose, preview) {
+    localPose = pose
+    localCast = preview
     finishNow(assemble(world, me, dt, events, hover, network))
-    lens.render(scene, camera)
+    localPose = localCast = undefined
+    drawWorld()
   }
   function prime({ x, z }) {
     return Promise.all([grotto.prime(x, z), terrain.prime(x, z)])
@@ -1577,6 +1620,9 @@ export async function createView(canvas, labels, settings) {
       const faces = prepareVisages()
       const samples = new T.Group()
       samples.visible = false
+      // The last impact and flask can despawn between casts. Pin their
+      // program variants to avoid linking again on the next hit or drop.
+      samples.add(shockwave(0xff6017, 1, false, false), dropMesh('potion', 0xff676e), fadedActorSample())
       for (let style = 0; style < 3; style++) {
         const sample = new T.Group()
         styleMissile(sample, { kind: 'fire', style, vx: 0, vz: 1 }, 0xff6017)
@@ -1586,7 +1632,7 @@ export async function createView(canvas, labels, settings) {
       const programs = lens.prepare(scene, camera)
       const mage = tiles.then(async () => {
         await yieldTurn()
-        firstMage = await runSlices(prepareActor('mage', spawn ?? undefined))
+        firstMage = await runSlices(prepareActor('mage', { ...spawn, reduced: reduced() }))
         return lens.prepare(scene, camera, firstMage.root)
       })
       await Promise.all([tiles, faces, cave])
@@ -1616,7 +1662,7 @@ export async function createView(canvas, labels, settings) {
         await finishUploads(renderer.getContext())
         await yieldTurn()
         if (!current()) return
-        lens.render(scene, camera)
+        drawWorld()
       } finally {
         // Keep the compiled variants alive until the real materials bind.
         shadows?.release()

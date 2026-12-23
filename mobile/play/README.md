@@ -1,6 +1,22 @@
 # Velthrain · Google Play preparation
 
-**Local candidate only.** Android 0.31.0 (3100) loads the shared web game. No upload key, Play Console app, testing track or release is created by the build. The developer account owner handles identity and device verification directly with Google.
+**Android 0.32.0 (3200)** loads the shared web game. No upload key, Play Console app, testing track or release is created by the build. The developer account owner handles identity and device verification directly with Google.
+
+## Update existing closed testers
+
+1. Keep the existing app ID `tech.inspaired.velthrain`, upload key, **Alpha** closed track, countries and enrolled testers. Check the latest used version code before uploading. Build 3200 succeeds 3100. In [Play Console](https://play.google.com/console/), open **Testing → Closed testing → Alpha → Manage track → Create new release**. Upload only `Velthrain-3200-upload.aab`. Add the release notes below for the languages already enabled. Review changes and submit only the intended test update.
+2. Check that the release is available to testers. Verify on a phone already running build 3100 with the enrolled account. Open the [Play listing](https://play.google.com/store/apps/details?id=tech.inspaired.velthrain) and choose **Update**. Stay enrolled in the same test. Preserve the installation and app data. If the device is enrolled in another track, check [Google's track and version rules](https://support.google.com/googleplay/android-developer/answer/9845334?hl=en) before changing any enrollment.
+3. For the hosted gameplay changes, fully close Velthrain and reopen it online. **Settings** shows the game version, web revision and installed client separately. Game 0.32.0 with Android 0.31.0 is a valid combination. Android 0.32.0 adds the native launch and retry changes. Verify both versions, a saved mage and the touch layout after updating. Record the outcome in the [feedback log](closed-test-feedback.md).
+
+### Closed test release notes
+
+**English**
+
+> Based on tester feedback, spells can move next to Jump and you can rearrange six touch controls. Low graphics now adapts to recurring slowdowns. Casting responds sooner, short connection drops can recover automatically, and the Android app waits for the game to finish starting. Please try landscape combat and report any freezes with the frame times in Settings.
+
+**Čeština**
+
+> Na základě vašich připomínek jsme přesunuli kouzla blíž k tlačítku skoku. Šest dotykových tlačítek si můžete seřadit podle sebe. Hra při opakovaném zpomalení upraví i nízkou kvalitu grafiky. Kouzlení reaguje rychleji a po krátkém výpadku se hra zkusí znovu připojit. Aplikace teď počká na dokončení načítání. Zkuste prosím boj na šířku. Pokud se hra zasekne, pošlete nám údaje o snímcích z nastavení.
 
 ## Signing a free test build on macOS
 
@@ -30,7 +46,7 @@ For a **new app only**, an owner who has no existing upload key can add `--creat
 
 ```sh
 src=mobile-builds/Velthrain-unsigned.aab
-out=mobile-builds/Velthrain-3100-upload.aab
+out=mobile-builds/Velthrain-3200-upload.aab
 test ! -e "$out" &&
   jarsigner -keystore "$UPLOAD_KEYSTORE" -signedjar "$out" "$src" "$UPLOAD_ALIAS" &&
   jarsigner -verify -strict -keystore "$UPLOAD_KEYSTORE" "$out" "$UPLOAD_ALIAS" &&
@@ -52,6 +68,8 @@ test ! -e "$out" &&
 | Release review | Check Play’s pre-launch report, WebGL support, stability, permissions and screenshots against the Play-delivered version. |
 
 ## Closed test and production
+
+Keep the [closed-test feedback record](closed-test-feedback.md) up to date as reports arrive. Separate what the tester observed, the change in the hosted game, the developer checks and the tester's follow-up. Omit account identifiers and private correspondence.
 
 Before closed testing, complete the applicable Play declarations, in-app policy controls, privacy and deletion web pages, review access, store listing and rating questionnaire. Verify the moderation workflow and address any Console warnings.
 

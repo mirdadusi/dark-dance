@@ -8,6 +8,7 @@ import market from './market.json' with { type: 'json' }
 import notices from './notices.json' with { type: 'json' }
 import quests from './quests.json' with { type: 'json' }
 import ring from './ring.json' with { type: 'json' }
+import touch from './touch.json' with { type: 'json' }
 import world from './world.json' with { type: 'json' }
 
-export default { base, entry, game, journeys, labels, map, market, notices, quests, ring, world }
+export default { base, entry, game, journeys, labels, map, market, notices, quests, ring, touch, world }

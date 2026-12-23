@@ -5,6 +5,7 @@ import { floors, abyssHeight } from '../../expeditions/abyss/abyss-plan.js'
 import { buildAbyss } from '../../expeditions/abyss/abyss-art.js'
 import { courtStandards, gatePiers, gateFires, blueprint, depthFloors, depthEdges } from '../../world/plan.js'
 import { masonryKit, stageMasonry } from './masonry.js'
+import { lightScenery, sceneryFrustum, stageVisibility } from './visibility.js'
 import { finishNow } from '../slices.js'
 import { buildVillage, barrel } from './village.js'
 import { cityZones, streetLife } from './city.js'
@@ -954,9 +955,10 @@ function* buildInside(b, i) {
   return data
 }
 
-export function createArchitecture(scene, surface, halo, glyph, camera, warm) {
+export function createArchitecture(scene, surface, halo, glyph, camera, warm, settings) {
   const { focus, region, sightline, opacities, inHouse } = masonryKit(surface, halo)
-  const pedestrians = streetLife(scene)
+  const pedestrians = streetLife(scene, settings)
+  const view = sceneryFrustum(camera, settings)
   const zones = [
     ...floors.map((f) => ({
       x: f.cx,
@@ -1004,8 +1006,21 @@ export function createArchitecture(scene, surface, halo, glyph, camera, warm) {
     oldest.data.dispose()
     oldest.data = null
   }
+  function* buildZone(p) {
+    const data = yield* stageMasonry(region, p.build)
+    if (settings?.mobile) {
+      // Only the root's baked stonework is static. Nested assemblies such
+      // as the observatory mechanism, sigils and doors move independently.
+      data.batches = []
+      for (const { geometry } of data.group.children) {
+        if (geometry?.attributes.plot && geometry.index.count >= 3072)
+          data.batches.push(yield* stageVisibility(geometry, data.group.position))
+      }
+    }
+    return data
+  }
   function prepare(p, immediate) {
-    p.work ??= stageMasonry(region, p.build)
+    p.work ??= buildZone(p)
     if (immediate) p.data = finishNow(p.work)
     else {
       const end = performance.now() + 1.25
@@ -1047,7 +1062,8 @@ export function createArchitecture(scene, surface, halo, glyph, camera, warm) {
     focus.value.set(x, height(x, z) + 1.08, z)
     const zone = interiorAt(x)
     inHouse.value = Number(zone >= INTERIORS.length || (zone >= 0 && zone < 2))
-    pedestrians(x, z, t, world, camera.position)
+    const frustum = view()
+    pedestrians(x, z, t, world, camera.position, frustum)
     for (const p of zones) {
       if (!visibleAt(p, zone, x, z)) {
         if (p.data) {
@@ -1074,6 +1090,7 @@ export function createArchitecture(scene, surface, halo, glyph, camera, warm) {
         arrived = true
       }
       p.data.update?.(t, hero, camera, world)
+      if (p.data.batches) for (const cull of p.data.batches) cull(frustum)
       if (p.data.instrument) p.data.instrument.rotation.y = t * 0.39
       if (p.data.sigils) {
         const d = p.crown - 2
@@ -1100,7 +1117,7 @@ export function createArchitecture(scene, surface, halo, glyph, camera, warm) {
     // If the road ahead is ready, use the same one-slice budget for
     // permanent town facades. Waystone travel can bypass the approach.
     if (!arrived) {
-      if (zone === -1) {
+      if (zone === -1 && !lightScenery(settings)) {
         upcoming ??= zones.find((p) => p.district && !p.data)
         if (!upcoming && !halls.size) upcoming = firstCrypt
       }

@@ -1089,6 +1089,18 @@ function damage(w, a, power, events, source) {
   }
 }
 
+// Only position and heading change here. Presentation may run this on a
+// separate pose without advancing combat, timers, effects or rewards.
+export function advanceWalking(p, input, dt, time) {
+  const x = Number.isFinite(input.x) ? clamp(input.x, -1, 1) : 0
+  const z = Number.isFinite(input.z) ? clamp(input.z, -1, 1) : 0
+  if ((x || z) && !p.frozen) {
+    const scale = (expeditionSpeed(p, time) * dt) / Math.max(1, Math.hypot(x, z))
+    move(p, x * scale, z * scale)
+    p.yaw = Math.atan2(x, z)
+  }
+}
+
 function move(a, dx, dz) {
   if (!dx && !dz) return
   // Each room has its own bounds in walkable(). Some continents extend
@@ -1595,13 +1607,7 @@ function tickPlayer(w, p, input, dt, events, first, byAim) {
 
   // A wind crossing keeps cooldowns running and owns motion until landing.
   if (p.gust) return advanceFlight(p, dt, events)
-  const x = Number.isFinite(input.x) ? clamp(input.x, -1, 1) : 0
-  const z = Number.isFinite(input.z) ? clamp(input.z, -1, 1) : 0
-  if ((x || z) && !p.frozen) {
-    const scale = (expeditionSpeed(p, w.time) * dt) / Math.max(1, Math.hypot(x, z))
-    move(p, x * scale, z * scale)
-    p.yaw = Math.atan2(x, z)
-  }
+  advanceWalking(p, input, dt, w.time)
   const practice = dueling(p)
   // Both the cast and the first swept projectile segment begin at the
   // start of this substep. advanceTime has already moved w.time to its end.

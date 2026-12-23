@@ -156,8 +156,9 @@ const jewels = [cool, cinder, moon, [0xb98dff, 0.12, 1.92], tide, cinder, moon, 
 // A parametric patch shares normals between its rows. Vertices can blend
 // up to three bone transforms, keeping embroidery attached to the cape.
 class Suit extends MeshBuffer {
-  constructor(joints = boneNames) {
+  constructor(joints = boneNames, reduced = false) {
     super()
+    this.reduced = reduced
     if (joints.length > 256) throw new RangeError('Actor rig exceeds the byte joint palette')
     this.boneNames = joints
     this.ids = Object.create(null)
@@ -233,6 +234,9 @@ class Suit extends MeshBuffer {
   }
   // Loft a sequence of elliptical rings in rest space.
   shell(mat, x, z, rings, n = 12, warp = null) {
+    // Keep every authored height, joint and material boundary. Reduce
+    // only radial samples of closed shapes on small in-world outfits.
+    if (this.reduced && n > 6) n = Math.max(6, Math.ceil(n / 2))
     this.grid(
       mat,
       n,
@@ -247,6 +251,10 @@ class Suit extends MeshBuffer {
     )
   }
   oval(mat, x, y, z, rx, ry, rz, n = 10, m = 6, tilt = 0) {
+    if (this.reduced) {
+      if (n > 5) n = Math.max(5, Math.ceil(n / 2))
+      if (m > 3) m = Math.max(3, Math.ceil(m / 2))
+    }
     this.grid(
       mat,
       n,
@@ -267,6 +275,7 @@ class Suit extends MeshBuffer {
     )
   }
   cord(mat, points, r = 0.012, n = 6) {
+    if (this.reduced) n = Math.min(3, n)
     const path = points.map((p) => vec(...p))
     let pole = vec(0, 0, 1)
     if (abs(path[1].clone().sub(path[0]).normalize().z) > 0.87) pole = vec(0, 1, 0)
@@ -401,6 +410,13 @@ function surface(hit, remote, fade = 0, school = '') {
   return m
 }
 
+// A citizen crossing the camera switches to a transparent, front-face
+// variant of the skin shader. Compile it before the first crowded street.
+// Only position, normal and skinning flags are needed for program selection.
+export function fadedActorSample() {
+  return new T.SkinnedMesh(new T.PlaneGeometry(), surface(0, false, 1))
+}
+
 function cloak(...args) {
   return finishNow(stageCloak(...args))
 }
@@ -442,8 +458,8 @@ function* stageCloak(g, cloth, trim, mage, ghost, archer, boss, gem, tier, town 
   }
   yield* g.stageGrid(
     mage && !town ? [cloth[0], 0, 0, 'heraldry'] : cloth,
-    distant ? 15 : town ? 36 : mage ? 60 : 44,
-    distant ? 8 : town ? 14 : mage ? 24 : 16,
+    distant ? 15 : g.reduced ? 26 : town ? 36 : mage ? 60 : 44,
+    distant ? 8 : g.reduced ? 10 : town ? 14 : mage ? 24 : 16,
     (u, v) => panel(u * 2 - 1, v),
   )
   if (distant) return
@@ -2307,9 +2323,10 @@ function* stageInlay({ key, temper, hone, salt, sun, stars }) {
 // become visible. Cancelling releases the pins without touching a live rig.
 export function* prepareActor(kind, params = {}, existing) {
   yield* stageWeave()
+  const reduced = params.reduced === true && !params.portrait
   if (kind !== 'mage') {
     const { hunt, accent, dungeon, wing, cave, rift, abyss, rank, variant } = params
-    return yield* buildActor(undefined, kind, hunt, accent, dungeon, wing, cave, rift, abyss, rank, variant)
+    return yield* buildActor({ reduced }, kind, hunt, accent, dungeon, wing, cave, rift, abyss, rank, variant)
   }
   const lady = params.appearance === 'woman'
   const dwarf = params.dwarf === true
@@ -2320,7 +2337,7 @@ export function* prepareActor(kind, params = {}, existing) {
   try {
     patterns.attach(body, distant
       ? yield* stageDistantOutfit(lady, weapon, armor, elf, dwarf)
-      : yield* stageOutfit(kind, weapon, armor))
+      : yield* stageOutfit(kind, weapon, armor, reduced))
     yield
     patterns.attach(face, distant
       ? yield* stageHead(false, false)
@@ -2328,7 +2345,7 @@ export function* prepareActor(kind, params = {}, existing) {
     yield
     const style = !distant && inlayStyle(params)
     if (style && !patterns.has(style.key)) yield* stageInlay(style)
-    if (!existing) return yield* buildActor({ body: body.geometry, head: face.geometry, params }, kind)
+    if (!existing) return yield* buildActor({ body: body.geometry, head: face.geometry, params, reduced }, kind)
     existing.animate(0, 0, params)
     return existing
   } finally {
@@ -2347,6 +2364,7 @@ function* stageOutfit(
   kind,
   weapon,
   armor,
+  reduced = false,
   hunt,
   accent,
   dungeon,
@@ -2357,9 +2375,10 @@ function* stageOutfit(
   rank = 0,
   sailor = false,
 ) {
-  const key = outfitKey(kind, weapon, armor, hunt, dungeon, wing, cave, rift, abyss, rank, sailor)
+  const key = outfitKey(kind, weapon, armor, hunt, dungeon, wing, cave, rift, abyss, rank, sailor) +
+    (reduced ? '-reduced' : '')
   if (patterns.has(key)) return patterns.get(key)
-  const g = new Suit(rigNames(kind === 'mage', abyss))
+  const g = new Suit(rigNames(kind === 'mage', abyss), reduced)
   const north = kind === 'cantor' || kind === 'frost'
   if (north || kind === 'kiln' || kind === 'azra' || kind === 'vessa' || Object.hasOwn(residents, kind)) {
     if (north) northernSuit(g, kind === 'cantor', cloak, torso, limbs)
@@ -2540,6 +2559,7 @@ export function createActor(...args) {
 }
 
 function* buildActor(initial, kind, hunt, accent, dungeon, wing, cave, rift, abyss, rank = 0, variant) {
+  const reduced = initial?.reduced ?? false
   if (kind === 'warden' && variant === 'hadrun') return hadrun(Suit, surface)
   if (kind === 'wraith' && variant === 'hound') return mirrorHound(Suit, surface)
   const solar = kind === 'warden' && (variant === 'kiln' || variant === 'azra')
@@ -2569,6 +2589,7 @@ function* buildActor(initial, kind, hunt, accent, dungeon, wing, cave, rift, aby
       solar || choir || frost || bride ? variant : kind,
       0,
       0,
+      reduced,
       hunt,
       accent,
       dungeon,
@@ -2710,7 +2731,7 @@ function* buildActor(initial, kind, hunt, accent, dungeon, wing, cave, rift, aby
           model,
           distant
             ? finishNow(stageDistantOutfit(lady, tier(weapon), tier(armor), elf, dwarf))
-            : outfit(kind, tier(weapon), tier(armor)),
+            : outfit(kind, tier(weapon), tier(armor), reduced),
         )
         gaze.material = haloMaterial(order ? vestures[order][1] : jewels[tier(armor)][0])
         equipped = next

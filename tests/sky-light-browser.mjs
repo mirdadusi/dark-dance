@@ -23,7 +23,7 @@ try {
   )
   await page.goto(server.resolvedUrls.local[0] + 'light.html')
 
-  const { samples, frames, transit, error } = await page.evaluate(async () => {
+  const { samples, frames, transit, tiers, error } = await page.evaluate(async () => {
     const T = await import('/@id/three')
     const { skyCycle } = await import('/src/render/sky-cycle.js')
     const { cloudAlong, cloudGLSL } = await import('/src/render/sky-clouds.js')
@@ -31,7 +31,8 @@ try {
     const renderer = new T.WebGLRenderer()
     const scene = new T.Scene()
     const camera = new T.PerspectiveCamera(42, 1, 0.1, 150)
-    const sky = panorama(scene, new T.DirectionalLight())
+    const settings = { mobile: true, quality: 1 }
+    const sky = panorama(scene, new T.DirectionalLight(), settings)
     const clear = { kind: 'clear', intensity: 0, flash: 0 }
     const storm = { kind: 'storm', intensity: 1, flash: 0 }
 
@@ -122,14 +123,43 @@ try {
     }
     paint(transit.time, clear, skyTarget, scene)
     transit.brightness = brightness(transit.ray)
+
+    // Keep the cloud transit, camera and light fixed across live settings
+    // changes. Mobile Low can soften the silver lining, but the cloud must
+    // still hide the sun without compiling a second panorama program.
+    const readSky = () => {
+      const pixels = new Uint8Array(size * size * 4)
+      renderer.readRenderTargetPixels(skyTarget, 0, 0, size, size, pixels)
+      return pixels
+    }
+    const reference = readSky()
+    const programs = renderer.info.programs.length
+    const tiers = [[true, 0.75], [true, 0.6], [false, 0.75], [true, 1]].map(([mobile, quality]) => {
+      Object.assign(settings, { mobile, quality })
+      paint(transit.time, clear, skyTarget, scene)
+      const image = readSky()
+      let difference = 0
+      for (let i = 0; i < image.length; i++) difference += Math.abs(image[i] - reference[i])
+      return {
+        mobile, quality, difference: difference / (size * size * 3),
+        disc: brightness(transit.ray), extraPrograms: renderer.info.programs.length - programs,
+      }
+    })
     const error = renderer.getContext().getError()
     pixel.dispose()
     skyTarget.dispose()
     renderer.dispose()
-    return { samples, frames, transit, error }
+    return { samples, frames, transit, tiers, error }
   })
   assert.deepEqual(errors, [])
   assert.equal(error, 0)
+  for (const tier of tiers) {
+    assert.equal(tier.extraPrograms, 0)
+    if (tier.mobile && tier.quality < 1) {
+      assert.ok(tier.difference > 0 && tier.difference < 3, JSON.stringify(tier))
+      assert.ok(Math.abs(tier.disc - transit.brightness) < 0.04, JSON.stringify(tier))
+    } else assert.equal(tier.difference, 0)
+  }
   let worst = 0
   for (const s of samples) {
     assert.ok(Math.abs(s.cpu - s.cloud) < 1e-6, JSON.stringify(s))

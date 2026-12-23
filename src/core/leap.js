@@ -4,9 +4,9 @@ const flight = 0.74
 
 // The client only requests takeoff. Both simulation and poses evaluate the
 // same trajectory on realm time, even if an intermediate packet is missing.
-export function liftAt(time, p) {
-  if (p.leap == null || p.hp <= 0 || p.gust) return 0
-  const t = (time - p.leap) / flight
+export function liftAt(time, p, takeoff = p.leap) {
+  if (takeoff == null || p.hp <= 0 || p.gust) return 0
+  const t = (time - takeoff) / flight
   return t > 0 && t < 1 ? peak * 4 * t * (1 - t) : 0
 }
 export const airborne = (w, p) => liftAt(w.time, p) > 0.72

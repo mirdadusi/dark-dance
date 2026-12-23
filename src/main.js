@@ -23,6 +23,8 @@ import { climate, skyNames } from './world/climate.js'
 import { controlChannel } from './net/control-channel.js'
 import { decodeEffects } from './net/packed.js'
 import { readState } from './net/stream.js'
+import { motionPrediction, castPreview } from './client/prediction.js'
+import { reconnect } from './net/reconnect.js'
 import { elderTalk, elderJournal, rankSummary, ascentPanel, riverside, riverGoal } from './client/echoes.js'
 import { elderAt } from './core/pilgrimage.js'
 import { caveAt, fallAt, elders, FALLS } from './world/caverns.js'
@@ -37,7 +39,7 @@ import {
   destination,
 } from './client/districts.js'
 import { BUILDINGS } from './world/houses.js'
-import { walkGuide } from './world/paths.js'
+import { planWalk } from './client/walk-planner.js'
 import { storyJournal, dialogue } from './client/story-ui.js'
 import { activeStory, speakers, speakerAt } from './world/stories.js'
 import { passerby, streetPeople } from './world/streets.js'
@@ -127,6 +129,8 @@ import './client/atlas/horizon.css'
 import './client/styles/shores.css'
 import { SITES, river } from './world/land.js'
 import './client/styles/arena.css'
+import './client/touch-layout.css'
+import { touchLayout } from './client/touch-layout.js'
 import { firstSteps } from './client/first-steps.js'
 import { duelObjective, duelPanel, duelKey } from './client/arena-ui.js'
 import { inArena } from './world/arena.js'
@@ -150,6 +154,7 @@ let townMap = -1,
 let selected = 0,
   selectedRift = 0
 let token = null
+let cancelReconnect
 const realms = () => read('realms') || {}
 const icons = {
   Backpack,
@@ -216,12 +221,17 @@ const prefs = {
 }
 const governor = adaptiveGraphics()
 const performanceReport = frameReport()
+// The Android shell can span multiple hosted releases. Use only the public
+// bundle fingerprint when identifying a web build in a tester's screenshot.
+const revision = new URL(import.meta.url).pathname.match(/-([\w-]{8})\.js$/)?.[1]
 function recentFrames() {
   const report = performanceReport.read()
   if (!report || !state.world) return ''
   const { width, height } = $('#realm')
   return `<small id="frameReport">${tr('game.recentPlay')} ` + report.fps + ` ${tr('game.fpsLongestFrame')} ` +
-    report.worst + ' ms · ' + width + ' × ' + height + ' px</small>'
+    report.worst + ' ms · ' + width + ' × ' + height + ' px<br>' +
+    tr('game.sessionFrames', performanceReport.session()) + '<br>' +
+    tr('game.frameTails', performanceReport.tails()) + '</small>'
 }
 const graphics = { mobile: device.mobile, shadow: prefs.shadow, resolution: prefs.resolution, quality: governor.reset(prefs.quality) }
 const newMage = () => (prefs.appearance === 'woman' ? 'woman' : 'man')
@@ -324,6 +334,7 @@ const actions = allSkills.map((s, i) => {
   return el
 })
 decorate()
+const touch = device.mobile ? touchLayout({ actions, read, save }) : null
 titleLabel()
 volume(prefs.volume, false)
 const bridge = nativeBridge(window, (values) => {
@@ -340,7 +351,18 @@ const exchange = createExchange(
   toast,
   decorate,
 )
-const control = controls(state, open, back)
+let motion = motionPrediction(), transmit = controlChannel()
+const anticipation = castPreview()
+const control = controls(state, open, back, spell => {
+  const hero = self()
+  if (!online() || !hero || hero.hp <= 0 || hero.frozen > 0 || hero.gust || state.world.won) return
+  const skill = spellFor(hero, spell)
+  if (skill && !hero.cd[spell] && hero.mp >= skill.cost && hero.level >= skill.level)
+    anticipation.press(spell, performance.now())
+}, () => {
+  anticipation.clear()
+  sendControls({x:0, z:0, cast:-1})
+}, anticipation.cancelUnsent)
 const lessons = firstSteps(read, save, toast)
 let lastDuelKey
 const send = (data) => {
@@ -408,9 +430,12 @@ function settingsBody() {
     `<label>${tr('game.adaptiveResolution')} <input type="checkbox" id="adaptive" ` +
     (prefs.adaptive ? 'checked' : '') +
     `></label><small>${tr('game.reduceRenderingWorkDuringSlowdownsAnd')}</small>` +
+    (device.mobile ? `<small>${tr('game.lowStartup')}</small>` : '') +
     recentFrames() +
-    '<small id="clientBuild">' + tr('game.buildInfo', clientBuild(navigator.userAgent)) + '</small>' +
+    '<small id="clientBuild">' + tr('game.buildInfo', clientBuild(navigator.userAgent)) +
+    (revision ? ' · ' + revision : '') + '</small>' +
     (device.native ? cmd('nativeSettings', tr('game.deviceSettingsHaptics'), 'framed') : '') +
+    (touch?.settings() ?? '') +
     control.padSettings() +
     cmd('privacy', tr('game.privacySafety'), 'framed') +
     (device.native ? '' : cmd('full', tr('game.toggleFullscreen'), 'framed')) +
@@ -994,6 +1019,7 @@ function open(key, returnTo = '') {
     state.view.portrait.show($('#speaker'), npc.kind)
   }
   if (key === 'settings') {
+    touch?.mount(panel)
     $('#volume').oninput = (e) => volume(+e.target.value)
     $('#quality').onchange = (e) => {
       prefs.quality = +e.target.value
@@ -1145,12 +1171,15 @@ function deleted(name) {
   else toast(tr('game.accountDeleted'), tr('game.yourPublicCharactersAndAccountWere'))
 }
 function disconnect() {
+  cancelReconnect?.()
+  cancelReconnect = null
+  put('#loadText', tr('shell.enteringTheVale'))
   social.clear()
   market.reset()
   exchange.reset()
   const ws = socket
   socket = null
-  ws?.close()
+  ws?.close(1000)
 }
 function home(message = '') {
   lastHudWorld = null
@@ -1256,10 +1285,12 @@ async function play(w, me, code) {
     await state.view.arrive(w, me, online())
   } catch (error) {
     console.error(error)
-    if (session === socket) home(tr('game.couldNotOpenTheVale'))
+    if (session === socket && !cancelReconnect) home(tr('game.couldNotOpenTheVale'))
     return
   }
-  if (session !== socket || !state.world) return
+  // A cut during arrival cancels its renderer work. Keep the reconnect
+  // overlay up while the closed socket waits for a new baseline.
+  if (session !== socket || !state.world || cancelReconnect) return
   state.loading = false
   show('#loading', false)
   frameTime = performance.now()
@@ -1311,9 +1342,10 @@ async function connect(create, importedToken, account) {
     ws.send(
       JSON.stringify(
         account
-          ? { ...account, ...mageLook(prefs), stream: 2, packed: 1 }
+          ? { ...account, ...mageLook(prefs), stream: 2, packed: 1, reconnect: 1 }
           : {
               type: 'join',
+              partyStream: 3,
               conduct: true,
               name: prefs.onlineName || prefs.name,
               ...mageLook(prefs),
@@ -1329,6 +1361,11 @@ async function connect(create, importedToken, account) {
       ws.onopen = null
     }
   }
+  listen(ws, url, !!account, deadline)
+}
+
+function listen(ws, url, citizen, deadline) {
+  let ticket
   ws.onmessage = (e) => {
     if (socket !== ws) return
     const m = JSON.parse(e.data)
@@ -1364,6 +1401,7 @@ async function connect(create, importedToken, account) {
       return mountRoster($('#panel'), m, data => ws.send(JSON.stringify(data)))
     }
     if (m.type === 'welcome') {
+      ticket = m.ticket
       state.accountName = m.accountName
       state.characterSlot = m.characterSlot ?? 0
       clearTimeout(deadline)
@@ -1371,6 +1409,9 @@ async function connect(create, importedToken, account) {
       state.invite = m.invite
       state.publicOrigin = m.publicOrigin
       transmit = controlChannel()
+      motion = motionPrediction()
+      anticipation.clear()
+      motion.snapshot(m.world, m.id, 0, performance.now())
       state.capacity = m.capacity || 4
       play(m.world, m.id, m.code)
     }
@@ -1380,6 +1421,8 @@ async function connect(create, importedToken, account) {
       decodeEffects(m)
       m.world = readState(before, m, state.me)
       state.world = m.world
+      motion.snapshot(m.world, state.me, m.ack, performance.now())
+      anticipation.receive(m.ack, m.events, state.me)
       const now = self()
       if (isFighter(m.world, now) && !isFighter(before, prev)) open('')
       if (
@@ -1416,7 +1459,12 @@ async function connect(create, importedToken, account) {
         (prev.quests.join() !== now.quests.join() || villagerAt(now) !== villagerAt(prev))
       )
         repaint()
-      if (!document.hidden) queue.push(...m.events)
+      // State updates continue through arrival. Old impacts and wind-ups
+      // would all play on the first frame and obscure current attacks.
+      if (!document.hidden) {
+        for (const event of m.events)
+          if (!state.loading || !arrivalTransient.has(event.type)) queue.push(event)
+      }
       if (
         state.panel === 'book' &&
         (prev.hues.join() !== now.hues.join() ||
@@ -1469,14 +1517,35 @@ async function connect(create, importedToken, account) {
       if (state.panel === 'gear' && (prev.weapon !== now.weapon || prev.armor !== now.armor)) open('gear')
     }
   }
-  ws.onclose = () => {
+  ws.onclose = ({ code }) => {
     clearTimeout(deadline)
-    if (socket === ws)
-      home(
-        account
-          ? tr('game.connectionLostSignBackInTo')
-          : tr('game.partyDisconnectedCreateAPartyOr'),
-      )
+    if (socket !== ws) return
+    const lost = () => home(tr(citizen ? 'game.connectionLostSignBackInTo' : 'game.partyDisconnectedCreateAPartyOr'))
+    if (!state.code || !(citizen ? ticket : token) || ![1001, 1006, 1011, 1012, 1013].includes(code))
+      return lost()
+    // Keep the closed socket installed until the replacement has a fresh
+    // baseline. Inputs cannot leak across the two network sessions.
+    state.loading = true
+    state.guide = state.departure = null
+    queue.length = 0
+    social.clear()
+    market.reset()
+    exchange.reset()
+    open('')
+    state.view?.clearActors()
+    put('#loadText', tr('game.reconnecting'))
+    show('#loading', true)
+    const request = citizen
+      ? { type: 'resume', ticket }
+      : { type: 'join', code: state.code, token, partyStream: 3 }
+    cancelReconnect = reconnect(url, request, (next, welcome) => {
+      cancelReconnect = null
+      if (socket !== ws) return next.close(1000)
+      put('#loadText', tr('shell.enteringTheVale'))
+      socket = next
+      listen(next, url, citizen)
+      next.onmessage(welcome)
+    }, lost)
   }
 }
 function repaint() {
@@ -1495,8 +1564,7 @@ function startWalk(goal) {
   const p = self()
   if (Math.hypot(p.x - goal.x, p.z - goal.z) <= goal.range)
     return toast(goal.name, tr('game.youAreHereUseTTo'))
-  state.guide = walkGuide(p, goal, goal.range, goal.name)
-  if (!state.guide) toast(tr('game.noClearPath'), tr('game.moveToTheStreetAndTry'))
+  planWalk(state, goal, () => toast(tr('game.noClearPath'), tr('game.moveToTheStreetAndTry')))
 }
 function toRift(i) {
   const p = self(),
@@ -1733,14 +1801,21 @@ document.addEventListener('visibilitychange', () => {
     control.reset()
   }
 })
-let transmit = controlChannel()
+function sendControls(input) {
+  if (!online() || socket?.readyState !== WebSocket.OPEN || socket.bufferedAmount >= 64000) return
+  const now = performance.now()
+  if (!transmit(input, now)) return
+  const seq = motion.sent(input, now)
+  if (input.cast >= 0) anticipation.sent(input.cast, seq)
+  socket.send(JSON.stringify({ type: 'input', ...input, seq }))
+}
 setInterval(() => {
   if (online() && socket?.readyState === WebSocket.OPEN && socket.bufferedAmount < 64000) {
-    const input = control.input()
-    if (transmit(input, performance.now())) socket.send(JSON.stringify({ type: 'input', ...input }))
+    sendControls(control.input())
   }
 }, 1000 / 30)
 
+const arrivalTransient = new Set(['attack', 'cast', 'hit', 'blink', 'fire', 'storm', 'nova', 'slam'])
 function feedback(e, events) {
   // The Hunt journal is still live. Keep distant hunt banners and sounds
   // out of dungeon rooms where they mask the next attack or station cue.
@@ -2030,7 +2105,7 @@ function hud() {
     : ''
   put('#hint', tip)
   show('#hint', !interact && !!tip && $('#tip').hidden)
-  if (performance.now() - mapAt > 75) {
+  if (performance.now() - mapAt > (graphics.mobile && graphics.quality < 1 ? 150 : 75)) {
     const f = FALLS[fallAt(p)]
     const wash =
       room < 0 ? 0.22 * Math.max(0, 1 - Math.abs(p.x - river(p.z)) / 9) : caveAt(p.x) >= 0 ? 0.12 : 0
@@ -2098,16 +2173,26 @@ function frame(now) {
   const events = queue.splice(0)
   if (!state.panel && !state.chat) bridge.feedback(events, state.me, now)
   for (const e of events) feedback(e, events)
-  state.view.render(state.world, state.me, dt, events, control.hover, online())
+  const gesture = anticipation.read(now)
+  state.view.render(state.world, state.me, dt, events, control.hover, online(),
+    online() ? motion.position(now) : undefined, gesture)
+  // The slot highlights on the same frame as the local opening pose.
+  // Reserve mana bars and cooldown shading for the host response.
+  if (preparing !== gesture?.spell) {
+    actions[preparing]?.removeAttribute('data-preparing')
+    preparing = gesture?.spell
+    actions[preparing]?.setAttribute('data-preparing', '')
+  }
   // Overlay data changes with the simulation. Avoid repeating DOM work
   // on every display refresh between packets, especially on ProMotion.
-  if (!online() || state.world !== lastHudWorld || events.length || now - hudAt >= 50) {
+  const low = graphics.mobile && graphics.quality < 1
+  if (events.length || now - hudAt >= (low ? 66 : 50) || (!low && (!online() || state.world !== lastHudWorld))) {
     hud()
     lastHudWorld = state.world
     hudAt = now
   }
 }
-let lastHudWorld, hudAt = 0
+let lastHudWorld, preparing, hudAt = 0
 requestAnimationFrame(frame)
 if (import.meta.env.PROD && 'serviceWorker' in navigator && location.protocol === 'https:') {
   navigator.serviceWorker.register('./vale-worker.js', { scope: './' }).catch(() => {})
@@ -2116,4 +2201,6 @@ const route = new URLSearchParams(location.search)
 if (route.get('delete') === '1') open('deleteAccount', 'realmGate')
 else if (route.get('privacy') === '1') open('privacy', 'realmGate')
 else if (invited || hostKey || route.get('online') === '1') open('coop')
-else if (route.get('menu') !== '1') open('realmGate')
+else open(route.get('menu') === '1' ? '' : 'realmGate')
+// Page load can precede the localized UI. Signal only after mounting the initial route.
+document.documentElement.dataset.startup = 'ready'

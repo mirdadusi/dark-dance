@@ -76,20 +76,38 @@ export function nativeBridge(win, apply) {
 // A long interruption (e.g. backgrounding) is never treated as GPU pressure.
 export function adaptiveGraphics() {
   const levels = [0.6, ...qualities]
-  let ceiling, index, elapsed, frames, smooth, cooldown, capped, stalls
+  let ceiling, index, elapsed, frames, smooth, cooldown, capped, stalls, freezes, sinceHitch
   function reset(quality) {
     ceiling = index = levels.indexOf(quality)
     if (index < 0) ceiling = index = 2
-    elapsed = frames = smooth = capped = stalls = 0
+    elapsed = frames = smooth = capped = stalls = freezes = 0
     cooldown = 1.5
+    sinceHitch = Infinity
     return levels[index]
   }
   function sample(delta) {
-    if (!Number.isFinite(delta) || delta <= 0 || delta > 0.5) {
-      elapsed = frames = smooth = capped = stalls = 0
+    if (!Number.isFinite(delta) || delta <= 0 || delta > 2) {
+      elapsed = frames = smooth = capped = stalls = freezes = 0
       cooldown = 1
+      sinceHitch = Infinity
       return
     }
+    // Exclude one isolated interruption from the FPS estimate. A second
+    // within four seconds is pressure even if smooth frames separate them.
+    sinceHitch += delta
+    if (delta >= 0.25) {
+      smooth = 0
+      const recurring = sinceHitch <= 4 && cooldown <= 0
+      sinceHitch = 0
+      if (++freezes >= 3 || recurring) {
+        freezes = frames = elapsed = capped = stalls = 0
+        cooldown = 3
+        sinceHitch = Infinity
+        if (index > 0) return levels[--index]
+      } else cooldown = Math.max(0, cooldown - Math.min(delta, 0.25))
+      return
+    }
+    freezes = 0
     if (cooldown > 0) {
       cooldown -= delta
       return
@@ -128,7 +146,7 @@ export function renderScale(quality, width, height, dpr, mobile, percent = 100) 
       ? 1350000
       : quality >= 0.75
       ? 810000
-      : 540000
+      : 340000
     : quality >= 2
     ? 6000000
     : quality >= 1.25

@@ -11,9 +11,13 @@ Open the repository root in VS Code. In **Vaultbench → Projects → Velthrain*
 
 Earlier releases used **Dark Dance**. The [title decision](../evidence/names.md) explains the change. Keep the existing `DD-` requirement numbers and [save locations](../guide/platforms.md) when working from the [Velthrain repository](https://github.com/mirdadusi/velthrain).
 
+**Performance and responsiveness · 0.32.0 candidate** brings the executable examples to 143 across 70 requirements. Start with [DD-070](../requirements/DD-070-responsiveness.md), [client and server timing](../guide/frame-time.md) and [the verification report](../evidence/responsiveness-032.md).
+
 **Safe Return to the Vale · 0.31.0** has 140 executable examples across 69 requirements. Open the [guide to returning players](../guide/safe-return.md), [local test record](../evidence/safe-return.md) and [title study](../evidence/names.md).
 
 **Words of the Vale · 0.30.0** Start with [languages, travel and counterplay](../guide/languages.md) and [the verification report](../evidence/words.md). For earlier milestones see [character slots and duels](../guide/cinder-ring.md) and [their tests](../evidence/cinder-ring.md). Follow [a displayed frame](../guide/frame-time.md), the [comparison and limits](../evidence/steady-stride.md) or the [previous release](../evidence/nail-for-the-sky.md). To run one, open its Markdown file and choose **Terminal → Run Task → Velthrain · Run open requirement**.
+
+**Review of 0.31.0** · [Server and device responsibilities, performance and release decisions](../guide/review-031.md) · [Reproduction steps](../evidence/architecture-031-replay.md)
 
 **Reviews of 0.30.0** · [Architecture, game design and mobile versions](../guide/review-030.md) · [Trademark and licensing review](../guide/commercial-readiness.md)
 
@@ -25,7 +29,7 @@ Board the cliff railway in Yewbridge, [Mireth](../design/mireth.md) for [Othrys]
 
 The ferry to Eirn, barge to Orsava and icebreaker to Norrveil are open. Find all three routes in **World Map → Atlas** outdoors in the Vale. For [Selka](../design/selka.md), take the ferry to Eirn and use the cutter in Gullwatch. For [Dhoram](../design/dhoram.md), take the barge to Orsava and ride the freight cage in Veyra. For [Lethra](../design/lethra.md), board the ice skiff in Skallvik, Norrveil.
 
-**Capacity.** Public admission stays at 200. Read the [0.16 host test](../evidence/drowned-horizon.md) for the measured ceiling and the first missed stage.
+**Capacity.** Public admission stays at 200. Compare the [separate generator results](../evidence/responsiveness-032.md) with the [0.16 host test](../evidence/drowned-horizon.md).
 
 | Question | Specification |
 | --- | --- |

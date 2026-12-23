@@ -46,7 +46,11 @@ try {
       filter: path => !/(^|\/)(\.DS_Store|xcuserdata|DerivedData|build|\.env(\..*)?|local\.properties|.*\.(aab|apks|apk|pfx|jks|keystore|mobileprovision|p12|key|pem|mage\.json|dd-world\.json.*))$/.test(path),
     })
   }
-  for (const file of ['Velthrain-Android-debug.apk', 'Velthrain-iOS-Simulator.zip']) {
+  // A web candidate can precede both signed mobile builds. Never mix a
+  // previous test client's binaries into an explicitly web-only package.
+  const clients = process.argv.includes('--web-only') ? [] :
+    ['Velthrain-Android-debug.apk', 'Velthrain-iOS-Simulator.zip']
+  for (const file of clients) {
     const entry = join('mobile-builds', file)
     if (existsSync(entry)) cpSync(entry, join(game, entry))
   }

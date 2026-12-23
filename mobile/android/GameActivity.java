@@ -32,6 +32,12 @@ public final class GameActivity extends Activity {
     private static final String GAME = ORIGIN + "/velthrain/";
     private static final String PRIVACY = GAME + "privacy.html";
     private static final String SUPPORT = "mailto:mirda.dusi@gmail.com";
+    // Older pages have no explicit startup state. A new page may already contain
+    // a retry button while the real menu is still being prepared.
+    private static final String STARTUP_STATE =
+            "(function() { var state = document.documentElement.dataset.startup;" +
+            "if (state !== undefined) return state;" +
+            "return document.querySelector('#panel button, #play:not([hidden])') ? 'ready' : 'loading'; })()";
     private static final int OPEN = 1, SAVE = 2;
     private static final int INK = 0xff071017, GOLD = 0xffe4c384;
     private WebView game;
@@ -48,7 +54,10 @@ public final class GameActivity extends Activity {
     private final DeviceSettings device = new DeviceSettings();
     private AlertDialog sheet;
     private long lastHaptic;
-    private final Runnable timeout = () -> fail("The realm took too long to respond.");
+    private Runnable startupProbe;
+    private final Runnable timeout = () -> fail(startupProbe == null
+            ? "The realm took too long to respond."
+            : "The game menu did not load. Check your connection and update Android System WebView.");
 
     @Override public void onCreate(Bundle state) {
         super.onCreate(state);
@@ -83,7 +92,7 @@ public final class GameActivity extends Activity {
         settings.setMixedContentMode(WebSettings.MIXED_CONTENT_NEVER_ALLOW);
         settings.setSupportZoom(false);
         settings.setUseWideViewPort(true);
-        settings.setUserAgentString(settings.getUserAgentString() + " VelthrainAndroid/0.31.0");
+        settings.setUserAgentString(settings.getUserAgentString() + " VelthrainAndroid/0.32.0");
         CookieManager.getInstance().setAcceptThirdPartyCookies(game, false);
         game.setWebViewClient(new WebViewClient() {
             @Override public boolean shouldOverrideUrlLoading(WebView w, WebResourceRequest q) {
@@ -100,8 +109,11 @@ public final class GameActivity extends Activity {
                 return true;
             }
             @Override public void onPageStarted(WebView w, String url, Bitmap icon) {
+                if (w != game || failed) return;
+                cancelProbe();
                 closeSettingsPort();
                 if (!GAME.equals(url)) fail("The realm is temporarily unavailable.");
+                else if (cover.getVisibility() != View.VISIBLE) showLoading(); // In-game language change
             }
             @Override public void onReceivedError(WebView w, WebResourceRequest q, WebResourceError e) {
                 if (q.isForMainFrame()) fail("Check your connection and try again.");
@@ -117,23 +129,19 @@ public final class GameActivity extends Activity {
                 fail("The game closed. Reopen to continue.");
                 return true;
             }
+            @Override public void onPageCommitVisible(WebView w, String url) {
+                awaitStartup(w, url);
+            }
             @Override public void onPageFinished(WebView w, String url) {
-                if (failed || !GAME.equals(url) || !GAME.equals(w.getUrl())) return;
-                w.evaluateJavascript("!!document.querySelector('#panel button, #play:not([hidden])')", ready -> {
-                    if (failed || game != w || !GAME.equals(w.getUrl())) return;
-                    if ("true".equals(ready)) {
-                        cover.removeCallbacks(timeout);
-                        cover.setVisibility(View.GONE);
-                        w.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_AUTO);
-                        if (settingsPort == null) installSettingsPort(w);
-                        w.requestFocus();
-                    } else fail("The game could not start. Check your WebView and try again.");
-                });
+                awaitStartup(w, url);
             }
         });
         game.setWebChromeClient(new WebChromeClient() {
             @Override public void onProgressChanged(WebView w, int progress) {
-                if (!failed) loading.setProgress(progress, true);
+                if (!failed && w == game && cover.getVisibility() == View.VISIBLE) {
+                    loading.setIndeterminate(progress == 100);
+                    if (progress < 100) loading.setProgress(progress, true);
+                }
             }
             @Override public boolean onShowFileChooser(WebView w, ValueCallback<Uri[]> result,
                                                        FileChooserParams params) {
@@ -152,19 +160,62 @@ public final class GameActivity extends Activity {
     private void connect() {
         if (game == null) { recreate(); return; }
         failed = false;
+        showLoading();
+        game.loadUrl(GAME);
+    }
+
+    private void showLoading() {
         game.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS);
+        cover.setVisibility(View.VISIBLE);
         retry.setVisibility(View.GONE);
+        loading.setIndeterminate(false);
         loading.setProgress(0);
         loading.setVisibility(View.VISIBLE);
         message.setText("Entering the Ashen Vale…");
         cover.removeCallbacks(timeout);
         cover.postDelayed(timeout, 35000);
-        game.loadUrl(GAME);
+    }
+
+    // Document loading can finish before the game module runs. Keep one check
+    // in flight per navigation and never extend the original launch deadline.
+    private void awaitStartup(WebView w, String url) {
+        if (startupProbe != null || failed || game != w || cover.getVisibility() != View.VISIBLE
+                || !GAME.equals(url) || !GAME.equals(w.getUrl())) return;
+        startupProbe = new Runnable() {
+            private boolean current() {
+                return startupProbe == this && game == w && !failed && GAME.equals(w.getUrl());
+            }
+            @Override public void run() {
+                if (!current()) return;
+                w.evaluateJavascript(STARTUP_STATE, result -> {
+                    if (!current()) return;
+                    boolean ready = "\"ready\"".equals(result);
+                    if (!ready && !"\"error\"".equals(result)) {
+                        cover.postDelayed(this, 200);
+                        return;
+                    }
+                    // A web error has its own recovery controls but needs no native privileges.
+                    cancelProbe();
+                    cover.removeCallbacks(timeout);
+                    cover.setVisibility(View.GONE);
+                    w.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_AUTO);
+                    if (ready && settingsPort == null) installSettingsPort(w);
+                    w.requestFocus();
+                });
+            }
+        };
+        startupProbe.run();
+    }
+
+    private void cancelProbe() {
+        if (startupProbe != null) cover.removeCallbacks(startupProbe);
+        startupProbe = null;
     }
 
     private void fail(String why) {
         if (failed || isDestroyed()) return;
         failed = true;
+        cancelProbe();
         closeSettingsPort();
         if (game != null) game.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS);
         cover.removeCallbacks(timeout);
@@ -395,6 +446,7 @@ public final class GameActivity extends Activity {
     @Override protected void onPause() { if (game != null) game.onPause(); super.onPause(); }
     @Override protected void onResume() { super.onResume(); if (game != null) game.onResume(); }
     @Override protected void onDestroy() {
+        cancelProbe();
         cover.removeCallbacks(timeout);
         closeSettingsPort();
         if (chooser != null) chooser.onReceiveValue(null);

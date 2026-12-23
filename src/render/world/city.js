@@ -1,10 +1,11 @@
-import { Group } from 'three'
+import { Group, Sphere } from 'three'
 import { finishNow } from '../slices.js'
 import { people } from '../actors/people.js'
 import { breakables, REPAIR_SECONDS } from '../../core/breakables.js'
 import { BUILDINGS } from '../../world/houses.js'
 import { lantern } from './village.js'
-import { createActor, stageResident } from '../actors/actors.js'
+import { stageResident } from '../actors/actors.js'
+import { lightScenery } from './visibility.js'
 import { residentFade } from '../camera.js'
 import { wards } from '../../world/plan.js'
 import { flyingButtresses, lanternTower } from './skyline.js'
@@ -538,8 +539,10 @@ function workingPose(actor, kind) {
   }
 }
 
-export function streetLife(scene) {
+export function streetLife(scene, settings) {
   const actors = []
+  const bounds = new Sphere(undefined, 2.5)
+  const stage = (i) => stageResident(streetPeople[i].kind, { reduced: lightScenery(settings) })
   // Keep the architecture cache independent of the staggered creation
   // of residents. Hide the whole street in one operation below ground.
   const residents = new Group()
@@ -573,7 +576,7 @@ export function streetLife(scene) {
       break
     }
   }
-  function update(x, z, t, world, eye) {
+  function update(x, z, t, world, eye, frustum) {
     started = true
     const dt = Math.max(0, Math.min(0.1, t - last))
     last = t
@@ -600,12 +603,16 @@ export function streetLife(scene) {
       if (age >= 0 && age < 1.7 && prop && Math.abs(x - prop.x) < 27 && Math.abs(z - prop.z) < 27)
         impacts.push({ ...prop, age })
     }
-    for (const [i, person] of streetPeople.entries()) {
+    for (const i of streetPeople.keys()) {
       const p = streetPosition(i, time)
       const velocity = p.velocity
       const distance2 = (x - p.x) ** 2 + (z - p.z) ** 2
+      // Keep schedules, nearby interactions and offscreen rig staging live.
+      // A detached bystander skips animation, skeleton upload and matrix walks.
+      bounds.center.set(p.x, 1.1, p.z)
       const visible =
         !p.resting && distance2 < 21 ** 2 &&
+        (!frustum || distance2 <= 4 ** 2 || frustum.intersectsSphere(bounds)) &&
         (p.x - eye.x) ** 2 + (p.z - eye.z) ** 2 + (eye.y - 1) ** 2 > 2.7 ** 2
       if (!visible) {
         if (actors[i]) {
@@ -632,7 +639,7 @@ export function streetLife(scene) {
         budget--
         if (preview?.i === i && pending !== preview) dress(i, finishNow(preview.work))
         else if (pending?.i === i) while (pending) tailor()
-        else dress(i, createActor(person.kind))
+        else dress(i, finishNow(stage(i)))
       }
       const actor = actors[i]
       actor.lastNear = t
@@ -659,7 +666,7 @@ export function streetLife(scene) {
       if (!pending && candidate != null)
         pending = preview?.i === candidate
           ? preview
-          : { i: candidate, work: stageResident(streetPeople[candidate].kind) }
+          : { i: candidate, work: stage(candidate) }
       if (pending && nearest < 21 ** 2) {
         const end = performance.now() + 1.25
         do tailor()
@@ -681,7 +688,7 @@ export function streetLife(scene) {
   let preview
   function* prime(x, z, startup = false) {
     let candidate, nearest = 21 ** 2
-    for (const [i] of streetPeople.entries()) {
+    for (const i of streetPeople.keys()) {
       const p = streetPosition(i, time)
       const distance = (x - p.x) ** 2 + (z - p.z) ** 2
       if (p.resting || distance >= nearest) continue
@@ -691,7 +698,7 @@ export function streetLife(scene) {
     if (candidate == null || actors[candidate]) return
     const job = pending?.i === candidate
       ? pending
-      : { i: candidate, work: stageResident(streetPeople[candidate].kind) }
+      : { i: candidate, work: stage(candidate) }
     preview = job
     try {
       while ((!startup || !started) && !actors[candidate]) {

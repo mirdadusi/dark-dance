@@ -3,13 +3,13 @@ import { cloudGLSL } from './sky-clouds.js'
 // Everything is evaluated on a world direction. There is no seam behind the
 // viewer, and turning the camera never drags the illumination along with it.
 export const skyFragment = `
-varying vec2 uvSky;
+varying vec3 skyDirection;
 uniform vec3 mist, lightDir;
-uniform vec2 crop, electric;
-uniform mat3 orientation;
+uniform vec2 electric;
 uniform sampler2D cloudNoise, flashMap;
 uniform vec4 front;
 uniform float daylight, eclipse, twilight, lunar, spin;
+uniform bool singleCloudProbe;
 
 ${cloudGLSL}
 
@@ -65,7 +65,7 @@ vec3 body(vec3 sky,vec3 ray,float distanceToLight,vec3 tint,float elevation) {
 }
 
 void main(){
-  vec3 ray=normalize(orientation*vec3((uvSky*2.-1.)*crop,-1.));
+  vec3 ray=normalize(skyDirection);
   float y=max(.0,ray.y);
   float dst=length(ray-lightDir);
   float forward=max(.0,dot(ray,lightDir));
@@ -75,7 +75,8 @@ void main(){
   vec3 tint=mix(vec3(1.,.91,.73),vec3(1.,.36,.108),warm);
   tint=mix(tint,vec3(.39,.58,.96),lunar);
   tint=mix(tint,vec3(1.,.13,.052),front.z);
-  vec3 zenith=mix(nightSky(ray),vec3(.016,.061,.142),smoothstep(.0,.68,daylight));
+  vec3 zenith=vec3(.016,.061,.142);
+  if(daylight<.68) zenith=mix(nightSky(ray),zenith,smoothstep(.0,.68,daylight));
   vec3 low=mix(vec3(.044,.075,.126),vec3(.335,.455,.54),daylight);
   low=mix(low,vec3(.52,.173,.06),twilight*.72);
   low=mix(low,vec3(.34,.042,.032),front.z*.77);
@@ -85,14 +86,16 @@ void main(){
   sky*=1.-.61*eclipse;
   sky=body(sky,ray,dst,tint,elev);
 
-  // Approximate light transport through a deep deck. Two samples towards
-  // the source darken the leeward side and leave warm, broken silver edges.
+  // Sample towards the source for sunlit edges. Mobile Low samples the
+  // weighted centre of both probes, keeping all four noise layers so the
+  // sun still disappears behind exactly the same cloud as the key light.
   vec2 p=cloudPlane(ray);
   float mass=cloudMass(ray);
   vec2 toward=(lightDir.xz-ray.xz*lightDir.y/max(.24,y))*.067;
-  float edgeA=cloudField(p+toward*.31);
-  float edgeB=cloudField(p+toward);
-  float sunward=.58*edgeA+.42*edgeB+.158*front.x+.032*(1.-y);
+  float sunward;
+  if(singleCloudProbe) sunward=cloudField(p+toward*(.58*.31+.42));
+  else sunward=.58*cloudField(p+toward*.31)+.42*cloudField(p+toward);
+  sunward+=.158*front.x+.032*(1.-y);
   float scatter=1.-smoothstep(.435,.648,sunward);
   float back=pow(forward,13.)*elev;
   float rim=(.32+.68*scatter)*exp(-4.3*abs(mass-.42));

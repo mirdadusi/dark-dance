@@ -2,7 +2,7 @@ import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { present } from '../src/render/presentation.js'
 import { frameReport } from '../src/client/frame-report.js'
-import { shadowClock, labelScale, shadowSize } from '../src/render/frame-budget.js'
+import { shadowClock, labelScale, shadowSize, lightBudget } from '../src/render/frame-budget.js'
 import { adaptiveGraphics, renderScale } from '../src/client/mobile-runtime.js'
 
 test('A turning mage never overshoots, stops on lost delivery, and snaps on resume or rewind', () => {
@@ -73,4 +73,36 @@ test('A lower tier actually lowers pixel count on Retina and 4K. Labels stay ind
   }
   assert.ok(labelScale(3840, 2160, 3) ** 2 * 3840 * 2160 <= 4_000_001)
   assert.equal(labelScale(390, 844, 3), 2)
+})
+test('Mobile Low cuts fragment lights and overlay bandwidth without changing CSS coordinates', () => {
+  assert.equal(labelScale(1280, 800, 1.5, true), 1)
+  assert.equal(labelScale(1280, 800, 1.5, false), 1.5)
+  assert.deepEqual(lightBudget({ mobile: true, quality: 0.75 }), { fires: 2, missiles: 1 })
+  for (const settings of [{ mobile: false, quality: 0.75 }, { mobile: true, quality: 1.25 }])
+    assert.deepEqual(lightBudget(settings), { fires: 4, missiles: 3 })
+})
+test('A stall stays in the session summary after the five-second window, excluding pause and background', () => {
+  const r = frameReport()
+  r.sample(0, true)
+  r.sample(250, true)
+  r.sample(650, true)
+  r.sample(700, false)
+  for (let i = 0; i <= 350; i++) r.sample(20000 + i * 20, true)
+  assert.deepEqual(r.read(), { fps: 50, worst: 20 })
+  assert.deepEqual(r.session(), { stalls: 2, longest: 400 })
+  r.reset()
+  assert.deepEqual(r.session(), { stalls: 0, longest: 0 })
+})
+test('session percentiles cover extended play, excluding time on panels and reporting overflow', () => {
+  const report = frameReport()
+  let now = 0
+  report.sample(now, true)
+  for (let i=0;i<2000;i++) report.sample(now+=i<1900 ? 16 : i<1980 ? 50 : 1100, true)
+  report.sample(now+1, false)
+  report.sample(now+90_000, true)
+  assert.deepEqual(report.tails(), {seconds:56, p95:16, p99:50})
+  report.sample(now+92_000, true)
+  assert.equal(report.tails().p99,'≥1023')
+  report.reset()
+  assert.deepEqual(report.tails(),{seconds:0,p95:0,p99:0})
 })

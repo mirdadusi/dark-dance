@@ -20,6 +20,7 @@ export function streamFrame(view, prior) {
 }
 export function readFrame(before, patch) {
   if (patch.v === 2) return readLocalFrame(before, patch)
+  if (patch.v === 3) return readPartyFrame(before, patch)
   const rows = new Map(before.enemies.map((e) => [e.id, e]))
   for (const p of Object.values(before.players)) rows.set(p.id, p)
   for (const entry of patch.changed) rows.set(entry.id, entry)
@@ -28,6 +29,24 @@ export function readFrame(before, patch) {
     players: Object.fromEntries(patch.players.map((id) => [id, rows.get(id)])),
     enemies: patch.enemies.map((id) => rows.get(id)),
   }
+}
+
+function mergeFields(before, { set, remove }) {
+  const next = { ...before, ...set }
+  for (const key of remove) delete next[key]
+  return next
+}
+
+// Version 3 keeps every party member, even in a different dungeon. Full
+// baselines are sent after every reconnect and skipped socket write.
+function readPartyFrame(before, patch) {
+  const world = mergeFields(before, patch.world)
+  world.players = Object.fromEntries(
+    Object.entries(patch.players).map(([id, fields]) => [id, mergeFields(before.players[id], fields)]),
+  )
+  world.enemies = before.enemies.slice(0, patch.count)
+  for (const [i, enemy] of patch.enemies) world.enemies[i] = enemy
+  return world
 }
 
 // v2 is a local view of the same authoritative realm. Tuples carry position and
@@ -79,6 +98,7 @@ function readLocalFrame(before, patch) {
 
 export function readState(before, message, id) {
   const w = message.patch ? readFrame(before, message.patch) : message.world
+  if (message.patch?.v === 3 && message.ownDuel) w.players[id].duel = message.ownDuel
   if (message.hero) {
     w.players[id] =
       message.patch?.v === 2 && !message.hero.id ? { ...before.players[id], ...message.hero } : message.hero

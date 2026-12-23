@@ -21,6 +21,15 @@ test('dynamic detail reacts to sustained slowdowns, handles backgrounding and re
   next = governor.reset(0.75)
   assert.equal(run(22, 120), 0.75)
 })
+test('very slow frames can still trigger relief on Low, but isolated pauses do not', () => {
+  const g = adaptiveGraphics()
+  g.reset(0.75)
+  for (const delta of [0.8, 0.7, 0, 0.8, 1 / 60, 0.7, 0.8, 30, 0.8, 0.7])
+    assert.equal(g.sample(delta), undefined)
+  assert.equal(g.sample(0.8), 0.6)
+  for (let i = 0; i < 10; i++) assert.equal(g.sample(0.8), undefined)
+  assert.ok(renderScale(0.6, 1280, 800, 1.5, true) ** 2 * 1280 * 800 <= 340001)
+})
 test('high-density tablet render targets fit the mobile budget in both orientations', () => {
   for (const [w, h] of [
     [1366, 1024],

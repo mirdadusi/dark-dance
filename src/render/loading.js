@@ -31,7 +31,33 @@ export function watchAssets(manager) {
   }
 }
 
-export function textureJobs(renderer) {
+// Only shrink the tiling ground and masonry maps before their first GPU
+// upload. Keep face atlases, normal orientation and the HTTP cache intact.
+async function shrinkTile(texture, image) {
+  if (!texture.userData?.landscapeTile || image.width !== 1024 || image.height !== 1024 ||
+      typeof createImageBitmap !== 'function') return
+  let bitmap
+  try {
+    bitmap = await createImageBitmap(image, {
+      resizeWidth: 512, resizeHeight: 512, resizeQuality: 'medium',
+      imageOrientation: texture.flipY ? 'flipY' : 'none',
+      colorSpaceConversion: 'none',
+    })
+  } catch {
+    // Older WebViews may not support bitmap resizing.
+    return
+  }
+  if (texture.image !== image || bitmap.width !== 512 || bitmap.height !== 512) {
+    bitmap.close()
+    return
+  }
+  texture.image = bitmap
+  texture.flipY = false
+  texture.anisotropy = 1
+  texture.needsUpdate = true
+}
+
+export function textureJobs(renderer, reduced = false) {
   const submitted = new WeakSet()
   let queue = Promise.resolve(), failures = []
   const enqueue = (texture, batch = failures) => {
@@ -46,11 +72,13 @@ export function textureJobs(renderer) {
     const image = texture.image
     if (!image?.width || !image.height || image.complete === false) return
     submitted.add(texture)
+    const compact = reduced
     // Decode as soon as possible. Submit uploads serially between tasks.
     const decoded = Promise.resolve().then(() => image.decode?.()).catch(() => {})
     queue = queue.then(async () => {
       await decoded
       await yieldTurn()
+      if (compact) await shrinkTile(texture, image)
       return renderer.initTexture(texture)
     }).catch(error => {
       // Keep the shared tail usable. Only the drain owning this submission
@@ -61,6 +89,8 @@ export function textureJobs(renderer) {
   }
 
   async function drain({ retry = false } = {}) {
+    // No source replacements once the game can draw from a live texture.
+    reduced = false
     let batch = failures
     failures = []
     await queue

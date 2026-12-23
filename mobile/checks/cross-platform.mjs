@@ -1,5 +1,6 @@
 // Browser-engine smoke test on temporary localhost. Never uses the deployed accounts.
 import { strict as assert } from 'node:assert'
+import pkg from '../../package.json' with { type: 'json' }
 import { spawn } from 'node:child_process'
 import { once } from 'node:events'
 import { existsSync, mkdtempSync, rmSync } from 'node:fs'
@@ -76,8 +77,8 @@ try {
   browsers.push(safari)
   const chrome = await chromium.launch(existsSync(chromium.executablePath()) ? {} : { channel: 'chrome' })
   browsers.push(chrome)
-  const a = await mage(safari, 'iPhone 13', 'VelthrainiOS/0.31.0', 'Haven')
-  const b = await mage(chrome, 'Pixel 5', 'VelthrainAndroid/0.31.0', 'Stone')
+  const a = await mage(safari, 'iPhone 13', `VelthrainiOS/${pkg.version}`, 'Haven')
+  const b = await mage(chrome, 'Pixel 5', `VelthrainAndroid/${pkg.version}`, 'Stone')
   await see(a, '#party', '2 online')
   console.log('Both players online')
   await a.tap('#chatPin')
@@ -102,7 +103,7 @@ try {
   console.log('Collected quests')
   await a.close()
   await see(b, '#party', '1 online')
-  const c = await mage(chrome, 'Pixel 5', 'VelthrainAndroid/0.31.0', 'Haven', true)
+  const c = await mage(chrome, 'Pixel 5', `VelthrainAndroid/${pkg.version}`, 'Haven', true)
   await see(c, '#interact:not(.walking)', 'Talk to Elder Neris')
   await c.tap('#interact')
   await see(c, '.cityTalk', 'Follow the sound')

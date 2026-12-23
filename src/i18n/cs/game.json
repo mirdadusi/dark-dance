@@ -1,7 +1,10 @@
 {
   "game.buildInfo": "Hra {game} · Klient {shell}",
   "game.recentPlay": "Poslední hra ·",
+  "game.frameTails": "Aktivní hraní {seconds} s · p95 {p95} ms · p99 {p99} ms",
+  "game.lowStartup": "Aby se nízká kvalita projevila naplno, hru zavři a znovu spusť. Textury terénu a počet světel se nastavují při spuštění.",
   "game.fpsLongestFrame": "snímků/s · nejdelší snímek",
+  "game.sessionFrames": "Od vstupu do hry · snímky ≥ 250 ms: {stalls} · nejdelší {longest} ms",
   "game.healingPotion": "Léčivý lektvar",
   "game.recover55OfYourMaximumHealth": "Obnoví 55 % maximálního zdraví. U sebe můžeš mít až pět lektvarů.",
   "game.continueJourney": "Pokračovat v cestě",
@@ -204,6 +207,7 @@
   "game.clickThePartyCodeToInvite": "Kliknutím na kód družiny pozveš přátele.",
   "game.enterTheFiveLetterPartyCode": "Zadej pětipísmenný kód družiny.",
   "game.contactingTheVale": "Navazuji spojení s údolím…",
+  "game.reconnecting": "Obnovuji spojení s tvým světem…",
   "game.noReplyFromTheServerTry": "Server neodpověděl. Zkus to znovu.",
   "game.connectionLostSignBackInTo": "Spojení přerušeno. Přihlas se znovu a pokračuj.",
   "game.partyDisconnectedCreateAPartyOr": "Spojení s družinou přerušeno. Založ novou nebo se připoj kódem.",

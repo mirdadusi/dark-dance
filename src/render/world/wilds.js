@@ -6,6 +6,7 @@ import * as THREE from 'three'
 import { toCreasedNormals } from 'three/addons/utils/BufferGeometryUtils.js'
 import { terrainHeight as height, trail, clear } from '../../world/land.js'
 import { grove, stream, sectorSize } from '../../world/grove.js'
+import { lightScenery } from './visibility.js'
 
 const V = THREE.Vector3
 const PI2 = Math.PI * 2
@@ -255,6 +256,19 @@ function woodTube(mesh, points, radii, sides, rand, brightness = 1) {
     distance = rand(),
     u = null
   const phase = rand() * PI2
+  // Select fewer sides of each existing ring. Every bend and branch joint
+  // still meets the same trunk, and the random stream and leaf positions
+  // don't depend on the live graphics setting.
+  function bridge(start, tip) {
+    if (!mesh.compact || prev < 0) return
+    const n = sides > 5 ? 5 : 3
+    for (let j = 0; j < n; j++) {
+      const a = Math.round(j * sides / n)
+      const b = Math.round((j + 1) * sides / n)
+      if (tip) mesh.compact.push(prev + a, prev + b, start)
+      else mesh.compact.push(prev + a, prev + b, start + b, prev + a, start + b, start + a)
+    }
+  }
   for (let i = 0; i < points.length; ++i) {
     const curr = points[i]
     const axis = points[Math.min(i + 1, points.length - 1)]
@@ -266,7 +280,9 @@ function woodTube(mesh, points, radii, sides, rand, brightness = 1) {
     const v = new V().crossVectors(axis, u).normalize()
     u = new V().crossVectors(v, axis).normalize()
     if (i === points.length - 1 && radii[i] < 0.02) {
-      mesh.tip(prev, mesh.add(curr, 0.5, distance * 0.41, brightness), sides)
+      const end = mesh.add(curr, 0.5, distance * 0.41, brightness)
+      mesh.tip(prev, end, sides)
+      bridge(end, true)
       break
     }
     let start
@@ -283,14 +299,16 @@ function woodTube(mesh, points, radii, sides, rand, brightness = 1) {
       if (!j) start = n
       if (j && i) mesh.quad(prev + j - 1, prev + j, n, n - 1)
     }
+    bridge(start, false)
     prev = start
   }
 }
 
-function tree(seed, pine, coarse) {
+function tree(seed, pine, coarse, compact) {
   const rand = stream(seed)
   const wood = shape(),
     sprays = shape()
+  wood.compact = compact
   const turn = rand() * PI2
   const foot = 0.35 + rand() * 0.16
   const length = pine ? 8.9 : 5.7
@@ -677,11 +695,11 @@ function wildMaterial(parameters, focus, hunt, wind, grass = false, surfaceMap =
   return material
 }
 
-export function createWilds(scene, camera, surfaceMap) {
-  return finishNow(wildsSteps(scene, camera, surfaceMap))
+export function createWilds(scene, camera, surfaceMap, settings) {
+  return finishNow(wildsSteps(scene, camera, surfaceMap, settings))
 }
 
-export function* wildsSteps(scene, camera, surfaceMap) {
+export function* wildsSteps(scene, camera, surfaceMap, settings) {
   const focus = { value: new V() },
     hunt = { value: new THREE.Vector4(0, 0, 0, 0) },
     wind = { value: 0, gale: { value: 0 }, precip: { value: new THREE.Vector2() } }
@@ -720,9 +738,20 @@ export function* wildsSteps(scene, camera, surfaceMap) {
   }
   const coarse = matchMedia('(pointer:coarse)').matches
   const trees = []
+  const trunkRanges = []
   for (const [i, pine] of [false, false, true, true].entries()) {
     yield
-    const [trunk, crown] = tree(120538 + i * 28537, pine, coarse)
+    const compact = settings?.mobile ? [] : null
+    const [trunk, crown] = tree(120538 + i * 28537, pine, coarse, compact)
+    if (compact) {
+      const full = trunk.index.array
+      const both = new Uint16Array(full.length + compact.length)
+      both.set(full)
+      both.set(compact, full.length)
+      trunk.setIndex(new THREE.BufferAttribute(both, 1))
+      const start = full.length, count = compact.length
+      trunkRanges.push((low) => trunk.setDrawRange(low ? start : 0, low ? count : start))
+    }
     trees.push([
       batch(trunk, bark, pine ? 'Fir' : 'Ash', 165, true),
       batch(crown, pine?foliage:autumn, pine?'Needles':'Ash leaves', 165, true),
@@ -763,13 +792,17 @@ export function* wildsSteps(scene, camera, surfaceMap) {
   // Four possible placements per sample (plant, its shadow, shale, litter).
   // Reuse a single work buffer. Retain only the populated prefix per sector,
   // at GPU matrix precision and full world precision for culling.
-  const density = 21
+  const coverReach = 26
+  // The host's trees, rocks and shrubs come first. Only the decorative
+  // ground cover grid depends on quality. Allow one sector of lead time
+  // before a distant sector needs its fine pass while walking.
+  const coverDensity = (distance, reduced) => !reduced ? 21 : distance > (coverReach + sectorSize) ** 2 ? 0 : 15
   let capacity = 0, ids, bounds, matrices
-  function grow(sx, sz) {
+  function grow({ sx, sz }, density) {
     const sector = grove(sx, sz)
     const { grid, rand } = sector
     const limit = 4 * density ** 2 + 3 * sector.trees.length + sector.shrubs.length + 2 * sector.rocks.length
-    if (limit > capacity) {
+    if (!capacity || limit > capacity) {
       capacity = limit + 128
       ids = new Uint8Array(capacity)
       bounds = new Float64Array(4 * capacity)
@@ -812,6 +845,7 @@ export function* wildsSteps(scene, camera, surfaceMap) {
       place(boulder, x, y - h * 0.115 - 0.025, z, a, w, h*rise, w * 0.77)
       shadow(x, y, z, (crag ? 2.16 : 3.36) * w)
     }
+    const coverStart = count
     const gate = riftSites.find(({ x, z }) => Math.abs(x - sx * sectorSize) < 23 && Math.abs(z - sz * sectorSize) < 23)
     grid(density, (x, z) => {
       // Worn ground around the seal leaves a clear view of incoming strikes.
@@ -843,6 +877,7 @@ export function* wildsSteps(scene, camera, surfaceMap) {
       }
     })
     return {
+      density, coverStart,
       ids: ids.slice(0, count),
       bounds: bounds.slice(0, count * 4),
       matrices: matrices.slice(0, count * 16),
@@ -894,7 +929,7 @@ export function* wildsSteps(scene, camera, surfaceMap) {
     active.sort((a, b) => a.distance - b.distance)
     trim()
   }
-  let previousAspect = 0,
+  let previousReduced, previousAspect = 0,
     previousFov = 0
   function update(x, z, time, boss, air) {
     wind.gale.value = air
@@ -911,10 +946,12 @@ export function* wildsSteps(scene, camera, surfaceMap) {
       hunt.value.set(boss.x, height(boss.x, boss.z) + 1.85, boss.z, reveal)
     } else hunt.value.w = 0
     const eye = camera?.position || focus.value
+    const reduced = lightScenery(settings)
     if (camera) axis.setFromMatrixColumn(camera.matrixWorld, 2)
     const moved = Math.abs(x - patchX) > 1 || Math.abs(z - patchZ) > 1
     let dirty =
       moved ||
+      reduced !== previousReduced ||
       previousAspect !== camera?.aspect ||
       previousFov !== camera?.fov ||
       axis.distanceToSquared(lastAxis) >= 0.0004 ||
@@ -929,23 +966,28 @@ export function* wildsSteps(scene, camera, surfaceMap) {
     // Warm the full circle over successive frames, nearest visible cells
     // first. Turning around no longer forces an entire new bank of foliage
     // through terrain sampling and matrix construction in a single frame.
-    let budget = 2
+    let budget = reduced ? 1 : 2
     pending = false
     let preload
     for (const cell of active) {
       cell.visible = !camera || frustum.intersectsSphere(cell.bounds)
-      if (cell.props) continue
-      if (camera && cell.distance > 20 * 20 && (!cell.visible || budget <= 0)) {
+      const density = coverDensity(cell.distance, reduced)
+      if (cell.props && (!density || cell.props.density === density)) continue
+      // Replacing an existing sector after a settings change can always
+      // wait. Only unprepared arrivals may bypass the per-frame budget.
+      if (camera && (cell.props || cell.distance > 20 * 20) && (!cell.visible || budget <= 0)) {
         pending = true
         preload ??= cell
         continue
       }
-      cell.props = grow(cell.sx, cell.sz)
+      cell.props = grow(cell, density)
       dirty ||= cell.visible
       budget--
     }
-    if (budget > 0 && preload) preload.props = grow(preload.sx, preload.sz)
+    if (budget > 0 && preload) preload.props = grow(preload, coverDensity(preload.distance, reduced))
     if (!dirty) return
+    if (reduced !== previousReduced) for (const selectRange of trunkRanges) selectRange(reduced)
+    previousReduced = reduced
     previousAspect = camera?.aspect
     previousFov = camera?.fov
     lastAxis.copy(axis)
@@ -953,10 +995,13 @@ export function* wildsSteps(scene, camera, surfaceMap) {
     for (const mesh of batches) mesh.count = 0
     for (const cell of active) {
       if (!cell.visible || !cell.props) continue
-      const { ids, bounds, matrices } = cell.props
-      for (let i = 0; i < ids.length; ++i) {
+      const { ids, bounds, matrices, coverStart } = cell.props
+      const count = reduced && cell.distance > (coverReach + sectorSize) ** 2 ? coverStart : ids.length
+      for (let i = 0; i < count; ++i) {
         const base = i * 4
-        if ((bounds[base] - x) ** 2 + (bounds[base + 2] - z) ** 2 > reach * reach) continue
+        const distance = (bounds[base] - x) ** 2 + (bounds[base + 2] - z) ** 2
+        const cover = reduced && i >= coverStart
+        if (distance > reach * reach || (cover && distance >= coverReach ** 2)) continue
         if (camera) {
           sphere.center.fromArray(bounds, base)
           sphere.radius = bounds[base + 3]
@@ -967,6 +1012,12 @@ export function* wildsSteps(scene, camera, surfaceMap) {
         const dest = mesh.instanceMatrix.array
         const offset = mesh.count++ * 16
         for (let j = 0; j < 16; ++j) dest[offset + j] = matrices[i * 16 + j]
+        // Shrink each decoration and its shade around a fixed root before
+        // culling. Never scale the obstacles shared with the simulation.
+        if (cover && distance > 14 ** 2) {
+          const scale = 1 - THREE.MathUtils.smoothstep(distance, 14 ** 2, coverReach ** 2)
+          for (let j = 0; j < 12; ++j) dest[offset + j] *= scale
+        }
       }
     }
     for (const mesh of batches) {
@@ -981,7 +1032,7 @@ export function* wildsSteps(scene, camera, surfaceMap) {
     plan(x, z)
     for (const cell of active) {
       if (stamp !== 1 || cell.distance > 20 * 20) break
-      cell.props ??= grow(cell.sx, cell.sz)
+      cell.props ??= grow(cell, coverDensity(cell.distance, lightScenery(settings)))
       yield
     }
   }
@@ -994,8 +1045,8 @@ export function* wildsSteps(scene, camera, surfaceMap) {
         const mx = (sx + 0.5) * sectorSize, mz = (sz + 0.5) * sectorSize
         if ((mx - x) ** 2 + (mz - z) ** 2 > radius ** 2) continue
         const cell = cellAt(sx, sz, mx, mz)
-        if (cell.stamp === stamp || cell.props) continue
-        cell.props = grow(sx, sz)
+        if (cell.stamp === stamp || cell.props?.density) continue
+        cell.props = grow(cell, coverDensity(0, lightScenery(settings)))
         trim()
         yield
       }

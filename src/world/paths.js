@@ -16,6 +16,17 @@ import { floorAt } from '../expeditions/abyss/abyss-plan.js'
 const distance = (a, b) => Math.hypot(a.x - b.x, a.z - b.z)
 const stride = 0.5
 
+// Each JS agent services one synchronous search at a time. Reuse its largest
+// two arrays across route legs. Queue entries outside [0, end) are ignored.
+let visited = new Int32Array(0), frontier = new Int32Array(0)
+function searchSpace(length) {
+  if (length > visited.length) {
+    visited = new Int32Array(length)
+    frontier = new Int32Array(length)
+  } else visited.fill(0, 0, length)
+  return { prev: visited.subarray(0, length), queue: frontier }
+}
+
 // This pathfinder gives directions only. Every step still goes through
 // normal movement prediction, collision tests and the authoritative server.
 function straight(a, b) {
@@ -160,8 +171,7 @@ function localPath(start, goal, range) {
     return [{ x: goal.x, z: goal.z }]
   // A bounded flood fills the current city only. The actor is always the
   // origin of the lattice, even if they are pressed up against furniture.
-  const prev = new Int32Array(width * (2 * along + 1))
-  const queue = new Int32Array(prev.length)
+  const { prev, queue } = searchSpace(width * (2 * along + 1))
   const at = (i) => ({
     x: start.x + ((i % width) - across) * stride,
     z: start.z + (Math.floor(i / width) - along) * stride,
@@ -207,6 +217,7 @@ function localPath(start, goal, range) {
 // tick. Stale movement is cancelled if combat starts or a door changes rooms.
 export function followGuide(p, g, now) {
   if (!g || p.hp <= 0 || p.combat > 0 || g.room !== interiorAt(p.x)) return null
+  if (g.pending) return { x: 0, z: 0 }
   // A grid endpoint can sit just inside interaction range. Cutting the last
   // corner would leave the player outside it with no prompt.
   while (g.steps.length > 1 && distance(p, g.steps[0]) < 0.24) {
@@ -221,9 +232,15 @@ export function followGuide(p, g, now) {
     g.last = now
   }
   if (now - g.last > 1500) {
+    if (g.retry) return null
+    g.retry = true
+    if (g.plan) {
+      g.plan(p)
+      return { x: 0, z: 0 }
+    }
     const path = pathTo(p, g.goal, g.range)
-    if (g.retry || !path?.length) return null
-    Object.assign(g, { steps: path, retry: true, best: Infinity, last: now })
+    if (!path?.length) return null
+    Object.assign(g, { steps: path, best: Infinity, last: now })
     return followGuide(p, g, now)
   }
   return { x: (next.x - p.x) / Math.max(0.92, d), z: (next.z - p.z) / Math.max(0.92, d) }

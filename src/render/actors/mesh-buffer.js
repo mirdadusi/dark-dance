@@ -107,7 +107,7 @@ export class MeshBuffer {
     yield
     computeNormals(g)
     yield
-    yield* shelterSteps(g)
+    yield* shelterSteps(g, this.reduced)
     return g
   }
 }

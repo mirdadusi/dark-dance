@@ -1,8 +1,16 @@
-# Velthrain · Safe Return to the Vale
+# Velthrain · Performance and responsiveness
 
 Velthrain is a dark fantasy action RPG for the browser, Android and iOS. Explore the Vale as a mage, learn one of six schools of magic and defend the cities when the blood moon rises. Play solo, invite a private party or meet other players in one persistent world.
 
 **[Play online](https://relax.inspaired.tech/velthrain/)** · [Download version 0.31.0](https://github.com/mirdadusi/velthrain/releases/tag/v0.31.0) · [Privacy policy](https://relax.inspaired.tech/velthrain/privacy.html) · [Controls](#controls) · [Hosting](#host-online) · [Licenses and credits](#licenses-and-credits)
+
+## Performance and responsiveness · 0.32.0 candidate
+
+In a local build, move and cast while holding the tablet in landscape. **Settings → Touch controls** lets you place spells next to Jump. The mage starts walking and raising the staff immediately online. The server confirms movement and decides spell costs, hits and rewards. Short network interruptions trigger a limited attempt to rejoin.
+
+**Settings** shows active play time, p95 and p99 frame intervals, freezes and the web build code. Restart after selecting Low for the full lightweight scene. See the [measurements and remaining device checks](vault/evidence/responsiveness-032.md). The public limit remains 200.
+
+Run `npm ci`, `npm run build` and `npm start` with Node.js 24 or 26 to try the checkout. Use `npm run package -- --web-only` for a local ZIP with the web game, server and sources. The download link above is the previous published release.
 
 ## Safe Return to the Vale · 0.31.0
 

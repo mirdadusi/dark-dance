@@ -14,8 +14,16 @@ export function shadowSize(quality, mobile, override) {
   return quality < 1 ? 0 : quality >= 2 ? 2048 : quality >= 1.25 && !mobile ? 1536 : 1024
 }
 
-// Text has its own budget. A resolution adjustment never resizes the
-// label surface or changes the CSS coordinate system for picking.
-export function labelScale(width, height, dpr) {
-  return Math.min(2, dpr, Math.sqrt(4_000_000 / Math.max(1, width * height)))
+// Choose once at startup. Changing the number of point lights during
+// combat would recompile every lit surface, even those with no light nearby.
+export function lightBudget(settings) {
+  return settings?.mobile && settings.quality < 1
+    ? { fires: 2, missiles: 1 }
+    : { fires: 4, missiles: 3 }
+}
+
+// Keep a CSS pixel per label pixel on mobile Low. The text layer gets
+// cleared and composited every frame, even when the 3D buffer is tiny.
+export function labelScale(width, height, dpr, reduced = false) {
+  return Math.min(reduced ? 1 : 2, dpr, Math.sqrt(4_000_000 / Math.max(1, width * height)))
 }

@@ -1,0 +1,23 @@
+name: Velthrain responsiveness
+on: [pull_request, workflow_dispatch]
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - run: npm ci
+      - run: npm run guide:check
+      - run: npm test
+      - run: node tests/party-profile.mjs
+      - run: npm run build
+      - run: npx playwright install --with-deps chromium
+      - run: node tests/world-worker-browser.mjs
+      # Keep machine-dependent rendering and I/O budgets on dedicated hardware.

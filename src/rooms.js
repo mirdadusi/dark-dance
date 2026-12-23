@@ -30,13 +30,19 @@ import {
 } from './server/citizens.js'
 import { advanceTime, step } from './core/sim.js'
 import { dueling, endDuel } from './core/arena.js'
-import { partyFrames, partyView } from './net/hero-snapshot.js'
-import { acceptInput, inputForStep } from './server/realm-input.js'
+import { partyView } from './net/hero-snapshot.js'
+import { partyBroadcast } from './net/party-stream.js'
+import { returnTickets } from './server/return-tickets.js'
+import { acceptInput, inputForStep, withAck } from './server/realm-input.js'
 import { commitClan, depart, enterParty, partyStore } from './server/party-store.js'
 
 const ROOM_LIMIT = 24
 const PARTY_SIZE = 8
 const SAVE_MS = 3000
+const durableEvents = new Set([
+  'purchase', 'upgrade', 'claim', 'war', 'restart',
+  'wing', 'riftReward', 'spire', 'reborn', 'quest', 'seal', 'win', 'dungeon', 'hunt', 'hunted',
+])
 const MAX_BUFFER = 256 * 1024
 
 function reject(ws, message, reason) {
@@ -108,7 +114,7 @@ function checkDuel(room, peer, input) {
   }
 }
 
-function tick(room, now, steps, deadline) {
+function tick(room, now, steps, deadline, checkpoint) {
   const inputs = Object.create(null)
   let events
   for (let i = 0; i < steps; i++) {
@@ -126,6 +132,14 @@ function tick(room, now, steps, deadline) {
     else for (const event of changes) events.push(event)
     checkTrades(room)
   }
+  // The receiving client can immediately sign out or reconnect after a
+  // reward. Commit the completed tick before publishing its new inventory.
+  for (const e of events) {
+    if (durableEvents.has(e.type) || (e.type === 'travel' && e.scroll != null)) {
+      checkpoint(room)
+      break
+    }
+  }
   const shared = room.world.publicRealm
   // Keep the 20 Hz simulation clock during rush hour. Combine every pair
   // of frames, including one-shot input effects, for a 10 Hz network feed.
@@ -138,7 +152,7 @@ function tick(room, now, steps, deadline) {
   room.pending = null
   room.pendingSteps = 0
   const modern = shared && realmBroadcast(room, visible)
-  const party = shared ? null : partyFrames(room.world, events)
+  const party = shared ? null : partyBroadcast(room, events)
   let view, frame, packet
   let separated
   for (const peer of room.members) {
@@ -148,8 +162,8 @@ function tick(room, now, steps, deadline) {
       peer.rows = null
       continue
     }
-    if (!shared) ws.send(party(peer.id))
-    else if (peer.stream === 2) ws.send(modern(peer), { compress: false })
+    if (!shared) ws.send(withAck(peer, party(peer)))
+    else if (peer.stream === 2) ws.send(withAck(peer, modern(peer)), { compress: false })
     else if (room.members.size > 64 || (separated ??= Object.values(room.world.players).some(p => expeditionAt(p.x)))) {
       peer.synced = false
       ws.send(modern(peer, true))
@@ -191,6 +205,7 @@ export function attachRooms(
     attempts = new Map()
   const createTimes = new Map()
   const authenticate = admitCitizens(capacity)
+  const returns = returnTickets()
   const choosing = new Set()
   const realmEnabled = !hostKey && (!!published || !trustProxy)
   let realm
@@ -214,6 +229,22 @@ export function attachRooms(
   })
 
   // Keep unsaved rooms in memory for retries on transient disk failures.
+  function saveFailed(room, error) {
+    if (!room.failed) {
+      console.error('Velthrain could not save a party:', error.code || error.message)
+      for (const { ws } of room.members) notice(ws, 'Server save failed. Retrying shortly.')
+    }
+    room.failed = true
+    return false
+  }
+  function saved(room) {
+    if (room.failed) for (const { ws } of room.members) notice(ws, 'Server progress saved.')
+    room.failed = false
+    if (!room.members.size && !room.world.publicRealm) rooms.delete(room.code)
+    return true
+  }
+  // Transactions, admission, final disconnect and shutdown are barriers.
+  // Never publish a success acknowledgement before the commit reaches disk.
   function checkpoint(room) {
     room.nextSave = Date.now() + SAVE_MS
     // The last public account can be deleted. Replace the old checkpoint
@@ -222,17 +253,21 @@ export function attachRooms(
     try {
       store.save(room)
     } catch (error) {
-      if (!room.failed) {
-        console.error('Velthrain could not save a party:', error.code || error.message)
-        for (const { ws } of room.members) notice(ws, 'Server save failed. Retrying shortly.')
-      }
-      room.failed = true
-      return false
+      return saveFailed(room, error)
     }
-    if (room.failed) for (const { ws } of room.members) notice(ws, 'Server progress saved.')
-    room.failed = false
-    if (!room.members.size && !room.world.publicRealm) rooms.delete(room.code)
-    return true
+    return saved(room)
+  }
+
+  const scheduled = new WeakMap()
+  function backgroundSave(room) {
+    room.nextSave = Date.now() + SAVE_MS
+    const pending = store.schedule(room)
+    if (scheduled.get(room) === pending) return
+    scheduled.set(room, pending)
+    pending.then(
+      published => { if (published && !stopped) saved(room) },
+      error => { if (!stopped) saveFailed(room, error) },
+    )
   }
 
   function openRealm() {
@@ -258,6 +293,7 @@ export function attachRooms(
     // A previous password may still have an authenticated roster on another
     // device. Revoke those choices even if the resetting client disconnected.
     if (result.recovery && result.reset) {
+      returns.revoke(result.hash)
       for (const pending of choosing)
         if (pending.choice.hash === result.hash) reject(pending.ws, 'Sign in again.')
     }
@@ -275,6 +311,7 @@ export function attachRooms(
       const signedIn = !!peer.room
       if (!deleteAccount(realm, hash, checkpoint))
         return fail('Could not delete the account. Try again later.')
+      returns.revoke(hash)
       // A roster picker is authenticated but has no in-world player to
       // disconnect. Close these sockets too, only after the save succeeds.
       for (const pending of choosing) {
@@ -292,7 +329,7 @@ export function attachRooms(
     if (result.characters) {
       // The socket holds the proof. Neither the password nor a bearer token
       // is needed for selection, and a pending choice takes no world slot.
-      peer.choice = { hash, stream: data.stream, packed: data.packed }
+      peer.choice = { hash, stream: data.stream, packed: data.packed, reconnect: data.reconnect }
       choosing.add(peer)
       peer.choiceTimeout = setTimeout(
         () => reject(ws, 'Character selection expired. Sign in again.'),
@@ -308,6 +345,7 @@ export function attachRooms(
     const account = realm.accounts.get(hash)
     const accountName = loginName(account)
     const characterSlot = activeSlot(account)
+    const ticket = returns.issue(hash, characterSlot, data.stream === 2 && data.reconnect === 1)
     Object.assign(peer, {
       room: realm,
       id,
@@ -320,10 +358,24 @@ export function attachRooms(
     world.players[id] = realm.world.players[id]
     world.drops = realm.world.drops.filter((d) => d.owner === id)
     ws.send(
-      JSON.stringify({ type: 'welcome', code: PUBLIC_CODE, id, world, capacity, accountName, characterSlot }),
+      JSON.stringify({ type: 'welcome', code: PUBLIC_CODE, id, world, capacity, accountName, characterSlot, ticket }),
       { compress: false },
     )
     presence(realm, id)
+  }
+
+  function resumeCitizen(peer, data) {
+    const { ws } = peer
+    if (!realmEnabled || !peer.safeOrigin || !realm) return reject(ws, 'Sign in again.')
+    const ticket = returns.take(data.ticket)
+    if (ticket?.busy) return reject(ws, 'Sign in again.', 'inUse')
+    const account = ticket && realm.accounts.get(ticket.hash)
+    if (!account || activeSlot(account) !== ticket.slot) return reject(ws, 'Sign in again.')
+    // Admission rechecks suspension, capacity and exclusive ownership. A
+    // reconnect cannot create a character, select a slot or issue an order.
+    const result = chooseCharacter(realm, ticket.hash, { action: 'enter', slot: ticket.slot }, capacity, checkpoint)
+    if (result.error || result.retry) return reject(ws, result.error || 'Sign in again.')
+    welcomeCitizen(peer, result, { stream: 2, packed: 1, reconnect: 1 })
   }
 
   function enter(peer, data, budget) {
@@ -372,6 +424,7 @@ export function attachRooms(
     peer.room = room
     peer.id = id
     peer.hash = hash
+    peer.partyStream = data.partyStream === 3 ? 3 : 0
     room.members.add(peer)
     rooms.set(room.code, room)
     ws.send(
@@ -478,6 +531,9 @@ export function attachRooms(
             peer.authorizing = false
             clearTimeout(deadline)
           })
+      } else if (data?.type === 'resume' && !peer.room) {
+        clearTimeout(deadline)
+        resumeCitizen(peer, data)
       } else if (data?.type === 'join' && !peer.room) {
         clearTimeout(deadline)
         enter(peer, data, budget)
@@ -522,12 +578,13 @@ export function attachRooms(
         notice(ws, commitClan(peer.room, peer.id, data, checkpoint))
       } else reject(ws, 'Unexpected party message.')
     })
-    ws.on('close', () => {
+    ws.on('close', (code) => {
       clearTimeout(deadline)
       clearTimeout(peer.choiceTimeout)
       choosing.delete(peer)
       const room = peer.room
       if (!room) return
+      if (room.world.publicRealm) returns.release(peer.hash, code)
       room.members.delete(peer)
       depart(room, peer.id, peer.hash)
       if (room.world.publicRealm) presence(room, peer.id)
@@ -567,32 +624,10 @@ export function attachRooms(
         }
         room.at = now
       }
-      const events = room.members.size ? tick(room, now, steps, deadline) : []
-      if (
-        now >= room.nextSave ||
-        events.some(
-          (e) =>
-            [
-              'claim',
-              'wing',
-              'riftReward',
-              'spire',
-              'reborn',
-              'war',
-              'quest',
-              'seal',
-              'win',
-              'restart',
-              'purchase',
-              'upgrade',
-              'dungeon',
-              'hunt',
-              'hunted',
-            ].includes(e.type) ||
-            (e.type === 'travel' && e.scroll != null),
-        )
-      ) {
-        checkpoint(room)
+      if (room.members.size) tick(room, now, steps, deadline, checkpoint)
+      if (now >= room.nextSave) {
+        if (room.members.size) backgroundSave(room)
+        else checkpoint(room)
       }
     }
   }
@@ -626,6 +661,7 @@ export function attachRooms(
     }
   }, 1000).unref()
   const heartbeat = setInterval(() => {
+    returns.prune()
     for (const [ip, budget] of attempts) if (budget.until <= Date.now()) attempts.delete(ip)
     for (const [ip, times] of createTimes) if (Date.now() - times.at(-1) >= 3600_000) createTimes.delete(ip)
     for (const ws of server.clients) {

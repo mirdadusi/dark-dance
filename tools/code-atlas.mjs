@@ -56,10 +56,15 @@ function inspect(file) {
       }
       if (node.type === 'ExportDefaultDeclaration') record.names.push('default')
     }
-    if (/\bimport\s*\(/.test(code)) {
+    if (/\b(?:import|Worker)\s*\(/.test(code)) {
       const visit = (o) => {
         if (!o || typeof o !== 'object') return
         if (o.type === 'ImportExpression' && typeof o.source.value === 'string') add(o.source.value)
+        if (o.type === 'NewExpression' && o.callee.name === 'Worker') {
+          const url = o.arguments[0]
+          if (url?.callee?.name === 'URL' && typeof url.arguments[0]?.value === 'string')
+            add(url.arguments[0].value)
+        }
         for (const value of Object.values(o)) visit(value)
       }
       visit(ast)
@@ -176,7 +181,7 @@ export function documentGraph(graph) {
       modules.length +
       ' files in src contain ' +
       count +
-      ' lines. Local imports include re-exports, literal dynamic imports and relative stylesheet references. Counts exclude third-party packages. A dash in the checks column means no test imports the file directly. Browser tests also exercise modules through the game.',
+      ' lines. Local imports include re-exports, literal dynamic imports, worker entry URLs and relative stylesheet references. Counts exclude third-party packages. A dash in the checks column means no test imports the file directly. Browser tests also exercise modules through the game.',
     '',
     '## Where to start',
     '',

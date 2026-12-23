@@ -1,0 +1,14 @@
+{
+  "touch.title": "Dotykové ovládání",
+  "touch.compact": "Kompaktní",
+  "touch.tall": "Na výšku",
+  "touch.classic": "Klasické",
+  "touch.reset": "Výchozí",
+  "touch.arrange": "Klepni na dvě ikony, které si mají vyměnit místa.",
+  "touch.choose": "{name} · Vyber druhé tlačítko.",
+  "touch.slot": "Pozice {slot}, {name}",
+  "touch.swapped": "Tlačítka {first} a {second} si vyměnila místa.",
+  "touch.saved": "Rozložení je uložené na tomto zařízení.",
+  "touch.temporary": "Rozložení se nepodařilo uložit. Změny platí jen do opětovného načtení.",
+  "touch.narrow": "Na malé obrazovce jsou tlačítka v jedné řadě ve stejném pořadí."
+}

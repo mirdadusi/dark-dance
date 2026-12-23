@@ -18,6 +18,7 @@ import { homedir } from 'node:os'
 import { join as pathJoin, resolve, sep } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { validMarket } from './market.js'
+import { checkpointWriter } from './checkpoint-writer.js'
 import { validCharacters } from './characters.js'
 import { dormantDrops, packDrops, PAGE_SCHEMA, PAGE_THRESHOLD, unpackRoster } from './drop-pages.js'
 import { persistArena } from '../core/arena.js'
@@ -54,37 +55,56 @@ function cleanName(value, limit) {
   return name
 }
 
-function archive(room) {
+function archive(room, background = false) {
   const { world, accounts, code } = room
   // Dormant mages cannot be attacked or receive rewards. Keep their unclaimed
   // drops private until they return. Shots from absent mages expire on exit.
   const snapshot = saveWorld({ ...world, players: {}, bolts: world.bolts.filter((b) => b.hostile) })
   const paged = code === PUBLIC_CODE && accounts.size >= PAGE_THRESHOLD
-  const roster = []
+  const rows = []
+  let hasBench = false
+  function encode(row) {
+    if (typeof row === 'string') return row
+    if (!paged) return JSON.stringify(row)
+    const { bench, stored } = row
+    return JSON.stringify({
+      ...row,
+      bench: bench?.map(slot => ({ ...slot, drops: packDrops(slot.drops) })),
+      stored: stored?.length ? packDrops(stored) : undefined,
+    })
+  }
   for (const [hash, entry] of accounts) {
     const current = world.players[entry.hero.id]
     const stored = !current && entry.cycle === world.cycle ? entry.drops : null
-    roster.push({
+    const row = {
       hash,
       profile: entry.profile,
       hero: persistArena(current || entry.hero),
       slot: entry.slot,
-      bench: paged ? entry.bench?.map(s => ({ ...s, drops: packDrops(s.drops) })) : entry.bench,
-      stored: paged && stored?.length ? packDrops(stored) : undefined,
+      bench: entry.bench,
+      stored: paged ? stored : undefined,
       cycle: current ? world.cycle : entry.cycle,
-    })
+    }
+    // Freeze the live frame before yielding. Restored mages resume into a
+    // fresh object. Depart replaces the account's hero and drops, so hold
+    // the original references here. All other changes to dormant records
+    // (sales, profile edits, slot switches) cross the sync save barrier.
+    rows.push(background && !current ? row : encode(row))
+    if (entry.bench !== undefined) hasBench = true
     if (!paged && stored) snapshot.world.drops.push(...stored)
   }
-  return JSON.stringify({
-    schema: paged ? PAGE_SCHEMA : roster.some((entry) => entry.bench !== undefined) ? ROSTER_SCHEMA : SCHEMA,
+  const head = JSON.stringify({
+    schema: paged ? PAGE_SCHEMA : hasBench ? ROSTER_SCHEMA : SCHEMA,
     code,
     savedAt: Date.now(),
     invite: room.invite,
     market: room.market,
     reports: room.reports?.length ? room.reports : undefined,
     snapshot,
-    roster,
   })
+  const prefix = head.slice(0, -1) + ',"roster":['
+  if (background) return { prefix, rows, encode, limit: maxBytes(code) }
+  return prefix + rows.join(',') + ']}'
 }
 
 function check(condition) {
@@ -183,12 +203,32 @@ export function partyStore(
     if (dir === web || dir.startsWith(web + sep)) throw new Error('Store Velthrain data outside web assets.')
   }
   const codes = new Set()
+  const abandoned = []
   for (const file of readdirSync(dir)) {
     const code = file.slice(0, 5)
     if (CODE.test(code) && file === code + SUFFIX) codes.add(code)
+    const owner = file.split('.')[0]
+    if (
+      (owner === PUBLIC_CODE || CODE.test(owner)) &&
+      file.startsWith(owner + SUFFIX) &&
+      /^\.[0-9a-f]{16}\.pending$/.test(file.slice(owner.length + SUFFIX.length))
+    ) abandoned.push(pathJoin(dir, file))
   }
+  const destination = code => pathJoin(dir, code + SUFFIX)
+  const committed = code => {
+    if (code !== PUBLIC_CODE) codes.add(code)
+  }
+  const validate = room => check(CODE.test(room.code) || (room.code === PUBLIC_CODE && room.world.publicRealm))
+  const writer = checkpointWriter(room => archive(room, true), destination, committed, abandoned)
   return {
     directory: dir,
+    // Reserving a routine checkpoint may coalesce with a waiting request.
+    // The returned promise resolves true after publication and false if
+    // superseded by a transaction. Failures reject so the host can retry.
+    schedule(room) {
+      validate(room)
+      return writer.schedule(room)
+    },
     realm() {
       const file = pathJoin(dir, PUBLIC_CODE + SUFFIX)
       try {
@@ -216,8 +256,9 @@ export function partyStore(
       return restore(code, readFileSync(file, 'utf8'))
     },
     save(room) {
-      check(CODE.test(room.code) || (room.code === PUBLIC_CODE && room.world.publicRealm))
-      const file = pathJoin(dir, room.code + SUFFIX)
+      validate(room)
+      writer.supersede(room.code)
+      const file = destination(room.code)
       const temp = file + '.tmp'
       const json = archive(room)
       check(Buffer.byteLength(json) <= maxBytes(room.code))
@@ -226,7 +267,7 @@ export function partyStore(
       rmSync(temp, { force: true })
       writeFileSync(temp, json, { mode: 0o600, flag: 'wx', flush: true })
       renameSync(temp, file)
-      if (room.code !== PUBLIC_CODE) codes.add(room.code)
+      committed(room.code)
     },
   }
 }

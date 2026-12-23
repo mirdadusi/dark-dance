@@ -1,17 +1,20 @@
 import * as T from 'three'
-import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
+import { mergeGeometries, mergeVertices } from 'three/addons/utils/BufferGeometryUtils.js'
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js'
-import { height, terrainHeight, trail, clear, SITES, river } from '../world/land.js'
+import { height, SITES } from '../world/land.js'
 import { patina } from './patina.js'
 import { flameAt, fireTime } from './world/fire.js'
 import { wildsSteps } from './world/wilds.js'
 import { createArchitecture } from './world/architecture.js'
-import { caveTrail } from '../world/fallbanks.js'
+import { terrainData, terrainIndices } from './terrain-data.js'
+import { prepareOnDevice } from '../client/world-jobs.js'
 import { cataracts, surfaceCurrent } from './world/cascade.js'
 import { WAYPOINTS, VILLAGES, interiorAt } from '../world/places.js'
 import { terrainCache } from './terrain-cache.js'
 import { finishNow, runSlices } from './slices.js'
 import { waystones } from './world/waystones.js'
+import { lightBudget } from './frame-budget.js'
+import { sceneryFrustum, stageVisibility } from './world/visibility.js'
 
 const { sin, cos, PI, abs } = Math,
   TAU = 2 * PI
@@ -123,6 +126,7 @@ export function surface(name, normal = false) {
   const file = name + (normal ? '_nor_gl' : '_diff') + '_1k.jpg'
   const hash = typeof __TILE_REVISIONS__ === 'undefined' ? null : __TILE_REVISIONS__[file]
   const t = loader.load('./assets/' + file + (hash ? '?tile=' + hash : ''))
+  t.userData.landscapeTile = true
   t.wrapS = t.wrapT = T.RepeatWrapping
   t.anisotropy = 4
   if (!normal) t.colorSpace = T.SRGBColorSpace
@@ -140,7 +144,7 @@ export function warmGround(renderer) {
     }
   }
 }
-function* landscape(scene, sky, warm) {
+function* landscape(scene, sky, warm, settings) {
   const guide = yield* waystones(scene, surface, glyph, halo)
   yield
   // Separate, tileable normal and albedo maps joined along the road network.
@@ -260,54 +264,47 @@ function* landscape(scene, sky, warm) {
   }
   // Stream tiles on the same global lattice so both sides of each seam share
   // heights, UVs and road weights. Only the local patch reaches the GPU.
-  function* makeTile(i, j) {
-    const g = new T.PlaneGeometry(24, 24, 42, 42).rotateX(-PI / 2).translate(24 * i + 12, 0, 24 * j + 12)
-    const pos = g.attributes.position
-    const weights = new T.BufferAttribute(new Float32Array(pos.count * 4), 4)
-    for (let i = 0; i < pos.count; i++) {
-      if (i && i % 645 === 0) yield
-      const x = pos.getX(i),
-        z = pos.getZ(i),
-        d = trail(x, z),
-        clearance = clear(x, z)
-      const w = Math.min(d - 1.6, clearance + 2.35, caveTrail(x, z) - 0.63)
-      const y = terrainHeight(x, z, d, clearance)
-      pos.setY(i, y)
-      weights.setXYZW(
-        i,
-        w,
-        T.MathUtils.smoothstep(clearance, -0.5, 2.4),
-        abs(x - river(z)),
-        y,
-      )
-      g.attributes.uv.setXY(i, x / 5, -z / 5)
-    }
-    g.setAttribute('terrain', weights)
-    g.computeVertexNormals()
+  const tiles = new Map()
+  function* makeTile(i, j, prepared) {
+    const data = prepared ?? (yield* terrainData(i, j))
+    const g = new T.BufferGeometry()
+    g.setIndex(new T.BufferAttribute(terrainIndices(), 1))
+    g.setAttribute('position', new T.BufferAttribute(data.position, 3))
+    g.setAttribute('normal', new T.BufferAttribute(data.normal, 3))
+    g.setAttribute('uv', new T.BufferAttribute(data.uv, 2))
+    g.setAttribute('terrain', new T.BufferAttribute(data.terrain, 4))
     const floor = new T.Mesh(g, ground)
     floor.receiveShadow = true
     flowing.mesh(floor)
+    if (settings?.mobile) {
+      // Rows of the high-resolution terrain retain their original seams,
+      // road UVs, shore geometry and collision heights at every quality.
+      tiles.set(floor, yield* stageVisibility(g, floor.position))
+    }
     scene.add(floor)
     return floor
   }
   const movePatch = terrainCache(makeTile, (mesh) => {
+    tiles.delete(mesh)
     scene.remove(mesh)
     mesh.geometry.dispose()
     for (const child of mesh.children) child.geometry.dispose()
-  }, WAYPOINTS.slice(0, 1 + VILLAGES.length))
+  }, WAYPOINTS.slice(0, 1 + VILLAGES.length), prepareOnDevice)
   const flowing = surfaceCurrent(soil, wind, age, sky)
   const falls = cataracts(scene, surface, glyph, halo, wind, age, warm)
-  function update(x, z, t, air) {
+  function update(x, z, t, air, frustum) {
     weather.value.set(
       air.kind === 'storm' ? air.intensity : air.kind === 'rain' ? 0.86 * air.intensity : 0,
       air.kind === 'snow' ? air.intensity : 0,
     )
     movePatch(x, z)
+    for (const [floor, cull] of tiles) if (floor.visible) cull(frustum)
     guide(x, z, t)
     wind.value = t
     falls(x, z, t)
     flowing.disturb(x, z, t)
   }
+  update.prefetch = movePatch.prefetch
   update.prepare = function* (x, z) {
     guide(x, z, 0)
     yield* movePatch.prepare(x, z)
@@ -320,7 +317,7 @@ function* landscape(scene, sky, warm) {
   return update
 }
 
-function* ruins(scene) {
+function* ruins(scene, settings) {
   let seed = 9034
   const random = () => (seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0) / 4294967296
   const stone = new T.MeshStandardMaterial({
@@ -359,7 +356,6 @@ function* ruins(scene) {
     parts = new Map(),
     locations = []
   function part(mat, g, x, y, z, tint, angle = 0, tilt = 0) {
-    if (g.index) g = g.toNonIndexed()
     if (tilt) g.rotateZ(tilt)
     if (angle) g.rotateY(angle)
     g.translate(x, y, z)
@@ -384,7 +380,9 @@ function* ruins(scene) {
   // Every block has the same bevel topology. Stretch the flat spans while
   // preserving the corner normals and radius. part() writes world-space UVs,
   // so only one template ever needs Three's rounded-box UV calculation.
-  const bevel = new RoundedBoxGeometry(1, 1, 1, 1, 0.18)
+  // Keep the cylinder indices and weld the rounded template once. Each
+  // block still gets its own tint and UVs, with shared corners per block.
+  const bevel = mergeVertices(new RoundedBoxGeometry(1, 1, 1, 1, 0.18))
   function block(x, y, z, w, h, d, c = 0xa7a192, angle = 0, tilt = 0) {
     const radius = Math.min(w, h, d, 0.27) * 0.18
     const g = new T.BufferGeometry().copy(bevel)
@@ -402,21 +400,24 @@ function* ruins(scene) {
   const drums = new Map()
   function drum(x, y, z, a, b, h, n = 12, c = 0xc4bda9, mat = stone) {
     const key = [a, b, h, n].join(',')
-    if (!drums.has(key)) drums.set(key, new T.CylinderGeometry(a, b, h, n).toNonIndexed())
+    if (!drums.has(key)) drums.set(key, new T.CylinderGeometry(a, b, h, n))
     part(mat, new T.BufferGeometry().copy(drums.get(key)), x, y, z, c)
   }
-  function flush(x, z) {
+  function* flush(x, z) {
     const group = new T.Group()
+    const batches = []
     for (const [mat, chunks] of parts) {
       const combined = mergeGeometries(chunks)
       const item = new T.Mesh(combined, mat)
       item.castShadow = item.receiveShadow = true
       group.add(item)
       for (const g of chunks) g.dispose()
+      if (settings?.mobile && combined.index.count >= 3072)
+        batches.push(yield* stageVisibility(combined, group.position))
     }
     parts.clear()
     scene.add(group)
-    locations.push({ group, x, z })
+    locations.push({ group, x, z, batches })
   }
   function pillar(x, y, z, h, r = 0.59, finial = false) {
     block(x, y + 0.13, z, r * 2.7, 0.58, r * 2.7)
@@ -524,7 +525,7 @@ function* ruins(scene) {
     block(cos(a) * 3.12, 0.107, sin(a) * 3.12, 0.4, 0.082, 0.596, i % 4 === 0 ? 0xc1ac82 : 0x867c6f, -a)
   }
   yield
-  flush(0, 0)
+  yield* flush(0, 0)
   const sanctuary = glyph(0x71dfff, 5.97, 0.56)
   sanctuary.position.set(0, 0.154, 0)
   scene.add(sanctuary)
@@ -569,7 +570,7 @@ function* ruins(scene) {
       debris(x + 6 * s, z - 3, 18, 3.2)
     }
     yield
-    flush(x, z)
+    yield* flush(x, z)
     const seal = glyph(0xff4930, 7.8, 0.85)
     seal.position.set(x, y + 0.05, z)
     const flare = halo(0xff4326, 4, 0.64)
@@ -594,10 +595,10 @@ function* ruins(scene) {
     torch(x + 2.9, z)
     debris(x - 3.1, z, 14, 2)
     yield
-    flush(x, z)
+    yield* flush(x, z)
   }
   drums.clear()
-  const lights = Array.from({ length: 4 }, () => new T.PointLight(0xff8938, 1, 8.5, 1.77))
+  const lights = Array.from({ length: lightBudget(settings).fires }, () => new T.PointLight(0xff8938, 1, 8.5, 1.77))
   scene.add(...lights)
   const embers = new Float32Array(flames.length * 26 * 3)
   const points = new T.BufferGeometry()
@@ -616,11 +617,14 @@ function* ruins(scene) {
   )
   motes.frustumCulled = false
   scene.add(motes)
-  function update(x, z, t, world, lamps) {
+  function update(x, z, t, world, lamps, frustum) {
     fireTime(t)
     focus.value.set(x, height(x, z) + 1.08, z)
     const dist = (o) => (o.x - x) ** 2 + (o.z - z) ** 2
-    for (const o of locations) o.group.visible = dist(o) < 43 * 43
+    for (const o of locations) {
+      o.group.visible = dist(o) < 43 * 43
+      if (o.group.visible) for (const cull of o.batches) cull(frustum)
+    }
     // A fixed light pool serves both the ruins and all added architecture.
     // Avoid re-sorting the full world or recompiling materials on entry.
     const sources = lamps.concat(flames).filter((f) => dist(f) < 23 * 23)
@@ -678,38 +682,41 @@ function* ruins(scene) {
 }
 
 // A wedge of ruins fades when it would hide a player or their current target.
-export function createRealm(scene, camera, sky, warm) {
-  return finishNow(realmSteps(scene, camera, sky, warm))
+export function createRealm(scene, camera, sky, warm, settings) {
+  return finishNow(realmSteps(scene, camera, sky, warm, settings))
 }
 
-export function createRealmAsync(scene, camera, sky, warm) {
-  return runSlices(realmSteps(scene, camera, sky, warm))
+export function createRealmAsync(scene, camera, sky, warm, settings) {
+  return runSlices(realmSteps(scene, camera, sky, warm, settings))
 }
 
-function* realmSteps(scene, camera, sky, warm) {
+function* realmSteps(scene, camera, sky, warm, settings) {
   const outdoors = new T.Group()
+  const view = sceneryFrustum(camera, settings)
   scene.add(outdoors)
-  const land = yield* landscape(outdoors, sky, warm)
+  const land = yield* landscape(outdoors, sky, warm, settings)
   yield
-  const fort = yield* ruins(scene)
+  const fort = yield* ruins(scene, settings)
   yield
-  const forest = yield* wildsSteps(outdoors, camera, surface)
+  const forest = yield* wildsSteps(outdoors, camera, surface, settings)
   yield
-  const buildings = createArchitecture(scene, surface, halo, glyph, camera, warm)
+  const buildings = createArchitecture(scene, surface, halo, glyph, camera, warm, settings)
   let started = false
   function update(x, z, t, world, hunt, hero, air, coastLamps) {
     started = true
+    const frustum = view()
     outdoors.visible = interiorAt(x) === -1
     if (outdoors.visible) {
-      land(x, z, t, air)
+      land(x, z, t, air, frustum)
       forest(x, z, t, hunt, air)
     }
     const lamps = buildings(x, z, t, world, hero)
-    fort(x, z, t, world, coastLamps ?? lamps)
+    fort(x, z, t, world, coastLamps ?? lamps, frustum)
   }
   function* arrival(x, z) {
     if (started) return
     outdoors.visible = interiorAt(x) === -1
+    if (outdoors.visible) land.prefetch(x, z)
     fort.prepare(x, z)
     yield* buildings.prepare(x, z, true)
     if (!started && outdoors.visible) {

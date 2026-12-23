@@ -1,7 +1,10 @@
 {
   "game.buildInfo": "Game {game} · Client {shell}",
   "game.recentPlay": "Recent play ·",
+  "game.frameTails": "Active play {seconds} s · p95 {p95} ms · p99 {p99} ms",
+  "game.lowStartup": "For the full effect of Low, close and reopen the game. Terrain textures and the number of lights are set at startup.",
   "game.fpsLongestFrame": "fps · longest frame",
+  "game.sessionFrames": "This session · {stalls} frames ≥ 250 ms · longest {longest} ms",
   "game.healingPotion": "Healing Potion",
   "game.recover55OfYourMaximumHealth": "Recover 55% of your maximum health. Carry up to five potions.",
   "game.continueJourney": "Continue Journey",
@@ -204,6 +207,7 @@
   "game.clickThePartyCodeToInvite": "Click the party code to invite friends.",
   "game.enterTheFiveLetterPartyCode": "Enter the five-letter party code.",
   "game.contactingTheVale": "Contacting the Vale…",
+  "game.reconnecting": "Reconnecting to your world…",
   "game.noReplyFromTheServerTry": "No reply from the server. Try again.",
   "game.connectionLostSignBackInTo": "Connection lost. Sign back in to resume.",
   "game.partyDisconnectedCreateAPartyOr": "Party disconnected. Create a party or rejoin with its code.",

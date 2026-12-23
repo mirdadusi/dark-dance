@@ -1,0 +1,14 @@
+{
+  "touch.title": "Touch controls",
+  "touch.compact": "Compact",
+  "touch.tall": "Tall",
+  "touch.classic": "Classic",
+  "touch.reset": "Reset",
+  "touch.arrange": "Tap two icons to swap spells or move your potion.",
+  "touch.choose": "Choose a button to swap with {name}.",
+  "touch.slot": "Slot {slot}, {name}",
+  "touch.swapped": "Swapped {first} and {second}.",
+  "touch.saved": "Layout saved on this device.",
+  "touch.temporary": "Storage unavailable. Changes last until you reload.",
+  "touch.narrow": "Small screens use one row in the same order."
+}

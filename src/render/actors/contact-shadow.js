@@ -4,9 +4,7 @@ import { finishNow } from '../slices.js'
 // Bake once per shared outfit. A voxel counts as solid once, however many
 // overlapping triangles land there. This keeps fine lashes and engraving
 // from blotting out the face or cuirass. The grid never leaves the CPU.
-const resolution = 88
-const capacity = (resolution + 10) ** 3
-let spare
+const spare = new Map()
 
 function boxFilter(from, into, stride, count) {
   // The four-cell empty border also prevents contributions wrapping to
@@ -20,7 +18,11 @@ export function bakeShelter(geometry) {
   return finishNow(shelterSteps(geometry))
 }
 
-export function* shelterSteps(geometry) {
+export function* shelterSteps(geometry, reduced = false) {
+  // The three filter passes scale with volume. Half the linear resolution
+  // for low-detail outfits keeps the bake and scratch memory bounded.
+  const resolution = reduced ? 44 : 88
+  const capacity = (resolution + 10) ** 3
   const { position, normal } = geometry.attributes
   const shade = new Uint8BufferAttribute(position.count, 1, true)
   geometry.setAttribute('shelter', shade)
@@ -35,8 +37,8 @@ export function* shelterSteps(geometry) {
   const count = plane * (Math.ceil((max.z - min.z) * scale) + 9)
   // Lease both grids until this bake finishes. A portrait or another
   // resident may be built between slices, so the grids cannot be global.
-  const grids = spare ?? [new Uint8Array(capacity), new Uint8Array(capacity)]
-  spare = null
+  const grids = spare.get(capacity) ?? [new Uint8Array(capacity), new Uint8Array(capacity)]
+  spare.delete(capacity)
   const [occupancy, work] = grids
   occupancy.fill(0, 0, count)
   work.fill(0, 0, count)
@@ -105,5 +107,5 @@ export function* shelterSteps(geometry) {
     const blocked = Math.min(a, b) + 0.49 * Math.max(a, b)
     shade.array[i / 3] = 255 * Math.min(1, Math.max(0, (blocked - 4.1) / 23))
   }
-  spare = grids
+  spare.set(capacity, grids)
 }
