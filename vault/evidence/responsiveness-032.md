@@ -7,7 +7,7 @@ status: active
 
 # Performance and responsiveness · 0.32.0
 
-**23 December 2026. Keep admission at 200.** The current build passed a one-minute external trial at that population. An earlier build passed 350 and missed the delivery target at 400. Physical Redmi Pad SE playability remains open. See the [closed-test record](../../mobile/play/closed-test-feedback.md) for the initial tablet report, deployment and Android rollout.
+**23 December 2026. Keep admission at 200.** The earlier 0.32.0 capacity build passed a one-minute external trial at that population. An earlier build passed 350 and missed the delivery target at 400. Physical Redmi Pad SE playability remains open. See the [closed-test record](../../mobile/play/closed-test-feedback.md) for the initial tablet report, deployment and Android rollout.
 
 [Original review](../guide/review-031.md) · [DD-070](../requirements/DD-070-responsiveness.md) · [Frame timing](../guide/frame-time.md) · [Host reproduction](../capacity.md)
 
@@ -94,3 +94,11 @@ node tests/roster-scale.mjs --background
 node tools/capacity-report.mjs --independent vault/evidence/responsiveness-032.jsonl
 tail -n 2 vault/evidence/responsiveness-032.jsonl | node tools/capacity-report.mjs --independent
 ```
+
+## Tablet menus and school activation · 23 December 2026
+
+[The closed-test record](../../mobile/play/closed-test-feedback.md#tablet-menus-and-combat--23-december-2026) separates tester observations from developer checks. The first trace from the hosted diagnostics excluded menu time. Version `KqaO8wkI` keeps aggregate response times and menu frame gaps in [optional reports](../guide/diagnostic-reports.md). A long update gap alone cannot distinguish a slow connection from a busy WebView.
+
+Run `node tests/tablet-menus-browser.mjs` after building. [The test](../../tests/tablet-menus-browser.mjs) starts a temporary online realm, logs in a level 10 mage with zero gold, checks button positions at three viewport sizes and verifies the saved school after disconnecting. It also checks that the same navigation buttons remain connected during rapid taps. A clean local Chromium run measured 14–20 ms between click dispatch and the next animation-frame callback over eight interactions. This excludes the time between the physical touch and event dispatch, the final GPU presentation and the acknowledgement from the realm.
+
+The [menu clock](../../src/render/frame-budget.js) reduces the covered world to at most ten draws per second on mobile Low. The online server continues simulating normally. The [portrait](../../src/render/conversation.js) can draw 342 × 384 pixels in place of 684 × 768 in this profile. A separate GPU submission probe counted 54,096 triangles per school preview frame after the change, down from 307,620 including shadows. The full-detail option preserves the detailed model. Face and armor inspection use the higher-detail geometry even on Low. Verify a real tablet under sustained play before closing the original report.
