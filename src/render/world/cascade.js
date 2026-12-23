@@ -5,6 +5,7 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
 import { basins } from '../../world/fallbanks.js'
 import { stream } from '../../world/grove.js'
 import { river, height } from '../../world/land.js'
+import { ruinVisibility } from './ruin-sightlines.js'
 
 const { sin, cos, PI, abs } = Math
 
@@ -276,9 +277,90 @@ function ribbons(group, wind, age, rand, ember) {
   group.add(body)
 }
 
+// The bank is non-indexed, with each rock occupying a contiguous range.
+// Keep one opaque batch and gather only transitioning triangles into a
+// single blended draw per material. Shadows still use the original bank.
+function ledgeCover(piece, parts) {
+  const source = piece.geometry
+  const count = source.attributes.position.count
+  const opacity = new T.BufferAttribute(new Uint8Array(count).fill(255), 1, true)
+  opacity.setUsage(T.DynamicDrawUsage)
+  source.setAttribute('ledgeOpacity', opacity)
+  let cursor = 0
+  const bounds = new T.Box3()
+  const ranges = parts.map(part => {
+    const box = part.boundingBox
+    bounds.union(box)
+    const range = { box, start: cursor, end: cursor + part.attributes.position.count }
+    cursor = range.end
+    return range
+  })
+  const view = new T.BufferGeometry()
+  view.attributes = source.attributes
+  const Index = count < 65536 ? Uint16Array : Uint32Array
+  const index = new T.BufferAttribute(new Index(count), 1).setUsage(T.DynamicDrawUsage)
+  view.setIndex(index)
+  const solid = piece.material
+  const blend = solid.clone()
+  blend.transparent = true
+  blend.depthWrite = false
+  blend.forceSinglePass = true
+  const shader = solid.onBeforeCompile
+  solid.onBeforeCompile = blend.onBeforeCompile = function (s, renderer) {
+    shader.call(this, s, renderer)
+    const reveal = this.transparent
+      ? 'reveal = ledgeOpacity;'
+      : 'if (ledgeOpacity < 1.) { gl_Position = vec4(0.,0.,2.,1.); return; }'
+    s.vertexShader =
+      'attribute float ledgeOpacity; varying float reveal;\n' +
+      s.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n' + reveal)
+    if (this.transparent) {
+      s.fragmentShader =
+        'varying float reveal;\n' +
+        s.fragmentShader.replace('#include <color_fragment>', '#include <color_fragment>\ndiffuseColor.a *= reveal;')
+    }
+  }
+  const fade = new T.Mesh(view, blend)
+  fade.visible = false
+  fade.frustumCulled = false
+  fade.receiveShadow = piece.receiveShadow
+  piece.add(fade)
+  let clear = true
+  const partial = n => n > 0 && n < 255
+  return (eye, hero) => {
+    const outside = ruinVisibility(eye, hero, bounds) === 1
+    if (outside && clear) return
+    clear = true
+    let rebuild = false, changed = false
+    for (const { box, start, end } of ranges) {
+      const next = outside ? 255 : Math.round(255 * ruinVisibility(eye, hero, box))
+      if (next !== 255) clear = false
+      const previous = opacity.array[start]
+      if (previous === next) continue
+      if (partial(previous) !== partial(next)) rebuild = true
+      opacity.array.fill(next, start, end)
+      opacity.addUpdateRange(start, end - start)
+      changed = true
+    }
+    if (changed) opacity.needsUpdate = true
+    if (!rebuild) return
+    let used = 0
+    for (const { start, end } of ranges) {
+      if (!partial(opacity.array[start])) continue
+      for (let i = start; i < end; i++) index.array[used++] = i
+    }
+    fade.visible = used > 0
+    if (!used) return
+    view.setDrawRange(0, used)
+    index.clearUpdateRanges()
+    index.addUpdateRange(0, used)
+    index.needsUpdate = true
+  }
+}
+
 // Two concentric strata of fractured basalt. A layer of smaller displaced
 // rocks breaks up the water, with heavier vegetation on the southern shelf.
-function* cliffs(group, rand, surface, ember, focus, color) {
+function* cliffs(group, rand, surface, ember, color) {
   const rubble = new T.MeshStandardMaterial({
     map: surface('rock_wall_08'),
     normalMap: surface('rock_wall_08', true),
@@ -290,10 +372,10 @@ function* cliffs(group, rand, surface, ember, focus, color) {
   const glow = new T.MeshBasicMaterial({ vertexColors: true })
   const leaves = new T.MeshStandardMaterial({ vertexColors: true, roughness: 0.9, side: T.DoubleSide })
   const materialBatches = new Map()
-  // Transparent cutaway on the camera side when looking downstream.
+  const cover = []
+  const point = new T.Vector3()
   for (const mat of [rubble, iron, leaves]) {
     mat.onBeforeCompile = (s) => {
-      s.uniforms.sight = focus
       s.uniforms.cataractTint = { value: new T.Color(color) }
       s.vertexShader =
         'varying vec3 ledgePoint;\n' +
@@ -308,18 +390,6 @@ function* cliffs(group, rand, surface, ember, focus, color) {
         outgoingLight+=diffuseColor.rgb*(vec3(.27,.31,.38)+wet*vec3(.54,.91,1.16)+cataractTint*flame*2.);
         #include <opaque_fragment>`,
         )
-      s.fragmentShader =
-        'uniform vec3 sight;\n' +
-        s.fragmentShader.replace(
-          '#include <clipping_planes_fragment>',
-          `
-        #include <clipping_planes_fragment>
-        vec3 delta = vViewPosition + (viewMatrix*vec4(sight,1.)).xyz;
-        if(delta.z<-.4){
-          float fade=smoothstep(.9,3.8,length(delta.xy));
-          if(fade<fract(52.982*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715))))) discard;
-        }`,
-        )
     }
   }
   function put(g, tint, material = rubble) {
@@ -327,11 +397,13 @@ function* cliffs(group, rand, surface, ember, focus, color) {
     const { position, normal, uv } = g.attributes,
       colors = []
     const c = new T.Color(tint)
+    const box = new T.Box3()
     for (let i = 0; i < position.count; i++) {
       const x = position.getX(i),
         y = position.getY(i),
         z = position.getZ(i)
       const h = normal.getY(i)
+      box.expandByPoint(point.set(x, y, z))
       const stratum = sin(y * 4 + x * 0.4 + z * 0.31) + 0.74 * cos(3 * y + x * 0.17 - z * 0.97)
       const b =
         material === rubble
@@ -344,6 +416,7 @@ function* cliffs(group, rand, surface, ember, focus, color) {
         else uv.setXY(i, (x + 0.81 * z) / 3.3, (y + 0.24 * z + x * 0.086) / 3.8)
       }
     }
+    g.boundingBox = box.translate(group.position)
     g.setAttribute('color', new T.Float32BufferAttribute(colors, 3))
     if (!materialBatches.has(material)) materialBatches.set(material, [])
     materialBatches.get(material).push(g)
@@ -554,8 +627,10 @@ function* cliffs(group, rand, surface, ember, focus, color) {
     const piece = new T.Mesh(mergeGeometries(parts), mat)
     piece.receiveShadow = mat !== glow
     piece.castShadow = mat === rubble
+    cover.push(ledgeCover(piece, parts))
     group.add(piece)
   }
+  return cover
 }
 
 function spray(group, wind, rand, halo) {
@@ -623,13 +698,13 @@ function spray(group, wind, rand, halo) {
   }
 }
 
-export function cataracts(scene, surface, glyph, halo, wind, age, warm) {
-  const focus = { value: new T.Vector3() }
+export function cataracts(scene, surface, glyph, halo, wind, age, warm, camera) {
+  const focus = new T.Vector3()
   function* build(p, i) {
     const group = new T.Group()
     group.position.set(p.x, 0, p.z)
     const rand = stream(i === 0 ? 70105 : 21168)
-    yield* cliffs(group, rand, surface, i === 1, focus, p.color)
+    const cover = yield* cliffs(group, rand, surface, i === 1, p.color)
     yield
     ribbons(group, wind, age, rand, i === 1)
     yield
@@ -652,6 +727,7 @@ export function cataracts(scene, surface, glyph, halo, wind, age, warm) {
     return {
       group,
       update(t) {
+        if (camera) for (const apply of cover) apply(camera.position, focus)
         vapour(t)
         seal.rotation.y = t * 0.087
         ring.rotation.y = t * 0.158
@@ -666,7 +742,7 @@ export function cataracts(scene, surface, glyph, halo, wind, age, warm) {
   const distance = (p, x, z) => (p.x - x) ** 2 + (p.z - z) ** 2
   let active
   function update(x, z, t) {
-    focus.value.set(x, 1.17, z)
+    focus.set(x, height(x, z) + 1.08, z)
     let next
     for (const [i, p] of basins.entries()) {
       const d = distance(p, x, z)

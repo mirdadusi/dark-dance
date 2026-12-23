@@ -85,7 +85,17 @@ The [graphics controls](../../src/client/graphics-settings.js) save four indepen
 | Character detail | Reduced uses [fewer faces](../../src/render/actors/patch-index.js) from each supported skin while reusing the existing skeleton, fabric coordinates, armour and animation. A close portrait can keep the original mesh at the same time. |
 | Adaptive priority | With adaptive resolution on, Sharp image keeps the resolution of the selected preset. Frame rate lets resolution drop with the scene tier. Automatic uses the extra test below on mobile. |
 
-When [the governor](../../src/client/mobile-runtime.js) reaches 0.60, Automatic simplifies the scene first and initially keeps the Low 0.75 pixel scale. A [second check](../../src/render/frame-budget.js) allows 0.60 pixels after two seconds below 27 fps. Three consecutive two-second windows of at least 44 fps restore the sharper buffer. The ordinary governor still controls the scene tier. The `compact` profile models a 1097 × 659 CSS viewport that yields 658 × 395 at 0.60. The second compact command holds geometry and weather at their lightest settings and requests 822 × 494. This is a repeatable comparison on the host GPU. Only a physical tablet run can establish playability.
+When [the governor](../../src/client/mobile-runtime.js) reaches 0.60, Automatic simplifies the scene first and initially keeps the Low 0.75 pixel scale. A [second check](../../src/render/frame-budget.js) samples two-second windows on mobile. The ordinary governor still controls the scene tier. At 100% on a 1097 × 659 CSS viewport the following sizes fit the pixel limits.
+
+| Scale | Drawing buffer | When to change |
+| --- | --- | --- |
+| 0.75 | 822 × 494 | Below 27 fps go to the intermediate scale. Below 20 fps go straight to emergency. |
+| 2/3 | 731 × 439 | Below 18.5 fps use emergency. Two windows at 36 fps or better restore 0.75. |
+| 0.60 | 658 × 395 | Two consecutive windows at 24 fps or better restore the intermediate scale. |
+
+Both lower scales retain the 340,000-pixel limit at 100%, so a large tablet can hit the same limit at either scale. Sharp image pins the selected preset’s pixel scale, while Frame rate follows the scene tier directly. See the [measured comparison](../evidence/clarity.md). Fixed Ultra uses its existing budgets. A Full override builds the high-detail rig for monsters and residents as well as the mage on Low. Automatic keeps the lighter fallback. See [the appearance audit](../evidence/monster-render.md).
+
+On devices without a reflection map, [the actor shader](../../src/render/actors/surface-detail.js) uses the existing hemisphere light for a soft return on distant cloth and armor. The width of a pixel in the unposed model controls the blend. It broadens tiny metal highlights, respects the current sky color and leaves crevices darker. This path adds no light, texture or draw call. It bypasses the mage’s own fill and is compiled out with a reflection map. Inspect the [backlit wraith](../evidence/clarity.md) and [all 67 appearance samples](../evidence/monster-render.md).
 
 For a fair comparison, select the preset before entering and restart the app between runs. WebGL chooses multisampling at context creation. Mobile Low and Balanced start without it. A Low launch also uses two local fire lights and one missile light, plus the staff. [Startup uploads](../../src/render/loading.js) request 512 × 512 copies of common 1K surface maps on supported browsers, preserving face textures and the original files in the download cache. These choices last for the renderer's lifetime. [Outfits](../../src/render/actors/actors.js) retain the detail level they were built with until the rig is recreated.
 

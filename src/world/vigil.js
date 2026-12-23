@@ -1,5 +1,5 @@
 import { BUILDINGS } from './houses.js'
-import { solarHour, worldDay } from '../core/almanac.js'
+import { fieldHealth, solarHour, worldDay } from '../core/almanac.js'
 import { questXP } from '../core/ascent.js'
 import { VILLAGES } from './places.js'
 
@@ -104,6 +104,7 @@ export function vigil(w, spawn, events) {
         ? 'Highwayman'
         : 'Poacher'
     if (moon) e.hp = e.maxHp = Math.round(e.maxHp * 1.65)
+    fieldHealth(e)
   }
 }
 export function finishVigil(w, e, events, gainXP, grant) {

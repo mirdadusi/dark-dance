@@ -37,9 +37,11 @@ for (let i = 0; i < 2; i++) {
 
 The first command creates a cast event. The immediate second command does not. The cooldown is still positive. Compare the number of projectiles on screen with `w.bolts.length` only after accounting for projectiles removed during collision and the extra effects of equipped items.
 
-### How a patrol responds
+### How a patrol or dungeon pack responds
 
 Check [field combat](../design/field-combat.md) before changing enemy budgets. Trace a veteran from camp or patrol assignment into the health floor, then the windup in [the simulation](../../src/core/sim.js). Compare the same spell and weapon on a starter, a veteran and a seal guard. The [patrol tests](../../tests/elite-combat.test.js) check both strong opening spells and ordinary equipment. Use [the two-player descent](../../tests/highlands.test.js) to check return fire and shared credit.
+
+Run [the encounter sweep](../../tests/monster-coverage.test.js) after changing damage, rank or gear. A newly spawned enemy may receive further multipliers when it joins a raid, enters a rift or takes command of a castle. Set the encounter tags first and apply the minimum health after those adjustments. Check wounded saves separately. A [comparison with full HP](../evidence/monster-coverage.md) can identify a one-cast risk. To judge how long a fight lasts, also play through the waves with starting gear. Check [rift recovery](../design/level-100.md#ascended-crown-of-winter) with a contributor and a visitor. For differences in how ranks look, inspect the [appearance samples](../evidence/monster-render.md).
 
 ## Why kills give different rewards
 

@@ -29,6 +29,10 @@ Scenario: Carry an existing bar across the curve change
   Then the new bar is within one point of its previous fraction and a second save preserves it exactly
 ```
 
+## Ascended play
+
+Keep the opening waves challenging at the opener’s level. Between waves, refill living contributors still eligible and inside the ring. Preserve checkpoint health for wounded enemies and the existing ascension payouts. See [enemy rules](DD-073-field-combat.md) and [the level sweep](../../tests/monster-coverage.test.js).
+
 ## Decisions
 
 [Progression, migration and scaling](../design/level-100.md) · [Quest amounts](../design/quest-experience.md)

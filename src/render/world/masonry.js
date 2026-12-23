@@ -42,10 +42,6 @@ const coverAt = `
     // Keep a building as one silhouette as the camera travels past it.
     // Its eaves and decorations may extend beyond the physical footprint.
     cover = plotOpacity;
-    if (d.z < .1 && floorY > .17) {
-      cover *= smoothstep(.71, 1.03, radius);
-      cover *= smoothstep(.51, .93, vViewPosition.z);
-    }
   } else if (d.z < 0.15 && floorY > .17) {
     cover = smoothstep(1.44, 2.45, radius);
     cover *= smoothstep(.75, 1.8, vViewPosition.z);
@@ -73,10 +69,13 @@ const coverAt = `
 const cutout = `
   #include <clipping_planes_fragment>
   ${coverAt}
-  if (cover < .999) {
-    float speckle = fract(52.982 * fract(dot(gl_FragCoord.xy, vec2(.06711056,.00583715))));
-    if (cover <= speckle) discard;
-  }
+  // Keep the solid cross-section inside halls. Outside, a whole plot
+  // goes through the blend pass, with no screen-space holes.
+  #ifdef PLOT_BLEND
+    diffuseColor.a *= cover;
+  #else
+    if (cover < .5) discard;
+  #endif
 `
 
 // Evaluate the same cutaway at the lamp centre before expanding its sprite.
@@ -127,9 +126,35 @@ export function masonryKit(surface, halo, compact) {
   // Index zero retains the normal overhead cutaway in dungeons and castles.
   const plots = [null]
   const opacities = { value: new Float32Array(maxPlots).fill(-1) }
+  const blends = new WeakMap()
+  const crossing = []
+  function facade(mesh, ids) {
+    if (!ids.size) return
+    const base = mesh.material
+    if (!blends.has(base)) {
+      const blend = base.clone()
+      blend.onBeforeCompile = base.onBeforeCompile
+      blend.customProgramCacheKey = () => 'blend-' + base.customProgramCacheKey()
+      blend.defines.PLOT_BLEND = 1
+      blend.transparent = true
+      blend.depthWrite = false
+      blend.side = T.FrontSide
+      blend.color = base.color
+      blends.set(base, blend)
+    }
+    // Both passes see exactly the same live culling indices, including
+    // reduced drums. Only materials belonging to a crossing plot run twice.
+    const fade = new T.Mesh(mesh.geometry, blends.get(base))
+    fade.visible = false
+    fade.receiveShadow = mesh.receiveShadow
+    mesh.add(fade)
+    for (const id of ids) plots[id].fades.push(fade)
+  }
   // The separating axes of an XZ rectangle and the eye-to-hero segment
   // identify only the buildings we look through, even on narrow streets.
   function sightline(camera) {
+    for (const fade of crossing) fade.visible = false
+    crossing.length = 0
     const hero = focus.value
     const rise = (camera.y ?? hero.y) - hero.y
     for (let i = 1; i < plots.length; i++) {
@@ -147,7 +172,13 @@ export function masonryKit(surface, halo, compact) {
         Math.abs(v) - d - Math.abs(dz),
         (Math.abs(u * dz - v * dx) - w * Math.abs(dz) - d * Math.abs(dx)) / length,
       )
-      opacities.value[i] = T.MathUtils.smoothstep(separation, 0.04, 0.29)
+      const alpha = opacities.value[i] = T.MathUtils.smoothstep(separation, 0.04, 0.29)
+      if (alpha <= 0 || alpha >= 1) continue
+      for (const fade of plots[i].fades) {
+        if (fade.visible) continue
+        fade.visible = true
+        crossing.push(fade)
+      }
     }
   }
   function material(type) {
@@ -175,7 +206,13 @@ export function masonryKit(surface, halo, compact) {
         `attribute float plot; uniform float opacities[${maxPlots}]; varying float plotOpacity;\n` +
         shader.vertexShader.replace(
           '#include <begin_vertex>',
-          `#include <begin_vertex>\n plotOpacity=plot>=${maxPlots}.?-2.:opacities[int(plot)];`,
+          `#include <begin_vertex>\n plotOpacity=plot>=${maxPlots}.?-2.:opacities[int(plot)];
+          #ifdef PLOT_BLEND
+            if (plotOpacity <= 0. || plotOpacity >= 1.)
+          #else
+            if (plotOpacity >= 0. && plotOpacity < 1.)
+          #endif
+          { gl_Position=vec4(0.,0.,2.,1.); return; }`,
         )
       shader.fragmentShader =
         'uniform vec3 hero; uniform float inHouse; varying float plotOpacity;\n' +
@@ -217,7 +254,7 @@ export function masonryKit(surface, halo, compact) {
         if (width === undefined || plots.length >= maxPlots) plot = 0
         else {
           plot = plots.length
-          plots.push({ x: ox + x, z: oz + z, w: width / 2, d: depth / 2, top: 0 })
+          plots.push({ x: ox + x, z: oz + z, w: width / 2, d: depth / 2, top: 0, fades: [] })
         }
       }
       // Queue primitive transforms, then allocate exactly the storage needed by
@@ -225,7 +262,7 @@ export function masonryKit(surface, halo, compact) {
       // numbers repeatedly before copying them all to the final GPU buffers.
       function add(type, color, g, x, y, z, w, h, d, yaw = 0, roll = 0, pitch = 0, rotation = null, points = null) {
         if (plot) plots[plot].top = Math.max(plots[plot].top, y + h * 0.5)
-        if (!buckets.has(type)) buckets.set(type, { vertices: 0, count: 0, saved: 0, parts: [] })
+        if (!buckets.has(type)) buckets.set(type, { vertices: 0, count: 0, saved: 0, parts: [], plots: new Set() })
         const bucket = buckets.get(type)
         bucket.vertices += g.attributes.position.count
         bucket.count += g.index?.count ?? g.attributes.position.count
@@ -236,6 +273,7 @@ export function masonryKit(surface, halo, compact) {
         const rot = rotation ? rotation.clone()
           : yaw || roll || pitch ? new T.Quaternion().setFromEuler(angles.set(pitch, yaw, roll, 'YZX'))
           : identity
+        if (code > 0 && code < maxPlots) bucket.plots.add(code)
         bucket.parts.push({ color, g, x, y, z, w, h, d, rot, code, points })
       }
       function* batch(geometry, type, { vertices, count, saved, parts }) {
@@ -407,6 +445,7 @@ export function masonryKit(surface, halo, compact) {
           }
           const mesh = new T.Mesh(geometry, m)
           mesh.castShadow = mesh.receiveShadow = type !== 'glow'
+          facade(mesh, b.plots)
           mesh.name = type
           group.add(mesh)
         }

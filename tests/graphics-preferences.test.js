@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { adaptiveBuffer, compactActors, sceneryQuality, weatherQuality } from '../src/render/frame-budget.js'
+import { adaptiveBuffer, reducedActors, compactActors, sceneryQuality, weatherQuality } from '../src/render/frame-budget.js'
 import { graphicsPreferences } from '../src/client/graphics-settings.js'
 import { frameReport } from '../src/client/frame-report.js'
 import { adaptiveGraphics, renderScale } from '../src/client/mobile-runtime.js'
@@ -78,4 +78,43 @@ test('Recent rendering counters retain only 60 submitted frames and clear on a n
   assert.deepEqual(report.work(),{ ms:9.5,calls:80,triangles:162 })
   report.reset()
   assert.equal(report.work(),undefined)
+})
+
+test('Automatic tablet rendering recovers in steps without toggling after a brief gain', () => {
+  const gfx = { ...mobile, priority: 'auto', quality: .6 }
+  const pixels = adaptiveBuffer()
+  const run = (fps, seconds) => {
+    for (let i = 0; i < fps * seconds; i++) pixels.sample(1 / fps, gfx)
+    return pixels.quality(gfx)
+  }
+  assert.equal(run(16, 3), .6)
+  assert.equal(run(25, 2), .6)
+  assert.equal(run(21, 3), .6)
+  assert.equal(run(26, 6), 2 / 3)
+  assert.equal(run(21, 8), 2 / 3)
+  assert.equal(run(40, 6), .75)
+  assert.equal(run(23, 3), 2 / 3)
+  assert.equal(run(16, 4), .6)
+  pixels.reset()
+  assert.equal(pixels.quality(gfx), .75)
+})
+
+test('fixed Ultra and explicit Full survive poor frames on both mobile and desktop', () => {
+  for (const mobile of [true, false]) {
+    const gfx = { mobile, adaptive: false, preset: 2, quality: 2, characters: 'full', scenery: 'full', weather: 'full' }
+    const pixels = adaptiveBuffer()
+    for (let i = 0; i < 180; ++i) assert.equal(pixels.sample(.1, gfx), false)
+    assert.equal(pixels.quality(gfx), 2)
+    assert.equal(sceneryQuality(gfx), 2)
+    assert.equal(weatherQuality(gfx), 'full')
+    assert.equal(reducedActors(gfx), false)
+    assert.equal(compactActors(gfx), false)
+    gfx.quality = .6
+    gfx.adaptive = true
+    gfx.priority = 'sharp'
+    assert.equal(pixels.quality(gfx), 2)
+    assert.equal(reducedActors(gfx), false)
+    gfx.characters = 'auto'
+    assert.equal(reducedActors(gfx), mobile)
+  }
 })

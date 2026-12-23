@@ -369,6 +369,15 @@ const relief = `
     vec3 fill = diffuseColor.rgb*(.18+.41*key) + (.008+.033*key)*metal;
     totalEmissiveRadiance += small*(fill + .12*rim)*(1.-.6*occlusion);
   }
+  #if !defined(USE_ENVMAP) && NUM_HEMI_LIGHTS > 0
+    // Replace the broad sky reflection when the device skips the probe.
+    // Let smaller figures catch the current weather and indoor light too.
+    float distant = smoothstep(.009,.028,bindWidth)*(1.-heroFill);
+    float facingSky = clamp(.52+.48*normal.y,0.,1.);
+    vec3 bounce = hemisphereLights[0].skyColor * (.34+.66*facingSky);
+    totalEmissiveRadiance += distant*bounce*(.31*diffuseColor.rgb+vec3(.009+.016*metal))*(1.-.6*occlusion);
+    roughnessFactor = max(roughnessFactor, .5*metal*distant);
+  #endif
   float gemDetail = 1.-smoothstep(.0012,.012,bindWidth);
   if(jewels>.5 && gemDetail<=0.) diffuseColor.rgb*=.88;
   else if(jewels>.5){

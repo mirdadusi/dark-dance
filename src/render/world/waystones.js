@@ -4,10 +4,11 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
 import { height } from '../../world/land.js'
 import { WILDS } from '../../world/places.js'
 import { plinths } from '../../world/ranges.js'
+import { meshFade, ruinVisibility } from './ruin-sightlines.js'
 
 // A little astrolabe set in a pronged basalt crown. Each colour matches the
 // chart and the etched arrival circle. Share both geometry and materials.
-export function* waystones(scene, surface, glyph, halo) {
+export function* waystones(scene, surface, glyph, halo, camera) {
   function drum(top, foot, y, h, sides = 8) {
     return new T.CylinderGeometry(top, foot, h, sides).translate(0, y, 0)
   }
@@ -37,28 +38,7 @@ export function* waystones(scene, surface, glyph, halo) {
     map: surface('rock_wall_08'),
     normalMap: surface('rock_wall_08', true),
   })
-  // Rotating the camera can put a three-metre pylon in front of the
-  // mage. Dissolve only the part between the camera and the player.
-  const focus = { value: new T.Vector3() }
-  function reveal(material) {
-    material.onBeforeCompile = (shader) => {
-      shader.uniforms.guideFocus = focus
-      shader.fragmentShader =
-        'uniform vec3 guideFocus;\n' +
-        shader.fragmentShader.replace(
-          '#include <clipping_planes_fragment>',
-          `#include <clipping_planes_fragment>
-        vec3 delta = vViewPosition + (viewMatrix*vec4(guideFocus, 1.)).xyz;
-        if (delta.z<0.) {
-          float opacity = smoothstep(.96, 2.45, length(delta.xy));
-          if(opacity < fract(52.982*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715))))) discard;
-        }`,
-        )
-    }
-    return material
-  }
-  reveal(stone)
-  reveal(iron)
+  const focus = new T.Vector3()
   const crystal = new T.OctahedronGeometry(0.21).scale(1, 1.58, 1)
   const guides = []
   for (const [i, { x, z, color }] of [...WILDS, ...reaches].entries()) {
@@ -80,25 +60,33 @@ export function* waystones(scene, surface, glyph, halo) {
         roughness: 0.12,
       }),
     )
-    reveal(gem.material)
     gem.position.y = 2.51
     const glow = halo(color, 2.4)
     glow.position.copy(gem.position)
-    group.add(pedestal, new T.Mesh(brass, iron), gem, glow)
+    const crown = new T.Mesh(brass, iron)
+    group.add(pedestal, crown, gem, glow)
     const seal = glyph(color, 5.55, 0.79)
     seal.position.set(x, height(x, z) + 0.055, z)
     scene.add(group, seal)
-    guides.push({ group, seal, gem, glow, x, z })
+    // Include the prongs and rotating crystal, excluding the wide ground seal.
+    const bounds = new T.Box3(new T.Vector3(-.79, -.16, -.79), new T.Vector3(.79, 3.13, .79))
+    bounds.translate(group.position)
+    const fade = [pedestal, crown, gem].map(meshFade)
+    guides.push({ group, seal, gem, glow, x, z, bounds, fade })
   }
   return (x, z, t) => {
-    focus.value.set(x, height(x, z) + 1.08, z)
+    focus.set(x, height(x, z) + 1.08, z)
     for (const g of guides) {
       const d = Math.hypot(g.x - x, g.z - z)
       g.group.visible = g.seal.visible = d < 42
       if (!g.group.visible) continue
+      const alpha = camera ? ruinVisibility(camera.position, focus, g.bounds) : 1
+      g.group.visible = alpha > 0
+      if (!g.group.visible) continue
+      for (const fade of g.fade) fade(alpha)
       g.gem.rotation.y = t * 1.12
       g.seal.rotation.y = t * 0.087
-      g.glow.material.opacity = (0.66 + 0.18 * Math.cos(t * 2.7)) * (1 - T.MathUtils.smoothstep(d, 17, 35))
+      g.glow.material.opacity = alpha * (0.66 + 0.18 * Math.cos(t * 2.7)) * (1 - T.MathUtils.smoothstep(d, 17, 35))
     }
   }
 }

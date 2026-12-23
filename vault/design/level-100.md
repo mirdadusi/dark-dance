@@ -55,6 +55,8 @@ Solo saves, private parties and public slots all pass through the same restorati
 
 Seal the normal Crown of Winter in Frostvein Pass. At level 25 or higher, **Character → Rank → Crown of Winter** leads to the rift guide. At the seal, **Open rift** still starts the ordinary encounter. Choose **Ascend** for a replay with enemies at the opener’s level, plus any journey bonus. The boss gains 145 health and the ice hazards gain 3 damage per level above 14 before journey modifiers.
 
+The first two waves use the [pack health minimum](field-combat.md#groups-waves-and-bosses). The second wave staggers the first attacks of veterans and elites. A regular enemy’s strike multiplier is 0.5 in both Briar Maw and Crown of Winter. Between waves, living participants inside the ring who have contributed to this run recover their full health and mana. This also applies to Lantern Scar on later journeys. The original level 1 Lantern Scar keeps its existing recovery rules. The refill gives no extra XP and cannot revive fallen players.
+
 The server snapshots the opener’s level for all three waves and any checkpoint. Allies must be at least level 25 and within ten levels below the opener or higher. Lower-level visitors are excluded from targeting and damage. Contribute at least one hit, stay inside and survive the final blow. Each contributor receives the combat conversion above on a base of `100 + 5 × min(opener level, own level)` at the lower level. At level 25 it takes four on-level clears to cross an empty bar. At 99 it takes 59. The 60-second cooldown still applies.
 
 ## Verification

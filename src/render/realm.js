@@ -5,6 +5,7 @@ import { height, SITES } from '../world/land.js'
 import { patina } from './patina.js'
 import { flameAt, fireTime } from './world/fire.js'
 import { wildsSteps } from './world/wilds.js'
+import { coverRuins, ruinSections } from './world/ruin-sightlines.js'
 import { createArchitecture } from './world/architecture.js'
 import { terrainData, terrainIndices } from './terrain-data.js'
 import { prepareOnDevice } from '../client/world-jobs.js'
@@ -144,8 +145,8 @@ export function warmGround(renderer) {
     }
   }
 }
-function* landscape(scene, sky, warm, settings) {
-  const guide = yield* waystones(scene, surface, glyph, halo)
+function* landscape(scene, sky, warm, settings, camera) {
+  const guide = yield* waystones(scene, surface, glyph, halo, camera)
   yield
   // Separate, tileable normal and albedo maps joined along the road network.
   const dirt = surface('forest_ground_04'),
@@ -291,7 +292,7 @@ function* landscape(scene, sky, warm, settings) {
     for (const child of mesh.children) child.geometry.dispose()
   }, WAYPOINTS.slice(0, 1 + VILLAGES.length), prepareOnDevice)
   const flowing = surfaceCurrent(soil, wind, age, sky, weather)
-  const falls = cataracts(scene, surface, glyph, halo, wind, age, warm)
+  const falls = cataracts(scene, surface, glyph, halo, wind, age, warm, camera)
   function update(x, z, t, air) {
     weather.value.set(
       air.kind === 'storm' ? air.intensity : air.kind === 'rain' ? 0.86 * air.intensity : 0,
@@ -319,7 +320,7 @@ function* landscape(scene, sky, warm, settings) {
   return update
 }
 
-function* ruins(scene, settings) {
+function* ruins(scene, settings, camera) {
   let seed = 9034
   const random = () => (seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0) / 4294967296
   const stone = new T.MeshStandardMaterial({
@@ -330,29 +331,23 @@ function* ruins(scene, settings) {
     side: T.DoubleSide,
   })
   const iron = new T.MeshStandardMaterial({ vertexColors: true, metalness: 0.65, roughness: 0.49 })
-  const focus = { value: new T.Vector3() }
+  // Keep opaque pieces in the merged batch. A crossing pillar or brazier
+  // has a separate, bounded draw only for the duration of its transition.
   for (const mat of [stone, iron]) {
-    mat.onBeforeCompile = (shader) => {
-      shader.uniforms.bearer = focus
-      shader.fragmentShader =
-        'uniform vec3 bearer;\n' +
-        shader.fragmentShader.replace(
-          '#include <clipping_planes_fragment>',
-          `
-        #include <clipping_planes_fragment>
-        vec3 relative=vViewPosition+(viewMatrix*vec4(bearer,1.)).xyz;
-        float low=1.-smoothstep(.08,.47,viewMatrix[1].z);
-        if(relative.z<.12 && ((vec4(-vViewPosition,0.)*viewMatrix).y+cameraPosition.y) > bearer.y + .28 - low*.96){
-          float fade=smoothstep(.91,2.38,length(relative.xy));
-          // Keep the firebowls at the edges while clearing heavy stonework
-          // and close columns from the path between the lens and mage.
-          float close = low*(1.-smoothstep(1.9,3.8,abs(relative.x)));
-          fade *= 1. - close*(1.-smoothstep(-2.5,-.35,relative.z));
-          if(fade<fract(52.982*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715))))) discard;
-        }
-      `,
-        )
+    mat.onBeforeCompile = shader => {
+      shader.vertexShader = 'attribute float hiddenSection;\n' + shader.vertexShader.replace(
+        '#include <begin_vertex>',
+        `#include <begin_vertex>
+          if (hiddenSection > 0.) { gl_Position = vec4(0.,0.,2.,1.); return; }`,
+      )
     }
+  }
+  const focus = new T.Vector3(), point = new T.Vector3()
+  const owner = new WeakMap()
+  let sections = [], active
+  function section() {
+    active = { bounds: [new T.Box3()], runs: [], alpha: 1 }
+    sections.push(active)
   }
   const flames = [],
     parts = new Map(),
@@ -364,10 +359,13 @@ function* ruins(scene, settings) {
     const { position, normal, uv } = g.attributes
     const colors = new Float32Array(position.count * 3)
     const c = new T.Color(tint)
+    const bounds = active?.bounds.at(-1)
+    if (active) owner.set(g, active)
     for (let i = 0; i < position.count; i++) {
       const X = position.getX(i),
         Y = position.getY(i),
         Z = position.getZ(i)
+      if (bounds) bounds.expandByPoint(point.set(X, Y, Z))
       const l = 0.85 + 0.14 * sin(2 * X + Z + Y * 3)
       colors[i * 3] = c.r * l
       colors[i * 3 + 1] = c.g * l
@@ -431,9 +429,10 @@ function* ruins(scene, settings) {
       const item = new T.Mesh(combined, mat)
       item.castShadow = item.receiveShadow = true
       group.add(item)
+      let low
       if (settings && combined.index.count >= 3072) {
         const count = chunks.reduce((n, g) => n + compact.get(g).length, 0)
-        const low = new combined.index.array.constructor(count)
+        low = new combined.index.array.constructor(count)
         let origin = 0, cursor = 0
         for (const g of chunks) {
           for (const i of compact.get(g)) low[cursor++] = origin + i
@@ -441,13 +440,17 @@ function* ruins(scene, settings) {
         }
         batches.push(yield* stageVisibility(combined, group.position, low))
       }
+      ruinSections(item, chunks, owner, low, compact)
       for (const g of chunks) g.dispose()
     }
     parts.clear()
     scene.add(group)
-    locations.push({ group, x, z, batches })
+    locations.push({ group, x, z, batches, sections })
+    sections = []
   }
   function pillar(x, y, z, h, r = 0.59, finial = false) {
+    const attached = active
+    if (!attached) section()
     block(x, y + 0.13, z, r * 2.7, 0.58, r * 2.7)
     block(x, y + 0.48, z, r * 2.4, 0.15, r * 2.4, 0xd1c4aa)
     drum(x, y + 0.72, z, r, r * 1.21, 0.35, 8)
@@ -477,13 +480,18 @@ function* ruins(scene, settings) {
           6,
         )
     }
+    active = attached
   }
   function* arch(x, y, z, r, h, angle = 0, broken = false) {
+    // Separate bounds keep the opening clear. The arch itself stays in one piece.
+    section()
     const X = (d) => x + d * cos(angle),
       Z = (d) => z - d * sin(angle)
     for (const side of [-1, 1]) {
       yield
+      if (side > 0) active.bounds.push(new T.Box3())
       pillar(X(side * r), y, Z(side * r), side === 1 && broken ? h * 0.68 : h, 0.53)
+      if (!broken || side < 0) active.bounds.push(new T.Box3())
       // Two circular arcs meet at the apex of a pointed opening.
       for (let i = 0; i < (broken ? (side === 1 ? 0 : 4) : 10); i++) {
         if (i % 4 === 0) yield
@@ -499,8 +507,10 @@ function* ruins(scene, settings) {
       block(x, p, z, 0.64, 1.06, 1.15, 0xcabda6, angle)
       drum(x, p + 0.99, z, 0.018, 0.39, 1.18, 7)
     }
+    active = undefined
   }
   function torch(x, z, scale = 1) {
+    section()
     const y = height(x, z)
     const y1 = y + 1.26 * scale
     drum(x, y + 0.07, z, 0.57, 0.67, 0.4, 8)
@@ -515,7 +525,9 @@ function* ruins(scene, settings) {
     fire.position.set(x, y1 + 0.55, z)
     const core = flameAt(scene, x, y1, z)
     scene.add(fire)
-    flames.push({ x, z, y: y1, fire, core })
+    active.bounds[0].max.y = y1 + 1.32
+    flames.push({ x, z, y: y1, fire, core, section: active })
+    active = undefined
   }
   function debris(x, z, count, spread) {
     for (let i = 0; i < count; i++) {
@@ -579,8 +591,10 @@ function* ruins(scene, settings) {
           Z = z - 4 - random() * 5,
           Y = height(X, Z),
           h = 0.85 + random() * 0.75
+        section()
         block(X, Y + h * 0.5, Z, 0.52, h, 0.26, 0x9b9795, random() * 0.5, random() * 0.4 - 0.2)
         block(X, Y + h * 0.73, Z, 1.05, 0.25, 0.29)
+        active = undefined
       }
     } else {
       yield* arch(x, y, z - 6.3, 3.75, 6.1)
@@ -588,7 +602,9 @@ function* ruins(scene, settings) {
         yield
         pillar(x + s * 5.6, y, z - 5, 8, 1.01, true)
         pillar(x + s * 7, y, z - 0.3, 5.3, 0.67, true)
+        section()
         block(x + s * 8.6, y + 2, z - 6, 5.8, 6.25, 2.15, 0x777578)
+        active = undefined
       }
     }
     for (const s of [-1, 1]) {
@@ -647,12 +663,14 @@ function* ruins(scene, settings) {
   scene.add(motes)
   function update(x, z, t, world, lamps, frustum) {
     fireTime(t)
-    focus.value.set(x, height(x, z) + 1.08, z)
+    focus.set(x, height(x, z) + 1.08, z)
     const dist = (o) => (o.x - x) ** 2 + (o.z - z) ** 2
     const reduced = lightScenery(settings)
     for (const o of locations) {
       o.group.visible = dist(o) < 43 * 43
-      if (o.group.visible) for (const cull of o.batches) cull(frustum, reduced)
+      if (!o.group.visible) continue
+      for (const cull of o.batches) cull(frustum, reduced)
+      if (camera) coverRuins(o.sections, camera.position, focus, reduced)
     }
     // A fixed light pool serves both the ruins and all added architecture.
     // Avoid re-sorting the full world or recompiling materials on entry.
@@ -670,12 +688,14 @@ function* ruins(scene, settings) {
     }
     let emberCount = 0
     for (const f of flames) {
-      f.core.visible = f.fire.visible = dist(f) < 36 * 36
+      const alpha = f.section.alpha
+      f.core.visible = f.fire.visible = alpha > 0 && dist(f) < 36 * 36
       if (!f.fire.visible) continue
       const flicker = sin(t * 12 + f.x) * 0.09 + sin(t * 21 + f.z) * 0.061
-      f.fire.material.opacity = 0.48 + flicker
+      f.core.material.uniforms.visibility.value = alpha
+      f.fire.material.opacity = (0.48 + flicker) * alpha
 
-      for (let j = 0; j < 26; j++) {
+      for (let j = 0; j < Math.round(26 * alpha); j++) {
         const u = (t * (0.55 + (j % 8) * 0.21) + j * 0.371) % 1,
           r = j < 13 ? 0.23 : 0.12
         const k = emberCount++ * 3
@@ -723,9 +743,9 @@ function* realmSteps(scene, camera, sky, warm, settings) {
   const outdoors = new T.Group()
   const view = sceneryFrustum(camera, settings)
   scene.add(outdoors)
-  const land = yield* landscape(outdoors, sky, warm, settings)
+  const land = yield* landscape(outdoors, sky, warm, settings, camera)
   yield
-  const fort = yield* ruins(scene, settings)
+  const fort = yield* ruins(scene, settings, camera)
   yield
   const forest = yield* wildsSteps(outdoors, camera, surface, settings)
   yield

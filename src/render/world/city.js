@@ -5,7 +5,7 @@ import { breakables, REPAIR_SECONDS } from '../../core/breakables.js'
 import { BUILDINGS } from '../../world/houses.js'
 import { lantern } from './village.js'
 import { stageResident } from '../actors/actors.js'
-import { compactActors, sceneryQuality } from '../frame-budget.js'
+import { compactActors, reducedActors, sceneryQuality } from '../frame-budget.js'
 import { residentFade } from '../camera.js'
 import { wards } from '../../world/plan.js'
 import { flyingButtresses, lanternTower } from './skyline.js'
@@ -543,7 +543,7 @@ export function streetLife(scene, settings) {
   const actors = []
   const bounds = new Sphere(undefined, 2.5)
   const pressure = () => compactActors(settings)
-  const stage = (i) => stageResident(streetPeople[i].kind, { reduced: settings?.mobile && settings.quality < 1, pressure })
+  const stage = (i) => stageResident(streetPeople[i].kind, { reduced: reducedActors(settings), pressure })
   const horizon = () => sceneryQuality(settings) < 0.75 ? 14 ** 2 : 21 ** 2
   // Keep the architecture cache independent of the staggered creation
   // of residents. Hide the whole street in one operation below ground.

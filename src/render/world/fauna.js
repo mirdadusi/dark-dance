@@ -2,6 +2,7 @@ import * as T from 'three'
 import { stream } from '../../world/grove.js'
 import { height } from '../../world/land.js'
 import { patina } from '../patina.js'
+import { meshFade, ruinVisibility } from './ruin-sightlines.js'
 
 const { PI, sin, cos, atan2, hypot, max, min, acos } = Math
 const smooth = T.MathUtils.smoothstep
@@ -229,30 +230,16 @@ function hart(stag, pale) {
   const scale = stag ? 1 : 0.82
   mesh.scale.setScalar(scale)
   // Fine guard hairs stay mapped to the bind pose as the neck bends.
-  const focus = { value: new T.Vector3() }
   mesh.material.onBeforeCompile = (shader) => {
     shader.uniforms.pelt = { value: patina() }
-    shader.uniforms.focus = focus
-    shader.uniforms.deerCenter = { value: mesh.position }
     shader.vertexShader =
       'varying vec3 coat;\n' +
       shader.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\ncoat=position;')
     shader.fragmentShader =
-      'varying vec3 coat;uniform sampler2D pelt; uniform vec3 focus,deerCenter;\n' +
-      shader.fragmentShader
-        .replace(
-          '#include <clipping_planes_fragment>',
-          `
-        #include <clipping_planes_fragment>
-        vec3 delta=-(viewMatrix*vec4(deerCenter-focus+vec3(0.,1.08,0.),0.)).xyz;
-        if(delta.z<.51){
-          float fade=smoothstep(.81,1.62,length(delta.xy))*smoothstep(.93,2.1,length(vViewPosition));
-          if(fade<fract(52.982*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715))))) discard;
-        }`,
-        )
-        .replace(
-          '#include <color_fragment>',
-          `
+      'varying vec3 coat;uniform sampler2D pelt;\n' +
+      shader.fragmentShader.replace(
+        '#include <color_fragment>',
+        `
         #include <color_fragment>
         vec2 uvHair=vec2(coat.z+.32*coat.x,coat.y+coat.x*.45-.23*coat.z);
         vec3 hair=texture2D(pelt,uvHair*vec2(.54,3.8)).rgb;
@@ -260,7 +247,7 @@ function hart(stag, pale) {
         diffuseColor.rgb*=.65+.74*fibres;
         diffuseColor.rgb*=1.-.19*smoothstep(1.34,1.48,coat.y)*(1.-smoothstep(.01,.14,abs(coat.x)));
       `,
-        )
+      )
   }
   const shadeGeo = new T.PlaneGeometry(1.45, 2.48, 5, 7).rotateX(-PI * 0.5)
   const shadeMat = new T.ShaderMaterial({
@@ -273,11 +260,22 @@ function hart(stag, pale) {
   })
   const contact = new T.Mesh(shadeGeo, shadeMat)
   mesh.add(contact)
-  function pose(t, stride, travel, alert, hero) {
-    focus.value.set(hero.x, height(hero.x, hero.z) + 1.08, hero.z)
+  const fade = meshFade(mesh)
+  const bounds = new T.Box3()
+  const focus = new T.Vector3()
+  function pose(t, stride, travel, alert, hero, eye) {
     const ground = shadeGeo.attributes.position
     const yaw = mesh.rotation.y,
       origin = mesh.position
+    // Follow the moving shoulders without resampling the skinned vertices.
+    if (eye) {
+      const w = scale * (.4 + .75 * Math.abs(sin(yaw)))
+      const d = scale * (.4 + .75 * Math.abs(cos(yaw)))
+      bounds.min.set(-w, 0, -d).add(origin)
+      bounds.max.set(w, 2.62 * scale, d).add(origin)
+      focus.set(hero.x, height(hero.x, hero.z) + 1.08, hero.z)
+      fade(ruinVisibility(eye, focus, bounds))
+    }
     for (let i = 0; i < ground.count; i++) {
       const x = ground.getX(i),
         z = ground.getZ(i)
@@ -446,7 +444,7 @@ export function rookPass(ix, iz, time) {
   return group
 }
 
-export function fauna(scene) {
+export function fauna(scene, camera) {
   const herd = new Map()
   const targets = []
   const ravens = Array.from({ length: 3 }, () => raven())
@@ -509,7 +507,7 @@ export function fauna(scene) {
       for (const p of Object.values(world.players)) {
         alert = max(alert, 1 - smooth(hypot(p.x - x, p.z - z), 3.7, 5.6))
       }
-      deer.pose(t + i, stride, phase * tau * 0.91, alert, hero)
+      deer.pose(t + i, stride, phase * tau * 0.91, alert, hero, camera?.position)
     }
     if (air.kind === 'storm') return
     const ix = Math.round((hero.x - 33) / 92),

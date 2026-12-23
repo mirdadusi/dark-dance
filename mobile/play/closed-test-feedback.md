@@ -72,16 +72,22 @@ The matched run submitted 46% fewer triangles. The larger buffer contained 56% m
 
 **Device retest pending**. Check the mage while moving, the camera behind a tree, a puddle beside the road and a fight with a same-level patrol. Note spells, equipment, player and enemy level, and the number of hits. Repeat a familiar route separately online and solo. A browser check cannot close the device issue.
 
+### Intermittent dots and softness · 23 December 2026
+
+The tester reported improvement alongside intermittent black dots and blur. The latest online report on Low showed 23.1 fps and a 658 × 395 drawing buffer throughout the last minute. It contains no image of the fault.
+
+For web revision `CR17pifP` we changed how obstructing trees, rocks, buildings and ruins fade, added an intermediate resolution on Automatic, and improved shading on distant monsters when reflections are disabled. The [visual checks](../../vault/evidence/clarity.md) cover Low and Ultra. The tester was unsure where the dots appeared. A controlled camera rotation showed a dense pattern at one waterfall viewpoint and smaller artifacts on partially visible walls. The [monster checks](../../vault/evidence/monster-coverage.md) extend the earlier one-spell report to levels 1–100. The two measured openings no longer remove a full health bar in the tested level 3–100 encounters. Opening enemies and summons remain easier. Stronger builds and party combinations can still kill quickly. A physical tablet retest remains open.
+
 ### Tester follow-up for the hosted version
 
-1. Select **Low**, **100%** resolution, **Automatic** shadows and adaptive resolution. Leave the new controls on **Automatic**. Fully close Velthrain and reopen it online. Keep the existing installation and saved data. Check for `DMWmx3jl`.
+1. Select **Low**, **100%** resolution, **Automatic** shadows and adaptive resolution. Leave the new controls on **Automatic**. Fully close Velthrain and reopen it online. Keep the existing installation and saved data. Check for `CR17pifP`. Turn past the trees and braziers near Sanctuary, then fight an enemy of your level. Note the in-game time and weather if spots appear.
 2. Repeat the original route for a minute. Before leaving the world, open **Menu → Settings → Game diagnostics**. Review the report and copy it if needed. If sending is available, choose whether to send one report and save its code. Record whether movement and image quality improved. If blurry, repeat with **Sharp image**. If still slow, try **Minimal** weather and **Reduced** terrain and character detail, keeping adaptive priority automatic. Start a fresh session to compare percentiles.
 3. Under **Touch controls**, try Compact and Tall. Swap a spell with the potion. Move and cast simultaneously, jump, rotate and relaunch. Check that the player can reach each control comfortably.
 4. Record the follow-up date, model, Android and WebView versions, mode, route, time played, measurements and the tester's assessment. Keep personal details and private messages out of this record. A failed retest keeps the issue open.
 
 **Czech retest request**
 
-> Ahoj, díky za zpětnou vazbu. Zavři prosím Velthrain úplně, znovu ho otevři online a v nastavení ověř verzi DMWmx3jl. Je teď mág při běhu lépe vidět? Zkus otočit kameru za stromem a projít kaluží. Pak se pusť do hlídky na stejné úrovni. Napiš nám prosím, jakou máš zbraň, jaká kouzla jsi použil/a a kolik zásahů bylo potřeba. Pokud se hra zasekne, můžeš nám v nastavení poslat diagnostiku.
+> Ahoj, díky za zpětnou vazbu. Zavři prosím Velthrain úplně, znovu ho otevři online a v nastavení ověř verzi CR17pifP. Na nízké kvalitě zkus otočit kameru za stromem a u ohniště v Sanctuary. Jsou ještě vidět černé tečky nebo rozmazaný obraz? Pokud ano, napiš prosím, kde se to stalo, kolik bylo ve hře hodin a jaké bylo počasí. Pomůže i snímek bez jmen a chatu. Zkus také souboj s příšerou na stejné úrovni a napiš, jakou máš zbraň a kolik kouzel bylo potřeba. Diagnostiku můžeš poslat přímo z nastavení.
 
 ## Draft wording for the Google Play production access application
 

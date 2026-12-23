@@ -3,9 +3,22 @@ import { cacheableAsset } from '../src/server/static-site.js'
 import { wheelZoom } from '../src/client/controls.js'
 import { frameReport } from '../src/client/frame-report.js'
 import { present } from '../src/render/presentation.js'
-import { shadowClock } from '../src/render/frame-budget.js'
+import { adaptiveBuffer, shadowClock } from '../src/render/frame-budget.js'
 import { adaptiveGraphics, renderScale } from '../src/client/mobile-runtime.js'
 export const frameSteps = {
+  'a tablet using automatic detail at its lowest scene tier'(c) {
+    c.gfx = { mobile: true, adaptive: true, quality: 0.6, preset: 0.75, priority: 'auto' }
+    c.buffer = adaptiveBuffer()
+  },
+  'it holds 23 frames per second for six seconds'({ buffer, gfx }) {
+    for (let i = 0; i < 138; i++) buffer.sample(1 / 23, gfx)
+  },
+  'keep an intermediate resolution with the emergency scale reserved for heavier load'({ buffer, gfx }) {
+    const width = () => Math.floor(1097 * renderScale(buffer.quality(gfx), 1097, 659, 1.75, true))
+    assert.equal(width(), 731)
+    for (let i = 0; i < 60; i++) buffer.sample(1 / 15, gfx)
+    assert.equal(width(), 658)
+  },
   'a returning player behind the shared proxy'(c) {
     c.paths = [
       '/assets/view-Ea84WU90.js',

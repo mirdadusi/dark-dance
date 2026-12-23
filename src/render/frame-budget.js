@@ -42,6 +42,12 @@ export function sceneryQuality(settings = {}) {
   return settings.mobile ? settings.quality ?? 1 : Math.max(1, settings.quality ?? 1)
 }
 
+// Build-time mesh selection is separate from changing the live index range.
+// A Full preference should apply equally to residents, monsters and the mage.
+export function reducedActors(settings = {}) {
+  return !!settings.mobile && settings.quality < 1 && settings.characters !== 'full'
+}
+
 export function compactActors(settings = {}) {
   return settings.characters === 'light' ||
     (settings.characters !== 'full' && settings.mobile && settings.quality < 0.75)
@@ -89,16 +95,17 @@ export function portraitBudget(settings, framing, dpr) {
 // the number of pixels. Give it a complete window to reach a playable
 // cadence. A single cut or pause should not soften the image.
 export function adaptiveBuffer() {
-  let shrinking = false, elapsed = 0, frames = 0, recovered = 0
+  const middle = 2 / 3
+  let scale = 0.75, elapsed = 0, frames = 0, recovered = 0
   function reset() {
-    shrinking = false
+    scale = 0.75
     elapsed = frames = recovered = 0
   }
   function quality(settings) {
     if (!settings.adaptive) return settings.quality
     if (settings.priority === 'sharp') return settings.preset
-    if (settings.priority === 'speed' || !settings.mobile || shrinking) return settings.quality
-    return Math.max(0.75, settings.quality)
+    if (settings.priority === 'speed' || !settings.mobile) return settings.quality
+    return Math.max(scale, settings.quality)
   }
   function sample(delta, settings) {
     if (!settings.adaptive || !settings.mobile || settings.quality >= 0.75 ||
@@ -115,13 +122,21 @@ export function adaptiveBuffer() {
     if (elapsed < 2) return false
     const fps = frames / elapsed
     frames = elapsed = 0
-    recovered = fps >= 44 ? recovered + 1 : 0
-    if ((!shrinking && fps < 27) || (shrinking && recovered >= 3)) {
-      shrinking = !shrinking
-      recovered = 0
-      return true
+    // Auto gets a middle step for sustained 20–26 fps. A tablet that has
+    // fallen to 0.60 can recover without needing three windows at 44 fps.
+    // Require spare headroom and successive windows before adding pixels.
+    let next = scale
+    if (scale === 0.75 && fps < 27) next = fps < 20 ? 0.6 : middle
+    else if (scale === middle && fps < 18.5) next = 0.6
+    else if (scale < 0.75) {
+      const emergency = scale === 0.6
+      recovered = fps >= (emergency ? 24 : 36) ? recovered + 1 : 0
+      if (recovered >= 2) next = emergency ? middle : 0.75
     }
-    return false
+    if (next === scale) return false
+    scale = next
+    recovered = 0
+    return true
   }
   return { quality, sample, reset }
 }

@@ -71,7 +71,7 @@ for (const [time, x, z, kind] of [
 ])
   test('Defend ' + kind + ' at ' + time + ' with real spells and a second allied mage', () => {
     const [w, p] = setup(17, { school: 'storm' })
-    const ally = join(w, 'ally', 'Rima')
+    const ally = join(w, 'ally', 'Rima', { level: 17 })
     const away = join(w, 'away', 'Arno')
     Object.assign(p, { x, z })
     Object.assign(ally, { x: x + 2, z })
@@ -80,7 +80,10 @@ for (const [time, x, z, kind] of [
     // Keep nearby neutral patrols from contributing unrelated party loot.
     w.enemies = w.enemies.filter((e) => e.raid)
     for (let i = 0; i < 500 && w.vigil.outcome === 'active'; i++)
-      step(w, { me: { cast: i % 85 === 0 ? 2 : 0, action: !i ? 'ultimate' : '', auto: true } }, 0.05)
+      step(w, {
+        me: { cast: i % 85 === 0 ? 2 : 0, action: !i ? 'ultimate' : '', auto: true },
+        ally: { cast: i % 100 === 0 ? 4 : 0, auto: true },
+      }, 0.05)
     assert.equal(w.vigil.outcome, 'won')
     const index = kind === 'moon' ? 2 : 1
     assert.ok(p.scrolls[index] && ally.scrolls[index])

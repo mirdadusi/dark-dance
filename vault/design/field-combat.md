@@ -5,13 +5,13 @@ area: Combat
 status: active
 ---
 
-# Giving road patrols time to respond
+# Giving monsters time to respond
 
-The [field combat requirement](../requirements/DD-073-field-combat.md) covers the solo world and the authoritative multiplayer simulation. The reported problem was a same-level monster dying to one spell. At level 10, the previous 425 to 600 HP range covered an ordinary Fireball but a honed Cinderbrand with Potency dealt 608. The lower ranks had no equivalent protection.
+The [field combat requirement](../requirements/DD-073-field-combat.md) covers the solo world and the authoritative multiplayer simulation. The reported problem was a same-level monster dying to one spell. At level 10, a honed Cinderbrand with Potency deals 608 damage with Fireball. An elite pack with 425 to 600 HP could fall to that single attack even after road patrols had gained more health.
 
 ## Which enemies change
 
-On the initial map, 24 veterans and 98 elites have a camp slot or a patrol route. These 122 enemies get the new health curve and tactics. The nine starter enemies and fifteen seal guards keep their previous behavior. Dungeon groups, bosses, summoned guards, timed waves, castle garrisons and PvP retain their existing rules.
+On the initial map, 24 veterans and 98 elites have a camp slot or a patrol route. These 122 enemies use the field health curve and the movement tactics below. Other veteran and elite groups use a separate health curve. The nine starter enemies, five level 2 guards at the first seal and five level 1 enemies at Lantern Scar keep their original budgets. PvP rules are unchanged.
 
 [Spawn and restore](../../src/core/sim.js) assign the camp or route before [fieldHealth](../../src/core/almanac.js) computes a minimum HP from the enemy's level. For level L the reference spell power is the smaller of `14 × (L − 1)` and `40 + 6 × L`. The first term eases in for low-level gear. The second tracks the rise in spell power from levels, equipment and talents. Multiply by 9.5 for a wraith, 10.25 for an archer or 12 for a knight and round once.
 
@@ -26,6 +26,18 @@ On the initial map, 24 veterans and 98 elites have a camp slot or a patrol route
 These are formula values. The level 20 route only contains an archer and a knight. Old saves below the new minimum retain the fraction of health remaining, rounded to the nearest point. Cleared posts stay cleared. Saving and loading again leaves the new HP unchanged.
 
 Spell damage is unchanged. For example, the level 10 Cinderbrand opening of 810 leaves the wraith at 140 HP. One more Potency Arc Bolt deals up to 203, enough to finish the fight. Even stronger builds, successful combos or mages returning to earlier regions can defeat weaker targets in one cast. A second player's arrival never changes a monster's maximum HP. The existing cooperative damage calculation still applies.
+
+## Groups, waves and bosses
+
+At levels 3 and above, the ten later seal guards, castle garrisons, dungeon packs, cave and vault sentries, Abyss guards, expedition groups, raids and rift waves use the same reference power. Multiply by 9.5 for a wraith, 9.75 for an archer and 10 for a knight. Compact groups can attack together, so archers and knights in these groups have less health than their road counterparts. Keep any higher authored health, including the captain's multiplier and the moon raid bonus.
+
+The [rift rules](../../src/expeditions/rifts/rifts.js) give the larger second wave staggered opening attacks. Its first enemy can begin an attack after 1.5 seconds and each subsequent enemy waits an additional 0.6 seconds. Briar Maw and Crown of Winter wave enemies deal half their underlying strike power. Hazard circles, boss attacks and the two-second break retain their timings. Living participants inside the ring who have landed a hit in this attempt recover their health and mana between waves. Spectators receive no refill. The first journey through Lantern Scar keeps its original rules.
+
+Orven's original 300 HP grew too slowly on later solo journeys. His minimum is now 100 HP per enemy level. For instance, on journey seven he has 2,500 HP at level 25 and survives a 1,476 damage opening. Other bosses retain their phase rules and health.
+
+Boss reinforcements stay easier to dispatch. Elite summons retain their previous minimums of 4.25, 4.75 and 6 times the smaller of `20 × (L − 4)` and `50 + 5 × L`. The simulation identifies them on spawn and recognizes the earlier stock names and levels when loading legacy checkpoints. The fraction wounded is preserved for packs, waves and bosses when applying a higher minimum.
+
+The [level sweep](../evidence/monster-coverage.md) covers levels 1–100, the nine expedition regions, rifts, hunts and all other sampled encounter groups. It records the earlier failure, spell profiles, testing limits and exceptions.
 
 ## Reading the fight
 

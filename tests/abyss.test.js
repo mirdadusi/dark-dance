@@ -111,9 +111,13 @@ for (const start of [0, 3])
         const boss = floorBoss(w, f)
         assert.ok(boss)
         assert.equal(w.enemies.filter((e) => e.abyss === f.i && e.kind === 'warden').length, 1)
-        const hp = p.hp
-        for (let j = 0; j < 3; j++) step(w, { me: { cast: 0, auto: true } }, 1)
-        assert.equal(hp, p.hp)
+        // Seal guards may have wounded the mage. Natural regeneration can
+        // continue during the intro, but the boss cannot deal or take damage.
+        for (let j = 0; j < 3; j++) {
+          const hp = p.hp
+          step(w, { me: { cast: 0, auto: true } }, 1)
+          assert.ok(p.hp >= hp)
+        }
         assert.equal(boss.hp, boss.maxHp)
         const reloaded = loadWorld(saveWorld(w))
         assert.equal(floorBoss(reloaded, f).intro, boss.intro)

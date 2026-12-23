@@ -6,11 +6,11 @@ Velthrain is a dark fantasy action RPG for the browser, Android and iOS. Explore
 
 ## Performance and responsiveness · 0.32.0
 
-**Updating as a tester** — Close Velthrain completely and reopen it online. The hosted game updates independently of the installed app. Check **Settings** for game 0.32.0 and web revision `DMWmx3jl`. For the Android launch fixes, use **Update** on the [Google Play listing](https://play.google.com/store/apps/details?id=tech.inspaired.velthrain) when available to your enrolled account. Keep the existing installation and stay in your current test.
+**Updating as a tester** — Close Velthrain completely and reopen it online. The hosted game updates independently of the installed app. Check **Settings** for game 0.32.0 and web revision `CR17pifP`. For the Android launch fixes, use **Update** on the [Google Play listing](https://play.google.com/store/apps/details?id=tech.inspaired.velthrain) when available to your enrolled account. Keep the existing installation and stay in your current test.
 
-**On the road** your mage starts closer on mobile Low, with clearer cape stitching, a brighter school crest and softer light on the face. Pinch to change the distance. A tree or granite outcrop blocking your mage fades as a whole. Puddles stay calm between footsteps. Water still flows down the river and below the falls.
+**On the road** your mage starts closer on mobile Low, with clearer cape stitching, a brighter school crest and softer light on the face. Pinch to change the distance. Trees, facades, granite and sections of ruins fade when they block the camera. See the [camera and graphics checks](vault/evidence/clarity.md). On Low, Automatic can keep a sharper intermediate resolution during moderate slowdowns. Choose **Character detail → Full** before entering to keep detailed monsters and townsfolk as well as the mage. Puddles stay calm between footsteps. Water still flows down the river and below the falls.
 
-**Against a patrol**, watch for a knight’s opening sweep. Step clear of its circle, use Frost Nova on a flanking wraith and aim again if an archer moves while reloading. Veterans and elites can survive stronger opening spells. [Combat examples and limits](vault/design/field-combat.md) · [Tablet checks](vault/evidence/field-feedback.md)
+**Against a patrol**, watch for a knight’s opening sweep. Step clear of its circle, use Frost Nova on a flanking wraith and aim again if an archer moves while reloading. Veterans and elites in dungeons, garrisons and rift waves can now survive stronger opening spells. Level 1–2 encounters stay accessible. See the [monster audit across levels 1–100](vault/evidence/monster-coverage.md). [Combat examples and limits](vault/design/field-combat.md) · [Tablet checks](vault/evidence/field-feedback.md)
 
 **Schools of Magic** puts activation above the gifts. At level 10, leave combat and choose your first school for free. Your gear stays equipped. The robe takes the school colors and its sigil casts the signature spell. Gifts unlock at levels 14 and 20. The Spellbook and school tabs now keep their buttons in place when you switch. Ordinary elite enemies have more health, so try combining a control spell with a damage spell.
 
@@ -310,7 +310,7 @@ Stay alive within 26 steps of a defeated lord to earn your first-clear bonus. Ea
 
 At Sanctuary, press **N** or tap **Rifts** below the minimap. Choose **Lantern Scar → Walk to the rift**. Combat or manual movement stops the guide. Follow the arrow or reopen the journal after the fight. At the gate use **T → Open rift**. On a controller, use **Menu → Rifts & Spell Marks** and **A** to interact.
 
-Two waves guard each boss. Dodge the glowing circles before the countdown ends. Bring friends or fight alone. Every eligible player who damages a rift enemy and finishes alive inside the ring earns a personal reward. If everyone retreats or falls, the encounter resets. A sealed rift reopens after 60 seconds of world time. Repeat clears pay a quarter of the gold and XP, rounded down.
+Two waves guard each boss. Stay alive inside the ring and help fight to recover full health and mana between waves. This recovery starts at Briar Maw and also applies at Lantern Scar on repeat journeys. Dodge the glowing circles before the countdown ends. Bring friends or fight alone. Every eligible player who damages a rift enemy and finishes alive inside the ring earns a personal reward. If everyone retreats or falls, the encounter resets. A sealed rift reopens after 60 seconds of world time. Repeat clears pay a quarter of the gold and XP, rounded down.
 
 | Rift and nearby waystone | Boss | First reward | Spell mark |
 | --- | --- | --- | --- |

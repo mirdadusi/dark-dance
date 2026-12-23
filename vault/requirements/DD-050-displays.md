@@ -22,7 +22,16 @@ Scenario: A large screen
   Given a high density phone, iPad and desktop display
   When the display turns from landscape to portrait
   Then each orientation has the same bounded game pixel count
+
+Scenario: Avoid a soft image under moderate tablet load
+  Given a tablet using automatic detail at its lowest scene tier
+  When it holds 23 frames per second for six seconds
+  Then keep an intermediate resolution with the emergency scale reserved for heavier load
 ```
+
+## Detail overrides
+
+Full character detail applies at creation to monsters and residents as well as the mage. Keep the compact automatic budgets available when the player prefers performance. Check the [monster render audit](../evidence/monster-render.md) and [frame budget](../../src/render/frame-budget.js). [Street residents](../../src/render/world/city.js) follow the same character detail preference.
 
 ## Decisions
 
@@ -30,8 +39,8 @@ Scenario: A large screen
 
 ## Implementation
 
-[Runtime](../../src/client/mobile-runtime.js) · [Scene](../../src/render/view.js)
+[Runtime](../../src/client/mobile-runtime.js) · [Resolution policy](../../src/render/frame-budget.js) · [Scene](../../src/render/view.js)
 
 ## Verification
 
-[Steps](../../tests/frame-steps.js) · [Measurement](../../tests/frame-profile.mjs) · [Results and limits](../evidence/steady-stride.md)
+[Steps](../../tests/frame-steps.js) · [Measurement](../../tests/frame-profile.mjs) · [Results and limits](../evidence/steady-stride.md) · [Ultra comparison](../../tests/ultra-clarity-browser.mjs) · [Tablet tests](../../tests/graphics-preferences.test.js)

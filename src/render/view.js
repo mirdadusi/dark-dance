@@ -20,7 +20,7 @@ import { prepareShadows } from './shadow-programs.js'
 import { yieldTurn, textureJobs, finishUploads, stagePrograms, watchAssets } from './loading.js'
 import { prepareVisages, uploadVisages } from './actors/visages.js'
 import { present } from './presentation.js'
-import { shadowClock, shadowSize, labelScale, lightBudget, compactActors, initialZoom } from './frame-budget.js'
+import { shadowClock, shadowSize, labelScale, lightBudget, reducedActors, compactActors, initialZoom } from './frame-budget.js'
 import { renderScale } from '../client/mobile-runtime.js'
 import { vaultSigns } from '../expeditions/vaults/vault-signs.js'
 import { floors, floorAt } from '../expeditions/abyss/abyss-plan.js'
@@ -193,7 +193,7 @@ export async function createView(canvas, labels, settings) {
   await yieldTurn()
   const grotto = createGrotto(scene, camera, warm)
   await yieldTurn()
-  const wildlife = fauna(scene)
+  const wildlife = fauna(scene, camera)
   await yieldTurn()
   const wagon = createWagon(scene)
   const caches = troves.map(({ x, z }) => {
@@ -723,7 +723,7 @@ export async function createView(canvas, labels, settings) {
     }
   }
   const residents = [...VILLAGES, ...villagers]
-  const resident = kind => stageResident(kind, { reduced: reduced(), pressure: constrained })
+  const resident = kind => stageResident(kind, { reduced: reducedActors(settings), pressure: constrained })
   const merchants = []
   const stallKind = (v, i) => v.trader ? (i ? 'orin' : 'mara') : v.name.toLowerCase()
   // One partially tailored rig at a time. Prioritise stall keepers while
@@ -974,14 +974,14 @@ export async function createView(canvas, labels, settings) {
   function mageOptions(p, remote = false, distant = false) {
     return {
       ...p, remote, distant, pressure: constrained,
-      reduced: reduced() && settings.characters !== 'full',
+      reduced: reducedActors(settings),
       heroFill: !remote && reduced(),
     }
   }
   function* stageArrivalActor(p, me, style) {
     if (p.kind) {
       return yield* prepareActor(p.kind, {
-        reduced: reduced(), pressure: constrained,
+        reduced: reducedActors(settings), pressure: constrained,
         hunt: p.hunt, accent: style.accent, dungeon: p.dungeon, wing: p.wing, cave: p.cave,
         rift: p.riftBoss ? p.rift : undefined, abyss: style.abyss, rank: p.rank, variant: style.look.variant,
       })

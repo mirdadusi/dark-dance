@@ -50,14 +50,22 @@ export const fieldFighter = (e) =>
 // with Potency can open with 810 damage. Budget by enemy level, so a nearby
 // mage's gear and the number of players never change anyone's health bar.
 const fieldBolts = { wraith: 9.5, archer: 10.25, knight: 12 }
-const encounterBolts = { wraith: 4.25, archer: 4.75, knight: 6 }
+const packBolts = { wraith: 9.5, archer: 9.75, knight: 10 }
+const summonBolts = { wraith: 4.25, archer: 4.75, knight: 6 }
+
 export function fieldHealth(e) {
-  const field = fieldFighter(e)
-  if ((!field && e.rank !== 2) || e.kind === 'warden') return e
-  const power = field
-    ? Math.min(14 * (e.level - 1), 40 + 6 * e.level)
-    : Math.min(20 * (e.level - 4), 50 + 5 * e.level)
-  const floor = Math.round((field ? fieldBolts : encounterBolts)[e.kind] * power)
+  let floor = 0
+  if (e.kind === 'warden') {
+    // The opening rift's small cycle bonus otherwise falls behind by the
+    // fourth journey. Keep every other boss on its authored phase budget.
+    if (e.rift === 0) floor = 100 * e.level
+  } else if (e.reinforcement) {
+    if (e.rank === 2) floor = summonBolts[e.kind] * Math.min(20 * (e.level - 4), 50 + 5 * e.level)
+  } else if (e.rank >= 1) {
+    const power = Math.min(14 * (e.level - 1), 40 + 6 * e.level)
+    floor = (fieldFighter(e) ? fieldBolts : packBolts)[e.kind] * power
+  }
+  floor = Math.round(floor)
   if (e.maxHp > 0 && e.maxHp < floor) {
     // Apply the same floor to old saves once, retaining the fraction wounded.
     e.hp = Math.round((e.hp / e.maxHp) * floor)

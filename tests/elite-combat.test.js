@@ -221,7 +221,7 @@ test('Old elite patrols preserve wounds, identity and cleared posts on solo and 
   }
 })
 
-test('A scripted rift wave keeps its original health budget after reloading', () => {
+test('Rift health upgrades once and preserves the wounded fraction on old saves', () => {
   const w = createWorld()
   const p = join(w, 'me', 'Mara', { level: 7 })
   Object.assign(p, { x: rifts[1].x, z: rifts[1].z })
@@ -229,6 +229,14 @@ test('A scripted rift wave keeps its original health budget after reloading', ()
   step(w, {}, 1)
   step(w, {}, 1)
   const wave = world => world.enemies.filter(e => e.rift === 1)
-  assert.deepEqual(wave(w).map(e => e.maxHp), [155, 128, 155])
-  assert.deepEqual(wave(loadWorld(saveWorld(w))), wave(w))
+  assert.deepEqual(wave(w).map(e => e.maxHp), [800, 779, 800])
+  const legacy = saveWorld(w)
+  for (const [i, e] of wave(legacy.world).entries()) {
+    e.maxHp = [155, 128, 155][i]
+    e.hp = i === 1 ? 64 : e.maxHp
+  }
+  const upgraded = loadWorld(legacy)
+  wave(w)[1].hp = Math.round(wave(w)[1].maxHp / 2)
+  assert.deepEqual(wave(upgraded), wave(w))
+  assert.deepEqual(wave(loadWorld(saveWorld(upgraded))), wave(w))
 })

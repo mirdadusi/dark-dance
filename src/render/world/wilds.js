@@ -684,8 +684,8 @@ function wildMaterial(parameters, wind, grass = false, surfaceMap = null) {
           gl_FragColor.rgb=mix(gl_FragColor.rgb,fogColor,detail);
         #endif`,
       )
-      // One coverage value for the entire object. Use the same screen-space
-      // samples for leaves and bark so overlapping layers fade together.
+      // Cut transparent texels out of the leaf atlas first. Then blend
+      // the entire surface, so it never becomes a screen-door of dots.
       shader.vertexShader =
         'attribute float instanceCover; varying float instanceKeep;\n' +
         shader.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>
@@ -693,9 +693,11 @@ function wildMaterial(parameters, wind, grass = false, surfaceMap = null) {
           if (instanceKeep <= 0.) { gl_Position = vec4(0.,0.,2.,1.); return; }`)
       shader.fragmentShader =
         'varying float instanceKeep;\n' +
-        shader.fragmentShader.replace('#include <clipping_planes_fragment>', `#include <clipping_planes_fragment>
-          if (instanceKeep < 1. && instanceKeep < fract(52.982 * fract(dot(gl_FragCoord.xy, vec2(.06711056,.00583715))))) discard;
-        `)
+        shader.fragmentShader.replace('#include <opaque_fragment>', `
+          #ifndef OPAQUE
+            diffuseColor.a = ${parameters.alphaTest ? '1. - sqrt(1. - clamp(instanceKeep, 0., 1.))' : 'instanceKeep'};
+          #endif
+          #include <opaque_fragment>`)
     }
   }
   return material

@@ -1,4 +1,4 @@
-import { DynamicDrawUsage, InstancedBufferAttribute, MathUtils } from 'three'
+import { BufferGeometry, DynamicDrawUsage, InstancedBufferAttribute, InstancedMesh, MathUtils } from 'three'
 
 // Distance to a finite sightline, including the endpoints when the camera
 // enters the canopy. No mesh raycasts or per-frame geometry changes.
@@ -44,13 +44,62 @@ export function rockVisibility(eye, target, x, y, z, height, width) {
   return 1 - obstruction * MathUtils.smoothstep(top, -0.3, 0.36)
 }
 
+// Keep the opaque geometry, shadows and art buffers. A second draw is
+// needed only for a batch containing a partly obscuring object. The thin
+// views below share the actual vertex and index data across both passes.
+function transition(mesh, alternates) {
+  const capacity = mesh.instanceMatrix.count
+  const alpha = new InstancedBufferAttribute(new Uint8Array(capacity), 1, true).setUsage(DynamicDrawUsage)
+  const views = new Map()
+  for (const source of [mesh.geometry, ...alternates]) {
+    const view = new BufferGeometry()
+    view.index = source.index
+    view.attributes = { ...source.attributes, instanceCover: alpha }
+    view.drawRange = source.drawRange
+    views.set(source, view)
+  }
+  const material = mesh.material.clone()
+  material.transparent = true
+  material.depthWrite = false
+  material.forceSinglePass = true
+  material.onBeforeCompile = mesh.material.onBeforeCompile
+  material.customProgramCacheKey = () => mesh.material.customProgramCacheKey() + '-blend'
+  const fade = new InstancedMesh(views.get(mesh.geometry), material, capacity)
+  fade.name = mesh.name + ' transition'
+  fade.count = 0
+  fade.visible = false
+  fade.frustumCulled = false
+  fade.receiveShadow = mesh.receiveShadow
+  fade.instanceMatrix.setUsage(DynamicDrawUsage)
+  mesh.add(fade)
+  function append(offset, opacity) {
+    const src = mesh.instanceMatrix.array, dst = fade.instanceMatrix.array
+    const base = 16 * fade.count
+    for (let j = 0; j < 16; ++j) dst[base + j] = src[offset + j]
+    alpha.array[fade.count++] = opacity
+  }
+  function finish() {
+    fade.visible = fade.count > 0
+    if (!fade.visible) return
+    fade.geometry = views.get(mesh.geometry)
+    for (const attribute of [alpha, fade.instanceMatrix]) {
+      attribute.clearUpdateRanges()
+      attribute.addUpdateRange(0, fade.count * attribute.itemSize)
+      attribute.needsUpdate = true
+    }
+  }
+  return { fade, append, finish }
+}
+
 export function instanceCover(mesh, pine, alternates = []) {
   const data = new Uint8Array(mesh.instanceMatrix.count).fill(255)
   const cover = new InstancedBufferAttribute(data, 1, true).setUsage(DynamicDrawUsage)
   const rock = pine === undefined
   const visible = rock ? rockVisibility : treeVisibility
   for (const geometry of [mesh.geometry, ...alternates]) geometry.setAttribute('instanceCover', cover)
+  const { fade, append, finish } = transition(mesh, alternates)
   return (eye, hero, hunt) => {
+    fade.count = 0
     const m = mesh.instanceMatrix.array
     let changed = false
     for (let i = 0; i < mesh.count; i++) {
@@ -63,11 +112,14 @@ export function instanceCover(mesh, pine, alternates = []) {
         const other = visible(eye, hunt, x, y, z, scale, shape)
         alpha = Math.min(alpha, 1 - hunt.w * (1 - other))
       }
-      const next = Math.round(255 * alpha)
+      const opacity = Math.round(255 * alpha)
+      if (opacity > 0 && opacity < 255) append(o, opacity)
+      const next = opacity === 255 ? 255 : 0
       if (next === data[i]) continue
       data[i] = next
       changed = true
     }
+    finish()
     if (changed) cover.needsUpdate = true
   }
 }

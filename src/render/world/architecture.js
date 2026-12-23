@@ -1130,7 +1130,10 @@ export function createArchitecture(scene, surface, halo, glyph, camera, warm, se
       if (lamp.plot) {
         const opacity = opacities.value[lamp.plot]
         lamp.glow.material.opacity *= opacity
-        if (lamp.flame && opacity < 0.5) lamp.flame.visible = false
+        if (lamp.flame) {
+          lamp.flame.material.uniforms.visibility.value = opacity
+          if (!opacity) lamp.flame.visible = false
+        }
       }
     return lamps
   }

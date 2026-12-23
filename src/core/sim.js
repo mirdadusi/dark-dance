@@ -349,7 +349,7 @@ function spawnBase(w, kind, x, z, level, site = -1) {
   return rankEnemy(w.enemies.at(-1))
 }
 
-// Timed waves and the castle garrison have their own encounter budgets.
+// Scripted encounters that set health after spawning apply the floor last.
 function spawn(...args) {
   return fieldHealth(spawnBase(...args))
 }
@@ -477,12 +477,14 @@ function populateInterior(w, i) {
     for (const side of [-1, 1]) {
       const guard = spawnBase(w, side === 1 ? 'archer' : 'knight', cx + side * 4, -2, 4 + 2 * i)
       guard.castle = i
+      fieldHealth(guard)
     }
     const captain = spawnBase(w, 'knight', cx, -5, 6 + 2 * i)
     captain.castle = i
     captain.name = 'Captain of the Guard'
     captain.maxHp *= 3
     captain.hp = captain.maxHp
+    fieldHealth(captain)
     return
   }
   const dungeon = i - CASTLES.length
@@ -1074,13 +1076,15 @@ function damage(w, a, power, events, source) {
             : a.dungeon === 1
               ? 'knight'
               : 'wraith'
-      const guard = spawn(
+      const guard = spawnBase(
         w,
         kind,
         a.x + sign * 3.5,
         a.z + 1.1,
         CAVES[a.cave]?.level ?? vaults[a.vault]?.level ?? 5,
       )
+      guard.reinforcement = true
+      fieldHealth(guard)
       if (a.vault != null) guard.vault = a.vault
       if (a.cave != null) guard.cave = a.cave
       guard.aggro = true
@@ -1646,7 +1650,7 @@ function release(w, e, players, events) {
     ranks[e.rank ?? 0].power *
     (bloodMoon(w) && interiorAt(e.x) < 0 ? 1.2 : 1) *
     (e.wards?.[0] === false ? 0.7 : e.wing != null ? 0.8 : 1) *
-    (e.rift == null ? 1 : e.riftBoss ? [0.35, 0.65, 0.9][e.rift] : [0.7, 0.9, 1][e.rift])
+    (e.rift == null ? 1 : e.riftBoss ? [0.35, 0.65, 0.9][e.rift] : [0.7, 0.5, 0.5][e.rift])
   if (e.radius > 0) {
     const shelter = expeditionBoss(e)?.shelter
     events.push(event('slam', e, { ...aim, radius: e.radius }))
@@ -2076,6 +2080,15 @@ export function resumeHero(w, id, player) {
   return hero
 }
 
+// Before summons carried their own flag, cave and vault adds alone kept
+// their stock name. Dungeon, hunt and Spire adds used base level five.
+function legacyReinforcement(w, e) {
+  if (e.kind === 'warden' || e.name !== BESTIARY[e.kind].name) return false
+  if (e.vault != null || e.cave != null) return true
+  return e.level === 5 + 4 * w.cycle && e.site < 0 && e.camp == null && !e.patrol &&
+    e.rift == null && e.abyss == null && e.castle == null && !e.raid
+}
+
 export function loadWorld(snapshot, { party = false } = {}) {
   if (![1, 2].includes(snapshot?.version)) return null
   const w = upgradeMap(snapshot.world, INTERIORS)
@@ -2113,6 +2126,7 @@ export function loadWorld(snapshot, { party = false } = {}) {
         (!e.patrol || position(e.patrol)) &&
         Object.hasOwn(BESTIARY, e.kind) &&
         (e.hunt == null || (e.kind === 'warden' && Number.isInteger(e.hunt) && hunts[e.hunt])) &&
+        (e.reinforcement == null || typeof e.reinforcement === 'boolean') &&
         (e.rank == null || (Number.isInteger(e.rank) && ranks[e.rank])) &&
         (e.vault == null || (Number.isInteger(e.vault) && vaults[e.vault]?.room === interiorAt(e.x))) &&
         (e.cave == null || ([0, 1].includes(e.cave) && caveAt(e.x) === e.cave)) &&
@@ -2193,7 +2207,8 @@ export function loadWorld(snapshot, { party = false } = {}) {
   // original post so they don't double up on the first new day.
   for (const e of restored.enemies) {
     rankEnemy(e)
-    if (e.rift == null && !e.raid && e.castle == null) fieldHealth(e)
+    if (e.reinforcement == null && legacyReinforcement(restored, e)) e.reinforcement = true
+    fieldHealth(e)
     if (e.patrol && e.post == null) e.post = postIndex(e)
     Object.assign(e, openSpot(e.x, e.z))
     e.home = openSpot(e.home.x, e.home.z)

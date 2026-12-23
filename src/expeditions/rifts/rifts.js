@@ -1,3 +1,4 @@
+import { fieldHealth } from '../../core/almanac.js'
 import { riftSites } from './rift-sites.js'
 import { battleXP, MAX_LEVEL, xpUntil } from '../../core/ascent.js'
 
@@ -85,6 +86,8 @@ function muster(w, i, state, spawn, events) {
     const z = site.z - Math.cos(angle) * 6
     const e = spawn(w, kind, x, z, state.ascended ?? site.level)
     e.rift = i
+    // The second crescent is larger. Stagger its opening strikes.
+    if (state.wave === 2 && e.rank) e.cd = 1.5 + j * 0.6
     e.aggro = true
     if (boss) {
       e.name = site.boss
@@ -93,6 +96,7 @@ function muster(w, i, state, spawn, events) {
       const base = state.ascended ? 2450 + (state.ascended - site.level) * 145 : [300, 1120, 2450][i]
       e.maxHp = e.hp = Math.round(base * (1 + w.cycle * 0.45))
     }
+    fieldHealth(e)
   }
   Object.assign(state, { phase: 'wave', until: 0, next: w.time + 1, pulse: 0 })
   announce(events, i, state, 'wave', boss ? site.boss : 'Wave ' + state.wave + ' of 3')
@@ -215,6 +219,13 @@ export function tickRifts(w, players, events, spawn, damage, gainXP) {
       if (state.wave === 3) settle(w, i, state, here, gainXP, events)
       else {
         state.phase = 'opening'
+        // Only living contributors inside the ring recover between waves.
+        // Leave the original level-one tutorial unchanged.
+        for (const p of here) {
+          if (p.riftRun !== state.run || (!i && !w.cycle)) continue
+          p.mp = p.maxMp
+          p.hp = p.maxHp
+        }
         state.wave++
         state.until = w.time + 2
         state.hazards = []

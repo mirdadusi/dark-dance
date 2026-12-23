@@ -6,9 +6,11 @@ area: Combat
 status: active
 ---
 
-# Fights on the road
+# Fights on the road and beyond
 
-Veteran camps and elite patrols should have time to respond to a geared mage. Spell upgrades should still deliver their full damage, and a player who reads the enemy's warning should be able to evade.
+Veteran camps, elite patrols, garrisons, dungeon packs, expedition sentries and rift waves should have time to respond to a geared mage. Protect the entry fights and leave summoned reinforcements on their lighter budgets. Spell upgrades should still deliver their full damage, and a player who reads the enemy's warning should be able to evade.
+
+The opening level 1 and 2 encounters may still end in one hit. Keep the three entry rifts playable with starting equipment. Beyond the first journey's Lantern Scar, a living contributor still in the ring recovers health and mana between waves. Spectators receive no refill.
 
 ## Acceptance criteria
 
@@ -27,6 +29,16 @@ Scenario: Returning to an unfinished fight
   Given a checkpoint with a half-wounded veteran at a camp
   When the game restores the encounter twice
   Then the veteran has the new health budget and remains half wounded
+
+Scenario: An endgame wave withstands a strong opening
+  Given a level 100 mage entering the Ascended Crown alone
+  When the mage strikes the wave archer with a Potency Tempest and a direct Dawnspike shard
+  Then the archer survives and its wounds persist through a reload
+
+Scenario: A later journey keeps the first rift meaningful
+  Given a level 25 mage replaying Lantern Scar on the seventh journey
+  When the Bellkeeper appears after the second wave
+  Then his health exceeds one honed Potency Tempest
 ```
 
 ## Decisions
@@ -35,8 +47,8 @@ Scenario: Returning to an unfinished fight
 
 ## Implementation
 
-[Health and rank](../../src/core/almanac.js) · [Spawn, movement and strikes](../../src/core/sim.js)
+[Health and rank](../../src/core/almanac.js) · [Spawn, movement and strikes](../../src/core/sim.js) · [Rifts](../../src/expeditions/rifts/rifts.js) · [Raids](../../src/world/vigil.js)
 
 ## Verification
 
-[Executable steps](../../tests/field-combat-steps.js) · [Builds, encounters and saves](../../tests/elite-combat.test.js) · [Campaign](../../tests/sim.test.js)
+[Executable steps](../../tests/field-combat-steps.js) · [Builds, encounters and saves](../../tests/elite-combat.test.js) · [Campaign](../../tests/sim.test.js) · [Level sweep](../../tests/monster-coverage.test.js) · [Measurements and limitations](../evidence/monster-coverage.md)
