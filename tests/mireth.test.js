@@ -291,10 +291,10 @@ test('The barge is free in both directions. Combat, forged commands and missing 
 
 test('Street lamps persist independently in both orders. The triangular scar and the switch commit only once', () => {
   assert.deepEqual(mirethRewards, [
-    [255, 170],
-    [490, 445],
-    [390, 291],
-    [880, 847],
+    [255, 107419],
+    [490, 286868],
+    [390, 195718],
+    [880, 787819],
   ])
   for (const [first, last, flag] of [
     [2, 18, 1],

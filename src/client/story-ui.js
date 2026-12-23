@@ -3,7 +3,7 @@ import './story-ui.css'
 import { BUILDINGS } from '../world/houses.js'
 import { VILLAGES, buildingAt } from '../world/places.js'
 import { scrolls, SCROLL_CAP } from '../core/rewards.js'
-import { MAX_LEVEL } from '../core/sim.js'
+import { questXP } from '../core/ascent.js'
 import { speakers, stories, speakerAt, storyProgress, deliveriesFor } from '../world/stories.js'
 
 // Hand-drawn signs echo the votives, apparatus and trades found inside.
@@ -24,7 +24,8 @@ function reward(p, i, paid) {
   const full = potion ? p.potions >= 5 : p.scrolls[q.tier] >= SCROLL_CAP
   const item = potion ? 'Healing Potion' : scrolls[q.tier].name
   if (paid) return tr('journey.city.rewardClaimed')
-  const xp = p.level < MAX_LEVEL ? ` · ${q.xp} XP` : ''
+  const earned = questXP(p, q.xp, q.level)
+  const xp = earned ? ` · ${earned} XP` : ''
   return `${tr('journey.city.reward', { amount: q.gold })}${xp} · ${full ? tr('journey.city.fullStack20Gold') : item}`
 }
 const status = ({ paid, taken, ready, count, total }) =>

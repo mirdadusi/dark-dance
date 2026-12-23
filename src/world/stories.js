@@ -4,6 +4,7 @@ import questText from '../i18n/en/quests.json' with { type: 'json' }
 import { BUILDINGS } from './houses.js'
 import { VILLAGES, WILDS, regionAt, wingPoint, interiorAt } from './places.js'
 import { scrolls } from '../core/rewards.js'
+import { questXP } from '../core/ascent.js'
 
 export const speakers = [
   ['Sister Elian', 'sister', questText['quest.tales.keeperOfTheVigil'], -2.2, 10],
@@ -61,6 +62,7 @@ export const stories = [
       questText['quest.tales.ourFerrymanWhenTheBridgeFell'],
     gold: 38,
     xp: 30,
+    level: 1,
     slot: 'potion',
     tier: 0,
   },
@@ -84,6 +86,7 @@ export const stories = [
       questText['quest.tales.thatWasMyMothersRuleIf'],
     gold: 44,
     xp: 36,
+    level: 1,
     slot: 'scroll',
     tier: 1,
   },
@@ -109,6 +112,7 @@ export const stories = [
       questText['quest.tales.barleyMushroomsAndTheHeelOf'],
     gold: 58,
     xp: 42,
+    level: 3,
     slot: 'scroll',
     tier: 0,
   },
@@ -124,6 +128,7 @@ export const stories = [
     targets: ['Thorn Guard', 'Briar Hunter'],
     gold: 108,
     xp: 100,
+    level: 7,
     slot: 'scroll',
     tier: 2,
     topic: questText['quest.tales.whoTaughtYouToCopySeals'],
@@ -157,6 +162,7 @@ export const stories = [
       questText['quest.tales.iBeatACoinUntilIt'],
     gold: 84,
     xp: 68,
+    level: 4,
     slot: 'scroll',
     tier: 1,
   },
@@ -174,6 +180,7 @@ export const stories = [
       questText['quest.tales.theFoundryKeptAJackdawShe'],
     gold: 132,
     xp: 116,
+    level: 8,
     slot: 'scroll',
     tier: 2,
   },
@@ -331,9 +338,9 @@ export function storyAction(p, action, events, grant, gainXP) {
   const name = q.slot === 'potion' ? 'Healing Potion' : scrolls[q.tier].name
   const gold = q.gold + (space ? 0 : 20)
   p.gold = Math.min(1e9, p.gold + gold)
-  const { level, xp } = p
-  gainXP(p, q.xp, events)
-  const experience = p.level === level && p.xp === xp ? '' : ` · +${q.xp} XP`
+  const earned = questXP(p, q.xp, q.level)
+  if (earned) gainXP(p, earned, events)
+  const experience = earned ? ` · +${earned} XP` : ''
   report(p, i, events, `${space ? name : questText['quest.tales.fullStackExtraGold']} · +${gold} gold${experience}`)
 }
 

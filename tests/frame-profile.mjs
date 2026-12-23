@@ -60,14 +60,14 @@ try {
         z,
         peak = 0,
         slow = ''
-      // The position driving foliage cutaways is the same one followed by the camera.
+      // The position driving architectural cutaways is the same one followed by the camera.
       const gl = WebGL2RenderingContext.prototype
       const get = gl.getUniformLocation,
         set = gl.uniform3f,
         targets = new WeakSet()
       gl.getUniformLocation = function (program, name) {
         const uniform = get.apply(this, arguments)
-        if (uniform && name === 'ddFocus') targets.add(uniform)
+        if (uniform && ['hero', 'bearer', 'guideFocus'].includes(name)) targets.add(uniform)
         return uniform
       }
       gl.uniform3f = function (slot, a, b, c) {

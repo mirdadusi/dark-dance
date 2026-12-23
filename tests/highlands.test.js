@@ -106,9 +106,15 @@ test('two mages can walk down Frostvein and defeat the patrol together with comb
   step(w, { A: { action: 'travel:7' }, B: { action: 'travel:7' } })
   const top = height(p.x, p.z)
   const gold = [p.gold, q.gold]
-  for (let i = 0; i < 80; i++) {
+  // Both patrol members survive the opening exchange and can return fire.
+  for (let i = 0; i < 140; i++) {
     const input = { cast: i % 7 ? 0 : 1, auto: true, x: i < 35 ? -0.23 : 0, z: i < 35 ? 1 : 0 }
     step(w, { A: input, B: input }, 0.05)
+    if (i === 79) {
+      assert.equal(p.kills + q.kills, 0)
+      assert.ok(p.hp < p.maxHp || q.hp < q.maxHp)
+    }
+    assert.ok(p.hp > 0 && q.hp > 0)
   }
   assert.ok(height(p.x, p.z) < top - 0.75)
   assert.ok(p.kills >= 2 && q.kills >= 2)

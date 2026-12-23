@@ -2,11 +2,15 @@ import { t as tr, language, message, label as localLabel } from '../i18n/index.j
 import { CAVES, FALLS, caveAt, elders, fallAt } from '../world/caverns.js'
 import { WAYPOINTS, entrance, interiorAt, atExit } from '../world/places.js'
 import { atWaystone } from '../core/sim.js'
-import { chapters, boons, chapterIndex, elderAt, nextStep, shrines, springs } from '../core/pilgrimage.js'
+import { chapters, boons, chapterIndex, elderAt, nextStep, pilgrimageXP, shrines, springs } from '../core/pilgrimage.js'
 import { MAX_LEVEL, COMBAT_RATE, xpFor, xpUntil, milestones, rankTitle, masteryAvailable } from '../core/ascent.js'
 import './echoes.css'
 
-const reward = (q, i, j) => q.gold + ` ${tr('world.gold')} ` + q.xp + ' XP' + (j === 2 ? ' · ' + localLabel(boons[i]) : '')
+function reward(p, i, j) {
+  const xp = pilgrimageXP(p, i, j)
+  const gold = tr('journey.city.reward', { amount: chapters[i][j].gold })
+  return gold + (xp ? ' · ' + xp + ' XP' : '') + (j === 2 ? ' · ' + localLabel(boons[i]) : '')
+}
 export function riverGoal(p, id) {
   const i = fallAt(p),
     c = caveAt(p.x)
@@ -51,7 +55,7 @@ export function elderJournal(p, w) {
         .map((q, k) => {
           const done = k < j || phase === 6
           return `<div class="riverStep ${done ? 'recorded' : j === k ? 'current' : ''}"><b>${done ? '✓' : k + 1 + ' ·'} ${q.name}</b>
-         ${k === j && !done ? `<p>${localLabel(q.task)}</p>` : ''}<small>${done ? tr('world.completed') : reward(q, i, k)}</small></div>`
+         ${k === j && !done ? `<p>${localLabel(q.task)}</p>` : ''}<small>${done ? tr('world.completed') : reward(p, i, k)}</small></div>`
         })
         .join('')}
       <div class="riverHint">${phase === 6 ? localLabel(boons[i]) : message(nextStep(p, i, w).hint)}</div>${cue(p, i, w)}</article>`
@@ -91,7 +95,7 @@ export function elderTalk(p, w, i) {
  <details class="cityTopic"><summary>${topic}</summary><q>${answer}</q></details>
  <div class="cityContract"><div class="cityTitle"><h3>${q.name}</h3><small>${phase === 6 ? tr('world.fulfilled') : j + 1 + ' / 3'}</small></div>
  <div class="cityGoal">${phase === 6 ? localLabel(boons[i]) : phase === 2 ? `${tr('world.waterGatheredNext')} ` + localLabel(chapters[i][1].task) : phase === 5 ? tr('world.theNorthernShrineHasAnswered') : localLabel(q.task)}</div>
- <div class="cityFoot"><small>${phase === 6 ? tr('world.blessingReceived') : reward(q, i, j)}</small>${label ? btn('pledge:' + i, label) : cue(p, i, w)}</div></div></section></div>
+ <div class="cityFoot"><small>${phase === 6 ? tr('world.blessingReceived') : reward(p, i, j)}</small>${label ? btn('pledge:' + i, label) : cue(p, i, w)}</div></div></section></div>
  <div class="cityExit"><small>${CAVES[i].name} ${tr('world.recommendedLevel')} ${CAVES[i].level + w.cycle * 4}+</small><button data-do="pilgrims">${tr('world.elderTales')}</button>${btn('done', tr('world.farewell'))}</div>`
 }
 export function riverside(p, w) {
@@ -137,9 +141,17 @@ export function riverside(p, w) {
 }
 
 const stats = { power: tr('world.spellPower2'), hp: tr('labels.gear.health'), mp: tr('labels.gear.mana'), defense: tr('labels.gear.armor'), regen: tr('world.manaSec') }
+// Limit the compact HUD label even when the remaining step has 11 digits.
+// Truncate so a mage still one point short never sees 100%.
+const percentLabel = new Intl.NumberFormat(language, { style: 'percent', maximumFractionDigits: 2 }).format
+export function xpLabel(p, threshold) {
+  if (threshold < 100000) return p.xp + ' / ' + threshold + ' XP'
+  return percentLabel(Math.floor(p.xp * 10000 / threshold) / 10000) + ' XP'
+}
+
 export function rankSummary(p) {
   const max = p.level === MAX_LEVEL
-  return `<button data-do="ascent" class="rankLine"><b>${rankTitle(p.level)}</b><span>${masteryAvailable(p) ? tr('world.chooseMastery') : max ? tr('world.mastery') : p.xp + ' / ' + xpFor(p.level) + ' XP'} &nbsp; ›</span><i style="width:${max ? 100 : (100 * p.xp) / xpFor(p.level)}%"></i></button>`
+  return `<button data-do="ascent" class="rankLine"><b>${rankTitle(p.level)}</b><span>${masteryAvailable(p) ? tr('world.chooseMastery') : max ? tr('world.mastery') : xpLabel(p, xpFor(p.level))} &nbsp; ›</span><i style="width:${max ? 100 : (100 * p.xp) / xpFor(p.level)}%"></i></button>`
 }
 export function ascentPanel(p) {
   const max = p.level === MAX_LEVEL
@@ -168,7 +180,7 @@ export function ascentPanel(p) {
      </svg>
      <b>${p.level}</b>
    </div>
-   <div><b>${rankTitle(p.level)}</b> · ${progress}<small>${horizon}</small></div>
+   <div><b>${rankTitle(p.level)}</b> · ${progress}<small>${max ? '' : format(p.xp) + ' / ' + format(xpFor(p.level)) + ' XP · '}${horizon}</small></div>
    <div class="rankRate">${COMBAT_RATE}${tr('world.combatXp')}<small>${tr('labels.gear.levelCap', { level: MAX_LEVEL })}</small></div>
  </div>
  ${p.level >= 25 ? `<button class="crownPath" data-do="rifts">Crown of Winter <span>${p.riftMarks & 4 ? tr('world.ascendAtYourLevel') : tr('world.sealTheRiftToUnlockAscension')} &nbsp; ›</span></button>` : ''}

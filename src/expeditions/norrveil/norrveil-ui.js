@@ -1,7 +1,7 @@
 import { t as tr, message, label as localName } from '../../i18n/index.js'
 import { atSkallvik } from '../lethra/lethra.js'
 import { beacons, northZone, northRegion } from './norrveil-plan.js'
-import { ridge, atRidge, nearBeacon, northAction, GLYPHS, starSafe } from './norrveil.js'
+import { ridge, atRidge, nearBeacon, northAction, GLYPHS, starSafe, northReward } from './norrveil.js'
 import { encounter, inChoir } from './norrveil-encounters.js'
 import { travelCard, travelBook, routeList } from '../expedition-book.js'
 
@@ -134,11 +134,7 @@ export function starBook(w, p) {
     title: chapters[chapter],
     dialogue: speech,
     hint: q >= 5 ? finish : hint,
-    reward: [
-      [180, 360],
-      [240, 480],
-      [450, 700, 7],
-    ][chapter],
+    reward: northReward(p, chapter),
     claimed: q === 6 && tr('journey.norrveil.claimedStarMantle'),
     action: text && ['north:' + i, text],
     goal: northTask(w, p),

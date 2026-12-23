@@ -62,3 +62,23 @@ test('the runner uses the Vaultbench ID even after a rename, and reports empty o
   assert.throws(() => examples(spec + '\n```gherkin\n', 'unfinished.md'), /unfinished.md/)
   assert.deepEqual(examples(note.replace('---\n#', 'status: draft\n---\n#'), 'draft.md'), [])
 })
+
+test('the Vaultbench progression table agrees with live costs, combat and Crown payouts', async () => {
+  const { xpUntil, xpFor, combatXP, MAX_LEVEL } = await import('../src/core/ascent.js')
+  const { riftPayout, ASCENSION_LEVEL } = await import('../src/expeditions/rifts/rifts.js')
+  const rows = read('design/level-100.md').split('\n').filter(line => /^\| \d+ \|/.test(line))
+  const levels = []
+  for (const row of rows) {
+    const values = row.split('|').slice(1, -1).map(s => s.trim() === '—' ? 0 : Number(s.replaceAll(',', '')))
+    const [level] = values
+    levels.push(level)
+    const p = { level, gold: 0, xp: 0 }
+    const crown = level >= ASCENSION_LEVEL ? riftPayout(p, 2, false, level).xp : 0
+    assert.deepEqual(values, [
+      level, xpUntil({ level: 1, xp: 0 }, level), xpFor(level),
+      level < MAX_LEVEL ? combatXP(p, { level }) : 0,
+      crown, crown ? Math.ceil(xpFor(level) / crown) : 0,
+    ], row)
+  }
+  for (const level of [1, 10, 25, 85, 86, 99, MAX_LEVEL]) assert.ok(levels.includes(level))
+})

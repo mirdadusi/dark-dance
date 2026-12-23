@@ -11,10 +11,10 @@ function move(p, { x, z }) {
 
 test('Later ranks take longer, dangerous enemies remain worth hunting, choices are permanent', () => {
   const cost = Array.from({ length: 24 }, (_, i) => xpFor(i + 1))
-  assert.deepEqual(cost.slice(0, 3), [54, 78, 102])
+  assert.deepEqual(cost.slice(0, 3), [68, 295, 805])
   assert.equal(
     cost.reduce((a, b) => a + b),
-    17853,
+    2118876,
   )
   const foe = { level: 2, kind: 'wraith' }
   assert.ok(combatXP({ level: 15 }, foe) < combatXP({ level: 2 }, foe))

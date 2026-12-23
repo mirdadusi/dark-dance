@@ -68,6 +68,7 @@ export const brineSteps = {
     c.record = saveWorld(w)
     c.record.world.players.me.mastery = [1, 2, 1, 1, 2, 2]
     delete c.record.world.eirn
+    delete c.record.world.players.me.xpCurve
   },
   'the game restores the mage'(c) {
     c.w = loadWorld(c.record)
@@ -76,7 +77,7 @@ export const brineSteps = {
     step(c.w, { me: { action: 'mastery:6:2' } })
     const p = c.w.players.me
     assert.deepEqual(p.mastery.slice(0, 7), [1, 2, 1, 1, 2, 2, 0])
-    assert.equal(p.xp, 17)
+    assert.equal(p.xp, Math.floor(17 * 378201 / 2082))
   },
   'a new mage and the full experience schedule'(c) {
     c.mage = join(createWorld(), 'me', 'Tern')
@@ -92,6 +93,22 @@ export const brineSteps = {
       costs.reduce((sum, n) => sum + n, 0),
       xpUntil(mage),
     )
-    assert.equal(xpUntil(mage), 1341207)
+    assert.equal(xpUntil(mage, 10), 48229)
+    assert.equal(xpUntil(mage, 85), 13180481103)
+    assert.equal(xpUntil(mage), 267762245970)
+  },
+  'an older level 10 mage nearly halfway to the next level'(c) {
+    const w = createWorld()
+    join(w, 'me', 'Tern', { level: 10 })
+    c.record = saveWorld(w)
+    const p = c.record.world.players.me
+    delete p.xpCurve
+    p.xp = 208 // floor(417 / 2)
+  },
+  'the new bar is within one point of its previous fraction and a second save preserves it exactly'({ w }) {
+    const p = w.players.me
+    assert.equal(p.level, 10)
+    assert.equal(p.xp, Math.floor(208 * 22973 / 417))
+    assert.equal(loadWorld(saveWorld(w)).players.me.xp, p.xp)
   },
 }

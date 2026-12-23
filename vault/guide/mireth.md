@@ -27,6 +27,8 @@ The simulation moves a point across an X,Z plane measured in metres. X increases
 
 The interface submits an action. [The rule](../../src/expeditions/mireth/mireth.js) checks the chapter and location before updating the player. Bit 1 of the lamp mask represents the mill and bit 2 the ferry steps. Lighting the ferry first gives 2. Combining it with the mill gives `2 | 1 = 3`. Repeating one lamp cannot set the other bit. The transition from chapter 1 to 2 awards the payment once. [Profile recovery](../../src/expeditions/expedition-state.js) restores an incomplete mask in chapter 1 and fills both bits for later chapters. A pre-Mireth profile starts at zero.
 
+After both lamps light, a level 50 mage receives 255 gold and 107,419 XP. The [first chapter](../../src/expeditions/ward-journey.js) uses 2% of the [level 50 cost](../design/level-100.md) of 5,370,971. Try the same puzzle with a level 10 visitor. The award falls to 22,973 XP, one full bar at level 10. A reload must preserve the paid stage in either case.
+
 ## Trace Liora’s bolt
 
 Read [the encounter](../../src/expeditions/mireth/mireth-encounters.js) alongside [the wire format](../../src/server/realm-stream.js).

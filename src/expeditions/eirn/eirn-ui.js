@@ -1,8 +1,7 @@
 import { t as tr, message, label as localName } from '../../i18n/index.js'
 import { ports, onEirn, inNave, inShallows, risingTide, TIDE_SECONDS, tideLevel } from './eirn-plan.js'
-import { atFen, nearPort, portAction, bellName, title, fen } from './eirn.js'
+import { atFen, nearPort, portAction, bellName, title, fen, coastReward } from './eirn.js'
 import { atGullwatch } from '../selka/selka.js'
-import { xpUntil } from '../../core/ascent.js'
 import { WAYPOINTS } from '../../world/places.js'
 
 export const tideText = (t) =>
@@ -92,28 +91,25 @@ const stories = [
     'Linn',
     tr('journey.eirn.iTiedABellToOur'),
     tr('journey.eirn.searchTheBrokenSkiffWestOf'),
-    tr('journey.eirn.120Gold260Xp'),
   ],
   [
     tr('quest.eirn.orchardOfMasts'),
     'Maera',
     tr('journey.eirn.youveFoundTheRopeSeeThose'),
     tr('journey.eirn.turnTheThreeCapstansEachHolds'),
-    tr('journey.eirn.80Gold210Xp'),
   ],
   [
     tr('quest.eirn.theNamesBelow'),
     'Vessa',
     tr('journey.eirn.onceForTheCrewTwiceFor'),
     tr('journey.eirn.ringTheMissingBellToExpose'),
-    tr('journey.eirn.300Gold450Xp12Max'),
   ],
 ]
 export function logbook(w, p) {
   const s = w.eirn,
     station = atStation(p),
     q = p.eirnQuest
-  const chapter = q <= 1 ? 0 : q <= 3 ? 1 : 2
+  const chapter = q < 3 ? 0 : q === 3 ? 1 : 2
   const visit = station === 1 ? 0 : station === 3 ? 1 : station === 8 ? 2 : chapter
   const art = visit
   const [name, , quote, desc] = stories[visit]
@@ -122,10 +118,11 @@ export function logbook(w, p) {
   const last = station === 1 && q >= 5
   const handIn = station === 3 && q === 2
   const claimed = q === 6 || (!last && visit < chapter)
-  const reward = stories[last ? 2 : handIn ? 0 : visit][4].replace(/ · (\d+) XP/, (text, xp) => {
-    const earned = Math.min(xpUntil(p), Number(xp))
-    return claimed ? text : earned ? ' · ' + earned + ' XP' : ''
-  })
+  const rewardChapter = last ? 2 : handIn ? 0 : visit
+  const [gold, earned] = coastReward(p, rewardChapter)
+  const reward = tr('journey.city.reward', { amount: gold }) +
+    (!claimed && earned ? ' · ' + earned + ' XP' : '') +
+    (rewardChapter === 2 ? tr('quest.eirn.saltBlessing12MaxMana') : '')
   const line =
     station === 3 && q < 2
       ? tr('journey.eirn.ifYouMeanToRaiseThose')

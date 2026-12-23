@@ -19,13 +19,13 @@ For a short practice session, choose **World Map → Atlas → New Horizons → 
 
 | Story stage | Quest | Action | One-time reward |
 | --- | --- | --- | --- |
-| 0–1 | A Map of Roots · 50 | Overlay the tracing at Iona’s register. Light the mill and ferry steps in either order. The stair to the Grove opens. | 255 gold and up to 170 XP |
-| 2 | One True Reflection · 51 | Descend to the Inverted Grove. Free the silver pear from Liora. | 490 gold and up to 445 XP |
-| 3–4 | The Hollow Fruit · 53 | Take the silver pear to Bram in Yewbridge. Opening it restores the hand ferry. Compare its triangular pin to the scars on the oldest tree. A mismatch keeps the seed. | 390 gold and up to 291 XP |
-| 5 | Iron in the Sap · 55 | Enter the Royal Nursery. Seal both rows and defeat Orren. | 880 gold and up to 847 XP |
+| 0–1 | A Map of Roots · 50 | Overlay the tracing at Iona’s register. Light the mill and ferry steps in either order. The stair to the Grove opens. | 255 gold and up to 107,419 XP |
+| 2 | One True Reflection · 51 | Descend to the Inverted Grove. Free the silver pear from Liora. | 490 gold and up to 286,868 XP |
+| 3–4 | The Hollow Fruit · 53 | Take the silver pear to Bram in Yewbridge. Opening it restores the hand ferry. Compare its triangular pin to the scars on the oldest tree. A mismatch keeps the seed. | 390 gold and up to 195,718 XP |
+| 5 | Iron in the Sap · 55 | Enter the Royal Nursery. Seal both rows and defeat Orren. | 880 gold and up to 787,819 XP |
 | 6–8 | The railway | Retrieve the seed just outside the Nursery. Seat it in the rail switch at Yewbridge. The railway to [Othrys](othrys.md) leaves from the centre of Yewbridge. | No repeat payment |
 
-The chapters pay 2,015 gold and up to 1,753 XP in addition to normal combat rewards. The quantities respect the level cap. Each mage keeps their own lamp combination and chapter progress. A full inventory cannot block the pear, seed or tracing.
+The chapters pay **2,015 gold and up to 1,377,824 XP** in addition to normal combat rewards. They use 2%, 5%, 3% and 8% of the [listed level costs](level-100.md), in order. Each award is limited to one full bar at the mage’s current level and the XP left to level 100. Each mage keeps their own lamp combination and chapter progress. A full inventory cannot block the pear, seed or tracing.
 
 ## A drowned forest in three lanes
 

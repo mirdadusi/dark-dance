@@ -3,7 +3,7 @@ import { BufferAttribute, BufferGeometry } from 'three'
 // Each patch is independent. A coarser index samples the original vertices,
 // so positions, finish, normals, bone weights and fabric UVs remain aligned.
 // Only a single index buffer is added when a mobile view needs it.
-export const OPEN = 0, RING = 1, LOFT = 2, OVAL = 3
+export const OPEN = 0, RING = 1, LOFT = 2, OVAL = 3, DRAPE = 4
 
 // Keep both ends and the centre of symmetric panels. Use at least two
 // intervals on a curve and preserve the original pitch of very small grids.
@@ -14,12 +14,16 @@ function samples(n, minimum) {
 }
 
 function columns(n, shape) {
+  // The mage's cape carries the school seal across 8.6 pleats. Keep
+  // three samples per fold to keep the trim aligned with the fabric.
+  if (shape === DRAPE) return samples(n, 26)
   return samples(n, shape === OPEN ? 2 : shape === LOFT ? 6 : 4)
 }
 
 // Loft rows are hand-authored profiles with cuffs, joint anchors and
 // material boundaries. Their spacing is intentionally irregular.
 function bands(n, shape) {
+  if (shape === DRAPE) return samples(n, 10)
   return shape === LOFT ? n : samples(n, shape === OVAL ? 3 : 2)
 }
 
@@ -36,7 +40,7 @@ export function compactSkin(source, patches) {
   let start = 0, offset = 0, full = 0
   for (let i = 0; i < patches.length; i += 3) {
     const cols = patches[i], rows = patches[i + 1], shape = patches[i + 2]
-    const loop = shape !== OPEN
+    const loop = shape !== OPEN && shape !== DRAPE
     const pitch = loop ? cols : cols + 1
     const across = columns(cols, shape)
     const along = bands(rows, shape)

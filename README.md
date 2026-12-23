@@ -6,7 +6,11 @@ Velthrain is a dark fantasy action RPG for the browser, Android and iOS. Explore
 
 ## Performance and responsiveness · 0.32.0
 
-**Updating as a tester** — Close Velthrain completely and reopen it online. The hosted game updates independently of the installed app. Check **Settings** for game 0.32.0 and web revision `KqaO8wkI`. For the Android launch fixes, use **Update** on the [Google Play listing](https://play.google.com/store/apps/details?id=tech.inspaired.velthrain) when available to your enrolled account. Keep the existing installation and stay in your current test.
+**Updating as a tester** — Close Velthrain completely and reopen it online. The hosted game updates independently of the installed app. Check **Settings** for game 0.32.0 and web revision `DMWmx3jl`. For the Android launch fixes, use **Update** on the [Google Play listing](https://play.google.com/store/apps/details?id=tech.inspaired.velthrain) when available to your enrolled account. Keep the existing installation and stay in your current test.
+
+**On the road** your mage starts closer on mobile Low, with clearer cape stitching, a brighter school crest and softer light on the face. Pinch to change the distance. A tree or granite outcrop blocking your mage fades as a whole. Puddles stay calm between footsteps. Water still flows down the river and below the falls.
+
+**Against a patrol**, watch for a knight’s opening sweep. Step clear of its circle, use Frost Nova on a flanking wraith and aim again if an archer moves while reloading. Veterans and elites can survive stronger opening spells. [Combat examples and limits](vault/design/field-combat.md) · [Tablet checks](vault/evidence/field-feedback.md)
 
 **Schools of Magic** puts activation above the gifts. At level 10, leave combat and choose your first school for free. Your gear stays equipped. The robe takes the school colors and its sigil casts the signature spell. Gifts unlock at levels 14 and 20. The Spellbook and school tabs now keep their buttons in place when you switch. Ordinary elite enemies have more health, so try combining a control spell with a damage spell.
 
@@ -237,7 +241,7 @@ At the Sanctuary, open **World Map → Eirn**. Take the waystone to the Fen of B
 
 Inspect the [updated faces](previews/eirn-mages.jpg) in **Character → Appearance**. Vessa’s veil, the sailors and staff ornaments use live 3D geometry. The illustrated journal has a photographic treatment. The playable models retain a sculpted appearance.
 
-**[Level 100](previews/level-100.jpg)** adds 14 mastery milestones in total and 99 talent points. Combat uses a fourfold multiplier on a new base XP table. Previous level costs through 25 and banked experience carry over. Clear the Crown of Winter and reach 25 to open its optional level-scaled encounter. See the [XP curve](vault/design/level-100.md) and [Eirn specifications](vault/requirements/DD-011-eirn.md).
+**[Level 100](previews/level-100.jpg)** adds 14 mastery milestones in total and 99 talent points. Combat uses a fourfold multiplier on a level-scaled reward. Your saved level and fraction of the current XP bar carry over when you enter each character. Clear the Crown of Winter and reach 25 to open its optional level-scaled encounter. See the [XP curve](vault/design/level-100.md) and [Eirn specifications](vault/requirements/DD-011-eirn.md).
 
 ![A mage faces the undead at the ritual circle](previews/drowned-horizon.jpg)
 
@@ -310,9 +314,9 @@ Two waves guard each boss. Dodge the glowing circles before the countdown ends. 
 
 | Rift and nearby waystone | Boss | First reward | Spell mark |
 | --- | --- | --- | --- |
-| Lantern Scar · Sanctuary · Lv. 1 | Orven the Bellkeeper | 35 gold, 25 XP | **Cinderwake** · Blink then Fireball launches two additional flames, each at 40% power. |
-| Briar Maw · Hollowpine · Lv. 7 | Sythra the Thornweaver | 120 gold, 100 XP | **Briar Volley** · Frost Nova then Arc Bolt fires five projectiles that can shatter ice. |
-| Crown of Winter · Frostvein Pass · Lv. 14 | Veyrith the Pale | 300 gold, 260 XP | **White Silence** · Tempest then Blink freezes enemies at your destination and restores 18 mana. |
+| Lantern Scar · Sanctuary · Lv. 1 | Orven the Bellkeeper | 35 gold, 31 XP | **Cinderwake** · Blink then Fireball launches two additional flames, each at 40% power. |
+| Briar Maw · Hollowpine · Lv. 7 | Sythra the Thornweaver | 120 gold, 3,307 XP | **Briar Volley** · Frost Nova then Arc Bolt fires five projectiles that can shatter ice. |
+| Crown of Winter · Frostvein Pass · Lv. 14 | Veyrith the Pale | 300 gold, 22,425 XP | **White Silence** · Tempest then Blink freezes enemies at your destination and restores 18 mana. |
 
 Your first mark equips automatically. Use **N** or **Spellbook → Rift marks** to change it outside combat. Cast the first spell, then use the highlighted spell within **five seconds**. Casts cost their usual mana. The mark works in the wilderness and dungeons. It switches off during clan sieges. The unlock and your selection persist across sessions. A partially cast combo ends when you leave.
 
@@ -421,7 +425,7 @@ Guardians return after three minutes. During that truce, any mage who has awaken
 
 Press **C** and select your rank to inspect all fourteen mastery choices. At levels **4, 8, 12, 16, 20, 25, 30 and every ten levels through 100**, choose one of two permanent bonuses. Returning mages can choose any ranks they have already reached. Mastery is separate from the talent point earned at each level.
 
-Every step costs more XP than the last. Reaching 25 takes 17,853 XP. Reaching 100 takes 1,341,207 XP, including 46,938 XP for the final level. Normal enemies three or more levels below your mage award less experience. Higher enemy ranks pay more, and bosses retain their full value.
+Every step costs more XP than the last. The [level table](vault/design/level-100.md) follows the High Five totals through level 85. Each of the final fifteen steps costs 20% more than the last, rounded to the nearest point. Level 25 takes 2,118,876 XP and level 100 takes 267,762,245,970 XP in total. The HUD uses a percentage for large amounts. Open your rank to see exact figures. Normal enemies three or more levels below your mage award less experience. Higher enemy ranks pay more, and bosses retain their full value.
 
 ## Your first city visit
 

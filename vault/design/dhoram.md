@@ -24,14 +24,14 @@ The [original proposal](far-shores.md) listed travel estimates. This version use
 | Before | Action | After | One-time gold and XP |
 | ---: | --- | ---: | --- |
 | 0 | Insert Sada’s prism in Karstwatch | 1 | — |
-| 1 | Release the bright cable | 2 | 165 and 67 |
-| 2 | Defeat the Hollow Cantor with credit | 3 | 325 and 177 |
+| 1 | Release the bright cable | 2 | 165 gold and up to 16,619 XP |
+| 2 | Defeat the Hollow Cantor with credit | 3 | 325 gold and up to 45,877 XP |
 | 3 | Recover Torven’s fork at the rain cistern | 4 | Lifts restored |
-| 4 | At the frame choose Low, High, Low | 5 | 255 and 119 |
-| 5 | Defeat Inara with credit | 6 | 590 and 357 |
+| 4 | At the frame choose Low, High, Low | 5 | 255 gold and up to 33,292 XP |
+| 5 | Defeat Inara with credit | 6 | 590 gold and up to 106,331 XP |
 | 6 | Take the clapper back to Veyra in the freight cage | 7 | Journey complete |
 
-Wrong notes clear the partial phrase. The current note is visible if sound is muted. Each player's progress belongs to that mage. Chapter amounts precede the XP and gold caps. Ordinary monster loot is separate.
+Wrong notes clear the partial phrase. The current note is visible if sound is muted. Each player's progress belongs to that mage. The four chapters pay **1,335 gold and up to 202,119 XP** before the gold cap and ordinary monster loot. In order they use 2%, 5%, 3% and 8% of the [costs for levels 32, 33, 35 and 37](level-100.md). Each payment is limited to one full bar at the mage’s current level and the XP left to level 100.
 
 ### The three crossings
 

@@ -5,10 +5,11 @@ import { dermis } from './dermis.js'
 // The same mesh carries all materials. Surface xy encodes the metal mix and
 // finish, zw is an oblique projection of bind space. Details travel with the
 // bones and use ordinary trilinear filtering down to the distant crowd LOD.
-export function finishShader(shader) {
+export function finishShader(shader, heroFill = false) {
   riverFinish(shader)
   attachVisages(shader.uniforms)
   shader.uniforms.dermis = { value: dermis() }
+  shader.uniforms.heroFill = { value: heroFill ? 1 : 0 }
   shader.vertexShader =
     'attribute float shelter; varying float vShelter;\n' +
     'attribute vec4 finish; varying vec4 vSurface; varying vec2 vPattern; varying vec3 vBind;\n' +
@@ -23,7 +24,7 @@ export function finishShader(shader) {
   shader.fragmentShader =
     `uniform sampler2D weave, crest, dermis, pigment, moonPigment, copperPigment;
     uniform vec3 orderDye, orderLight;
-    uniform float enlisted;
+    uniform float enlisted, heroFill;
     varying float vShelter;
     varying vec2 vPattern;
     varying vec4 vSurface;
@@ -358,6 +359,16 @@ const relief = `
   // internal reflection with a second view ray through the stone.
   // Fade fine detail before the facets shrink to a pixel in the crowd.
   float bindWidth = length(fwidth(vBind));
+  // On small displays a metal edge may occupy less than one pixel.
+  // Broaden that reflection and return a little soft sky light to the
+  // camera side of the player's face, shoulders and weapon.
+  if (heroFill > .5) {
+    float small = smoothstep(.005,.021,bindWidth);
+    float key = max(0.,dot(normal,vec3(-.44,.62,.65)));
+    roughnessFactor = max(roughnessFactor, .53*metal*small);
+    vec3 fill = diffuseColor.rgb*(.18+.41*key) + (.008+.033*key)*metal;
+    totalEmissiveRadiance += small*(fill + .12*rim)*(1.-.6*occlusion);
+  }
   float gemDetail = 1.-smoothstep(.0012,.012,bindWidth);
   if(jewels>.5 && gemDetail<=0.) diffuseColor.rgb*=.88;
   else if(jewels>.5){

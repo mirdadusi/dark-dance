@@ -1,23 +1,23 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { createWorld, join, loadWorld, profileOf, saveWorld, step, validAction } from '../src/core/sim.js'
-import { combatXP, milestones, MAX_LEVEL, xpFor } from '../src/core/ascent.js'
+import { combatXP, milestones, MAX_LEVEL, xpFor, xpUntil, questXP } from '../src/core/ascent.js'
 import { rifts, inRift } from '../src/expeditions/rifts/rifts.js'
 
-test('99 increasingly expensive steps retain the XP bank of every earlier mage', () => {
+test('99 increasingly expensive steps follow the High Five anchors and extend to 100', () => {
   assert.equal(MAX_LEVEL, 100)
   let last = 0,
     total = 0
   for (let level = 1; level < MAX_LEVEL; ++level) {
     const cost = xpFor(level)
     assert.ok(Number.isSafeInteger(cost) && cost > last)
-    if (level <= 24) {
-      assert.equal(cost, 54 + 24 * (level - 1) + 3 * Math.max(0, level - 3) ** 2)
-      total += cost
-    }
+    if (level >= 85) assert.equal(cost, Math.round(1.2 * last))
+    total += cost
     last = cost
   }
-  assert.equal(total, 17853)
+  assert.equal(total, 267762245970)
+  for (const [level, xp] of [[2,68], [10,48229], [25,2118876], [50,40154162], [75,804225364], [85,13180481103]])
+    assert.equal(xpUntil({ level: 1, xp: 0 }, level), xp)
   const w = createWorld()
   join(w, 'me', 'Mara', { level: 25, talents: [8, 8, 8] })
   const save = saveWorld(w)
@@ -35,8 +35,8 @@ test('99 increasingly expensive steps retain the XP bank of every earlier mage',
 
 test('fourfold combat XP is independent of fixed quest and rift rewards', () => {
   const p = { level: 25 }
-  assert.equal(combatXP(p, { level: 25, kind: 'wraith' }), 4 * (6 + 25))
-  assert.equal(combatXP(p, { level: 25, kind: 'warden' }), 4 * (50 + 25))
+  assert.equal(combatXP(p, { level: 25, kind: 'wraith' }), 15220)
+  assert.equal(combatXP(p, { level: 25, kind: 'warden' }), 36822)
   assert.equal(
     combatXP(p, { level: 1, kind: 'warden' }),
     combatXP({ level: 1 }, { level: 1, kind: 'warden' }),
@@ -148,6 +148,22 @@ for (const level of [25, 55, 99])
     assert.equal(visitor.signatureCd, 0)
     const pay = log.filter((e) => e.type === 'riftReward')
     assert.equal(pay.length, 1)
-    assert.equal(pay[0].xp, 4 * (100 + 5 * level))
+    assert.equal(pay[0].xp, ({ 25: 110465, 55: 670798, 99: 777286620 })[level])
     assert.equal(p.xp, pay[0].xp)
   })
+
+test('legacy saved bars migrate once, retaining the level even for malformed XP', () => {
+  for (let level = 1; level < 100; level++) {
+    const cost = 54 + 24 * (level - 1) + 3 * Math.max(0, level - 3) ** 2 + Math.floor(Math.max(0, level - 25) ** 3 / 24)
+    const p = join(createWorld(), 'me', 'Mara', { version: 2, level, xp: cost - 1 })
+    assert.equal(p.xp, Math.floor((cost - 1) * xpFor(level) / cost))
+    assert.equal(p.level, level)
+    const current = JSON.parse(JSON.stringify(profileOf(p)))
+    assert.equal(join(createWorld(), 'me', 'Mara', current).xp, p.xp)
+  }
+  const p = join(createWorld(), 'me', 'Mara', { version: 2, level: 99, xp: Number.MAX_SAFE_INTEGER })
+  assert.ok(p.xp > 2 ** 32 && p.xp < xpFor(99))
+  assert.equal(questXP(p, 100, 3), 789)
+  assert.equal(questXP({ level: 2, xp: 14 }, 700, 25), xpFor(2))
+  assert.equal(questXP({ level: 100, xp: 0 }, 700, 25), 0)
+})

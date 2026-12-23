@@ -26,7 +26,7 @@ import { decodeEffects } from './net/packed.js'
 import { readState } from './net/stream.js'
 import { motionPrediction, castPreview } from './client/prediction.js'
 import { reconnect } from './net/reconnect.js'
-import { elderTalk, elderJournal, rankSummary, ascentPanel, riverside, riverGoal } from './client/echoes.js'
+import { elderTalk, elderJournal, rankSummary, xpLabel, ascentPanel, riverside, riverGoal } from './client/echoes.js'
 import { elderAt } from './core/pilgrimage.js'
 import { caveAt, fallAt, elders, FALLS } from './world/caverns.js'
 import { masteryAvailable, milestones, talentCap } from './core/ascent.js'
@@ -2064,7 +2064,7 @@ function hud() {
   const portrait = $('#hero .portrait .tile')
   const icon = likeness(p)
   if (portrait.dataset.appearance !== icon) portrait.dataset.appearance = icon
-  put('#xpText', p.level === MAX_LEVEL ? tr('game.maxLevel') : p.xp + ' / ' + threshold + ' XP')
+  put('#xpText', p.level === MAX_LEVEL ? tr('game.maxLevel') : xpLabel(p, threshold))
   $('#xp').style.width = (p.level === MAX_LEVEL ? 100 : (p.xp / threshold) * 100) + '%'
   show('#credit', p.points > 0 || masteryAvailable(p))
   put('#credit', p.points || '✦')

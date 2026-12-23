@@ -16,6 +16,25 @@ function skins(actor) {
 const triangles = list => list.reduce((sum, skin) => sum + skin.index.count / 3, 0)
 const vertices = list => list.reduce((sum, skin) => sum + new Set(skin.index.array).size, 0)
 
+test('mobile hero fill shares one shader and cannot spill into a portrait or a companion', t => {
+  const mage = finishNow(prepareActor('mage', { reduced: true }))
+  t.after(() => mage.dispose())
+  const material = params => {
+    mage.animate(1, .02, { school: 'storm', ...params })
+    const body = mage.root.children[0]
+    assert.equal(body.material, mage.root.getObjectByName('mageHead').material)
+    return body.material
+  }
+  const common = material({})
+  const lit = material({ heroFill: true })
+  assert.notEqual(lit, common)
+  assert.equal(lit.customProgramCacheKey(), common.customProgramCacheKey())
+  assert.equal(material({ portrait: true, heroFill: true }), common)
+  assert.equal(material({ remote: true, heroFill: true }), material({ remote: true }))
+  assert.equal(material({ heroFill: true }), lit)
+  assert.equal(material({}), common)
+})
+
 test('pressure changes the live index, keeps a complete skinned mage and restores the original buffers', () => {
   let constrained = false
   for (const reduced of [true, false]) {

@@ -8,9 +8,24 @@ import { river, height } from '../../world/land.js'
 
 const { sin, cos, PI, abs } = Math
 
-// Reuse the terrain triangles under each river tile. Interpolating the actual
-// clearance to the bed gives the foam a shoreline even on tiny isolated pools.
-export function surfaceCurrent(soil, wind, age, sky) {
+// Match the channel carved by naturalHeight and the two wider plunge pools.
+// Depth alone can't tell a deep roadside pool from a stretch of river.
+function currentStrength(x, z, offset, depth) {
+  if (depth <= 0.015) return 0
+  const { smoothstep } = T.MathUtils
+  let flow = 1 - smoothstep(abs(offset), 1.6, 4.7)
+  const basin = basins[z < 0 ? 0 : 1]
+  const dz = z - basin.z - 2
+  if (abs(dz) < 11) {
+    const r2 = ((x - basin.x) * 0.51) ** 2 + dz * dz
+    flow = Math.max(flow, 1 - smoothstep(r2, 4 * 4, 11 * 11))
+  }
+  return flow * smoothstep(depth, 0.015, 0.22)
+}
+
+// Reuse the terrain triangles. Bake current strength on the same global
+// lattice so adjacent tiles agree, independent of terrain detail settings.
+export function surfaceCurrent(soil, wind, age, sky, weather = { value: new T.Vector3() }) {
   const mat = new T.MeshStandardMaterial({
     roughness: 0.17,
     metalness: 0.04,
@@ -26,20 +41,29 @@ export function surfaceCurrent(soil, wind, age, sky) {
     reflectSky(s, sky)
     s.uniforms.wake = wake
     s.uniforms.clockWater = wind
+    s.uniforms.waterWeather = weather
     s.uniforms.cloudWater = age
     s.uniforms.impactA = { value: new T.Vector2(basins[0].x, basins[0].z + 2) }
     s.uniforms.impactB = { value: new T.Vector2(basins[1].x, basins[1].z + 2) }
     s.vertexShader =
-      'attribute vec2 channel; varying vec2 streamData; uniform float clockWater;\n' +
+      'attribute vec3 channel; varying vec4 streamData; uniform float clockWater; uniform vec3 waterWeather;\n' +
       s.vertexShader.replace(
         '#include <begin_vertex>',
         `
         #include <begin_vertex>
-        streamData=channel;
-        transformed.y+=.019*sin(position.x*3.7+position.z*5.2-clockWater*6.)+.012*cos(position.x*2.7-position.z*2.43+clockWater*2.2);`,
+        // Keep still pools level. A slight tilt in the reflected sky is enough
+        // for a breeze. Only visible rain stirs it further (z gates effects).
+        float rain=waterWeather.x*waterWeather.z;
+        float breeze=sin(position.x*1.7+position.z*2.1-clockWater*.54)*.004;
+        if(rain>0.) breeze+=.019*rain*sin(position.x*3.1-position.z*3.6+clockWater*1.6);
+        streamData=vec4(channel,breeze);
+        if(channel.z>0.) {
+          float wave=.019*sin(position.x*3.7+position.z*5.2-clockWater*6.)+.012*cos(position.x*2.7-position.z*2.43+clockWater*2.2);
+          transformed.y+=channel.z*wave;
+        }`,
       )
     s.fragmentShader =
-      'uniform float clockWater; uniform sampler2D cloudWater; varying vec2 streamData; uniform vec2 impactA,impactB;uniform vec3 wake[5];\n' +
+      'uniform float clockWater; uniform sampler2D cloudWater; varying vec4 streamData; uniform vec2 impactA,impactB;uniform vec3 wake[5];\n' +
       s.fragmentShader
         .replace(
           '#include <normal_fragment_maps>',
@@ -49,6 +73,9 @@ export function surfaceCurrent(soil, wind, age, sky) {
       float distanceFromDrop=length(local*vec2(.51,1.));
       float eddy=1.-smoothstep(2.,11.,distanceFromDrop);
       float dep=streamData.x;
+      float flow=streamData.z;
+      // Blend wave amplitudes, never texture speeds: a spatially varying
+      // scroll rate would stretch the banks as the clock advances.
       // Two flow scales follow the meanders and radiate out of the basins.
       vec2 st=vec2(mix(streamData.y,local.x,eddy*.96),worldWater.y);
       vec2 uv0=vec2(st.x*.25,(worldWater.y-clockWater*1.03)*.169);
@@ -61,14 +88,16 @@ export function surfaceCurrent(soil, wind, age, sky) {
       for(int k=0;k<5;k++) {
         float age=clockWater-wake[k].z;
         if(age>1.82) continue;
-        vec2 radius=worldWater-wake[k].xy-vec2(.01,.26)*age;
-        float width=length(radius)-.08-1.42*age;
-        float crest=1.-smoothstep(.0,.082+age*.061,abs(width+.04*chop.y));
+        vec2 radius=worldWater-wake[k].xy-vec2(.01,.26)*age*flow;
+        float width=length(radius)-.08-mix(.55,1.42,flow)*age;
+        float crest=1.-smoothstep(.0,.082+age*.061,abs(width+.04*chop.y*flow));
         splash+=crest*(1.-smoothstep(.0,1.82,age));
       }
       vec2 ripples=chop*vec2(.31,.44)+grain*.37+n*.16;
       ripples*=1.+front.x*.64;
-      normal=normalize(tbn*vec3(ripples+eddy*ring*.096+splash*.48,1.));
+      vec2 tilt=mix(vec2(.81,.59)*streamData.w,ripples+eddy*ring*.096,flow);
+      normal=normalize(tbn*vec3(tilt+splash*mix(.064,.48,flow),1.));
+      roughnessFactor=mix(.28,roughnessFactor,flow);
     `,
         )
         .replace(
@@ -84,13 +113,14 @@ export function surfaceCurrent(soil, wind, age, sky) {
       shore*=.08+.91*smoothstep(-.30,.42,grain.y+.74*chop.x);
       float white=1.-smoothstep(.71,2.4,distanceFromDrop+grain.y*.81+chop.y*1.09);
       float ripple=smoothstep(.46,1.15,ring+chop.x)*eddy;
-      float froth=clamp(white+foam*(.29+.37*eddy)+shore*.32+ripple*.27+splash*.47,0.,1.);
+      float froth=flow*clamp(white+foam*(.29+.37*eddy)+shore*.32+ripple*.27+splash*.47,0.,1.);
       float depth=smoothstep(.0,.49,dep);
-      vec3 pool=vec3(.005,.031,.036)*(.69+grain.r*1.04)+outgoingLight*(.86-depth*.53);
+      vec3 pool=vec3(.005,.031,.036)*(.69+grain.r*1.04*flow)+outgoingLight*(.86-depth*.53);
       outgoingLight=mix(pool,reflection,clamp(.094+.77*fresnel,.0,.87));
       outgoingLight+=vec3(.012,.054,.057)*eddy;
       outgoingLight=mix(outgoingLight,vec3(.53,.67,.71),froth);
       diffuseColor.a=clamp(.34+.51*depth+.43*fresnel+froth*.51,.32,.98);
+      diffuseColor.a*=mix(.45+.55*smoothstep(0.,.09,dep),1.,flow);
       #include <opaque_fragment>
     `,
         )
@@ -112,14 +142,16 @@ export function surfaceCurrent(soil, wind, age, sky) {
       positions = []
     for (let i = 0; i < pos.count; i++) {
       const x = pos.getX(i),
-        z = pos.getZ(i)
+        z = pos.getZ(i),
+        depth = -0.42 - pos.getY(i),
+        offset = x - river(z)
       positions.push(x, -0.42, z)
       uv.push(x, z)
-      attrs.push(-0.42 - pos.getY(i), x - river(z))
+      attrs.push(depth, offset, currentStrength(x, z, offset, depth))
     }
     g.setAttribute('position', new T.Float32BufferAttribute(positions, 3))
     g.setAttribute('uv', new T.Float32BufferAttribute(uv, 2))
-    g.setAttribute('channel', new T.Float32BufferAttribute(attrs, 2))
+    g.setAttribute('channel', new T.Float32BufferAttribute(attrs, 3))
     g.setIndex(tris)
     g.computeVertexNormals()
     const water = new T.Mesh(g, mat)

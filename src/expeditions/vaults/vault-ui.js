@@ -1,5 +1,5 @@
 import { t as tr, label, message } from '../../i18n/index.js'
-import { vaults, vaultAt, vaultTask } from './vaults.js'
+import { vaults, vaultAt, vaultTask, vaultXP } from './vaults.js'
 import { entrance } from '../../world/places.js'
 import { isFighter } from '../../core/siege.js'
 
@@ -17,10 +17,12 @@ export function vaultJournal(w, p) {
     vaults
       .map((v) => {
         const task = vaultTask(w, p, v)
+        const xp = vaultXP(p, v)
+        const prize = tr('journey.city.reward', { amount: v.level * 28 }) + (xp ? ' · ' + xp + ' XP' : '')
         return `<article style="--vow:${v.color}"><small>${v.site} · ${tr('journey.abyss.level')}${v.level + w.cycle * 4}</small>
       <h3>${v.name}</h3><p>${label(v.story)}</p>
       <b>${hint(v, task)}</b>
-      <p><small>${task.reward ? message(task.text) : v.boss + ' · ' + v.level * 28 + tr('journey.vaults.gold') + v.level * 42 + ' XP'}</small></p>
+      <p><small>${task.reward ? message(task.text) : v.boss + ' · ' + prize}</small></p>
       ${local === v ? `<button data-do="map" class="framed">${tr('journey.vaults.chambers')}</button>` : ''}
     </article>`
       })

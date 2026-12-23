@@ -216,3 +216,21 @@ test('deleting a multi-character account removes dormant crown credits and prese
   assert.equal(persisted.byName.has('sable'), false)
   assert.equal(persisted.byName.has('flint'), false)
 })
+
+test('XP migrates only when a legacy slot is entered and survives another restart', (t) => {
+  const { file, read, choose, save } = fixture(t)
+  const data = JSON.parse(readFileSync(file, 'utf8'))
+  delete data.roster[0].hero.xpCurve
+  writeFileSync(file, JSON.stringify(data))
+  const room = read()
+  assert.equal(choose(room, create('Flint')).id, id)
+  const next = read()
+  assert.equal(choose(next, select(0)).id, id)
+  const expected = Math.floor(24 * 113712 / 1026)
+  assert.equal(next.world.players[id].xp, expected)
+  depart(next, id, hash)
+  save(next)
+  const restarted = read()
+  assert.equal(choose(restarted, select(0)).id, id)
+  assert.equal(restarted.world.players[id].xp, expected)
+})

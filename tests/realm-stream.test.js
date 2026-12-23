@@ -157,12 +157,14 @@ test('shared projection preserves private patches and bolt identity across inter
   assert.equal(b.bolts.length, 0)
   assert.equal(a.bolts[0].kind, 'arcane')
   w.players[owner.id].forged.armor[0]++
+  Object.assign(w.players[owner.id], { level: 99, xp: 45_375_406_284 })
   room.byId.get(peer.id).profile.friends.push(owner.id)
   w.bolts[0].x += 0.5
   const send2 = realmBroadcast(room, [])
   const second = next(send2, owner, a)
   const buddy = next(send2, peer, b)
   assert.equal(second.players[owner.id].forged.armor[0], 1)
+  assert.equal(second.players[owner.id].xp, 45_375_406_284)
   assert.equal(buddy.players[owner.id].forged.armor[0], 1)
   assert.equal(buddy.bolts[0].kind, 'arcane')
   assert.equal(buddy.players[owner.id].xp, undefined)

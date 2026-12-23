@@ -47,6 +47,12 @@ export function compactActors(settings = {}) {
     (settings.characters !== 'full' && settings.mobile && settings.quality < 0.75)
 }
 
+// Sample once when the view is created. Adaptive resolution changes must
+// never move the camera or override a pinch gesture.
+export function initialZoom(settings = {}) {
+  return settings.mobile && settings.quality < 1 ? 0.73 : 0.96
+}
+
 // Only the covered online view is paced. The socket and active panel still
 // process every state message. Animation gets elapsed time, never catch-up draws.
 export function menuClock() {

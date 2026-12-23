@@ -15,6 +15,8 @@ The [Far Shores design](far-shores.md) extends these three routes. In 0.21, the 
 
 ## Geography and progression
 
+The rewards below show XP at each chapter’s recommended level. The [quest experience rules](quest-experience.md) limit each award to one current bar and the distance to level 100.
+
 A storm has uncovered three broken navigation instruments. Linn needs a bell rope to find a coast in fog, Iven can read a compass made from volcanic glass and Soren’s star chart can still locate true north. Each voyage has its own story and return route. None requires beating another continent.
 
 | Departure in the Vale | Crossing | Opening area | Interior | Final encounter |
@@ -31,9 +33,9 @@ The tide runs from low to high in 72 seconds and returns in another 72. At flood
 
 | Personal quest | How to advance | First completion |
 | --- | --- | --- |
-| The Bell Rope | Speak with Linn, salvage the wedding skiff to the west and take the rope to Maera in Gullwatch. | 120 gold and 260 XP |
-| Orchard of Masts | Turn all three capstans. These persist across disconnections and count for the crew. Each mage must read the raised flagship’s log. | 80 gold and 210 XP |
-| The Names Below | Fight in the Salt Cathedral, collect the wedding ring, then return it to Linn. | 300 gold, 450 XP, permanent +12 max mana and an opalescent staff ornament |
+| The Bell Rope | Speak with Linn, salvage the wedding skiff to the west and take the rope to Maera in Gullwatch. | 120 gold and 26,655 XP |
+| Orchard of Masts | Turn all three capstans. These persist across disconnections and count for the crew. Each mage must read the raised flagship’s log. | 80 gold and 25,044 XP |
+| The Names Below | Fight in the Salt Cathedral, collect the wedding ring, then return it to Linn. | 300 gold, 61,412 XP, permanent +12 max mana and an opalescent staff ornament |
 
 **Salt Cathedral.** Start at the altar. The log names a missing bell. Ring that bell to expose Vessa for 14 seconds. The next opening moves to a different bell. A striped aisle signals an incoming flood 2.5 seconds before the hit. Her second phase shortens the interval and increases the number of rays. All mages can assist. Ring the correct bell or deal damage, then survive in the nave until her defeat for kill credit. Only readers of the log receive the quest ring. The fight resets after 45 seconds with no living mage in the nave. The altar can summon her again 90 seconds after victory. The one-time blessing cannot stack.
 
@@ -45,9 +47,9 @@ From a Vale waystone, **Map → Orsava** selects the Red Scar. Board within five
 
 | Personal quest | How to advance | First completion |
 | --- | --- | --- |
-| Find Nima | Clear the pair of mirror hounds, speak with Nima and deliver her glass compass to Lenskeeper Sada in Veyra. | 160 gold and 330 XP |
-| Kiln of Mirrors | Enter the west gate. Turn each mirror twice, awaken the Many-Faced One at the copper lock and defeat him. | 210 gold and 420 XP |
-| A Furnace for the Sun | Enter the east gate. Defeat Azra of the Second Sun and carry the ember to Iven. | 400 gold, 610 XP and a sun-etched mantle with permanent +6 spell power |
+| Find Nima | Clear the pair of mirror hounds, speak with Nima and deliver her glass compass to Lenskeeper Sada in Veyra. | 160 gold and 42,175 XP |
+| Kiln of Mirrors | Enter the west gate. Turn each mirror twice, awaken the Many-Faced One at the copper lock and defeat him. | 210 gold and 61,009 XP |
+| A Furnace for the Sun | Enter the east gate. Defeat Azra of the Second Sun and carry the ember to Iven. | 400 gold, 99,557 XP and a sun-etched mantle with permanent +6 spell power |
 
 **The Many-Faced One.** The mirrors hold their positions across restarts. Split the work or turn them alone. A reflection copies the latest Arc Bolt, Fireball, Frost Nova or Tempest. The warning fixes the spell and the lane for 2.4 seconds. Cross the stripe before impact. Subsequent casts influence the next reflection. Frost can root a mage. Strike the boss and stay alive in the arena through victory to earn credit.
 
@@ -59,15 +61,15 @@ See [DD-013](../requirements/DD-013-orsava.md) and the [verification record](../
 
 ## Norrveil · Where the Stars Fell
 
-**Fjords.** Board at Stormglass Ridge. Navigator Yrsa has Soren’s chart in Hushwater. Defeat the Rimebound Guards on the Starwake. Bring the fallen star to Torven in Skallvik for 180 gold and up to 360 XP.
+**Fjords.** Board at Stormglass Ridge. Navigator Yrsa has Soren’s chart in Hushwater. Defeat the Rimebound Guards on the Starwake. Bring the fallen star to Torven in Skallvik for 180 gold and up to 52,294 XP.
 
-**Abbey.** Take Skallvik’s west gate. Play Moon, Sun, Star on the organ. Each note has a distinct glyph and pitch. The group shares one sequence. An incorrect note clears it. Use the lectern to summon the Hollow Cantor. Move out of the lit aisle during his 2.5-second warning. His defeat awards 240 gold and up to 480 XP.
+**Abbey.** Take Skallvik’s west gate. Play Moon, Sun, Star on the organ. Each note has a distinct glyph and pitch. The group shares one sequence. An incorrect note clears it. Use the lectern to summon the Hollow Cantor. Move out of the lit aisle during his 2.5-second warning. His defeat awards 240 gold and up to 78,340 XP.
 
 **Lantern.** Take the east gate. Carry one light from Shore to Drift, set it down and lift it again to reach North. A second player can take over at Drift. The carrier’s departure returns the light to the closest stand.
 
 **Meridian.** Hadrun, Eater of Stars, circles beneath the Black Meridian. His wake predicts which floe will vanish. Strike his reflection while he dives. The watchers at the abbey relight a constellation after victory. A star map embroidered on the cloak commemorates the restored sky.
 
-**Rewards.** Both fights require a living contributor inside the arena for credit. Bring the last star back to Torven for a one-time 450 gold, up to 700 XP and the visible Star Mantle with seven permanent spell power. All XP rewards respect the level cap at 100. Return to Hushwater’s south pier for free passage.
+**Rewards.** Both fights require a living contributor inside the arena for credit. Bring the last star back to Torven for a one-time 450 gold, up to 127,157 XP and the visible Star Mantle with seven permanent spell power. All XP rewards respect the level cap at 100. Return to Hushwater’s south pier for free passage.
 
 ## Design constraints for future crossings
 

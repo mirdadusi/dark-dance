@@ -37,6 +37,10 @@ for (let i = 0; i < 2; i++) {
 
 The first command creates a cast event. The immediate second command does not. The cooldown is still positive. Compare the number of projectiles on screen with `w.bolts.length` only after accounting for projectiles removed during collision and the extra effects of equipped items.
 
+### How a patrol responds
+
+Check [field combat](../design/field-combat.md) before changing enemy budgets. Trace a veteran from camp or patrol assignment into the health floor, then the windup in [the simulation](../../src/core/sim.js). Compare the same spell and weapon on a starter, a veteran and a seal guard. The [patrol tests](../../tests/elite-combat.test.js) check both strong opening spells and ordinary equipment. Use [the two-player descent](../../tests/highlands.test.js) to check return fire and shared credit.
+
 ## Why kills give different rewards
 
 [Rewards](../../src/core/rewards.js) stores probabilities by enemy rank. Read `rollLoot` together with its caller. The rank lookup selects one row. The generator advances a world-owned seed so saving immediately before a roll preserves the sequence on reload. Consuming an extra roll for a cosmetic variation would change future loot.
@@ -54,13 +58,9 @@ These are separate checks. They do not have to add up to 100%. The introductory 
 
 ## Experience, equipment and persistence
 
-[ascent.js](../../src/core/ascent.js) exports the cap of 100 and an XP cost function. For current level L the next cost is
+[ascent.js](../../src/core/ascent.js) stores cumulative thresholds. The price of the next level is the difference of adjacent entries. For example, the first three totals are 0, 68 and 363. The first step costs 68 and the second costs 295. From 86 through 100 the price grows by 20% each step. For a mage with 30 XP at level 2 the gap to level 3 is 363 − 68 − 30 = 265. Use safe integers, since even a single late bar exceeds 32 bits.
 
-```text
-54 + 24(L−1) + 3 max(0,L−3)² + floor(max(0,L−25)³ / 24)
-```
-
-Level 1 takes 54 XP to leave. Level 2 takes 78. A prefix sum stores cumulative thresholds, so XP remaining to a target is a subtraction followed by a floor of zero. Compare [the design table](../design/level-100.md) and [ascent tests](../../tests/ascent.test.js). A combat multiplier and a quest budget solve different design problems. Dhoram uses percentages of specific level costs and limits awards to remaining XP capacity.
+Compare [the design table and migration](../design/level-100.md) and [ascent tests](../../tests/ascent.test.js). Combat uses 4× base rewards scaled for the current curve. [Quest budgets](../design/quest-experience.md) use the intended level of the encounter. Dhoram uses percentages of specific level costs and limits each award to one bar at the player’s level and the amount left to the cap. A stored hero with no curve marker is converted once by the shared join path. Test a benched slot through restart as well as a solo save.
 
 For an equipment effect, trace [mage profile](../../src/core/mage-profile.js), [rewards](../../src/core/rewards.js), [relics](../../src/core/relics.js), [appearance](../../src/core/lineage.js) and [equipment meshes](../../src/render/actors/actors.js). An inventory tier, equipped slot, power calculation and visible mesh are four related facts. Confirm the slot after reload. Confirm other players can see equipment without revealing private inventory. Confirm changing appearance preserves paid upgrades.
 

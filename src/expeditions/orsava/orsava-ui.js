@@ -1,7 +1,7 @@
 import { t as tr, message, label as localName } from '../../i18n/index.js'
 import { atVeyra } from '../dhoram/dhoram.js'
 import { stops, orsavaZone, inOrsava, sunRegion } from './orsava-plan.js'
-import { atScar, nearStop, scar, guideSafe, stopAction, inArena, sunSpeed } from './orsava.js'
+import { atScar, nearStop, scar, guideSafe, stopAction, inArena, sunSpeed, sunReward } from './orsava.js'
 import { travelCard, travelBook, routeList } from '../expedition-book.js'
 
 const station = (p) => stops.findIndex((_, i) => nearStop(p, i))
@@ -102,11 +102,6 @@ export function compassBook(w, p) {
   const chapter = q < 3 ? 0 : q === 3 ? 1 : 2
   const goal = sunTask(w, p)
   const action = speakers[i] && message(stopAction(w, p, i))
-  const reward = [
-    [160, 330],
-    [210, 420],
-    [400, 610, 6],
-  ][chapter]
   const dialogue = {
     iven:
       q === 6
@@ -150,7 +145,7 @@ export function compassBook(w, p) {
     title: quest[chapter],
     dialogue: dialogue[voice],
     hint,
-    reward,
+    reward: sunReward(p, chapter),
     claimed: q === 6 && tr('journey.orsava.claimedSunEtchedMantle'),
     action: action && ['sun:' + i, action],
     goal,

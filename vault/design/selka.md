@@ -17,14 +17,14 @@ From **Fen of Bells**, sail to **Widow’s Sound** and choose **Selka** on the E
 
 | Journal and level | Stage after completion | What to do | First reward |
 | --- | --- | --- | --- |
-| Reedcross · 26 | 0 → 1 → 2 | Read Linn’s soundings and winch the key up at the tollhouse in either water state | 135 gold and 45 XP |
-| Drowned Mill · 27 | 2 → 3 | Pass the sentries and clear Vessa’s ward at the wheel altar | 275 gold and 120 XP |
-| Highweir · 29 | 3 → 4 → 5 | Fit the axle to restore both lift platforms and align Yrsa’s chart | 210 gold and 83 XP |
-| Root Vault · 31 | 5 → 6 | Open the cedar shrine and defeat Hadrun during his dive | 490 gold and 251 XP |
+| Reedcross · 26 | 0 → 1 → 2 | Read Linn’s soundings and winch the key up at the tollhouse in either water state | 135 gold and up to 8,563 XP |
+| Drowned Mill · 27 | 2 → 3 | Pass the sentries and clear Vessa’s ward at the wheel altar | 275 gold and up to 24,132 XP |
+| Highweir · 29 | 3 → 4 → 5 | Fit the axle to restore both lift platforms and align Yrsa’s chart | 210 gold and up to 18,181 XP |
+| Root Vault · 31 | 5 → 6 | Open the cedar shrine and defeat Hadrun during his dive | 490 gold and up to 60,026 XP |
 
 The [plan](../../src/expeditions/selka/selka-plan.js) supplies seventeen stops across three [rooms](../../src/expeditions/regions.js). The cutter is at local (0, 164). The mill gate lies at (−24, 42), Highweir’s axle at (5, −111) and Root Vault at (25, −144). These are the shipped coordinates. The longer trails, additional stairways and separate loft puzzles in the [original proposal](far-shores.md) remain ideas for future work.
 
-The [rules](../../src/expeditions/selka/selka.js) store an integer stage on the mage. First rewards draw 2%, 5%, 3% and 8% of the respective level budgets and stop at level 100. Normal boss loot remains available on repeat clears. Only surviving contributors in the arena receive kill credit. Performing a valid control is enough. An observer or a dead ally earns no completion reward.
+The [rules](../../src/expeditions/selka/selka.js) store an integer stage on the mage. The four chapters pay **1,110 gold and up to 110,902 XP**. Each uses 2%, 5%, 3% or 8% of the [listed level cost](level-100.md), in order. Each award is limited to one full bar at the mage’s current level and the XP left to level 100. Normal boss loot remains available on repeat clears. Only surviving contributors in the arena receive kill credit. Performing a valid control is enough. An observer or a dead ally earns no completion reward.
 
 ## One river clock
 

@@ -1,7 +1,7 @@
 import { t as tr, label as localName } from '../i18n/index.js'
 // The quest rules decide the next action. These shared controls only present it.
 import { WAYPOINTS } from '../world/places.js'
-import { xpUntil } from '../core/ascent.js'
+import { xpFor, xpUntil } from '../core/ascent.js'
 
 export function travelCard(p, free, here, { dock, command, style, destination, crossing, levels }) {
   const action = here ? command : (free ? 'travel:' : 'scroll:1:') + WAYPOINTS.indexOf(dock)
@@ -33,7 +33,7 @@ export function travelBook(
 ) {
   const roman = ['I', 'II', 'III', 'IV']
   const [gold, xp, power] = reward
-  const earned = Math.min(xp, xpUntil(p))
+  const earned = Math.min(xp, xpFor(p.level), xpUntil(p))
   const prize =
     gold + tr('quest.eirn.gold') + (earned ? ' · ' + earned + ' XP' : '') + (power ? ' · +' + power + tr('journey.book.power') : '')
   return `<section class="seaStory sunStory ${style}Story">

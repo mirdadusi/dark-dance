@@ -62,16 +62,24 @@ The matched run submitted 46% fewer triangles. The larger buffer contained 56% m
 
 **Physical retest pending**. Ask the tester to switch schools rapidly in preview, activate a first school outside combat if still eligible, check the sigil and fight an enemy of their own level. Avoid buying a switch just to retest. Record spell, rune, player power and enemy type when comparing kills. Use the voluntary report immediately after a slowdown.
 
+### Visibility, combat and pacing · 23 December 2026
+
+**Direct follow-up**. The tester said the menu now felt fine. They reported a hard-to-recognize mage, overactive puddles and enemies still dying to one spell. A camera observation also identified the oval through trees. The new voluntary report was solo on Low at 658 × 395. Across 124 active seconds there were no gameplay frames lasting 250 ms or longer. The last minute averaged 22.2 fps. The 36 measured menu responses were below 250 ms, although 19 menu frame intervals exceeded or reached that threshold. The [evidence note](../../vault/evidence/field-feedback.md) explains the limits of comparing this with the earlier online run.
+
+**Changes in `DMWmx3jl`**. We improved mobile framing, lighting and cape detail, softened still water, changed how foreground trees and granite fade and gave veterans and elite patrols more health and different tactics. A separate progression update adjusts rewards and preserves existing levels and relative bar progress.
+
+**Device retest pending**. Check the mage while moving, the camera behind a tree, a puddle beside the road and a fight with a same-level patrol. Note spells, equipment, player and enemy level, and the number of hits. Repeat a familiar route separately online and solo. A browser check cannot close the device issue.
+
 ### Tester follow-up for the hosted version
 
-1. Select **Low**, **100%** resolution, **Automatic** shadows and adaptive resolution. Leave the new controls on **Automatic**. Fully close Velthrain and reopen it online. Keep the existing installation and saved data. Check for `KqaO8wkI`.
+1. Select **Low**, **100%** resolution, **Automatic** shadows and adaptive resolution. Leave the new controls on **Automatic**. Fully close Velthrain and reopen it online. Keep the existing installation and saved data. Check for `DMWmx3jl`.
 2. Repeat the original route for a minute. Before leaving the world, open **Menu → Settings → Game diagnostics**. Review the report and copy it if needed. If sending is available, choose whether to send one report and save its code. Record whether movement and image quality improved. If blurry, repeat with **Sharp image**. If still slow, try **Minimal** weather and **Reduced** terrain and character detail, keeping adaptive priority automatic. Start a fresh session to compare percentiles.
 3. Under **Touch controls**, try Compact and Tall. Swap a spell with the potion. Move and cast simultaneously, jump, rotate and relaunch. Check that the player can reach each control comfortably.
 4. Record the follow-up date, model, Android and WebView versions, mode, route, time played, measurements and the tester's assessment. Keep personal details and private messages out of this record. A failed retest keeps the issue open.
 
 **Czech retest request**
 
-> Ahoj, díky za hlášení z tabletu. Zavři prosím Velthrain úplně a znovu ho otevři online. V nastavení zkontroluj verzi KqaO8wkI. Zkus několikrát přepnout záložky ve Školách magie a v knize kouzel. Od 10. úrovně si můžeš mimo boj zdarma aktivovat první školu. Pokud už školu máš, stačí vyzkoušet náhledy. Nemusíš utrácet zlato. Při souboji se stejně silnou příšerou si prosím všimni, kolik kouzel bylo potřeba. Pokud se hra zasekne, můžeš v Nastavení → Diagnostika hry zkontrolovat hlášení a dobrovolně ho odeslat vývojáři. Díky!
+> Ahoj, díky za zpětnou vazbu. Zavři prosím Velthrain úplně, znovu ho otevři online a v nastavení ověř verzi DMWmx3jl. Je teď mág při běhu lépe vidět? Zkus otočit kameru za stromem a projít kaluží. Pak se pusť do hlídky na stejné úrovni. Napiš nám prosím, jakou máš zbraň, jaká kouzla jsi použil/a a kolik zásahů bylo potřeba. Pokud se hra zasekne, můžeš nám v nastavení poslat diagnostiku.
 
 ## Draft wording for the Google Play production access application
 
@@ -79,10 +87,12 @@ Use the [Google Play guidance](https://support.google.com/googleplay/android-dev
 
 **About your closed test — feedback and collection**
 
-> A tester contacted us directly about a Redmi Pad SE. The game froze even on Low graphics, making it unplayable. In landscape, reaching the central spell bar was difficult. The tester suggested placing configurable spell buttons beside Jump. Follow-up feedback described slow menu navigation, unclear school activation and enemies dying too quickly.
+> A tester contacted us directly about a Redmi Pad SE. The game froze even on Low graphics, making it unplayable. In landscape, reaching the central spell bar was difficult. The tester suggested placing configurable spell buttons beside Jump. Follow-up feedback described slow menu navigation, unclear school activation and enemies dying too quickly. A later report said menu navigation had improved and highlighted character visibility, puddles and combat difficulty.
 
 **About your production readiness — changes following feedback**
 
 > We moved spells beside Jump and added three layouts with swappable slots. A Redmi Pad SE run on Low still showed 15 fps. We reduced scene geometry and weather effects, added separate detail and sharpness controls and expanded local diagnostics. We also reduced work behind menus, made school activation clearer, added menu timings to optional reports and adjusted elite health. A physical retest is pending.
+
+> We then improved the mage’s visibility, reduced motion in shallow water and changed patrol health and tactics. We still need another device check to assess playability.
 
 **Readiness decision** remains open. Update it from real tester outcomes and unresolved issues before applying. Automated checks are developer evidence and must be kept separate from participant feedback.

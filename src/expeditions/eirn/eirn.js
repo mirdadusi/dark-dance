@@ -1,5 +1,5 @@
 import { EIRN, ports, onEirn, inNave, laneAt } from './eirn-plan.js'
-import { xpUntil } from '../../core/ascent.js'
+import { questXP } from '../../core/ascent.js'
 import { WAYPOINTS } from '../../world/places.js'
 
 export const fen = WAYPOINTS.find((v) => v.name === 'Fen of Bells')
@@ -65,20 +65,26 @@ export function portAction(w, p, i) {
   return null
 }
 
+export function coastReward(p, chapter) {
+  if (chapter === 0) return [120, questXP(p, 260, 16)]
+  if (chapter === 1) return [80, questXP(p, 210, 18)]
+  return [300, questXP(p, 450, 20)]
+}
+
 export function coastAction(w, p, i, events, api) {
   const { spawn, notice, gainXP, stats } = api
   if (!nearPort(p, i)) return notice('Move closer to ' + ports[i].name + '.')
   if (!portAction(w, p, i)) return notice('Check the current task on your Eirn chart.')
   const s = w.eirn
-  const pay = (gold, xp) => {
+  const pay = (chapter) => {
+    const [gold, earned] = coastReward(p, chapter)
     p.gold = Math.min(1e9, p.gold + gold)
-    const earned = Math.min(xp, xpUntil(p))
     if (earned) gainXP(p, earned, events)
     return gold + ' gold' + (earned ? ' · ' + earned + ' XP' : '')
   }
   if (i === 1 && p.eirnQuest === 5) {
     p.eirnQuest = 6
-    const earned = pay(300, 450)
+    const earned = pay(2)
     stats(p)
     return tell(events, p, 'The Names Below', earned + ' · Salt blessing, +12 max mana')
   }
@@ -92,7 +98,7 @@ export function coastAction(w, p, i, events, api) {
   }
   if (i === 3) {
     p.eirnQuest = 3
-    const earned = pay(120, 260)
+    const earned = pay(0)
     return tell(events, p, 'The Bell Rope · complete', earned + ' · Find the flagship’s three capstans.')
   }
   if (i <= 6) {
@@ -107,7 +113,7 @@ export function coastAction(w, p, i, events, api) {
   }
   if (i === 7) {
     p.eirnQuest = 4
-    const earned = pay(80, 210)
+    const earned = pay(1)
     return tell(
       events,
       p,

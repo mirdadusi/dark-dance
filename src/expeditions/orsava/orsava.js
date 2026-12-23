@@ -2,7 +2,7 @@
 import { ORSAVA, KILN, sunCenters, stops, orsavaZone } from './orsava-plan.js'
 import { shadowRoute } from './orsava-obstacles.js'
 import { WAYPOINTS } from '../../world/places.js'
-import { xpUntil } from '../../core/ascent.js'
+import { questXP } from '../../core/ascent.js'
 
 export const scar = WAYPOINTS.find((v) => v.name === 'The Red Scar')
 export const atScar = (p) => Math.hypot(p.x - scar.x, p.z - scar.z) <= 5
@@ -79,8 +79,13 @@ export function stopAction(w, p, i) {
   return null
 }
 
-function pay(p, gold, xp, events, gainXP) {
-  const earned = Math.min(xp, xpUntil(p))
+export function sunReward(p, chapter) {
+  if (chapter === 0) return [160, questXP(p, 330, 19)]
+  if (chapter === 1) return [210, questXP(p, 420, 21)]
+  return [400, questXP(p, 610, 23), 6]
+}
+function pay(p, chapter, events, gainXP) {
+  const [gold, earned] = sunReward(p, chapter)
   if (earned) gainXP(p, earned, events)
   p.gold = Math.min(1e9, p.gold + gold)
   return gold + ' gold' + (earned ? ' · ' + earned + ' XP' : '')
@@ -119,7 +124,7 @@ export function sunAction(w, p, i, events, api) {
   if (i === 1) {
     p.sunQuest = 6
     stats(p)
-    const reward = pay(p, 400, 610, events, gainXP)
+    const reward = pay(p, 2, events, gainXP)
     return tell(events, p, 'A Furnace for the Sun', reward + ' · Sun-etched mantle, +6 spell power')
   }
   if (i === 2) {
@@ -132,7 +137,7 @@ export function sunAction(w, p, i, events, api) {
       events,
       p,
       'Find Nima · complete',
-      pay(p, 160, 330, events, gainXP) + ' · Open the Kiln of Mirrors.',
+      pay(p, 0, events, gainXP) + ' · Open the Kiln of Mirrors.',
     )
   }
   if (i === 4 || i === 5 || i === 9 || i === 10) {
@@ -274,7 +279,7 @@ export function sunDefeat(w, boss, events, award, gainXP) {
         events,
         p,
         'Kiln of Mirrors · complete',
-        pay(p, 210, 420, events, gainXP) + ' · Enter the Inverted Court.',
+        pay(p, 1, events, gainXP) + ' · Enter the Inverted Court.',
       )
     } else if (zone === 2 && p.sunQuest === 4) {
       p.sunQuest = 5

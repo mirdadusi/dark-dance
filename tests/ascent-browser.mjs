@@ -48,7 +48,7 @@ async function inspect(level, touch) {
   const hero = joinWorld(world, 'me', 'Mara', {
     appearance: 'woman',
     level,
-    xp: 25121,
+    xp: 45_375_406_284,
     riftMarks: 4,
     talents: [35, 29, 21],
     mastery: Array(12).fill(1),
@@ -61,6 +61,7 @@ async function inspect(level, touch) {
   await click('.gateway [data-do=enter]')
   await page.waitForSelector('#heroName')
   assert.equal(await page.textContent('#level'), String(level))
+  if (level === 99) assert.equal(await page.textContent('#xpText'), '99.99% XP')
   await click('#hero')
   await click('[data-do="talent:0"]')
   await click('[data-do="ascent"]')
@@ -96,6 +97,7 @@ try {
   await once(server.stdout, 'data')
   browser = await chromium.launch(existsSync(chromium.executablePath()) ? {} : { channel: 'chrome' })
   await inspect(99, false)
+  await inspect(99, true)
   await inspect(100, true)
   assert.deepEqual(errors, [])
   console.log('Passed talent growth, level 100 mastery, Ascended Crown and mobile rotation.')

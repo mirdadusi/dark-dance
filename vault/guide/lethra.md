@@ -32,15 +32,17 @@ use('dial:21')
 assert.equal(p.bearing, 7)
 assert.equal(loadWorld(saveWorld(w)).players.me.bearing, 7)
 const before = p.gold
+const xpBefore = p.xp
 use('dial:23')
 assert.equal(p.lethraQuest, 5)
 use('dial:23')
 assert.equal(p.gold - before, 300)
+assert.equal(p.xp - xpBefore, 55_757)
 console.log('Bearing locked once. Totality at 140 seconds', eclipseAt(140))
 JS
 ```
 
-The first turn is ignored because Rune is far from the ring. At the ring the first lock fails because the needle points north. A left turn changes north to northwest. Saving and loading preserves 7. Locking advances the chapter to 5 and pays 300 gold once, even with a second tap. The last line prints 40 seconds remaining and progress 0. Change 140 to 160 to see the midpoint of totality.
+The first turn is ignored because Rune is far from the ring. At the ring the first lock fails because the needle points north. A left turn changes north to northwest. Saving and loading preserves 7. Locking advances the chapter to 5 and pays 300 gold and 55,757 XP once, even with a second tap. That XP is 3% of the [level 41 cost](../design/level-100.md) of 1,858,578, rounded to the nearest point. The last line prints 40 seconds remaining and progress 0. Change 140 to 160 to see the midpoint of totality.
 
 ## Why the number 7?
 

@@ -20,7 +20,7 @@ import { prepareShadows } from './shadow-programs.js'
 import { yieldTurn, textureJobs, finishUploads, stagePrograms, watchAssets } from './loading.js'
 import { prepareVisages, uploadVisages } from './actors/visages.js'
 import { present } from './presentation.js'
-import { shadowClock, shadowSize, labelScale, lightBudget, compactActors } from './frame-budget.js'
+import { shadowClock, shadowSize, labelScale, lightBudget, compactActors, initialZoom } from './frame-budget.js'
 import { renderScale } from '../client/mobile-runtime.js'
 import { vaultSigns } from '../expeditions/vaults/vault-signs.js'
 import { floors, floorAt } from '../expeditions/abyss/abyss-plan.js'
@@ -224,8 +224,8 @@ export async function createView(canvas, labels, settings) {
   const rig = cameraRig(lensClearance())
   let cinematic = false,
     tilt = 0
-  let zoom = 1,
-    targetZoom = 0.96,
+  let zoom = initialZoom(settings),
+    targetZoom = zoom,
     shake = 0,
     t = 0
   let panX = 0,
@@ -971,6 +971,13 @@ export async function createView(canvas, labels, settings) {
     const limit = (reduced() ? 12 : 21) - (wasDistant ? 3 : 0)
     return camera.position.distanceToSquared(position) > limit * limit
   }
+  function mageOptions(p, remote = false, distant = false) {
+    return {
+      ...p, remote, distant, pressure: constrained,
+      reduced: reduced() && settings.characters !== 'full',
+      heroFill: !remote && reduced(),
+    }
+  }
   function* stageArrivalActor(p, me, style) {
     if (p.kind) {
       return yield* prepareActor(p.kind, {
@@ -981,7 +988,7 @@ export async function createView(canvas, labels, settings) {
     }
     const remote = p.id !== me
     const distant = remote && distantMage(at(p.x, p.z))
-    const actor = yield* prepareActor('mage', { ...p, remote, distant, reduced: reduced(), pressure: constrained }, remote ? undefined : firstMage)
+    const actor = yield* prepareActor('mage', mageOptions(p, remote, distant), remote ? undefined : firstMage)
     if (!remote) firstMage = null
     return actor
   }
@@ -1061,6 +1068,7 @@ export async function createView(canvas, labels, settings) {
     a.distant = remote && distantMage(here, a.distant)
     const fade = remote && !rival && p.hp > 0 && rig.landscapeMix(tilt) > 0.6 ? companionFade(cx, cz, camera.position, here) : 0
     a.animate(t, dt, {
+      heroFill: p.id === me && reduced(),
       waterDepth: selkaZone(p.x) === 0 ? Math.max(0,waterLevel(world.time)-here.y) : 0,
       mill: p.selkaBoss === 1 ? world.selka?.mill : null,
       fade,
@@ -1644,7 +1652,7 @@ export async function createView(canvas, labels, settings) {
       const programs = lens.prepare(scene, camera)
       const mage = tiles.then(async () => {
         await yieldTurn()
-        firstMage = await runSlices(prepareActor('mage', { ...spawn, reduced: reduced(), pressure: constrained }))
+        firstMage = await runSlices(prepareActor('mage', mageOptions(spawn)))
         return lens.prepare(scene, camera, firstMage.root)
       })
       await Promise.all([tiles, faces, cave])

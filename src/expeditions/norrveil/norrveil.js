@@ -1,5 +1,5 @@
 import { WAYPOINTS } from '../../world/places.js'
-import { xpUntil } from '../../core/ascent.js'
+import { questXP } from '../../core/ascent.js'
 import { beacons, northZone, northCenters } from './norrveil-plan.js'
 import {
   emptyFight,
@@ -132,8 +132,13 @@ function playNote(w, p, i, events) {
   )
 }
 
-function pay(p, gold, xp, events, gainXP) {
-  const earned = Math.min(xp, xpUntil(p))
+export function northReward(p, chapter) {
+  if (chapter === 0) return [180, questXP(p, 360, 21)]
+  if (chapter === 1) return [240, questXP(p, 480, 23)]
+  return [450, questXP(p, 700, 25), 7]
+}
+function pay(p, chapter, events, gainXP) {
+  const [gold, earned] = northReward(p, chapter)
   if (earned) gainXP(p, earned, events)
   p.gold = Math.min(1e9, p.gold + gold)
   return gold + ' gold' + (earned ? ' · ' + earned + ' XP' : '')
@@ -160,7 +165,7 @@ export function visitNorth(w, p, i, events, { notice, spawn, relocate, gainXP, s
       events,
       p,
       'Where the Stars Fell · complete',
-      pay(p, 180, 360, events, gainXP) + ' · Play the abbey organ. ' + song,
+      pay(p, 0, events, gainXP) + ' · Play the abbey organ. ' + song,
     )
   }
   if (i === 3) {
@@ -170,7 +175,7 @@ export function visitNorth(w, p, i, events, { notice, spawn, relocate, gainXP, s
       events,
       p,
       'A sky restored',
-      pay(p, 450, 700, events, gainXP) + ' · Star mantle, +7 spell power',
+      pay(p, 2, events, gainXP) + ' · Star mantle, +7 spell power',
     )
   }
   if (i === 4 || i === 5 || i === 10 || i === 11) {
@@ -204,7 +209,7 @@ export function northDefeat(w, boss, events, award, gainXP) {
         events,
         p,
         'The Tilted Abbey · complete',
-        pay(p, 240, 480, events, gainXP) + ' · Carry the lantern through the Black Meridian.',
+        pay(p, 1, events, gainXP) + ' · Carry the lantern through the Black Meridian.',
       )
     } else if (zone === 2 && p.northQuest === 4) {
       p.northQuest = 5

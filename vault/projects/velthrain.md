@@ -11,7 +11,17 @@ Open the repository root in VS Code. In **Vaultbench → Projects → Velthrain*
 
 Earlier releases used **Dark Dance**. The [title decision](../evidence/names.md) explains the change. Keep the existing `DD-` requirement numbers and [save locations](../guide/platforms.md) when working from the [Velthrain repository](https://github.com/mirdadusi/velthrain).
 
-**Performance and responsiveness · 0.32.0** brings the executable examples to 143 across 70 requirements. Start with [DD-070](../requirements/DD-070-responsiveness.md), [client and server timing](../guide/frame-time.md) and [the verification report](../evidence/responsiveness-032.md).
+**Field combat and visibility · 0.32.0 hosted update** brings the vault to 154 scenarios across 74 requirements. See the [tester evidence and reproduction guide](../evidence/field-feedback.md). Follow [the development rule](../workflow.md#keep-the-design-current-with-the-game) for every change a player can experience.
+
+| Area | Requirement | Design notes |
+| --- | --- | --- |
+| Combat | [DD-012 · Experience to 100](../requirements/DD-012-ascent.md) | [Level thresholds, Crown and returning mages](../design/level-100.md) · [Quest payouts](../design/quest-experience.md) |
+| Engineering | [DD-071 · Readable mage](../requirements/DD-071-hero-detail.md) | [Lighting, cape and Low framing](../design/hero-detail.md) |
+| World | [DD-072 · Standing water](../requirements/DD-072-puddles.md) | [Puddles, currents and weather](../design/puddles.md) |
+| Combat | [DD-073 · Field combat](../requirements/DD-073-field-combat.md) | [Enemy health and tactics](../design/field-combat.md) |
+| Art | [DD-074 · Sightlines](../requirements/DD-074-tree-sightlines.md) | [Whole-tree fading](../design/tree-sightlines.md) |
+
+**Performance and responsiveness · 0.32.0** originally shipped with 143 executable examples across 70 requirements. Start with [DD-070](../requirements/DD-070-responsiveness.md), [client and server timing](../guide/frame-time.md) and [the verification report](../evidence/responsiveness-032.md).
 
 **Safe Return to the Vale · 0.31.0** has 140 executable examples across 69 requirements. Open the [guide to returning players](../guide/safe-return.md), [local test record](../evidence/safe-return.md) and [title study](../evidence/names.md).
 
@@ -102,5 +112,10 @@ The ferry to Eirn, barge to Orsava and icebreaker to Norrveil are open. Find all
 | Prepare the returning character and recover texture uploads | [DD-067](../requirements/DD-067-return-loading.md) |
 | Animate a reviewed GLB alongside a procedural mage | [DD-068](../requirements/DD-068-prism.md) |
 | Understand the same world on different clients | [DD-069](../requirements/DD-069-return-client.md) |
+| Keep controls responsive under load | [DD-070](../requirements/DD-070-responsiveness.md) |
+| Keep the local mage readable on mobile Low | [DD-071](../requirements/DD-071-hero-detail.md) |
+| Separate puddles from river currents | [DD-072](../requirements/DD-072-puddles.md) |
+| Balance same-level patrols and their attacks | [DD-073](../requirements/DD-073-field-combat.md) |
+| Follow the mage through trees and granite | [DD-074](../requirements/DD-074-tree-sightlines.md) |
 
 Use the [development guide](../workflow.md) for a change, the [architecture](../design/architecture.md) for boundaries and the [test record](../evidence/hour-without-stars.md) for release decisions.

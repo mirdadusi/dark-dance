@@ -1,5 +1,6 @@
 import { ROOMS, interiorAt } from '../../world/places.js'
 import { BUILDINGS } from '../../world/houses.js'
+import { questXP } from '../../core/ascent.js'
 
 // A quest belongs to the mage. The battle at the bottom of the stairs is
 // shared. The two cells give different, mutually exclusive endings.
@@ -115,17 +116,21 @@ export function vaultInteraction(w, p) {
     return ['vow:' + slot, label]
   }
 }
+export const vaultXP = (p, v) => questXP(p, v.level * 42, v.level)
+
 export function vaultAction(w, p, slot, events, spawn, gainXP, stats) {
   const v = vaultAt(p)
   if (!v || vaultInteraction(w, p)?.[0] !== 'vow:' + slot || p.hp <= 0) return
   const stage = p.vows[v.i]
+  let earned = 0
   if (stage === 6) p.vows[v.i] = slot + 1
   else if (stage >= 7) {
     p.vows[v.i] = stage + 2
     p.gold = Math.min(1e9, p.gold + v.level * 28)
     stats(p)
     if (stage === 7) p.hp += 15
-    gainXP(p, v.level * 42, events)
+    earned = vaultXP(p, v)
+    if (earned) gainXP(p, earned, events)
   } else if (slot === 4) {
     if (!vaultBoss(w, v)) {
       const { x, z } = v.places[5]
@@ -146,7 +151,7 @@ export function vaultAction(w, p, slot, events, spawn, gainXP, stats) {
   } else p.vows[v.i]++
   const task = vaultTask(w, p, v)
   const message = task.reward
-    ? task.reward + ' · +' + v.level * 28 + ' gold · +' + v.level * 42 + ' XP'
+    ? task.reward + ' · +' + v.level * 28 + ' gold' + (earned ? ' · +' + earned + ' XP' : '')
     : v.places[task.slots[0]].name + ' · ' + task.text
   events.push({ type: 'quest', id: p.id, x: p.x, z: p.z, name: v.name, message })
 }

@@ -140,7 +140,7 @@ test('a vigil and ordered observations earn a level, a potion and a scroll exact
   assert.ok(result.some((e) => e.type === 'level' && e.value === 2))
   talk(1)
   assert.equal(p.gold, 25 + stories[0].gold + stories[1].gold)
-  assert.equal(p.xp, stories[0].xp + stories[1].xp - xpFor(1))
+  assert.equal(p.xp, 38 + 45 - xpFor(1))
   assert.equal(p.points, 1)
   assert.equal(p.scrolls[1], 2)
   assert.equal(activeStory(p), null)

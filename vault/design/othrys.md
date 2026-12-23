@@ -36,13 +36,13 @@ From the station choose **Covered gallery** on the railway chart. To stay under 
 
 | Stage after the action | Quest | Action | First award |
 | --- | --- | --- | --- |
-| 1–2 | The Weight of a Star · 56 | Read Bram’s scale. At the stones choose two and three marks. Touch a stone a second time to lift it. A balanced beam lowers the forge lift. | 285 gold and up to 221 XP |
-| 3 | Two Faces of Iron · 57 | Descend into the Falling Forge. Defeat Inara to stamp the reverse of the pin. | 555 gold and up to 576 XP |
-| 4–5 | The Missing Tooth · 59 | Mount the pin in Soren’s gauge in Redwatch. The express opens. Find the tracing where the two stars lie inside their rings and the pin sits below them. | 460 gold and up to 375 XP |
-| 6 | The Last Turn · 61 | Descend into the Broken Axis. Defeat Kharon to stop the wheel. | 980 gold and up to 1,082 XP |
+| 1–2 | The Weight of a Star · 56 | Read Bram’s scale. At the stones choose two and three marks. Touch a stone a second time to lift it. A balanced beam lowers the forge lift. | 285 gold and up to 209,236 XP |
+| 3 | Two Faces of Iron · 57 | Descend into the Falling Forge. Defeat Inara to stamp the reverse of the pin. | 555 gold and up to 555,161 XP |
+| 4–5 | The Missing Tooth · 59 | Mount the pin in Soren’s gauge in Redwatch. The express opens. Find the tracing where the two stars lie inside their rings and the pin sits below them. | 460 gold and up to 374,132 XP |
+| 6 | The Last Turn · 61 | Descend into the Broken Axis. Defeat Kharon to stop the wheel. | 980 gold and up to 1,674,891 XP |
 | 7–8 | Homeward | Copy the sky immediately outside the Axis. Take the express to Chalkhaven, then the railway to Yewbridge. Return via Tarnholt and Kestrel Rise to Halion. Choose **A Nail for the Sky** on the map to find Yrsa’s original. | No repeat payment |
 
-The chapters pay **2,280 gold and up to 2,254 XP** in addition to combat drops. The level cap still applies. Journal progress keeps the seed and chart safe even with a full bag. Other travellers keep their own progress and shortcuts.
+The chapters pay **2,280 gold and up to 2,813,420 XP** in addition to combat drops. They use 2%, 5%, 3% and 8% of the [listed level costs](level-100.md), in order. Each award is limited to one full bar at the mage’s current level and the XP left to level 100. Journal progress keeps the seed and chart safe even with a full bag. Other travellers keep their own progress and shortcuts.
 
 ## Working the mechanisms
 

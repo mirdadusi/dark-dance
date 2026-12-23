@@ -1,3 +1,4 @@
+import { instanceCover } from './tree-sightlines.js'
 import { riftSites } from '../../expeditions/rifts/rift-sites.js'
 import { finishNow } from '../slices.js'
 import { granite } from './granite.js'
@@ -573,7 +574,7 @@ function softShade() {
   })
 }
 
-function wildMaterial(parameters, focus, hunt, wind, grass = false, surfaceMap = null) {
+function wildMaterial(parameters, wind, grass = false, surfaceMap = null) {
   const Material = surfaceMap ? THREE.MeshStandardMaterial : THREE.MeshLambertMaterial
   const material = new Material({ vertexColors: true, ...parameters })
   material.customProgramCacheKey = () => (surfaceMap ? 'dd-granite' : grass ? 'dd-grass' : 'dd-canopy')
@@ -588,8 +589,6 @@ function wildMaterial(parameters, focus, hunt, wind, grass = false, surfaceMap =
       vColor.rgb*=mix(vec3(1.),vec3(1.47,.72,.57),scar);
       vColor.rgb*=mix(vec3(1.),vec3(.69,1.24,1.04),fen);
     `)
-    shader.uniforms.ddFocus = focus
-    shader.uniforms.ddHunt = hunt
     shader.uniforms.ddTime = wind
     shader.uniforms.ddGale = wind.gale
     shader.uniforms.ddPrecip = wind.precip
@@ -685,29 +684,18 @@ function wildMaterial(parameters, focus, hunt, wind, grass = false, surfaceMap =
           gl_FragColor.rgb=mix(gl_FragColor.rgb,fogColor,detail);
         #endif`,
       )
-      // If the player walks under a branch, dissolve only the portion of it
-      // between the camera and the hero or the hunted boss.
+      // One coverage value for the entire object. Use the same screen-space
+      // samples for leaves and bark so overlapping layers fade together.
+      shader.vertexShader =
+        'attribute float instanceCover; varying float instanceKeep;\n' +
+        shader.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>
+          instanceKeep = instanceCover;
+          if (instanceKeep <= 0.) { gl_Position = vec4(0.,0.,2.,1.); return; }`)
       shader.fragmentShader =
-        'uniform vec3 ddFocus; uniform vec4 ddHunt;\n' +
-        shader.fragmentShader.replace(
-          '#include <clipping_planes_fragment>',
-          `#include <clipping_planes_fragment>
-          vec3 fromFocus = vViewPosition + (viewMatrix * vec4(ddFocus, 1.)).xyz;
-          float keep = fromFocus.z < .45 ? smoothstep(.92, 1.21, length(fromFocus.xy * vec2(1.4,.91))) : 1.;
-          // At the low landscape angle a tree between the hero and the
-          // lens can otherwise cover most of the view as the mage walks.
-          float low = 1. - smoothstep(.4,.69,viewMatrix[1].z);
-          keep *= 1. - low*(1. - smoothstep(-1.4,-.92,fromFocus.z));
-          if (ddHunt.w > 0.) {
-            vec3 fromBoss = vViewPosition + (viewMatrix * vec4(ddHunt.xyz, 1.)).xyz;
-            if (fromBoss.z < .9) {
-              float reveal = 1. - smoothstep(1.55,3.8,length(fromBoss.xy));
-              keep=min(keep,1. - ddHunt.w * reveal);
-            }
-          }
-          if (keep < fract(52.982 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715))))) discard;
-        `,
-        )
+        'varying float instanceKeep;\n' +
+        shader.fragmentShader.replace('#include <clipping_planes_fragment>', `#include <clipping_planes_fragment>
+          if (instanceKeep < 1. && instanceKeep < fract(52.982 * fract(dot(gl_FragCoord.xy, vec2(.06711056,.00583715))))) discard;
+        `)
     }
   }
   return material
@@ -723,8 +711,8 @@ export function* wildsSteps(scene, camera, surfaceMap, settings) {
     wind = { value: 0, gale: { value: 0 }, precip: { value: new THREE.Vector2() } }
   const plantsMap = plants()
   const leafOptions = { map: plantsMap, alphaTest: 0.31, side: THREE.DoubleSide }
-  const bark = wildMaterial({ map: yield* surface(true) }, focus, hunt, wind)
-  const stone = wildMaterial({}, focus, hunt, wind, false, surfaceMap)
+  const bark = wildMaterial({ map: yield* surface(true) }, wind)
+  const stone = wildMaterial({}, wind, false, surfaceMap)
   // Pine boughs are often viewed almost edge-on. Isolate that tile to
   // prevent high mip levels from picking up the adjacent gold grass tips.
   const pineCanvas = document.createElement('canvas')
@@ -735,9 +723,9 @@ export function* wildsSteps(scene, camera, surfaceMap, settings) {
   pineMap.anisotropy = 4
   pineMap.repeat.set(2, 2)
   pineMap.offset.set(-1, 0)
-  const foliage = wildMaterial({ ...leafOptions, map: pineMap }, focus, hunt, wind)
-  const blades = wildMaterial(leafOptions, focus, hunt, wind, true)
-  const autumn = wildMaterial(leafOptions, focus, hunt, wind)
+  const foliage = wildMaterial({ ...leafOptions, map: pineMap }, wind)
+  const blades = wildMaterial(leafOptions, wind, true)
+  const autumn = wildMaterial(leafOptions, wind)
   const batches = []
   const batchIds = new Map()
   function batch(geometry, material, name, size, shadow = false) {
@@ -756,6 +744,7 @@ export function* wildsSteps(scene, camera, surfaceMap, settings) {
   }
   const coarse = matchMedia('(pointer:coarse)').matches
   const trees = []
+  const blockers = []
   const detail = []
   for (const [i, pine] of [false, false, true, true].entries()) {
     yield
@@ -769,6 +758,7 @@ export function* wildsSteps(scene, camera, surfaceMap, settings) {
       batch(trunk, bark, pine ? 'Fir' : 'Ash', 165, true),
       batch(crown, pine?foliage:autumn, pine?'Needles':'Ash leaves', 165, true),
     ])
+    for (const mesh of trees[i]) blockers.push(instanceCover(mesh, pine))
   }
   // Chisel the same rock from smaller icospheres. The instance transforms,
   // scales and collision footprints are identical across tiers.
@@ -779,7 +769,8 @@ export function* wildsSteps(scene, camera, surfaceMap, settings) {
       const low = rock(seed, ridge ? 4 : 1)
       const light = rock(seed, ridge ? 3 : 0)
       detail.push((q) => { mesh.geometry = q < 0.75 ? light : q === 0.75 ? low : original })
-    }
+      blockers.push(instanceCover(mesh, undefined, [low, light]))
+    } else blockers.push(instanceCover(mesh))
     return mesh
   }
   const spires = []
@@ -958,6 +949,14 @@ export function* wildsSteps(scene, camera, surfaceMap, settings) {
   }
   let previousQuality, previousAspect = 0,
     previousFov = 0
+  const lastSight = new V(), lastTarget = new V(), lastBoss = new THREE.Vector4()
+  function sightlines(eye, rebuilt) {
+    if (!camera || (!rebuilt && lastSight.equals(eye) && lastTarget.equals(focus.value) && lastBoss.equals(hunt.value))) return
+    lastSight.copy(eye)
+    lastTarget.copy(focus.value)
+    lastBoss.copy(hunt.value)
+    for (const cover of blockers) cover(eye, focus.value, hunt.value)
+  }
   function update(x, z, time, boss, air) {
     wind.gale.value = air
       ? air.intensity * ({ storm: 1, rain: 0.45, snow: 0.33, blood: 0.34 }[air.kind] || 0)
@@ -988,7 +987,7 @@ export function* wildsSteps(scene, camera, surfaceMap, settings) {
       previousFov !== camera?.fov ||
       axis.distanceToSquared(lastAxis) >= 0.0004 ||
       eye.distanceToSquared(lastEye) >= 0.42
-    if (!dirty && !pending) return
+    if (!dirty && !pending) return sightlines(eye, false)
     if (moved) plan(x, z)
     if (camera)
       frustum.setFromProjectionMatrix(
@@ -1017,7 +1016,7 @@ export function* wildsSteps(scene, camera, surfaceMap, settings) {
       budget--
     }
     if (budget > 0 && preload) preload.props = grow(preload, coverDensity(preload.distance, reduced))
-    if (!dirty) return
+    if (!dirty) return sightlines(eye, false)
     if (quality !== previousQuality) for (const select of detail) select(quality)
     previousQuality = quality
     previousAspect = camera?.aspect
@@ -1058,6 +1057,7 @@ export function* wildsSteps(scene, camera, surfaceMap, settings) {
       mesh.instanceMatrix.addUpdateRange(0, mesh.count * 16)
       mesh.instanceMatrix.needsUpdate = true
     }
+    sightlines(eye, true)
   }
   update.prepare = function* (x, z) {
     if (stamp) return

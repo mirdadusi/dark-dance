@@ -41,15 +41,23 @@ export function rankEnemy(e) {
   return e
 }
 
-// Tune ordinary elites against a fixed equipment curve, never the strongest
-// player nearby. Around level 10 a trained mage with Nightfall hits for ~100.
-// Fireball deals three bolts, Tempest four and Forked Heaven five.
-const eliteBolts = { wraith: 4.25, archer: 4.75, knight: 6 }
+// Camps and patrols carry their own slot in the world. Exclude the starter
+// camp and leave dungeon packs, boss reinforcements and seals on their budgets.
+export const fieldFighter = (e) =>
+  (e.rank === 1 || e.rank === 2) && (e.camp != null || e.patrol != null)
+
+// A level 10 Nightfall mage hits for ~100 per bolt. A honed Cinderbrand
+// with Potency can open with 810 damage. Budget by enemy level, so a nearby
+// mage's gear and the number of players never change anyone's health bar.
+const fieldBolts = { wraith: 9.5, archer: 10.25, knight: 12 }
+const encounterBolts = { wraith: 4.25, archer: 4.75, knight: 6 }
 export function fieldHealth(e) {
-  if (e.rank !== 2 || e.kind === 'warden') return e
-  // Ease in over the first elite levels, then follow spell power growth.
-  const power = Math.min(20 * (e.level - 4), 50 + 5 * e.level)
-  const floor = Math.round(eliteBolts[e.kind] * power)
+  const field = fieldFighter(e)
+  if ((!field && e.rank !== 2) || e.kind === 'warden') return e
+  const power = field
+    ? Math.min(14 * (e.level - 1), 40 + 6 * e.level)
+    : Math.min(20 * (e.level - 4), 50 + 5 * e.level)
+  const floor = Math.round((field ? fieldBolts : encounterBolts)[e.kind] * power)
   if (e.maxHp > 0 && e.maxHp < floor) {
     // Apply the same floor to old saves once, retaining the fraction wounded.
     e.hp = Math.round((e.hp / e.maxHp) * floor)

@@ -245,10 +245,10 @@ function* landscape(scene, sky, warm, settings) {
         vec2 cell=vMapUv*10.;
         vec3 delta=texture2D(veil,(floor(cell)+.5)/256.).bgr;
         vec2 point=fract(cell)-.5-(delta.zy-.5)*.49;
-        float age=fract(wind*1.27+delta.x);
+        float age=fract(wind*.91+delta.x);
         float dist=length(point);
         float crest=sin((dist-.42*age)*71.)*(1.-smoothstep(.0,.13,abs(dist-.42*age)));
-        n.xy=n.xy*(1.-.76*film)+point*film*crest*(1.-age)*1.3;
+        n.xy=n.xy*(1.-.76*film)+point*film*crest*(1.-age)*.48;
       }
       normal=normalize(tbn*n);
     `,
@@ -257,7 +257,7 @@ function* landscape(scene, sky, warm, settings) {
           '#include <roughnessmap_fragment>',
           `
       float roughnessFactor=mix(clamp(.47+path*.35+grain*.4,.31,.95),.225,moisture);
-      roughnessFactor=mix(roughnessFactor,.093,film);
+      roughnessFactor=mix(roughnessFactor,.18,film);
       roughnessFactor=mix(roughnessFactor,.87,snow);
     `,
         )
@@ -290,7 +290,7 @@ function* landscape(scene, sky, warm, settings) {
     mesh.geometry.dispose()
     for (const child of mesh.children) child.geometry.dispose()
   }, WAYPOINTS.slice(0, 1 + VILLAGES.length), prepareOnDevice)
-  const flowing = surfaceCurrent(soil, wind, age, sky)
+  const flowing = surfaceCurrent(soil, wind, age, sky, weather)
   const falls = cataracts(scene, surface, glyph, halo, wind, age, warm)
   function update(x, z, t, air) {
     weather.value.set(

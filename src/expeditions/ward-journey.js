@@ -19,7 +19,7 @@ export function wardJourney({ departure, points, zoneAt, chapters, hallReach = 3
 
   function pay(p, chapter, events, gainXP) {
     const [gold, budget] = rewards[chapter]
-    const xp = Math.min(budget, xpUntil(p))
+    const xp = Math.min(budget, xpFor(p.level), xpUntil(p))
     if (xp) gainXP(p, xp, events)
     p.gold = Math.min(1e9, p.gold + gold)
     return gold + ' gold' + (xp ? ' · +' + xp + ' XP' : '')

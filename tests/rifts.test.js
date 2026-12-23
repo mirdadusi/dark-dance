@@ -177,7 +177,7 @@ test('Nearby contributors share one payout, while spectators, fallen and distant
   const again = fight(w, 0).filter((e) => e.type === 'riftReward')
   assert.deepEqual(
     again.map((e) => [e.id, e.first, e.gold, e.xp]),
-    [['me', false, 8, 6]],
+    [['me', false, 8, 7]],
   )
   assert.equal(p.attunement, -1, 'a repeat clear must respect a deliberately empty slot')
 })

@@ -23,12 +23,14 @@ The missing hour leaves two kinds of evidence. On the lake the reflection revers
 
 | Stop along the north road | What to do | First completion |
 | --- | --- | ---: |
-| [Stillglass](../../previews/lethra-stillglass.jpg) · 38 | Read the drowned dial through Soren’s lens. Visit the belfry and choose the reflected hour. | 195 gold, 94 XP |
-| [Vault of Parallax](../../previews/lethra-parallax.jpg) · 39 | Travel 390 m north from the landing, enter the Vault and skirt the central opening. Awaken the Many-Faced One at the suspended lens. Defeat it to take the lens. | 375 gold, 248 XP |
-| [Halion](../../previews/lethra-halion.jpg) · 41 | Continue 560 m north. Mount the lens at the zenith stair to power both star gates. Turn the meridian needle to Yrsa’s mark and lock it. | 300 gold, 165 XP |
-| [Crown of Night](../../previews/lethra-crown.jpg) · 43 | Walk another 390 m to the Crown. Awaken Azra of the Second Sun at the eclipse dais. Defeat her beneath the shutters. | 690 gold, 488 XP |
+| [Stillglass](../../previews/lethra-stillglass.jpg) · 38 | Read the drowned dial through Soren’s lens. Visit the belfry and choose the reflected hour. | 195 gold and up to 28,995 XP |
+| [Vault of Parallax](../../previews/lethra-parallax.jpg) · 39 | Travel 390 m north from the landing, enter the Vault and skirt the central opening. Awaken the Many-Faced One at the suspended lens. Defeat it to take the lens. | 375 gold and up to 78,899 XP |
+| [Halion](../../previews/lethra-halion.jpg) · 41 | Continue 560 m north. Mount the lens at the zenith stair to power both star gates. Turn the meridian needle to Yrsa’s mark and lock it. | 300 gold and up to 55,757 XP |
+| [Crown of Night](../../previews/lethra-crown.jpg) · 43 | Walk another 390 m to the Crown. Awaken Azra of the Second Sun at the eclipse dais. Defeat her beneath the shutters. | 690 gold and up to 173,868 XP |
 
-The distances are northward displacement. Detours around buildings and fights add steps. The four chapters pay **1,560 gold and up to 995 XP** before ordinary drops and the level cap. Each traveller earns their own rewards once. Walk south from the Crown door to the restored sundial. Align the last shadow, take the Halion gate back to Stillglass and board the skiff to compare charts in Skallvik.
+The distances are northward displacement. Detours around buildings and fights add steps. The four chapters pay **1,560 gold and up to 337,519 XP** in addition to ordinary drops. The awards use 2%, 5%, 3% and 8% of the [listed level costs](level-100.md), in order. Each traveller earns them once, with each payment limited to one full bar at their current level and the XP left to level 100.
+
+Walk south from the Crown door to the restored sundial. Align the last shadow, take the Halion gate back to Stillglass and board the skiff to compare charts in Skallvik.
 
 **Stuck on a puzzle?** The lake shows V. Reflect the hand across the vertical line through XII and VI. Five steps to the left of XII gives **VII**. Yrsa’s star lies **northwest**. From north, turn one step left, then lock the ring. If you have already turned it, check the needle label. Your setting survives a reload. A wrong answer lets you try again.
 

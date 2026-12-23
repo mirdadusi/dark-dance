@@ -112,19 +112,21 @@ Both bosses use an existing `warden`. The Cantor fires five projectiles in a 1.4
 
 For damage to a boss, `damage` in [sim.js](../../src/core/sim.js) divides power by `1 + 0.52 × max(0, contributors − 1)` and rounds before defense. An attack of power 152 from a solo contributor stays at 152. Two contributors bring it to `152 / 1.52 = 100`. Three bring it to `round(152 / 2.04) = 75`. A spectator who never helped leaves this count unchanged.
 
-`dhoramDefeat` grants ordinary kill rewards to living contributors present in the arena. The chapter reward additionally requires the corresponding unfinished stage. [ascent.js](../../src/core/ascent.js) supplies the level curve and remaining XP to the level cap.
+`dhoramDefeat` grants ordinary kill rewards to living contributors present in the arena. The chapter reward additionally requires the corresponding unfinished stage. [The shared journey](../../src/expeditions/ward-journey.js) takes 2%, 5%, 3% and 8% of the [costs for levels 32, 33, 35 and 37](../design/level-100.md). It rounds each result separately.
 
 | Personal stage after the step | Trigger | Chapter gold | Chapter XP before cap |
 |---|---|---:|---:|
 | 1 | Fit Sada's prism | 0 | 0 |
-| 2 | Release cable | 165 | 67 |
-| 3 | Defeat the Cantor | 325 | 177 |
+| 2 | Release cable | 165 | 16,619 |
+| 3 | Defeat the Cantor | 325 | 45,877 |
 | 4 | Recover fork and unlock lifts | 0 | 0 |
-| 5 | Play low, high, low at Torven's frame | 255 | 119 |
-| 6 | Defeat Inara | 590 | 357 |
+| 5 | Play low, high, low at Torven's frame | 255 | 33,292 |
+| 6 | Defeat Inara | 590 | 106,331 |
 | 7 | Ride back to Veyra with the clapper | 0 | 0 |
 
-The frame tracks `tuning` separately for each hero at stage 4. A wrong note resets that hero's phrase. The frame has no deadline. The final chapter budget is 8% of `xpFor(37) = 4458`, rounded to 357 XP. A hero 20 XP below level 100 receives only 20. Clearing these rooms leaves the main campaign's completion flags alone.
+The frame tracks `tuning` separately for each hero at stage 4. A wrong note resets that hero's phrase. The frame has no deadline. Clearing these rooms leaves the main campaign's completion flags alone.
+
+The four chapters offer up to 202,119 XP. For Inara, [xpFor(37)](../../src/core/ascent.js) is 1,329,143. Eight percent rounds to 106,331 XP. The actual chapter award is the smallest of that amount, one full bar at the hero's current level and the XP left to level 100. A level 10 hero receives at most 22,973 XP. A hero 20 XP below level 100 receives only 20. Check the level at payment time, including any ordinary combat XP already credited.
 
 ## Change a rule and prove it
 

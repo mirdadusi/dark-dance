@@ -416,10 +416,10 @@ test('The pre-Othrys profile keeps its old unlocks. Only a participant returning
 
 test('The two stones persist independently. A badly aligned wheel can be retried without another chapter payment', () => {
   assert.deepEqual(othrysRewards, [
-    [285, 221],
-    [555, 576],
-    [460, 375],
-    [980, 1082],
+    [285, 209236],
+    [555, 555161],
+    [460, 374132],
+    [980, 1674891],
   ])
   for (const [first, last, flag] of [
     [25, 26, 2],

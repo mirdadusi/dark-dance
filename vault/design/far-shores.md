@@ -21,6 +21,18 @@ status: active
 
 Distances follow the trail between gates. They exclude city streets and interiors. At 5.8 m/s the longest uninterrupted crossing takes about 97 seconds. Give each leg a landmark at the halfway bend, a view back and one optional route. Keep the final third of the approach clear of automatic encounters. Open a two-way shortcut on arrival at each second city. No crossing consumes a scroll. Return travel is always free. The recommendations add no hard requirements to the [existing progression curve](level-100.md).
 
+## Live chapter rewards
+
+The [shared journey](../../src/expeditions/ward-journey.js) uses the [XP cost of the level listed at each stop](level-100.md). It rounds each percentage separately to the nearest point. Each chapter pays once per mage, with a ceiling of one full bar at the mage’s current level and the XP left to level 100. A partly filled bar can carry progress into the next level. Boss loot and combat XP are separate.
+
+| Journey | City I · 2% | Dungeon I · 5% | City II · 3% | Dungeon II · 8% | Maximum chapter XP |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| [Selka](selka.md) | 8,563 | 24,132 | 18,181 | 60,026 | 110,902 |
+| [Dhoram](dhoram.md) | 16,619 | 45,877 | 33,292 | 106,331 | 202,119 |
+| [Lethra](lethra.md) | 28,995 | 78,899 | 55,757 | 173,868 | 337,519 |
+
+Across these routes and [the three voyages from Halion](moving-heavens.md), all 24 chapters together offer up to **5,370,200 XP and 10,085 gold**. Rehearsals in the Atlas grant neither.
+
 ## Selka · Original proposal for Against the River
 
 A rain surge takes 120 seconds. For 75 seconds the lower paths are exposed. A 15-second warning lifts weeds and floats driftwood, followed by 30 seconds of flood. The raised timber walk remains open. Show trail height on the survey poles. An indoor fight has its own water level.

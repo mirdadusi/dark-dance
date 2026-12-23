@@ -21,6 +21,19 @@ For a performance issue, start with [a frame](guide/frame-time.md). Reproduce on
 
 For a worked graphics example, follow [DD-035](requirements/DD-035-moving-sky.md) through [the light calculation](design/moving-sky.md), [its executable steps](../tests/heavens-steps.js) and [the GPU comparison](../tests/sky-light-browser.mjs). For an example of a proposed world with working practice controls, use [DD-034](requirements/DD-034-sky-trials.md) and [The Moving Heavens](design/moving-heavens.md).
 
+## Keep the design current with the game
+
+Every change a player can see, hear or feel belongs in the relevant Vaultbench section in the same change as the code. Start with **Connections**, search for the rule it replaces, and extend its existing requirement and design note. Create a requirement for a new independent behavior. Update each affected section when the change crosses boundaries.
+
+| What changed | What the next developer needs |
+| --- | --- |
+| Combat, economy, progression or saves | Before and after values, rationale, authority, caps, old save conversion and a repeatable example |
+| Character, scene, water, camera, effects or sound | Where the change applies, visual or audio intention, exceptions, measured cost and how to reproduce |
+| Controls, interface or responsiveness | Input method, device and quality, player feedback, thresholds and what remains untested |
+| Realm, multiplayer or content | Ownership, persistence, reconnect behavior, tuning, interactions and failure paths |
+
+Keep active tables, guides and player instructions consistent. Preserve historical evidence as a dated observation. Link new records from the [project](projects/velthrain.md). A tester log alone cannot define current behavior. During review, trace each visible code change back to its section, executable example and evidence. Record any missing device verification. Keep report IDs, messages, credentials and identifiable traces private.
+
 ## 1. Specify the behavior
 
 Use **New requirement** in a category. Keep its generated ID and project reference. Start with one observable outcome and a concrete exception. Describe ownership, timing and what must survive reconnection where relevant. Check the [architecture](design/architecture.md) and attach an existing design decision or create a new one. Use the [authoring guide](templates/change.md) and the [control example](requirements/DD-003-controls.md).

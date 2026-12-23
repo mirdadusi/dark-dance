@@ -379,10 +379,10 @@ test('Vesper rewards living contributors, excludes spectators and pays the chapt
 
 test('The contrary line and knot order are personal, resumable and payable once in any wind', () => {
   assert.deepEqual(avaraRewards, [
-    [225, 128],
-    [425, 337],
-    [345, 222],
-    [790, 650],
+    [225, 46886],
+    [425, 126238],
+    [345, 87462],
+    [790, 267830],
   ])
   for (const time of [0, 80, 90, 119.97]) {
     const w = createWorld()
@@ -401,7 +401,7 @@ test('The contrary line and knot order are personal, resumable and payable once 
     }
     for (let i = 0; i < 2; i++) act(w, a, 'line:26')
     assert.equal(a.avaraQuest, 2)
-    assert.equal(a.xp, 128)
+    assert.equal(a.xp, 46886)
     assert.equal(a.gold, start + 225)
     act(w, at(b, 8), 'line:28')
     assert.equal(b.knots, 0)
@@ -415,7 +415,7 @@ test('The contrary line and knot order are personal, resumable and payable once 
     const q = resumeHero(w, b.id, b)
     for (const i of [30, 30]) act(w, q, 'line:' + i)
     assert.equal(q.avaraQuest, 5)
-    assert.equal(q.xp, 222)
+    assert.equal(q.xp, 87462)
     assert.equal(q.gold, start + 345)
     assert.equal(q.knots, 0)
     assert.equal(a.knots, 0)

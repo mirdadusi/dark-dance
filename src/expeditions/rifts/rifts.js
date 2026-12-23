@@ -1,14 +1,14 @@
 import { riftSites } from './rift-sites.js'
-import { COMBAT_RATE, MAX_LEVEL, xpUntil } from '../../core/ascent.js'
+import { battleXP, MAX_LEVEL, xpUntil } from '../../core/ascent.js'
 
 export const RIFT_TOUCH = 3.5
 export const RIFT_RANGE = 14
 export const RIFT_COOLDOWN = 60
 export const ASCENSION_LEVEL = 25
 export const rifts = [
-  { name: 'Lantern Scar', boss: 'Orven the Bellkeeper', color: '#ff9959', level: 1, gold: 35, xp: 25 },
-  { name: 'Briar Maw', boss: 'Sythra the Thornweaver', color: '#59f7bd', level: 7, gold: 120, xp: 100 },
-  { name: 'Crown of Winter', boss: 'Veyrith the Pale', color: '#9bcfff', level: 14, gold: 300, xp: 260 },
+  { name: 'Lantern Scar', boss: 'Orven the Bellkeeper', color: '#ff9959', level: 1, gold: 35, xp: 31 },
+  { name: 'Briar Maw', boss: 'Sythra the Thornweaver', color: '#59f7bd', level: 7, gold: 120, xp: 3307 },
+  { name: 'Crown of Winter', boss: 'Veyrith the Pale', color: '#9bcfff', level: 14, gold: 300, xp: 22425 },
 ].map((r, i) => ({ ...r, ...riftSites[i] }))
 
 const waves = [
@@ -131,8 +131,9 @@ function strike(w, i, state, players, damage, events) {
 export function riftPayout(p, i, first = !(p.riftMarks & (1 << i)), ascended = 0) {
   const site = rifts[i]
   const gold = Math.min(1e9 - p.gold, first ? site.gold : Math.floor(site.gold / 4))
+  const level = Math.min(ascended, p.level)
   const base = ascended
-    ? COMBAT_RATE * (100 + 5 * Math.min(ascended, p.level))
+    ? battleXP(level, 100 + 5 * level)
     : first
       ? site.xp
       : Math.floor(site.xp / 4)

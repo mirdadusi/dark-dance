@@ -42,6 +42,8 @@ This is a scripted arc. It has no physical rope tension or simulated aerodynamic
 
 [The rig selector](../../src/render/actors/expedition-cast.js) chooses Abyss 3 for Varro and 0 for Vesper. A ward key chooses the encounter. The [motion solver](../../src/render/motion/avara-motion.js) reads phase and remaining time. It eases the body between load, release and recovery. The [simulation](../../src/expeditions/avara/avara-encounters.js) decides damage and credit. Slowing playback must never give a player a longer strike window.
 
+For Vesper, check chapter credit separately from damage rewards. The [journey](../../src/expeditions/ward-journey.js) budgets 8% of the [level 49 cost](../design/level-100.md) of 3,347,873, rounded to 267,830 XP. Limit the award to one full bar at the traveller’s current level and the XP left to level 100. A repeat victory can award combat loot without paying that chapter again.
+
 ## Change one rule safely
 
 Run `DD_REQUIREMENT=vault/requirements/DD-037-avara.md npm run test:bdd`. In a working branch, change the warning duration in [the specification](../requirements/DD-037-avara.md) and add a failing boundary case in [the simulation tests](../../tests/avara.test.js). Update the shared wind function, Atlas copy and ledger text, then check a late boarding and the reverse direction. Repeat with [two sockets](../../tests/avara-network.test.js). Finish with `npm run guide:write` and the [verification commands](../evidence/bell-in-the-grass.md).

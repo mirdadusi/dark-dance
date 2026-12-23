@@ -19,13 +19,15 @@ In Avara, open the map and select the highlighted route. The Wind Ledger keeps t
 
 | Stage on arrival | Stop | What changes | One-time gold and XP |
 | --- | --- | --- | --- |
-| 0–1 | Kestrel Rise · Against the Wind | Read Yrsa’s chart. At the west winch three pennants pull east. The contrary line lowers the prison stair. A wrong choice costs nothing. | 225 and 128 |
-| 2 | The Sky Gaol · The Last Prisoner | Learn the cage and brake on the entry deck. Defeat Varro to recover the clapper. | 425 and 337 |
-| 3–4 | Tarnholt · The Silent Loom | Fit the clapper at Linnet’s loom to enable the sail car in both cities. Pluck one knot, two knots and three knots. An error clears the sequence. | 345 and 222 |
-| 5 | Basilica of Sails · Soundings in Air | Trim the sails and defeat Vesper. A successful participant can now read the forest tracing outside. | 790 and 650 |
+| 0–1 | Kestrel Rise · Against the Wind | Read Yrsa’s chart. At the west winch three pennants pull east. The contrary line lowers the prison stair. A wrong choice costs nothing. | 225 gold and up to 46,886 XP |
+| 2 | The Sky Gaol · The Last Prisoner | Learn the cage and brake on the entry deck. Defeat Varro to recover the clapper. | 425 gold and up to 126,238 XP |
+| 3–4 | Tarnholt · The Silent Loom | Fit the clapper at Linnet’s loom to enable the sail car in both cities. Pluck one knot, two knots and three knots. An error clears the sequence. | 345 gold and up to 87,462 XP |
+| 5 | Basilica of Sails · Soundings in Air | Trim the sails and defeat Vesper. A successful participant can now read the forest tracing outside. | 790 gold and up to 267,830 XP |
 | 6–8 | North end of the road, then Tarnholt | Trace the drowned forest, then register it back at the loom. The final inscription records the route to Mireth. Return by sail car and kite ferry. | Already awarded at the bell |
 
-The four chapters grant 1,785 gold and up to 1,337 XP, plus normal combat rewards. The level cap still applies. The [journey](../../src/expeditions/avara/avara.js) stores the clapper and tracing in the quest stage. Neither needs an empty inventory slot. Each player keeps their own locks, knot progress and chapter payments. Returning to help another party does not pay a chapter twice.
+The four chapters grant **1,785 gold and up to 528,416 XP**, plus normal combat rewards. In order they use 2%, 5%, 3% and 8% of the [costs for levels 44, 45, 47 and 49](level-100.md). Each payment is limited to one full bar at the mage’s current level and the XP left to level 100.
+
+The [journey](../../src/expeditions/avara/avara.js) stores the clapper and tracing in the quest stage. Neither needs an empty inventory slot. Each player keeps their own locks, knot progress and chapter payments. Returning to help another party does not pay a chapter twice.
 
 ## Wind on the road
 

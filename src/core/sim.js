@@ -31,7 +31,7 @@ import { signature, pulseRite } from './rites.js'
 import { CAVES, FALLS, caveAt } from '../world/caverns.js'
 import { gateAt, restorePilgrimage, validPilgrimage, pilgrimage } from './pilgrimage.js'
 import {
-  MAX_LEVEL, xpFor, xpUntil, combatXP, applyMastery, restoreMastery, milestones, masteryAction, talentCap,
+  MAX_LEVEL, XP_CURVE, restoreXP, xpFor, xpUntil, combatXP, questXP, applyMastery, restoreMastery, milestones, masteryAction, talentCap,
 } from './ascent.js'
 export { MAX_LEVEL, xpFor }
 import { BUILDINGS } from '../world/houses.js'
@@ -73,6 +73,7 @@ import {
 import {
   hunts,
   fieldHealth,
+  fieldFighter,
   rankEnemy,
   ranks,
   advanceHunts,
@@ -425,7 +426,7 @@ function populateOutskirts(w, replenish = false, first = 0) {
         (w.enemies.some((e) => e.post === post) || Object.values(w.players).some((p) => dist(p, origin) < 24))
       )
         continue
-      const e = spawn(w, kind, origin.x, z, level)
+      const e = spawnBase(w, kind, origin.x, z, level)
       if (i >= originalRouteCount) {
         const name =
           z > 175 && Math.abs(x + 9) < 169
@@ -441,6 +442,7 @@ function populateOutskirts(w, replenish = false, first = 0) {
       }
       e.post = post
       e.patrol = openSpot(tx + j * 2, tz)
+      fieldHealth(e)
     }
   })
 }
@@ -540,7 +542,9 @@ function populateCamps(w, replenish = false) {
       (w.enemies.some((e) => e.camp === slot) || Object.values(w.players).some((p) => dist(p, { x, z }) < 6))
     )
       return
-    spawn(w, kind, x, z, level).camp = slot
+    const e = spawnBase(w, kind, x, z, level)
+    e.camp = slot
+    fieldHealth(e)
   }
   add('wraith', 4.7, -6.8, 1)
   add('wraith', 7.5, -8.7, 1)
@@ -622,6 +626,7 @@ export function profileOf(p) {
   return {
     version: 2,
     level: p.level,
+    xpCurve: XP_CURVE,
     xp: p.xp,
     kills: p.kills,
     potions: p.potions,
@@ -772,7 +777,8 @@ export function join(w, id, name, profile = {}) {
       .slice(0, 24),
     level,
     talents,
-    xp: level === MAX_LEVEL ? 0 : readInt('xp', 0, 0, xpFor(level) - 1),
+    xpCurve: XP_CURVE,
+    xp: restoreXP(level, profile),
     kills: readInt('kills', 0, 0, 1e9),
     potions: readInt('potions', 3, 0, 5),
     gold: readInt('gold', 25, 0, 1e9),
@@ -1442,14 +1448,15 @@ function interact(w, p, action, events) {
     p.caches |= 1 << i
     p.gold = Math.min(1e9, p.gold + 85)
     grant(p, 'scroll', i, events)
-    gainXP(p, 60, events)
+    const xp = questXP(p, 60, 3)
+    gainXP(p, xp, events)
     events.push(
       event('quest', p, {
         name: troves[i].name,
         message:
           p.caches === 7
             ? 'The Hollow Road opens inside the Lantern Inn and Silk House.'
-            : '+85 gold · +60 XP',
+            : '+85 gold' + (xp ? ' · +' + xp + ' XP' : ''),
       }),
     )
     return
@@ -1714,6 +1721,8 @@ function release(w, e, players, events) {
   }
 }
 
+const knightSweep = { reach: 3.2, radius: 3.2, delay: 1.1 }
+
 function tickEnemy(w, e, players, dt, events, nearby) {
   if (!alive(e) || w.won) return
   if (e.intro > 0) {
@@ -1772,12 +1781,16 @@ function tickEnemy(w, e, players, dt, events, nearby) {
   const dir = vector(e, target)
   e.yaw = Math.atan2(dir.x, dir.z)
   const visible = clearShot(e, target)
-  if (e.cd === 0 && d <= spec.reach && visible) {
+  const tactical = fieldFighter(e)
+  // Alternate a slow opening sweep with the close cut. Both lock their
+  // target on the warning frame so walking, jumping and Nova still counter.
+  const attack = tactical && e.kind === 'knight' && e.attacks % 2 === 0 ? knightSweep : spec
+  if (e.cd === 0 && d <= attack.reach && visible) {
     e.attacks++
     const fan = boss && e.attacks % 2 === (expedition?.volleyFirst ? 1 : 0)
     expedition?.mark?.(e, fan ? target : null)
-    e.windup = fan ? 0.65 : spec.delay
-    e.radius = fan ? 0 : e.hunt === 0 ? 4.1 : spec.radius
+    e.windup = fan ? 0.65 : attack.delay
+    e.radius = fan ? 0 : e.hunt === 0 ? 4.1 : attack.radius
     const aim = expedition?.aim?.(e, target) ?? target
     e.tx = aim.x
     e.tz = aim.z
@@ -1790,6 +1803,18 @@ function tickEnemy(w, e, players, dt, events, nearby) {
   const stride = speed * ranks[e.rank ?? 0].speed
   let dx = dir.x * stride,
     dz = dir.z * stride
+  if (tactical && visible) {
+    // Vary the flank by post and reverse after a strike. Wraiths bank on
+    // approach, archers sidestep only while reloading at comfortable range.
+    const side = (((e.post ?? e.camp) >> 2) + e.attacks) % 2 ? 1 : -1
+    if (e.kind === 'wraith' && d > 3 && d < 8.5) {
+      dx = stride * (0.8 * dir.x - side * 0.6 * dir.z)
+      dz = stride * (0.8 * dir.z + side * 0.6 * dir.x)
+    } else if (e.kind === 'archer' && !speed && e.cd > 0) {
+      dx = -side * dir.z * 1.6
+      dz = side * dir.x * 1.6
+    }
+  }
   for (const other of w.enemies) {
     if (other === e || !alive(other) || Math.abs(e.x - other.x) > 1.4 || Math.abs(e.z - other.z) > 1.4)
       continue

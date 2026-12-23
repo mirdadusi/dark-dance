@@ -240,10 +240,10 @@ test('The long road has two real ends. A checkpoint and the next step preserve Z
 
 test('Hour and bearing choices require their instruments and remain personal during the full eclipse cycle', () => {
   assert.deepEqual(lethraRewards, [
-    [195, 94],
-    [375, 248],
-    [300, 165],
-    [690, 488],
+    [195, 28995],
+    [375, 78899],
+    [300, 55757],
+    [690, 173868],
   ])
   for (const t of [0, 139.88, 140, 179.91]) {
     const w = createWorld()
@@ -262,7 +262,7 @@ test('Hour and bearing choices require their instruments and remain personal dur
     for (const i of [19, 19]) act(w, p, 'dial:' + i)
     assert.equal(p.lethraQuest, 2)
     assert.equal(p.gold, gold + 195)
-    assert.equal(p.xp, 94)
+    assert.equal(p.xp, 28995)
     assert.ok(w.time - t < 0.2, 'solving an instrument must not advance the global clock')
 
     const q = at(join(w, 'guest', 'Echo', { ...mage, lethraQuest: 4 }), 9)
@@ -286,7 +286,7 @@ test('Hour and bearing choices require their instruments and remain personal dur
     for (const command of [23, 21, 23]) act(w, returned, 'dial:' + command)
     assert.equal(returned.lethraQuest, 5)
     assert.equal(returned.gold, start + 300)
-    assert.equal(returned.xp, 165)
+    assert.equal(returned.xp, 55757)
     assert.equal(returned.bearing, 0)
     assert.equal(p.lethraQuest, 2)
     assert.equal(p.bearing, 0)

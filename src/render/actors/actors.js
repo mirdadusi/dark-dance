@@ -28,7 +28,7 @@ import { vestures, heraldry } from './heraldry.js'
 import { deepCourt, courts } from './deep-court.js'
 import { celestialPlate, cuirass, hauberk } from './cuirass.js'
 import { patternCache } from './pattern-cache.js'
-import { OPEN, RING, LOFT, OVAL } from './patch-index.js'
+import { OPEN, RING, LOFT, OVAL, DRAPE } from './patch-index.js'
 import { finishNow } from '../slices.js'
 import { MeshBuffer } from './mesh-buffer.js'
 import { finishShader } from './surface-detail.js'
@@ -169,11 +169,11 @@ class Suit extends MeshBuffer {
   }
   // Row bands retain global UVs and index offsets. Only the private
   // builder sees a strip whose final triangles reference the next band.
-  *stageGrid(mat, cols, rows, point, loop = false) {
+  *stageGrid(mat, cols, rows, point, loop = false, shape) {
     const pitch = loop ? cols : cols + 1
     this.reserve(pitch * (rows + 1))
     for (let first = 0; first <= rows; first += 6) {
-      this.grid(mat, cols, rows, point, loop, first, Math.min(first + 5, rows))
+      this.grid(mat, cols, rows, point, loop, first, Math.min(first + 5, rows), shape)
       yield
     }
   }
@@ -386,9 +386,9 @@ function* stageWeave() {
   }
 }
 
-function surface(hit, remote, fade = 0, school = '') {
+function surface(hit, remote, fade = 0, school = '', heroFill = false) {
   const level = Math.round(clamp(hit) * 6),
-    key = school + (level + (remote ? 7 : 0) + fade * 14)
+    key = (heroFill ? 'hero:' : '') + school + (level + (remote ? 7 : 0) + fade * 14)
   if (materials.has(key)) return materials.get(key)
   const m = new T.MeshStandardMaterial({ vertexColors: true, side: T.DoubleSide })
   if (fade) {
@@ -408,7 +408,7 @@ function surface(hit, remote, fade = 0, school = '') {
     shader.uniforms.orderDye = { value: new T.Color(robe) }
     shader.uniforms.orderLight = { value: new T.Color(gem) }
     shader.uniforms.enlisted = { value: school ? 1 : 0 }
-    finishShader(shader)
+    finishShader(shader, heroFill)
   }
   materials.set(key, m)
   return m
@@ -460,19 +460,32 @@ function* stageCloak(g, cloth, trim, mage, ghost, archer, boss, gem, tier, town 
       skin,
     ]
   }
+  const cols = distant ? 15 : g.reduced ? 26 : town ? 36 : mage ? 60 : 44
+  const rows = distant ? 8 : g.reduced ? 10 : town ? 14 : mage ? 24 : 16
   yield* g.stageGrid(
     mage && !town ? [cloth[0], 0, 0, 'heraldry'] : cloth,
-    distant ? 15 : g.reduced ? 26 : town ? 36 : mage ? 60 : 44,
-    distant ? 8 : g.reduced ? 10 : town ? 14 : mage ? 24 : 16,
+    cols, rows,
     (u, v) => panel(u * 2 - 1, v),
+    false, mage && !town && !distant ? DRAPE : OPEN,
   )
   if (distant) return
-  for (const s of [-1, 1]) {
-    g.grid(trim, 1, 16, (u, v) => panel(s * (0.966 + 0.034 * u), v, 0.005))
-    if (mage) g.grid(brass, 1, 16, (u, v) => panel(s * (0.9 + 0.012 * u), v, 0.009))
+  // A mobile cape is only a few dozen pixels wide. Use broad welts on
+  // the cloth grid instead of subpixel studs and scallops that sparkle
+  // as the hem moves. The woven seal and rank-specific piping stay.
+  const woven = mage && !town && g.reduced
+  if (woven) {
+    for (const s of [-1, 1])
+      g.grid(trim, 1, rows, (u, v) => panel(s * (0.945 + 0.055 * u), v, 0.009), false, 0, rows, DRAPE)
+    g.grid(trim, cols, 1, (u, v) => panel(u * 2 - 1, 0.941 + 0.025 * v, 0.012), false, 0, 1, DRAPE)
+  } else {
+    for (const s of [-1, 1]) {
+      g.grid(trim, 1, 16, (u, v) => panel(s * (0.966 + 0.034 * u), v, 0.005))
+      if (mage) g.grid(brass, 1, 16, (u, v) => panel(s * (0.9 + 0.012 * u), v, 0.009))
+    }
+    if (mage || boss)
+      for (const v of [0.92, 0.96]) g.grid(trim, 44, 1, (u, t) => panel(u * 2 - 1, v + t * 0.014, 0.005))
   }
   if (mage || boss) {
-    for (const v of [0.92, 0.96]) g.grid(trim, 44, 1, (u, t) => panel(u * 2 - 1, v + t * 0.014, 0.005))
     // The silver split-star insignia follows the moving folds of the cape.
     function stripe(a, b, c, d, w = 0.013, mat = gold) {
       const path = Array.from({ length: 13 }, (_, i) => {
@@ -484,7 +497,7 @@ function* stageCloak(g, cloth, trim, mage, ghost, archer, boss, gem, tier, town 
     const rune = gem
     // Linked chevrons, couched down to the wool either side of the
     // clasp. Sampling the cape rig itself keeps them sewn to the folds.
-    if (mage)
+    if (mage && !woven) {
       for (const side of [-1, 1]) {
         const brocade = (u, v) => {
           const diamond = Math.abs(((v * 10) % 1) - 0.5)
@@ -508,7 +521,6 @@ function* stageCloak(g, cloth, trim, mage, ghost, archer, boss, gem, tier, town 
           )
         }
       }
-    if (mage) {
       // Embroidered shoulders, tiny brass buttons and a deep scalloped
       // border are fitted to the moving folds rather than a flat decal.
       for (const s of [-1, 1]) {
@@ -2747,7 +2759,8 @@ function* buildActor(initial, kind, hunt, accent, dungeon, wing, cave, rift, aby
       const flash = cast > 0 && castLight(spell, cast) > 0.18 && (hueColors[params.hue] || spellColors[spell])
       magic.material = haloMaterial(flash || (order ? vestures[order][1] : jewels[tier(weapon)][0]))
     }
-    model.material = surface(hit, remote, params.fade, tailored)
+    const heroFill = mage && !remote && !params.portrait && params.heroFill
+    model.material = surface(hit, remote, params.fade, tailored, heroFill)
     if (mage) {
       const crown = tier(armor) >= 4
       b.diadem.scale.setScalar(crown ? 0.01 : 1)

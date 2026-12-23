@@ -1,5 +1,6 @@
 import { BUILDINGS } from './houses.js'
 import { solarHour, worldDay } from '../core/almanac.js'
+import { questXP } from '../core/ascent.js'
 import { VILLAGES } from './places.js'
 
 export const roadsides = [
@@ -30,6 +31,7 @@ export const trouble = (w) => {
   return h >= 21 ? 'moon' : h >= 12 && h < 15 ? 'road' : ''
 }
 export const threatened = (w) => roadsides[(worldDay(w) - 1) % 2]
+const raidLevel = (w, moon) => moon ? 8 + threatened(w).town * 3 : 4
 export function roadTarget(w) {
   const active = w.worldNews
     ? w.vigil?.type === 'road' && w.worldNews.raiders > 0
@@ -86,13 +88,14 @@ export function vigil(w, spawn, events) {
   const kinds = moon
     ? ['archer', 'knight', 'wraith', 'knight', 'wraith', 'archer']
     : ['archer', 'knight', 'archer', 'knight']
+  const level = raidLevel(w, moon)
   for (const [j, kind] of kinds.entries()) {
     const e = spawn(
       w,
       kind,
       place.x + ((j % 3) - 1) * 2.1,
       place.z + (j < 3 ? 1 : -1) * 1.6,
-      moon ? 8 + place.town * 3 : 4,
+      level,
     )
     e.raid = type
     e.name = moon
@@ -117,11 +120,12 @@ export function finishVigil(w, e, events, gainXP, grant) {
     message: moon ? 'The gate holds until dawn.' : 'The wagon returns to Alderwick.',
   })
   const gold = moon ? 145 : 65,
-    xp = moon ? 215 : 90
+    level = raidLevel(w, moon)
   for (const p of Object.values(w.players)) {
     if (Math.hypot(e.x - p.x, e.z - p.z) > 22 || Math.hypot(p.x, p.z) <= 3 || p.hp <= 0) continue
     p.gold = Math.min(1e9, p.gold + gold)
-    gainXP(p, xp, events)
+    const earned = questXP(p, moon ? 215 : 90, level)
+    if (earned) gainXP(p, earned, events)
     grant(p, 'scroll', moon ? 2 : 1, events)
     events.push({
       type: 'quest',
@@ -129,7 +133,7 @@ export function finishVigil(w, e, events, gainXP, grant) {
       z: p.z,
       id: p.id,
       name,
-      message: '+' + gold + ' gold · +' + xp + ' XP',
+      message: '+' + gold + ' gold' + (earned ? ' · +' + earned + ' XP' : ''),
     })
   }
 }

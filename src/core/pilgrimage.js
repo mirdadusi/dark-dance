@@ -1,4 +1,5 @@
 import { FALLS, CAVES, caveAt, fallAt, elders } from '../world/caverns.js'
+import { questXP } from './ascent.js'
 export const springs = FALLS.map(({ x, z }, i) => ({
   x: x - 6,
   z: z - 9,
@@ -66,6 +67,7 @@ export const chapters = [
   ],
 ]
 export const chapterIndex = (phase) => (phase < 3 ? 0 : phase === 3 ? 1 : 2)
+export const pilgrimageXP = (p, i, chapter) => questXP(p, chapters[i][chapter].xp, CAVES[i].level + chapter)
 export const boons = ['River’s Grace · +1.5 mana per second', 'Forgeheart · +9 spell power']
 export function restorePilgrimage(raw) {
   return CAVES.map((_, i) => {
@@ -150,15 +152,15 @@ export function pilgrimage(w, p, action, events, gainXP, stats) {
     i = Number(id),
     j = Number(step)
   const q = p.pilgrimage[i],
-    chapter = chapters[i][chapterIndex(q.phase)]
+    index = chapterIndex(q.phase),
+    chapter = chapters[i][index]
   const tell = (message, type = 'quest') =>
     events.push({ type, x: p.x, z: p.z, id: p.id, name: chapter.name, message })
   const reward = () => {
     p.gold = Math.min(1e9, p.gold + chapter.gold)
-    const level = p.level,
-      xp = p.xp
-    gainXP(p, chapter.xp, events)
-    const bonus = p.xp !== xp || p.level !== level ? ' · +' + chapter.xp + ' XP' : ''
+    const earned = pilgrimageXP(p, i, index)
+    if (earned) gainXP(p, earned, events)
+    const bonus = earned ? ' · +' + earned + ' XP' : ''
     tell(
       '+' +
         chapter.gold +

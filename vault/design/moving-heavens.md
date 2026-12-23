@@ -96,13 +96,15 @@ Use a separate journey stage for each land. Older saves start at zero. Store the
 
 Persist unfinished lamp choices, knot order and instrument settings only during their respective puzzle stage. Early departures keep the next action available. A player who returns at stages 4–7 should see the shortest unlocked route. A passenger may inspect a copy of a previous chart without receiving another mage’s chapter credit.
 
-Proposed first-clear amounts use [the existing chapter percentages](../../src/expeditions/ward-journey.js) of [XP for the listed level](../../src/core/ascent.js). Round each chapter independently and cap it at the XP left to level 100. These amounts supplement ordinary combat drops. Keep quest payment and the stage transition in the same save.
+### Live chapter rewards
 
-| Journey | City I · 2% | Dungeon I · 5% | City II · 3% | Dungeon II · 8% | Total XP |
+The [shared journey](../../src/expeditions/ward-journey.js) rounds each percentage of the [listed level cost](level-100.md) separately. Each payment is limited to one full bar at the mage’s current level and the XP left to level 100. These amounts supplement ordinary combat drops. Keep quest payment and the stage transition in the same save.
+
+| Journey | City I · 2% | Dungeon I · 5% | City II · 3% | Dungeon II · 8% | Maximum chapter XP |
 | --- | ---: | ---: | ---: | ---: | ---: |
-| Avara | 128 | 337 | 222 | 650 | 1,337 |
-| Mireth | 170 | 445 | 291 | 847 | 1,753 |
-| Othrys | 221 | 576 | 375 | 1,082 | 2,254 |
+| [Avara](avara.md) | 46,886 | 126,238 | 87,462 | 267,830 | 528,416 |
+| [Mireth](mireth.md) | 107,419 | 286,868 | 195,718 | 787,819 | 1,377,824 |
+| [Othrys](othrys.md) | 209,236 | 555,161 | 374,132 | 1,674,891 | 2,813,420 |
 
 ### Shared fights
 
