@@ -6,7 +6,8 @@ import * as THREE from 'three'
 import { toCreasedNormals } from 'three/addons/utils/BufferGeometryUtils.js'
 import { terrainHeight as height, trail, clear } from '../../world/land.js'
 import { grove, stream, sectorSize } from '../../world/grove.js'
-import { lightScenery } from './visibility.js'
+import { sceneryQuality } from '../frame-budget.js'
+import { detailRanges, lightScenery } from './visibility.js'
 
 const V = THREE.Vector3
 const PI2 = Math.PI * 2
@@ -236,6 +237,7 @@ function shape() {
       this.add(c, u + 0.468, v + 0.468, light, tint)
       this.add(d, u, v + 0.468, light, tint)
       this.quad(base, base + 1, base + 2, base + 3)
+      return base
     },
     geometry() {
       const g = new THREE.BufferGeometry()
@@ -251,7 +253,7 @@ function shape() {
 
 // A crooked, tapering tube. Transport the ring along the changing tangent
 // rather than turning every segment into an independent cylinder.
-function woodTube(mesh, points, radii, sides, rand, brightness = 1) {
+function woodTube(mesh, points, radii, sides, rand, brightness = 1, keep = true) {
   let prev = -1,
     distance = rand(),
     u = null
@@ -259,15 +261,18 @@ function woodTube(mesh, points, radii, sides, rand, brightness = 1) {
   // Select fewer sides of each existing ring. Every bend and branch joint
   // still meets the same trunk, and the random stream and leaf positions
   // don't depend on the live graphics setting.
-  function bridge(start, tip) {
-    if (!mesh.compact || prev < 0) return
-    const n = sides > 5 ? 5 : 3
+  function bridge(index, n, start, tip) {
     for (let j = 0; j < n; j++) {
       const a = Math.round(j * sides / n)
       const b = Math.round((j + 1) * sides / n)
-      if (tip) mesh.compact.push(prev + a, prev + b, start)
-      else mesh.compact.push(prev + a, prev + b, start + b, prev + a, start + b, start + a)
+      if (tip) index.push(prev + a, prev + b, start)
+      else index.push(prev + a, prev + b, start + b, prev + a, start + b, start + a)
     }
+  }
+  function compact(start, tip) {
+    if (!mesh.compact || prev < 0) return
+    bridge(mesh.compact.wood, sides > 5 ? 5 : 3, start, tip)
+    if (keep) bridge(mesh.compact.lightWood, sides > 5 ? 4 : 3, start, tip)
   }
   for (let i = 0; i < points.length; ++i) {
     const curr = points[i]
@@ -282,7 +287,7 @@ function woodTube(mesh, points, radii, sides, rand, brightness = 1) {
     if (i === points.length - 1 && radii[i] < 0.02) {
       const end = mesh.add(curr, 0.5, distance * 0.41, brightness)
       mesh.tip(prev, end, sides)
-      bridge(end, true)
+      compact(end, true)
       break
     }
     let start
@@ -299,7 +304,7 @@ function woodTube(mesh, points, radii, sides, rand, brightness = 1) {
       if (!j) start = n
       if (j && i) mesh.quad(prev + j - 1, prev + j, n, n - 1)
     }
-    bridge(start, false)
+    compact(start, false)
     prev = start
   }
 }
@@ -338,7 +343,7 @@ function tree(seed, pine, coarse, compact) {
       offset(a - 0.34 + rand() * 0.62, r, -0.03),
       offset(a + 0.12, r * 1.45, -0.6),
     ]
-    woodTube(wood, roots, [base * 0.3, base, base * 0.71, base * 0.34, 0.018], 5, rand, 0.78)
+    woodTube(wood, roots, [base * 0.3, base, base * 0.71, base * 0.34, 0.018], 5, rand, 0.78, i % 2 === 0)
   }
 
   const branch = (origin, azimuth, span, slope, radius, depth) => {
@@ -355,7 +360,9 @@ function tree(seed, pine, coarse, compact) {
       knots.push(knots.at(-1).clone().add(step))
       widths.push(radius * (1 - (0.96 * i) / n))
     }
-    woodTube(wood, knots, widths, depth + 3, rand)
+    // The tightest tier keeps the fir's main branches and needles but
+    // drops its tiny inner twigs. Ash twigs support the leaf cards.
+    woodTube(wood, knots, widths, depth + 3, rand, 1, !pine || depth > 0)
     if (!depth) {
       // Gather foliage around the actual tips of the crooked ash limbs.
       const tip=knots.at(-1)
@@ -364,8 +371,10 @@ function tree(seed, pine, coarse, compact) {
         const yaw=azimuth+j*2.09
         const u=offset(yaw,.78,.18*Math.cos(azimuth*8))
         const v=offset(yaw+1.57,.48,.42+j*.094)
-        sprays.card(tip.clone().sub(u).sub(v),tip.clone().add(u).sub(v),
+        const k = sprays.card(tip.clone().sub(u).sub(v),tip.clone().add(u).sub(v),
           tip.clone().add(u).add(v),tip.clone().sub(u).add(v),1,1.4,tint,.67)
+        if (compact && j < 2) compact.crown.push(k, k+1, k+2, k, k+2, k+3)
+        if (compact && !pine && j === 0) compact.lightCrown.push(k, k+1, k+2, k, k+2, k+3)
       }
       return
     }
@@ -421,6 +430,15 @@ function tree(seed, pine, coarse, compact) {
             const edge = offset(a + Math.PI / 2, width * side, side ? -down : 0)
             const ix = sprays.add(rib.clone().add(edge), 0.516 + 0.468 * u, 0.25 + 0.234 * side, shade)
             if (section && side > -1) sprays.quad(ix - 4, ix - 3, ix, ix - 1)
+            if (compact && section === sections && side === 1) {
+              // Fold each spray along its own spine. Keep the wide middle
+              // ribs, so even a two-triangle bough spans the canopy.
+              const tip = ix - 1, root = tip - sections * 3
+              const mid = root + Math.round(sections / 2) * 3
+              compact.crown.push(root, tip, tip-1, root, tip-1, mid-1,
+                root, mid+1, tip+1, root, tip+1, tip)
+              compact.lightCrown.push(root, tip, mid-1, root, mid+1, tip)
+            }
           }
         }
       }
@@ -738,33 +756,39 @@ export function* wildsSteps(scene, camera, surfaceMap, settings) {
   }
   const coarse = matchMedia('(pointer:coarse)').matches
   const trees = []
-  const trunkRanges = []
+  const detail = []
   for (const [i, pine] of [false, false, true, true].entries()) {
     yield
-    const compact = settings?.mobile ? [] : null
+    const compact = settings ? { wood: [], lightWood: [], crown: [], lightCrown: [] } : null
     const [trunk, crown] = tree(120538 + i * 28537, pine, coarse, compact)
     if (compact) {
-      const full = trunk.index.array
-      const both = new Uint16Array(full.length + compact.length)
-      both.set(full)
-      both.set(compact, full.length)
-      trunk.setIndex(new THREE.BufferAttribute(both, 1))
-      const start = full.length, count = compact.length
-      trunkRanges.push((low) => trunk.setDrawRange(low ? start : 0, low ? count : start))
+      detail.push(detailRanges(trunk, compact.wood, compact.lightWood))
+      detail.push(detailRanges(crown, compact.crown, compact.lightCrown))
     }
     trees.push([
       batch(trunk, bark, pine ? 'Fir' : 'Ash', 165, true),
       batch(crown, pine?foliage:autumn, pine?'Needles':'Ash leaves', 165, true),
     ])
   }
+  // Chisel the same rock from smaller icospheres. The instance transforms,
+  // scales and collision footprints are identical across tiers.
+  function rockBatch(seed, ridge) {
+    const original = rock(seed, ridge ? 7 : 2)
+    const mesh = batch(original, stone, ridge ? 'Granite ridge' : 'Outcrop', ridge ? 90 : 240, true)
+    if (settings) {
+      const low = rock(seed, ridge ? 4 : 1)
+      const light = rock(seed, ridge ? 3 : 0)
+      detail.push((q) => { mesh.geometry = q < 0.75 ? light : q === 0.75 ? low : original })
+    }
+    return mesh
+  }
   const spires = []
   for (const n of [19271, 22843, 28074]) {
     yield
-    const geometry = rock(n, 7)
-    spires.push(batch(geometry, stone, 'Granite ridge', 90, true))
+    spires.push(rockBatch(n, true))
   }
   yield
-  const rocks = [6327, 9714, 7731].map((n) => batch(rock(n, 2), stone, 'Outcrop', 240, true))
+  const rocks = [6327, 9714, 7731].map((n) => rockBatch(n, false))
   const chips = batch(
     rock(2136, 0),
     new THREE.MeshLambertMaterial({ map: yield* surface(false), vertexColors: true }),
@@ -774,6 +798,9 @@ export function* wildsSteps(scene, camera, surfaceMap, settings) {
   const grass = batch(clump(0, 9237), blades, 'Tufts', 7600)
   const ferns = batch(clump(1, 35216), blades, 'Bracken', 1350)
   const heather = batch(clump(2, 5758), blades, 'Heather', 1350)
+  for (const { geometry } of [grass, ferns, heather]) {
+    detail.push((q) => geometry.setDrawRange(0, q < 0.75 ? geometry.index.count / 2 : geometry.index.count))
+  }
   const leaves = batch(
     litter(),
     new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide }),
@@ -929,7 +956,7 @@ export function* wildsSteps(scene, camera, surfaceMap, settings) {
     active.sort((a, b) => a.distance - b.distance)
     trim()
   }
-  let previousReduced, previousAspect = 0,
+  let previousQuality, previousAspect = 0,
     previousFov = 0
   function update(x, z, time, boss, air) {
     wind.gale.value = air
@@ -946,12 +973,17 @@ export function* wildsSteps(scene, camera, surfaceMap, settings) {
       hunt.value.set(boss.x, height(boss.x, boss.z) + 1.85, boss.z, reveal)
     } else hunt.value.w = 0
     const eye = camera?.position || focus.value
-    const reduced = lightScenery(settings)
+    const quality = sceneryQuality(settings)
+    const reduced = quality <= 0.75
+    // Both reduced tiers share the same cached sectors. Adapt by fading
+    // distant decorations, without resampling terrain or rebuilding cells.
+    const reachCover = quality < 0.75 ? 16 : coverReach
+    const fadeCover = quality < 0.75 ? 8 : 14
     if (camera) axis.setFromMatrixColumn(camera.matrixWorld, 2)
     const moved = Math.abs(x - patchX) > 1 || Math.abs(z - patchZ) > 1
     let dirty =
       moved ||
-      reduced !== previousReduced ||
+      quality !== previousQuality ||
       previousAspect !== camera?.aspect ||
       previousFov !== camera?.fov ||
       axis.distanceToSquared(lastAxis) >= 0.0004 ||
@@ -986,8 +1018,8 @@ export function* wildsSteps(scene, camera, surfaceMap, settings) {
     }
     if (budget > 0 && preload) preload.props = grow(preload, coverDensity(preload.distance, reduced))
     if (!dirty) return
-    if (reduced !== previousReduced) for (const selectRange of trunkRanges) selectRange(reduced)
-    previousReduced = reduced
+    if (quality !== previousQuality) for (const select of detail) select(quality)
+    previousQuality = quality
     previousAspect = camera?.aspect
     previousFov = camera?.fov
     lastAxis.copy(axis)
@@ -996,12 +1028,12 @@ export function* wildsSteps(scene, camera, surfaceMap, settings) {
     for (const cell of active) {
       if (!cell.visible || !cell.props) continue
       const { ids, bounds, matrices, coverStart } = cell.props
-      const count = reduced && cell.distance > (coverReach + sectorSize) ** 2 ? coverStart : ids.length
+      const count = reduced && cell.distance > (reachCover + sectorSize) ** 2 ? coverStart : ids.length
       for (let i = 0; i < count; ++i) {
         const base = i * 4
         const distance = (bounds[base] - x) ** 2 + (bounds[base + 2] - z) ** 2
         const cover = reduced && i >= coverStart
-        if (distance > reach * reach || (cover && distance >= coverReach ** 2)) continue
+        if (distance > reach * reach || (cover && distance >= reachCover ** 2)) continue
         if (camera) {
           sphere.center.fromArray(bounds, base)
           sphere.radius = bounds[base + 3]
@@ -1014,8 +1046,8 @@ export function* wildsSteps(scene, camera, surfaceMap, settings) {
         for (let j = 0; j < 16; ++j) dest[offset + j] = matrices[i * 16 + j]
         // Shrink each decoration and its shade around a fixed root before
         // culling. Never scale the obstacles shared with the simulation.
-        if (cover && distance > 14 ** 2) {
-          const scale = 1 - THREE.MathUtils.smoothstep(distance, 14 ** 2, coverReach ** 2)
+        if (cover && distance > fadeCover ** 2) {
+          const scale = 1 - THREE.MathUtils.smoothstep(distance, fadeCover ** 2, reachCover ** 2)
           for (let j = 0; j < 12; ++j) dest[offset + j] *= scale
         }
       }

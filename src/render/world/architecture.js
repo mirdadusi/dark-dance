@@ -956,7 +956,8 @@ function* buildInside(b, i) {
 }
 
 export function createArchitecture(scene, surface, halo, glyph, camera, warm, settings) {
-  const { focus, region, sightline, opacities, inHouse } = masonryKit(surface, halo)
+  const compact = settings ? new WeakMap() : null
+  const { focus, region, sightline, opacities, inHouse } = masonryKit(surface, halo, compact)
   const pedestrians = streetLife(scene, settings)
   const view = sceneryFrustum(camera, settings)
   const zones = [
@@ -1008,13 +1009,13 @@ export function createArchitecture(scene, surface, halo, glyph, camera, warm, se
   }
   function* buildZone(p) {
     const data = yield* stageMasonry(region, p.build)
-    if (settings?.mobile) {
+    if (settings) {
       // Only the root's baked stonework is static. Nested assemblies such
       // as the observatory mechanism, sigils and doors move independently.
       data.batches = []
       for (const { geometry } of data.group.children) {
         if (geometry?.attributes.plot && geometry.index.count >= 3072)
-          data.batches.push(yield* stageVisibility(geometry, data.group.position))
+          data.batches.push(yield* stageVisibility(geometry, data.group.position, compact.get(geometry)))
       }
     }
     return data
@@ -1063,6 +1064,7 @@ export function createArchitecture(scene, surface, halo, glyph, camera, warm, se
     const zone = interiorAt(x)
     inHouse.value = Number(zone >= INTERIORS.length || (zone >= 0 && zone < 2))
     const frustum = view()
+    const reduced = lightScenery(settings)
     pedestrians(x, z, t, world, camera.position, frustum)
     for (const p of zones) {
       if (!visibleAt(p, zone, x, z)) {
@@ -1090,7 +1092,7 @@ export function createArchitecture(scene, surface, halo, glyph, camera, warm, se
         arrived = true
       }
       p.data.update?.(t, hero, camera, world)
-      if (p.data.batches) for (const cull of p.data.batches) cull(frustum)
+      if (p.data.batches) for (const cull of p.data.batches) cull(frustum, reduced)
       if (p.data.instrument) p.data.instrument.rotation.y = t * 0.39
       if (p.data.sigils) {
         const d = p.crown - 2

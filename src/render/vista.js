@@ -1,5 +1,5 @@
 import * as T from 'three'
-import { forkedLightning } from './world/squall.js'
+import { forkedLightning, weatherEffects } from './world/squall.js'
 import { patina } from './patina.js'
 import { escarpment } from './world/escarpment.js'
 import { windOffsets } from './sky-clouds.js'
@@ -64,7 +64,9 @@ export function panorama(scene, key, settings = {}) {
     if (sky.visible && !ranges) ranges = escarpment(scene, key)
     if (!sky.visible) ranges?.(false)
     if (room >= 0) return
-    const { kind, intensity, flash } = air
+    const { kind, intensity } = air
+    const effects = weatherEffects(settings)
+    const flash = air.flash * effects.flash
     const blood = kind === 'blood' ? intensity : 0
     const storm = kind === 'storm' ? intensity : 0
     const snow = kind === 'snow' ? intensity : 0
@@ -86,7 +88,7 @@ export function panorama(scene, key, settings = {}) {
     u.orientation.value.setFromMatrix4(camera.matrixWorld)
     u.eclipse.value = air.eclipse ?? 0
     u.daylight.value = state.day * (1 - state.eclipse)
-    u.singleCloudProbe.value = !!settings.mobile && settings.quality <= 0.75
+    u.singleCloudProbe.value = effects.singleCloudProbe
     scene.fog.color.lerp(haze, v).lerp(twilightMist, v * twilight * 0.6)
     scene.fog.color
       .lerp(bloodMist, blood)

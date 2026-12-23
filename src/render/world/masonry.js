@@ -2,6 +2,7 @@ import * as T from 'three'
 import { weathering } from '../patina.js'
 import { flameAt } from './fire.js'
 import { finishNow } from '../slices.js'
+import { compactDrum } from './visibility.js'
 
 // Primitive templates are shared by all regions. Vertices are written straight
 // into the final per-material batches when a region first comes into view.
@@ -118,7 +119,7 @@ const maps = {
   dark: [null, 1, 0.82],
   glow: [null, 1, 1],
 }
-export function masonryKit(surface, halo) {
+export function masonryKit(surface, halo, compact) {
   const materials = new Map()
   const focus = { value: new T.Vector3() }
   const inHouse = { value: 0 }
@@ -224,10 +225,12 @@ export function masonryKit(surface, halo) {
       // numbers repeatedly before copying them all to the final GPU buffers.
       function add(type, color, g, x, y, z, w, h, d, yaw = 0, roll = 0, pitch = 0, rotation = null, points = null) {
         if (plot) plots[plot].top = Math.max(plots[plot].top, y + h * 0.5)
-        if (!buckets.has(type)) buckets.set(type, { vertices: 0, count: 0, parts: [] })
+        if (!buckets.has(type)) buckets.set(type, { vertices: 0, count: 0, saved: 0, parts: [] })
         const bucket = buckets.get(type)
         bucket.vertices += g.attributes.position.count
         bucket.count += g.index?.count ?? g.attributes.position.count
+        if (compact && g.isBufferGeometry && g.type === 'CylinderGeometry')
+          bucket.saved += g.index.count - compactDrum(g).length
         const base = typeof interior === 'function' ? interior(z) - 0.1 : 0
         const code = interior && y + h * 0.5 <= base + 0.205 ? maxPlots : plot
         const rot = rotation ? rotation.clone()
@@ -235,13 +238,17 @@ export function masonryKit(surface, halo) {
           : identity
         bucket.parts.push({ color, g, x, y, z, w, h, d, rot, code, points })
       }
-      function* batch(geometry, type, { vertices, count, parts }) {
+      function* batch(geometry, type, { vertices, count, saved, parts }) {
         const position = new Float32Array(3 * vertices)
         const normals = new Int16Array(3 * vertices)
         const uv = new Float32Array(2 * vertices)
         const colors = new Uint8Array(3 * vertices)
         const ids = new Uint8Array(vertices)
         const indices = vertices < 65535 ? new Uint16Array(count) : new Uint32Array(count)
+        // Only retain a second index where columns and pipes account for
+        // a meaningful part of a static batch. Plots and UVs stay intact.
+        const low = count >= 3072 && saved >= count / 10 ? new indices.constructor(count - saved) : null
+        let lowCursor = 0
         const scale = maps[type][1]
         let origin = 0, cursor = 0, next = 1024
         for (const { color, g, x, y, z, w, h, d, rot, code, points } of parts) {
@@ -302,10 +309,19 @@ export function masonryKit(surface, halo) {
               uv[j * 2 + 1] = t.array[2 * i + 1] * sy
             }
           }
+          const begin = cursor
           if (g.index) {
             const source = g.index.array
             for (let j = 0; j < source.length; j++) indices[cursor++] = origin + source[j]
           } else for (let j = 0; j < p.count; j++) indices[cursor++] = origin + j
+          if (low) {
+            if (g.type === 'CylinderGeometry') {
+              const reduced = compactDrum(g)
+              for (let j = 0; j < reduced.length; j++) low[lowCursor++] = origin + reduced[j]
+            } else {
+              for (let j = begin; j < cursor; j++) low[lowCursor++] = indices[j]
+            }
+          }
           origin += p.count
         }
         geometry.setAttribute('position', new T.BufferAttribute(position, 3))
@@ -314,6 +330,7 @@ export function masonryKit(surface, halo) {
         geometry.setAttribute('uv', new T.BufferAttribute(uv, 2))
         geometry.setAttribute('color', new T.BufferAttribute(colors, 3, true))
         geometry.setIndex(new T.BufferAttribute(indices, 1))
+        if (low) compact.set(geometry, low)
         // Compute bounds before the first camera sees the mesh.
         if (jobs) {
           yield

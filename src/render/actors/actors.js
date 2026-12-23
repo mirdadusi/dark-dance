@@ -28,6 +28,7 @@ import { vestures, heraldry } from './heraldry.js'
 import { deepCourt, courts } from './deep-court.js'
 import { celestialPlate, cuirass, hauberk } from './cuirass.js'
 import { patternCache } from './pattern-cache.js'
+import { OPEN, RING, LOFT, OVAL } from './patch-index.js'
 import { finishNow } from '../slices.js'
 import { MeshBuffer } from './mesh-buffer.js'
 import { finishShader } from './surface-detail.js'
@@ -159,6 +160,7 @@ class Suit extends MeshBuffer {
   constructor(joints = boneNames, reduced = false) {
     super()
     this.reduced = reduced
+    this.patches = []
     if (joints.length > 256) throw new RangeError('Actor rig exceeds the byte joint palette')
     this.boneNames = joints
     this.ids = Object.create(null)
@@ -175,7 +177,9 @@ class Suit extends MeshBuffer {
       yield
     }
   }
-  grid(mat, cols, rows, point, loop = false, first = 0, last = rows) {
+  grid(mat, cols, rows, point, loop = false, first = 0, last = rows, shape = loop ? RING : OPEN) {
+    // A sliced face is one surface. Record it once, before the first band.
+    if (!first) this.patches.push(cols, rows, shape)
     const pitch = loop ? cols : cols + 1
     this.reserve(pitch * (last - first + 1))
     const { xyz, paint, finish, joints, weights, indices, ids } = this
@@ -247,7 +251,7 @@ class Suit extends MeshBuffer {
         const p = [x + sin(a) * rx + dx, y, z + cos(a) * rz + dz, f]
         return warp ? warp(p, a, v, i) : p
       },
-      true,
+      true, 0, rings.length - 1, LOFT,
     )
   }
   oval(mat, x, y, z, rx, ry, rz, n = 10, m = 6, tilt = 0) {
@@ -271,7 +275,7 @@ class Suit extends MeshBuffer {
           0.55 + 0.55 * v,
         ]
       },
-      true,
+      true, 0, m, OVAL,
     )
   }
   cord(mat, points, r = 0.012, n = 6) {
@@ -2265,7 +2269,7 @@ function* stageDistantOutfit(lady, weapon, armor, elf, dwarf) {
   if (patterns.has(key)) return patterns.get(key)
   const geometry = yield* g.stageGeometry()
   if (patterns.has(key)) return patterns.get(key)
-  patterns.set(key, geometry)
+  patterns.set(key, geometry, g.patches)
   return geometry
 }
 
@@ -2284,7 +2288,7 @@ function* stageHead(lady, close, elf = false, dwarf = false) {
   if (patterns.has(key)) return patterns.get(key)
   const geometry = yield* g.stageGeometry()
   if (patterns.has(key)) return patterns.get(key)
-  patterns.set(key, geometry)
+  patterns.set(key, geometry, g.patches)
   return geometry
 }
 
@@ -2315,7 +2319,7 @@ function* stageInlay({ key, temper, hone, salt, sun, stars }) {
   yield
   const geometry = yield* g.stageGeometry()
   if (patterns.has(key)) return patterns.get(key)
-  patterns.set(key, geometry)
+  patterns.set(key, geometry, g.patches)
   return geometry
 }
 
@@ -2324,9 +2328,10 @@ function* stageInlay({ key, temper, hone, salt, sun, stars }) {
 export function* prepareActor(kind, params = {}, existing) {
   yield* stageWeave()
   const reduced = params.reduced === true && !params.portrait
+  const pressure = params.portrait ? undefined : params.pressure
   if (kind !== 'mage') {
     const { hunt, accent, dungeon, wing, cave, rift, abyss, rank, variant } = params
-    return yield* buildActor({ reduced }, kind, hunt, accent, dungeon, wing, cave, rift, abyss, rank, variant)
+    return yield* buildActor({ reduced, pressure }, kind, hunt, accent, dungeon, wing, cave, rift, abyss, rank, variant)
   }
   const lady = params.appearance === 'woman'
   const dwarf = params.dwarf === true
@@ -2345,7 +2350,7 @@ export function* prepareActor(kind, params = {}, existing) {
     yield
     const style = !distant && inlayStyle(params)
     if (style && !patterns.has(style.key)) yield* stageInlay(style)
-    if (!existing) return yield* buildActor({ body: body.geometry, head: face.geometry, params, reduced }, kind)
+    if (!existing) return yield* buildActor({ body: body.geometry, head: face.geometry, params, reduced, pressure }, kind)
     existing.animate(0, 0, params)
     return existing
   } finally {
@@ -2389,7 +2394,7 @@ function* stageOutfit(
     if (patterns.has(key)) return patterns.get(key)
     const geometry = yield* g.stageGeometry()
     if (patterns.has(key)) return patterns.get(key)
-    patterns.set(key, geometry)
+    patterns.set(key, geometry, g.patches)
     return geometry
   }
   const mage = kind === 'mage',
@@ -2510,7 +2515,7 @@ function* stageOutfit(
   const geometry = yield* g.stageGeometry()
   if (patterns.has(key)) return patterns.get(key)
   if (mage) geometry.userData.garmentIndices = garmentIndices
-  patterns.set(key, geometry)
+  patterns.set(key, geometry, g.patches)
   return geometry
 }
 
@@ -2560,6 +2565,7 @@ export function createActor(...args) {
 
 function* buildActor(initial, kind, hunt, accent, dungeon, wing, cave, rift, abyss, rank = 0, variant) {
   const reduced = initial?.reduced ?? false
+  const pressure = initial?.pressure
   if (kind === 'warden' && variant === 'hadrun') return hadrun(Suit, surface)
   if (kind === 'wraith' && variant === 'hound') return mirrorHound(Suit, surface)
   const solar = kind === 'warden' && (variant === 'kiln' || variant === 'azra')
@@ -2778,6 +2784,12 @@ function* buildActor(initial, kind, hunt, accent, dungeon, wing, cave, rift, aby
         model.scale.set(lady ? 0.814 : 0.912, lady ? 0.977 : 1, lady ? 0.915 : 0.986)
         b.head.scale.set(lady ? 0.986 : 0.916, lady ? 0.818 : 0.836, lady ? 0.891 : 0.846)
       }
+    }
+    if (pressure) {
+      const constrained = !params.portrait && pressure()
+      patterns.display(model, constrained && !distant)
+      if (visage?.visible) patterns.display(visage, constrained)
+      if (inlay?.visible) patterns.display(inlay, constrained)
     }
     const fall = transition.advance(params, dt)
     if (fall === null) {

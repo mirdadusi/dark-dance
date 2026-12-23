@@ -1,8 +1,7 @@
 import { terrainHeight, trail, clear, river } from '../world/terrain.js'
 import { caveTrail } from '../world/fallbanks.js'
 
-// Fixed topology shared by every 24 m patch. The renderer takes a copy
-// because visibility culling can temporarily compact a tile's index.
+// Fixed topology shared by every 24 m patch and its full-detail normals.
 const side = 43, count = side * side
 const grid = new Uint16Array((side - 1) ** 2 * 6)
 for (let row = 0, k = 0; row < side - 1; row++) {
@@ -17,6 +16,74 @@ for (let row = 0, k = 0; row < side - 1; row++) {
   }
 }
 export const terrainIndices = () => grid.slice()
+
+// Draw a subset of the original samples. Retain the fine grid at the
+// waterline and on sharp relief. The four edges of a patch always retain
+// every sample, even if a neighbour streams in at another detail level.
+export function terrainDetail(position, step) {
+  if (step !== 2 && step !== 3) throw new RangeError('Terrain step must be 2 or 3')
+  const width = (side - 1) / step
+  const fine = new Uint8Array(width * width)
+  const y = (index) => position[3 * index + 1]
+  for (let row = 0; row < width; row++) {
+    for (let col = 0; col < width; col++) {
+      const start = (row * side + col) * step
+      const base = y(start)
+      const dx = (y(start + step) - base) / step
+      const dz = (y(start + step * side) - base) / step
+      const bend = (y(start + (side + 1) * step) - base) / step - dx - dz
+      let min = base, max = base, deviation = 0
+      for (let z = 0; z <= step; z++) {
+        for (let x = 0; x <= step; x++) {
+          const h = y(start + z * side + x)
+          min = Math.min(min, h)
+          max = Math.max(max, h)
+          // Interpolate the two prospective triangles on either side of
+          // their shared diagonal, including the distant corner's slope.
+          const plane = base + dx * x + dz * z + bend * Math.max(0, x + z - step)
+          deviation = Math.max(deviation, Math.abs(h - plane))
+        }
+      }
+      if ((min <= -0.37 && max >= -0.51) || deviation > step * 0.055) fine[row * width + col] = 1
+    }
+  }
+  const index = []
+  for (let row = 0; row < width; row++) {
+    for (let col = 0; col < width; col++) {
+      const a = (row * side + col) * step
+      const cell = row * width + col
+      if (fine[cell]) {
+        for (let z = 0; z < step; z++) {
+          for (let x = 0; x < step; x++) {
+            const p = a + z * side + x
+            index.push(p, p + side, p + 1, p + side, p + side + 1, p + 1)
+          }
+        }
+        continue
+      }
+      const b = a + step * side, c = b + step, d = a + step
+      const left = col === 0 || fine[cell - 1], right = col === width - 1 || fine[cell + 1]
+      const top = row === 0 || fine[cell - width], bottom = row === width - 1 || fine[cell + width]
+      if (!left && !right && !top && !bottom) {
+        index.push(a, b, d, b, c, d)
+        continue
+      }
+      // Fan from an existing interior sample to match each adjacent edge.
+      // Never leave an unpaired T-junction along an uneven shoreline.
+      const center = a + Math.floor(step / 2) * (side + 1)
+      edge(center, a, b, left)
+      edge(center, b, c, bottom)
+      edge(center, c, d, right)
+      edge(center, d, a, top)
+    }
+  }
+  function edge(center, start, end, detailed) {
+    if (!detailed) return index.push(center, start, end)
+    const stride = (end - start) / step
+    for (let p = start; p !== end; p += stride) index.push(center, p, p + stride)
+  }
+  return index
+}
 
 // Sum the unnormalized face normals in index order for area-weighted
 // smoothing. Match Float32 attribute writes at each shared vertex.
@@ -46,7 +113,7 @@ function normals(p) {
 // Preserve the original plane's float precision before translating into
 // world space. This keeps road edges and water sampling identical on seams.
 const coord = (tile, k) => Math.fround(Math.fround(k * (24 / (side - 1)) - 12) + (24 * tile + 12))
-export function* terrainData(i, j) {
+export function* terrainData(i, j, withDetail = true) {
   const position = new Float32Array(count * 3)
   const terrain = new Float32Array(count * 4)
   const uv = new Float32Array(count * 2)
@@ -66,5 +133,14 @@ export function* terrainData(i, j) {
     uv[2 * k] = x / 5
     uv[2 * k + 1] = -z / 5
   }
-  return { position, terrain, uv, normal: normals(position) }
+  const data = { position, terrain, uv, normal: normals(position) }
+  if (withDetail) {
+    // Transfer only the compact indices alongside the worker's vertex data.
+    // On a cache miss the renderer can still yield between these two jobs.
+    yield
+    data.low = new Uint16Array(terrainDetail(position, 2))
+    yield
+    data.light = new Uint16Array(terrainDetail(position, 3))
+  }
+  return data
 }

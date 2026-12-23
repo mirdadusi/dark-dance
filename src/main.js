@@ -46,6 +46,8 @@ import { passerby, streetPeople } from './world/streets.js'
 import './client/styles/base.css'
 import './client/gamepad.css'
 import { frameReport } from './client/frame-report.js'
+import { adaptiveBuffer } from './render/frame-budget.js'
+import { detailControls, detailSummary, graphicsPreferences, mountDetailControls } from './client/graphics-settings.js'
 import { adaptiveGraphics, clientBuild, mobileDevice, nativeBridge } from './client/mobile-runtime.js'
 import { lineageOf, likeness, mageLook, traits } from './core/lineage.js'
 import { mageChoice, mountChoice, mirrorLink, mirrorPanel, mountMirror } from './client/mage-choice.js'
@@ -220,6 +222,7 @@ const prefs = {
   ...read('settings'),
 }
 const governor = adaptiveGraphics()
+const buffer = adaptiveBuffer()
 const performanceReport = frameReport()
 // The Android shell can span multiple hosted releases. Use only the public
 // bundle fingerprint when identifying a web build in a tester's screenshot.
@@ -227,13 +230,19 @@ const revision = new URL(import.meta.url).pathname.match(/-([\w-]{8})\.js$/)?.[1
 function recentFrames() {
   const report = performanceReport.read()
   if (!report || !state.world) return ''
+  const work = performanceReport.work()
   const { width, height } = $('#realm')
   return `<small id="frameReport">${tr('game.recentPlay')} ` + report.fps + ` ${tr('game.fpsLongestFrame')} ` +
     report.worst + ' ms · ' + width + ' × ' + height + ' px<br>' +
     tr('game.sessionFrames', performanceReport.session()) + '<br>' +
-    tr('game.frameTails', performanceReport.tails()) + '</small>'
+    tr('game.frameTails', performanceReport.tails()) +
+    (work ? '<br>' + detailSummary(graphics, work) : '') + '</small>'
 }
-const graphics = { mobile: device.mobile, shadow: prefs.shadow, resolution: prefs.resolution, quality: governor.reset(prefs.quality) }
+const graphics = {
+  ...graphicsPreferences(prefs), mobile: device.mobile, shadow: prefs.shadow, resolution: prefs.resolution,
+  quality: governor.reset(prefs.quality), preset: prefs.quality, adaptive: prefs.adaptive,
+}
+graphics.bufferQuality = buffer.quality(graphics)
 const newMage = () => (prefs.appearance === 'woman' ? 'woman' : 'man')
 const state = { panel: '', world: null, me: 'me', code: '', loading: false, view: null }
 const self = () => state.world?.players[state.me]
@@ -270,11 +279,16 @@ function toast(title, desc = '', delay = 2900) {
   show('#toast', true)
   noticeTimer = setTimeout(() => show('#toast', false), delay)
 }
-function updateGraphics(quality = governor.reset(prefs.quality)) {
-  if (graphics.quality === quality && graphics.shadow === prefs.shadow && graphics.resolution === prefs.resolution) return
-  graphics.shadow = prefs.shadow
-  graphics.resolution = prefs.resolution
-  graphics.quality = quality
+function updateGraphics(quality) {
+  if (quality == null) {
+    quality = governor.reset(prefs.quality)
+    buffer.reset()
+  }
+  if (quality !== graphics.quality || graphics.priority !== (prefs.priority ?? 'auto')) buffer.reset()
+  Object.assign(graphics, graphicsPreferences(prefs), {
+    quality, preset: prefs.quality, adaptive: prefs.adaptive, shadow: prefs.shadow, resolution: prefs.resolution,
+  })
+  graphics.bufferQuality = buffer.quality(graphics)
   state.view?.resize()
 }
 function volume(n, sync = true) {
@@ -430,7 +444,8 @@ function settingsBody() {
     `<label>${tr('game.adaptiveResolution')} <input type="checkbox" id="adaptive" ` +
     (prefs.adaptive ? 'checked' : '') +
     `></label><small>${tr('game.reduceRenderingWorkDuringSlowdownsAnd')}</small>` +
-    (device.mobile ? `<small>${tr('game.lowStartup')}</small>` : '') +
+    (device.mobile ? `<small class="graphicsNote">${tr('game.lowStartup')}</small>` : '') +
+    detailControls(graphics) +
     recentFrames() +
     '<small id="clientBuild">' + tr('game.buildInfo', clientBuild(navigator.userAgent)) +
     (revision ? ' · ' + revision : '') + '</small>' +
@@ -1020,6 +1035,11 @@ function open(key, returnTo = '') {
   }
   if (key === 'settings') {
     touch?.mount(panel)
+    const adaptivePriority = mountDetailControls(panel, graphics, (key, value) => {
+      prefs[key] = value
+      updateGraphics(graphics.quality)
+      save('settings', prefs)
+    })
     $('#volume').oninput = (e) => volume(+e.target.value)
     $('#quality').onchange = (e) => {
       prefs.quality = +e.target.value
@@ -1037,6 +1057,7 @@ function open(key, returnTo = '') {
     if ($('#adaptive'))
       $('#adaptive').onchange = (e) => {
         prefs.adaptive = e.target.checked
+        adaptivePriority(prefs.adaptive)
         updateGraphics()
         save('settings', prefs)
       }
@@ -1797,6 +1818,7 @@ document.addEventListener('visibilitychange', () => {
     performanceReport.sample(0, false)
     persist()
     governor.sample(0)
+    buffer.sample(0, graphics)
     if (!online() && !state.panel) open('pause')
     control.reset()
   }
@@ -2150,10 +2172,12 @@ function frame(now) {
   if (document.hidden) return
   control.pollPad(dt)
   if (!state.world || state.loading) return
+  const began = performance.now()
   performanceReport.sample(now, !state.panel)
   if (prefs.adaptive && !state.panel) {
     const next = governor.sample(elapsed)
     if (next !== undefined) updateGraphics(next)
+    else if (buffer.sample(elapsed, graphics)) updateGraphics(graphics.quality)
   }
   if (now - checkpoint > 2500) {
     persist()
@@ -2191,6 +2215,7 @@ function frame(now) {
     lastHudWorld = state.world
     hudAt = now
   }
+  if (!state.panel) performanceReport.submitted(performance.now() - began, state.view.renderInfo)
 }
 let lastHudWorld, preparing, hudAt = 0
 requestAnimationFrame(frame)

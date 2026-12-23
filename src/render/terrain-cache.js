@@ -24,7 +24,7 @@ export function terrainCache(makeTile, dispose, waystones = [], prepareTile) {
   let previousZ = Infinity
   let work
   const staged = new Map()
-  // Keep the worker a few tiles ahead. Four raw tiles take ~347 KiB.
+  // Four raw tiles take ~347 KiB plus at most 166 KiB of compact indices.
   // Only an entry still owned by this plan can supply a future mesh.
   function prefetch() {
     if (!prepareTile) return

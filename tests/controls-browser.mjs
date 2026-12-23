@@ -120,6 +120,10 @@ async function tabletControls(page) {
   await page.waitForSelector('#heroName')
   await page.tap('[data-do=pause]')
   await page.tap('#panel [data-do=settings]')
+  await page.tap('#visualDetail summary')
+  assert.equal(await page.inputValue('#detail-weather'), 'minimal')
+  assert.equal(await page.inputValue('#detail-priority'), 'sharp')
+  assert.equal(await page.isDisabled('#detail-priority'), true)
   await tap('[data-reset-layout]')
   assert.deepEqual(await order(), defaults)
   assert.equal(await page.locator('#actions').getAttribute('data-layout'), 'compact')
@@ -218,9 +222,18 @@ async function tour(touch) {
   await page.click('#panel [data-do="settings"]')
   await page.waitForSelector('#frameReport')
   assert.match(await page.innerText('#frameReport'), /fps .*longest frame .* px/)
+  assert.match(await page.innerText('#frameReport'), /Weather effects .*k triangles .*draws .*game loop .* ms/)
   assert.equal(await page.locator('#frameReport').evaluate(el => getComputedStyle(el).display), 'block')
   assert.equal(await page.isChecked('#adaptive'), true)
+  await page.click('#visualDetail summary')
+  const choices = { weather:'minimal', scenery:'light', characters:'full', priority:'sharp' }
+  for (const [key, value] of Object.entries(choices)) {
+    const id = '#detail-' + key
+    assert.equal(await page.inputValue(id), 'auto')
+    await page.selectOption(id, value)
+  }
   await page.uncheck('#adaptive')
+  assert.equal(await page.isDisabled('#detail-priority'), true)
   for (const [quality, limit] of [
     ['1.25', touch ? 2100000 : 3200000],
     ['0.75', touch ? 810000 : 1180000],
@@ -243,6 +256,7 @@ async function tour(touch) {
   const saved = await page.evaluate(() => JSON.parse(localStorage.getItem('dd.settings')))
   assert.equal(saved.adaptive, false)
   assert.equal(saved.quality, 1)
+  for (const [key, value] of Object.entries(choices)) assert.equal(saved[key], value)
   await page.close()
 }
 try {

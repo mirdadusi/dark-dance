@@ -13,8 +13,8 @@ import { WAYPOINTS, VILLAGES, interiorAt } from '../world/places.js'
 import { terrainCache } from './terrain-cache.js'
 import { finishNow, runSlices } from './slices.js'
 import { waystones } from './world/waystones.js'
-import { lightBudget } from './frame-budget.js'
-import { sceneryFrustum, stageVisibility } from './world/visibility.js'
+import { lightBudget, sceneryQuality, weatherQuality } from './frame-budget.js'
+import { compactDrum, detailRanges, lightScenery, sceneryFrustum, stageVisibility } from './world/visibility.js'
 
 const { sin, cos, PI, abs } = Math,
   TAU = 2 * PI
@@ -158,7 +158,7 @@ function* landscape(scene, sky, warm, settings) {
   })
   const wind = { value: 0 }
   const age = { value: patina() }
-  const weather = { value: new T.Vector2() }
+  const weather = { value: new T.Vector3() }
   ground.onBeforeCompile = (s) => {
     s.uniforms.veil = age
     s.uniforms.wind = wind
@@ -169,7 +169,7 @@ function* landscape(scene, sky, warm, settings) {
       'attribute vec4 terrain; varying vec4 vBlend;\n' +
       s.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n vBlend=terrain;')
     s.fragmentShader =
-      'varying vec4 vBlend;uniform sampler2D dirt,soil,veil;uniform float wind; uniform vec2 weather;\n' +
+      'varying vec4 vBlend;uniform sampler2D dirt,soil,veil;uniform float wind; uniform vec3 weather;\n' +
       s.fragmentShader
         .replace(
           '#include <map_fragment>',
@@ -240,7 +240,7 @@ function* landscape(scene, sky, warm, settings) {
       second.xy=second.xy*turn;
       vec3 n=mix(texture2D(normalMap,vNormalMapUv).xyz*2.-1.,mix(first,second,sediment),path);
       n.xy*=normalScale*(1.-.43*moisture)*(1.-snow*.51);
-      if(film>.01){
+      if(weather.z>0. && film>.01){
         // Downward impacts expand as rings in metre-scaled coordinates.
         vec2 cell=vMapUv*10.;
         vec3 delta=texture2D(veil,(floor(cell)+.5)/256.).bgr;
@@ -266,7 +266,7 @@ function* landscape(scene, sky, warm, settings) {
   // heights, UVs and road weights. Only the local patch reaches the GPU.
   const tiles = new Map()
   function* makeTile(i, j, prepared) {
-    const data = prepared ?? (yield* terrainData(i, j))
+    const data = prepared ?? (yield* terrainData(i, j, !!settings))
     const g = new T.BufferGeometry()
     g.setIndex(new T.BufferAttribute(terrainIndices(), 1))
     g.setAttribute('position', new T.BufferAttribute(data.position, 3))
@@ -276,10 +276,10 @@ function* landscape(scene, sky, warm, settings) {
     const floor = new T.Mesh(g, ground)
     floor.receiveShadow = true
     flowing.mesh(floor)
-    if (settings?.mobile) {
-      // Rows of the high-resolution terrain retain their original seams,
-      // road UVs, shore geometry and collision heights at every quality.
-      tiles.set(floor, yield* stageVisibility(g, floor.position))
+    if (settings) {
+      // Water and world queries always use full-resolution heights. Keep
+      // alternate indices with the tile until the cache evicts it.
+      tiles.set(floor, detailRanges(g, data.low, data.light))
     }
     scene.add(floor)
     return floor
@@ -292,13 +292,15 @@ function* landscape(scene, sky, warm, settings) {
   }, WAYPOINTS.slice(0, 1 + VILLAGES.length), prepareOnDevice)
   const flowing = surfaceCurrent(soil, wind, age, sky)
   const falls = cataracts(scene, surface, glyph, halo, wind, age, warm)
-  function update(x, z, t, air, frustum) {
+  function update(x, z, t, air) {
     weather.value.set(
       air.kind === 'storm' ? air.intensity : air.kind === 'rain' ? 0.86 * air.intensity : 0,
       air.kind === 'snow' ? air.intensity : 0,
+      weatherQuality(settings) === 'minimal' ? 0 : 1,
     )
     movePatch(x, z)
-    for (const [floor, cull] of tiles) if (floor.visible) cull(frustum)
+    const quality = sceneryQuality(settings)
+    for (const [floor, select] of tiles) if (floor.visible) select(quality)
     guide(x, z, t)
     wind.value = t
     falls(x, z, t)
@@ -383,9 +385,24 @@ function* ruins(scene, settings) {
   // Keep the cylinder indices and weld the rounded template once. Each
   // block still gets its own tint and UVs, with shared corners per block.
   const bevel = mergeVertices(new RoundedBoxGeometry(1, 1, 1, 1, 0.18))
+  // Each rounded face is a 3x3 quad grid. Keep the centre quad and
+  // bridge its edges directly to the four shared outside corners.
+  const compact = new WeakMap()
+  const simpleBlock = []
+  for (const { start } of bevel.groups) {
+    const face = bevel.index.array.subarray(start, start + 54)
+    const outside = [face[0], face[37], face[52], face[14]]
+    const inside = [face[24], face[25], face[28], face[26]]
+    simpleBlock.push(...face.subarray(24, 30))
+    for (let i = 0; i < 4; i++) {
+      const j = (i + 1) % 4
+      simpleBlock.push(outside[i], outside[j], inside[j], outside[i], inside[j], inside[i])
+    }
+  }
   function block(x, y, z, w, h, d, c = 0xa7a192, angle = 0, tilt = 0) {
     const radius = Math.min(w, h, d, 0.27) * 0.18
     const g = new T.BufferGeometry().copy(bevel)
+    if (settings) compact.set(g, simpleBlock)
     const { position, normal } = g.attributes
     for (let i = 0; i < position.count; i++) {
       position.setXYZ(
@@ -401,7 +418,10 @@ function* ruins(scene, settings) {
   function drum(x, y, z, a, b, h, n = 12, c = 0xc4bda9, mat = stone) {
     const key = [a, b, h, n].join(',')
     if (!drums.has(key)) drums.set(key, new T.CylinderGeometry(a, b, h, n))
-    part(mat, new T.BufferGeometry().copy(drums.get(key)), x, y, z, c)
+    const template = drums.get(key)
+    const g = new T.BufferGeometry().copy(template)
+    if (settings) compact.set(g, compactDrum(template))
+    part(mat, g, x, y, z, c)
   }
   function* flush(x, z) {
     const group = new T.Group()
@@ -411,9 +431,17 @@ function* ruins(scene, settings) {
       const item = new T.Mesh(combined, mat)
       item.castShadow = item.receiveShadow = true
       group.add(item)
+      if (settings && combined.index.count >= 3072) {
+        const count = chunks.reduce((n, g) => n + compact.get(g).length, 0)
+        const low = new combined.index.array.constructor(count)
+        let origin = 0, cursor = 0
+        for (const g of chunks) {
+          for (const i of compact.get(g)) low[cursor++] = origin + i
+          origin += g.attributes.position.count
+        }
+        batches.push(yield* stageVisibility(combined, group.position, low))
+      }
       for (const g of chunks) g.dispose()
-      if (settings?.mobile && combined.index.count >= 3072)
-        batches.push(yield* stageVisibility(combined, group.position))
     }
     parts.clear()
     scene.add(group)
@@ -621,9 +649,10 @@ function* ruins(scene, settings) {
     fireTime(t)
     focus.value.set(x, height(x, z) + 1.08, z)
     const dist = (o) => (o.x - x) ** 2 + (o.z - z) ** 2
+    const reduced = lightScenery(settings)
     for (const o of locations) {
       o.group.visible = dist(o) < 43 * 43
-      if (o.group.visible) for (const cull of o.batches) cull(frustum)
+      if (o.group.visible) for (const cull of o.batches) cull(frustum, reduced)
     }
     // A fixed light pool serves both the ruins and all added architecture.
     // Avoid re-sorting the full world or recompiling materials on entry.
@@ -707,7 +736,7 @@ function* realmSteps(scene, camera, sky, warm, settings) {
     const frustum = view()
     outdoors.visible = interiorAt(x) === -1
     if (outdoors.visible) {
-      land(x, z, t, air, frustum)
+      land(x, z, t, air)
       forest(x, z, t, hunt, air)
     }
     const lamps = buildings(x, z, t, world, hero)

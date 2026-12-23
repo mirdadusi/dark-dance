@@ -1,5 +1,22 @@
 import * as T from 'three'
 import { stream } from '../../world/grove.js'
+import { weatherQuality } from '../frame-budget.js'
+
+// Draw a stable prefix of the same world-space seeds when the tier changes.
+// The weather clock, cloud cover, visibility and encounter warnings stay intact.
+const full = { density: 1, flash: 1, wisps: 15, motes: 480, singleCloudProbe: false }
+const balanced = { ...full, density: 0.71 }
+const desktopLow = { ...full, density: 0.39 }
+const light = { density: 0.15, flash: 0.2, wisps: 5, motes: 144, singleCloudProbe: true }
+const minimal = { density: 0, flash: 0, wisps: 0, motes: 0, singleCloudProbe: true }
+
+export function weatherEffects(settings) {
+  const tier = weatherQuality(settings)
+  if (tier === 'minimal') return minimal
+  if (tier === 'light') return light
+  if (settings.weather === 'full') return full
+  return settings.quality < 1 ? desktopLow : settings.quality === 1 ? balanced : full
+}
 
 // Every drop has a fixed world-space seed. Wrap the volume around the player,
 // so running across a storm or turning the camera never drags the rain along.
@@ -75,16 +92,19 @@ export function precipitation(scene) {
   flakes.renderOrder = 5
   flakes.visible = false
   scene.add(flakes)
-  return (x, z, t, ground, air, quality) => {
+  return (x, z, t, ground, air, quality, effects) => {
     const { kind, intensity, flash } = air
     const rain = kind === 'rain' || kind === 'storm'
-    flakes.visible = (rain || kind === 'snow' || kind === 'blood') && intensity > 0.004
-    if (!flakes.visible) return
+    flakes.visible = effects.density > 0 && (rain || kind === 'snow' || kind === 'blood') && intensity > 0.004
+    if (!flakes.visible) {
+      geometry.instanceCount = 0
+      return
+    }
     const count = kind === 'blood' ? 670 : kind === 'snow' ? 4370 : kind === 'storm' ? capacity : 4000
-    geometry.instanceCount = Math.floor(count * (quality < 1 ? 0.39 : quality === 1 ? 0.71 : 1))
+    geometry.instanceCount = Math.floor(count * effects.density)
     uniforms.eye.value.set(x, ground + 5, z)
     uniforms.clock.value = t
-    uniforms.strength.value = intensity * (kind === 'rain' ? 0.83 : 1) + flash * 0.21
+    uniforms.strength.value = intensity * (kind === 'rain' ? 0.83 : 1) + flash * effects.flash * 0.21
     uniforms.snow.value = Number(kind === 'snow')
     uniforms.ash.value = Number(kind === 'blood')
     uniforms.force.value = Number(kind === 'storm')

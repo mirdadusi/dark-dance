@@ -341,3 +341,34 @@ html[data-startup="error"] #launch .sig {
     margin-bottom: 10px;
   }
 }
+
+#panel .graphicsNote {
+  display: block;
+  margin-top: 6px;
+}
+#panel #visualDetail {
+  margin: 14px 0;
+  border-block: 1px solid #aa8c596b;
+  text-align: left;
+}
+#visualDetail summary {
+  padding: 12px 0;
+  color: #e5cc99;
+  font-size: 17px;
+  cursor: pointer;
+}
+#panel #visualDetail label {
+  margin: 0 0 12px;
+}
+#panel #visualDetail small {
+  display: block;
+  padding-bottom: 14px;
+}
+#panel select[id^="detail-"] {
+  flex: 0 0 54%;
+  max-width: 54%;
+  padding-inline: 5px;
+}
+#panel #detail-priority:disabled {
+  opacity: .6;
+}

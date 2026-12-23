@@ -2,7 +2,7 @@
 
 ## 23 December 2026 · Redmi Pad SE
 
-**Status — awaiting a physical retest.** One tester reported two issues directly to the developer. The exact Android version, WebView version, installed package build, game location and session length were not supplied. The tester described landscape use. There was no matching entry in Play Console's **Testing feedback** inbox when checked.
+**Status — first device measurements received. Playability remains a release blocker.** One tester reported two issues directly to the developer. The original report described landscape use. There was no matching entry in Play Console's **Testing feedback** inbox when checked.
 
 | Report | Response in the hosted game | Evidence still needed |
 |---|---|---|
@@ -22,7 +22,7 @@
 
 **Developer checks.** The game now adapts to recurring stalls on Low, prepares terrain and paths in a worker and keeps movement active during a touch Ultimate. The local spell cue preceded server confirmation in all 60 measured taps in Mac Chromium and WebKit. [Timing, load tests and limitations](../../vault/evidence/responsiveness-032.md) describe this update. Earlier hosted revision `DnSovcCx` cannot be used to verify these changes.
 
-**Update delivered to the web on 23 December 2026.** [The hosted game](https://relax.inspaired.tech/velthrain/) now serves game 0.32.0, web revision `D2On--69`. A fresh online launch picks up the changes in the existing Android app. Two browser checks verified the game and client labels after a reload. [Deployment verification](../../vault/evidence/responsiveness-032.md#deployment-verification).
+**Update delivered to the web on 23 December 2026.** [The hosted game](https://relax.inspaired.tech/velthrain/) first served game 0.32.0 as web revision `D2On--69`. A fresh online launch picks up the changes in the existing Android app. Two browser checks verified the game and client labels after a reload. [Deployment verification](../../vault/evidence/responsiveness-032.md#deployment-verification).
 
 **Android submission on 23 December 2026.** Build 3200 passed signing checks against the previous upload certificate. Play Console showed zero newly excluded phones or tablets. The bundle uses D8 without obfuscation, so there is no mapping file for the optional deobfuscation warning. Google Play reported the update available to existing internal testers and accepted the Alpha update for review at 100% of that test track. The release notes credit tester feedback. Tester lists, countries and production distribution were unchanged. This submission record does not confirm individual installations.
 
@@ -30,10 +30,26 @@ For the Android launch fixes, update in place from [Google Play](https://play.go
 
 On a device with this update, repeat the original failure first. For the sustained check, spend twenty minutes walking through a city, approaching a crowd, entering a dungeon and alternating casts with camera turns. Compare a session launched on Low, one switched to Low during play and one with adaptive resolution. Keep the eight-character revision, active seconds, p95 and p99 frame intervals, number of intervals ≥250 ms and worst gap. If either the launcher or gameplay freezes, record which screen was visible. Keep this item open until the physical tester confirms playability.
 
+### Redmi Pad SE follow-up · web revision `CsOYr1v1`
+
+**Device report, online on Low.** The player reported poor image quality and asked for independent control of weather and detail. The most recent window showed 15 fps, a 150 ms worst frame and a 658 × 395 game buffer. Across 59 seconds of active play the 95th percentile was 117 ms and the 99th approximately 134 ms. Two intervals reached 250 ms, with a maximum of 251 ms. This indicates sustained slow frames as well as intermittent stalls. The route, web revision, app build, Android and WebView versions and other graphics choices are unknown.
+
+**Changes made in response.** Mobile Low automatically softens weather effects. Under sustained load, the client can drop cosmetic precipitation, simplify terrain, trees, masonry and character meshes, and keep the sharper Low resolution while it checks whether the scene now runs smoothly. Players can override weather, terrain, characters and the priority between sharpness and frame rate. Settings reports the active weather tier, triangle and draw counts and game loop time locally. The world clock and danger cues remain active.
+
+**Developer measurements on the Mac.** Chromium 159, Apple M2 Pro, isolated online account, touch viewport 1097 × 659 at 1.75×. This is one way to reproduce the reported buffer size. Each row samples the movement, turn and cast sequence. Actual frame counts and camera paths vary slightly.
+
+| Web revision and configuration | Game buffer | Mean triangles per frame | Mean draws per frame |
+|---|---:|---:|---:|
+| `D2On--69` at fixed 0.60 | 658 × 395 | 315,297 | 95 |
+| `CsOYr1v1` at fixed 0.60 | 658 × 395 | 169,083 | 86 |
+| `CsOYr1v1` at 0.75 with reduced scenery and characters, minimal weather | 822 × 494 | 168,419 | 89 |
+
+The matched run submitted 46% fewer triangles. The larger buffer contained 56% more pixels and costs additional shading work. Neither comparison establishes a new Redmi frame rate. Two local passes through ten travel stops covered Rookhaven, the cathedral, the observatory and two dungeons. Chromium and WebKit checked touch controls and saved choices across reloads. [Reproduction steps and measurement limits](../../vault/guide/frame-time.md).
+
 ### Tester follow-up for the hosted version
 
-1. Select **Low**, **100%** resolution, **Automatic** shadows and adaptive resolution. Fully close Velthrain and reopen it online. Keep the existing installation and saved data.
-2. Repeat the original activity first. Then walk and rotate near Sanctuary, cast, enter Rookhaven and return. If possible, play for ten minutes. Open **Menu → Settings** after a slowdown. Record the recent FPS, session count of frames at least 250 ms, longest frame and web revision. A screenshot cropped to these lines is sufficient.
+1. Select **Low**, **100%** resolution, **Automatic** shadows and adaptive resolution. Leave the new controls on **Automatic**. Fully close Velthrain and reopen it online. Keep the existing installation and saved data. Check for `CsOYr1v1`.
+2. Repeat the original route for a minute and take a screenshot of the four timing and rendering lines in **Menu → Settings** and the build code. Record whether movement and image quality improved. If blurry, repeat with **Sharp image**. If still slow, try **Minimal** weather and **Reduced** terrain and character detail, keeping adaptive priority automatic. Start a fresh session to compare percentiles.
 3. Under **Touch controls**, try Compact and Tall. Swap a spell with the potion. Move and cast simultaneously, jump, rotate and relaunch. Check that the player can reach each control comfortably.
 4. Record the follow-up date, model, Android and WebView versions, mode, route, time played, measurements and the tester's assessment. Keep personal details and private messages out of this record. A failed retest keeps the issue open.
 
@@ -51,6 +67,6 @@ Use the [Google Play guidance](https://support.google.com/googleplay/android-dev
 
 **About your production readiness — changes following feedback**
 
-> We reduced graphics work on mobile Low, prepared combat effects before play and added a local frame timing report. We moved spells beside Jump and added three layouts with swappable spell and potion slots. The Redmi Pad SE retest is pending.
+> We moved spells beside Jump and added three layouts with swappable slots. A Redmi Pad SE run on Low still showed 15 fps. We reduced scene geometry and weather effects, added separate detail and sharpness controls and expanded local diagnostics. The next physical retest is pending.
 
 **Readiness decision** remains open. Update it from real tester outcomes and unresolved issues before applying. Automated checks are developer evidence and must be kept separate from participant feedback.

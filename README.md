@@ -6,7 +6,9 @@ Velthrain is a dark fantasy action RPG for the browser, Android and iOS. Explore
 
 ## Performance and responsiveness · 0.32.0
 
-**Updating as a tester** — Close Velthrain completely and reopen it online. The hosted game updates independently of the installed app. Check **Settings** for game 0.32.0 and web revision `D2On--69`. For the Android launch fixes, use **Update** on the [Google Play listing](https://play.google.com/store/apps/details?id=tech.inspaired.velthrain) when available to your enrolled account. Keep the existing installation and stay in your current test.
+**Updating as a tester** — Close Velthrain completely and reopen it online. The hosted game updates independently of the installed app. Check **Settings** for game 0.32.0 and web revision `CsOYr1v1`. For the Android launch fixes, use **Update** on the [Google Play listing](https://play.google.com/store/apps/details?id=tech.inspaired.velthrain) when available to your enrolled account. Keep the existing installation and stay in your current test.
+
+On a slower tablet, start with **Low**, **100%** resolution and **Adaptive resolution** on. **Weather effects** lets you reduce rain, snow, flashes and mist separately. In **Scene detail and performance**, choose **Reduced** for terrain or characters. If the picture looks blurry, try **Sharp image** under **Adaptive priority**. It keeps more pixels on screen and can cost frames. [Tablet testing notes](mobile/play/closed-test-feedback.md) explain how to compare runs.
 
 Move and cast while holding the tablet in landscape. **Settings → Touch controls** lets you place spells next to Jump. The mage starts walking and raising the staff immediately online. The server confirms movement and decides spell costs, hits and rewards. Short network interruptions trigger a limited attempt to rejoin.
 

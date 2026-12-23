@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import { Worker } from 'node:worker_threads'
 import { once } from 'node:events'
 import { PlaneGeometry, MathUtils } from 'three'
-import { terrainIndices } from '../src/render/terrain-data.js'
+import { terrainDetail, terrainIndices } from '../src/render/terrain-data.js'
 import { terrainCache } from '../src/render/terrain-cache.js'
 import { worldJobs } from '../src/client/world-jobs.js'
 import { prepareWorldJob } from '../src/client/world-preparation.js'
@@ -34,6 +34,8 @@ test('Terrain buffers retain the previous plane topology, shading, UVs and road 
     }
     g.computeVertexNormals()
     assert.deepEqual(terrainIndices(), g.index.array)
+    assert.deepEqual(data.low, new Uint16Array(terrainDetail(data.position, 2)))
+    assert.deepEqual(data.light, new Uint16Array(terrainDetail(data.position, 3)))
     assert.deepEqual(data.terrain, weights)
     for (const key of ['position', 'normal', 'uv']) assert.deepEqual(data[key], g.attributes[key].array)
   }
@@ -46,6 +48,7 @@ test('A real worker transfers tile buffers and returns only the requested guide 
     import { parentPort } from 'node:worker_threads'
     globalThis.self = {
       postMessage(data, transfer) {
+        if (data.result.low && transfer.length !== 6) throw Error('Missing terrain detail transfers')
         parentPort.postMessage(data, transfer)
         if (transfer.some(b => b.byteLength)) throw Error('Vertex arrays were copied')
       }

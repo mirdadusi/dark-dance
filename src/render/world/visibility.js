@@ -1,8 +1,48 @@
-import { Box3, DynamicDrawUsage, Frustum, Matrix4, Vector3 } from 'three'
-import { shadowSize } from '../frame-budget.js'
+import { Box3, BufferAttribute, DynamicDrawUsage, Frustum, Matrix4, Vector3 } from 'three'
+import { sceneryQuality, shadowSize } from '../frame-budget.js'
 
 export function lightScenery(settings) {
-  return settings?.mobile && settings.quality <= 0.75
+  return sceneryQuality(settings) <= 0.75
+}
+
+// Keep alternate topologies in the same index buffer. A live detail
+// change only moves the draw range, without rebaking or uploading vertices.
+export function detailRanges(geometry, low, light) {
+  const full = geometry.index.array
+  const index = new full.constructor(full.length + low.length + light.length)
+  index.set(full)
+  index.set(low, full.length)
+  index.set(light, full.length + low.length)
+  geometry.setIndex(new BufferAttribute(index, 1))
+  const originalCount = full.length, lowCount = low.length, lightCount = light.length
+  geometry.setDrawRange(0, originalCount)
+  return (quality) => {
+    if (quality < 0.75) geometry.setDrawRange(originalCount + lowCount, lightCount)
+    else if (quality === 0.75) geometry.setDrawRange(originalCount, lowCount)
+    else geometry.setDrawRange(0, originalCount)
+  }
+}
+
+// Wall piers, pipes and column drums use a single-height Three.js
+// cylinder. Keep the top, bottom and caps on the same angular samples,
+// including the duplicate UV seam. Reuse each primitive's template.
+const drums = new WeakMap()
+export function compactDrum(geometry) {
+  const { radiusTop, radiusBottom, radialSegments: n } = geometry.parameters
+  if (n < 8) return geometry.index.array
+  if (drums.has(geometry)) return drums.get(geometry)
+  const index = []
+  const count = Math.max(5, Math.ceil(n / 2))
+  const row = n + 1
+  const top = 2 * row
+  const bottom = top + (radiusTop ? n + row : 0)
+  for (let i = 0; i < count; ++i) {
+    const a = Math.round(i * n / count), b = Math.round((i + 1) * n / count)
+    if (radiusTop) index.push(a, row + a, b, top + n + a, top + n + b, top)
+    if (radiusBottom) index.push(row + a, row + b, b, bottom + n + b, bottom + n + a, bottom)
+  }
+  drums.set(geometry, index)
+  return index
 }
 
 // A custom shadow map can see casters outside the player's camera. In that
@@ -11,7 +51,7 @@ export function sceneryFrustum(camera, settings) {
   const frustum = new Frustum()
   const matrix = new Matrix4()
   return () => {
-    if (!camera || !lightScenery(settings) || shadowSize(settings.quality, true, settings.shadow)) return null
+    if (!camera || !lightScenery(settings) || shadowSize(settings.quality, settings.mobile, settings.shadow)) return null
     return frustum.setFromProjectionMatrix(matrix.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse))
   }
 }
@@ -20,32 +60,52 @@ export function sceneryFrustum(camera, settings) {
 // and all its vertices, but submit only the runs that touch the camera. The
 // builders append nearby parts together, so no spatial sort is necessary.
 // Only static, unrotated batches use this. Bounds are in world coordinates.
-export function* stageVisibility(geometry, offset) {
+export function* stageVisibility(geometry, offset, compact) {
   const index = geometry.index
+  const source = compact ?? index.array
+  const length = source.length
   const position = geometry.attributes.position
   const point = new Vector3()
   const runs = []
-  const stride = 128 * 3
-  for (let start = 0; start < index.count; start += stride) {
+  const stride = (geometry.attributes.plot ? 48 : 128) * 3
+  for (let start = 0; start < length; start += stride) {
     if (runs.length && runs.length % 8 === 0) yield
-    const end = Math.min(start + stride, index.count)
+    const end = Math.min(start + stride, length)
     const box = new Box3()
     for (let i = start; i < end; i++) {
-      box.expandByPoint(point.fromBufferAttribute(position, index.array[i]))
+      box.expandByPoint(point.fromBufferAttribute(position, source[i]))
     }
     box.translate(offset).expandByScalar(0.1)
     runs.push({ box, visible: true })
   }
   index.setUsage(DynamicDrawUsage)
-  let original
+  let original, full
   function upload(count) {
     index.clearUpdateRanges()
     index.addUpdateRange(0, count)
     index.needsUpdate = true
   }
-  return (frustum) => {
-    if (!frustum && geometry.drawRange.count >= index.count) return
+  return (frustum, reduced = Boolean(frustum)) => {
     let changed = false, first = -1, last = -1, split = false
+    // Keep the full topology on the CPU only while its GPU storage is
+    // being reused for the smaller mesh. Shadow overrides still select
+    // the smaller topology but need all of its off-camera casters.
+    if (compact) {
+      if (!reduced) {
+        if (full) {
+          index.array.set(full)
+          geometry.setDrawRange(0, index.count)
+          upload(index.count)
+          full = null
+        }
+        return
+      }
+      if (!full) {
+        full = index.array.slice()
+        original = compact
+        changed = true
+      }
+    } else if (!frustum && geometry.drawRange.count >= index.count) return
     for (let i = 0; i < runs.length; i++) {
       const run = runs[i]
       const visible = !frustum || frustum.intersectsBox(run.box)
@@ -60,25 +120,25 @@ export function* stageVisibility(geometry, offset) {
       }
     }
     if (!changed) return
-    // Terrain rows and many facades typically occupy one contiguous
+    // Rooms and many facades typically occupy one contiguous
     // range. Moving its endpoints needs no copying or GPU uploads.
     if (first < 0) return geometry.setDrawRange(0, 0)
     if (!split) {
       if (original) {
         index.array.set(original)
         original = null
-        upload(index.count)
+        upload(length)
       }
       const start = first * stride
-      return geometry.setDrawRange(start, Math.min(index.count, (last + 1) * stride) - start)
+      return geometry.setDrawRange(start, Math.min(length, (last + 1) * stride) - start)
     }
-    original ??= index.array.slice()
+    original ??= compact ?? index.array.slice()
     let count = 0
     for (let i = first; i <= last; i++) {
       if (!runs[i].visible) continue
       const start = i * stride
       while (runs[i + 1]?.visible) i++
-      const end = Math.min((i + 1) * stride, index.count)
+      const end = Math.min((i + 1) * stride, length)
       index.array.set(original.subarray(start, end), count)
       count += end - start
     }

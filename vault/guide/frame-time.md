@@ -11,7 +11,9 @@ A display refreshing 60 times a second has about 16.7 ms between pictures. A sin
 
 ## Reproduce the problem
 
-In a fresh local profile join the shared realm and stand at the starting point. Turn the camera all the way around, walk in a straight line and cast a spell. Repeat once. Open **Menu → Settings**. The recent-play line reports the preceding five seconds of play, the slowest interval and current 3D buffer size. A very short session needs half a second of samples first. Pauses and background intervals are excluded. [The sampler](../../src/client/frame-report.js) keeps up to 1,200 durations in memory and sends nothing. Compare the same camera path with adaptive resolution off before attributing an improvement to a faster shader.
+In a fresh local profile join the shared realm and stand at the starting point. Turn the camera all the way around, walk in a straight line and cast a spell. Repeat once. Open **Menu → Settings**. The first line reports up to five seconds of play, the slowest interval in that window and the current 3D buffer size. A very short session needs half a second of samples first. Pauses and background intervals are excluded. [The sampler](../../src/client/frame-report.js) keeps up to 1,200 durations in memory and sends nothing. Compare the same camera path with adaptive resolution off before attributing an improvement to a faster shader.
+
+The last line identifies the active weather effects and averages the last 60 submitted frames. A triangle is one face handed to WebGL. Each draw is a request to render a batch of geometry. Shadows and film passes count too. The game loop time spans the update and draw submission, including any waits inside the graphics driver. GPU work can finish later. For example, 15 fps means around 67 ms between frames. If the loop reports 8 ms, the gap alone cannot tell you whether the device was waiting for the GPU, the compositor or something else. Keep the route, camera, thermal conditions and other controls constant and change one variable at a time.
 
 The second line counts gameplay frame intervals of at least 250 ms and reports the longest interval since entering the world. That count survives opening Settings and resets on the next entry. The eight-character code next to the client version identifies the hosted build. The third line reports active play seconds and p95 and p99 frame intervals. A p95 of 33 ms means 95% of the sampled intervals rounded to 33 ms or less. A fixed 4 KiB histogram groups intervals of 1,023 ms or longer together. Check the maximum and freeze count too, because rare pauses can fall outside both percentiles. For an Android report, collect all three lines with the steps in the [closed-test record](../../mobile/play/closed-test-feedback.md). Avoid screenshots of account details or chat.
 
@@ -24,6 +26,8 @@ npm run profile:frames -- mac
 npm run profile:frames -- tablet
 npm run profile:frames -- phone
 FIXED_QUALITY=0.75 node tests/frame-profile.mjs landscape
+FIXED_QUALITY=0.6 node tests/frame-profile.mjs compact
+FIXED_QUALITY=0.75 LIGHT_SCENE=1 node tests/frame-profile.mjs compact
 FIXED_QUALITY=0.75 ROUNDS=2 node tests/travel-profile.mjs landscape
 node tests/controls-browser.mjs
 node tests/cache-browser.mjs
@@ -50,7 +54,7 @@ The [simulation](../../src/core/sim.js) on the [server clock](../../src/server/r
 
 With [DD-070](../requirements/DD-070-responsiveness.md), the local mage and camera can move ahead of the last confirmed sample. [Prediction](../../src/client/prediction.js) replays up to 32 unacknowledged movement samples through the same walking and collision function as the server. It stops projecting after 300 ms. Small corrections ease out over 85 ms. A teleport, death or long gap clears the old path. The acknowledgement travels only to the sender. A spell press can start the staff gesture and button cue. Only a confirmed event releases a spell. A refusal clears the gesture. Use the same presentation time for horizontal motion and the height of a jump or projectile.
 
-[World preparation](../../src/client/world-jobs.js) moves numerical terrain and route work to a module worker when available. The scene and WebGL objects stay on the main thread. If the job is stale, its answer must never replace a newer route. Compare time spent dispatching work with elapsed time until results arrive in the [verification report](../evidence/responsiveness-032.md).
+[World preparation](../../src/client/world-jobs.js) moves numerical terrain and route work to a module worker when available. The scene and WebGL objects stay on the main thread. Each prepared tile transfers four vertex attributes and two index arrays. The [simplifier](../../src/render/terrain-data.js) preserves every sample along tile boundaries and retains the fine grid by water and steep relief. This avoids visible cracks when neighbours arrive at different times. The worker and the sliced fallback use identical code. If a job is stale, its answer must never replace a newer route. Compare time spent dispatching work with elapsed time until results arrive in the [verification report](../evidence/responsiveness-032.md).
 
 ### Spend the frame where it shows
 
@@ -67,6 +71,19 @@ With [DD-070](../requirements/DD-070-responsiveness.md), the local mage and came
 Adaptive resolution defaults on. Two seconds of samples can lower a tier below 43 fps at Balanced and above, below 32 at Low, or after four frames over 50 ms. A steady 30 Hz cap can hold Balanced or Low. Repeated 250–2,000 ms gaps can force a further step down even on Low. A lone interruption cannot cause this change. Allow three seconds to settle after a change. Four consecutive smooth windows at 54 fps or higher allow a step back up to the saved ceiling. A background gap resets the sample window. The desktop film pass retains its HDR targets while resizing within High. The mobile path renders directly. Size changes coalesce into the next animation frame.
 
 Three consecutive frames longer than 250 ms and at most two seconds can lower one step even during the warm-up interval. Hiding the game clears that count. On mobile Low, the label canvas uses at most one pixel per CSS pixel, the HUD refreshes roughly 15 times a second between events and the map refreshes at most once per 150 ms. Game input and combat still use their original clocks.
+
+### Keeping the image readable on a tablet
+
+The [graphics controls](../../src/client/graphics-settings.js) save four independent choices on this device. Changing one takes effect on returning to play. No choice changes the shared weather clock, collision, attack ranges or quest visibility.
+
+| Choice | What to check |
+|---|---|
+| Weather effects | On mobile Low, Automatic uses Reduced. In a strong storm that permits 780 raindrops and softer flashes. Minimal suppresses cosmetic precipitation, lightning, ground ripples and drifting mist. Wet surfaces, changing light and encounter warnings remain. |
+| Terrain and plants | Reduced draws fewer triangles on tiles, trees and buildings. Full restores their original index ranges. Collision still follows the same world data. |
+| Character detail | Reduced uses [fewer faces](../../src/render/actors/patch-index.js) from each supported skin while reusing the existing skeleton, fabric coordinates, armour and animation. A close portrait can keep the original mesh at the same time. |
+| Adaptive priority | With adaptive resolution on, Sharp image keeps the resolution of the selected preset. Frame rate lets resolution drop with the scene tier. Automatic uses the extra test below on mobile. |
+
+When [the governor](../../src/client/mobile-runtime.js) reaches 0.60, Automatic simplifies the scene first and initially keeps the Low 0.75 pixel scale. A [second check](../../src/render/frame-budget.js) allows 0.60 pixels after two seconds below 27 fps. Three consecutive two-second windows of at least 44 fps restore the sharper buffer. The ordinary governor still controls the scene tier. The `compact` profile models a 1097 × 659 CSS viewport that yields 658 × 395 at 0.60. The second compact command holds geometry and weather at their lightest settings and requests 822 × 494. This is a repeatable comparison on the host GPU. Only a physical tablet run can establish playability.
 
 For a fair comparison, select the preset before entering and restart the app between runs. WebGL chooses multisampling at context creation. Mobile Low and Balanced start without it. A Low launch also uses two local fire lights and one missile light, plus the staff. [Startup uploads](../../src/render/loading.js) request 512 × 512 copies of common 1K surface maps on supported browsers, preserving face textures and the original files in the download cache. These choices last for the renderer's lifetime. [Outfits](../../src/render/actors/actors.js) retain the detail level they were built with until the rig is recreated.
 

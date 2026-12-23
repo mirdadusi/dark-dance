@@ -14,7 +14,7 @@ import * as T from 'three'
 import { SITES } from '../world/land.js'
 import { interiorAt, INTERIORS } from '../world/places.js'
 import { floorAt } from '../expeditions/abyss/abyss-plan.js'
-import { precipitation } from './world/squall.js'
+import { precipitation, weatherEffects } from './world/squall.js'
 import { lightshafts } from './lightshafts.js'
 import { skyCycle } from './sky-cycle.js'
 
@@ -32,7 +32,7 @@ export function orientKey(scene, key, light) {
 // The forest, river, graveyard and windward pass share a continuous sky.
 // Light and shadows follow the shared world clock. The mist drifts on the
 // local animation clock so network updates never make it jump.
-export function atmosphere(scene, key, sky, dust) {
+export function atmosphere(scene, key, sky, dust, settings = {}) {
   const amberMist = new T.Color(0x98633e),
     emberMist = new T.Color(0x8c4438),
     peat = new T.Color(0x356760)
@@ -113,9 +113,15 @@ export function atmosphere(scene, key, sky, dust) {
     const ridge = othrysZone(x)
     const grove = mirethZone(x)
     const room = ridge === 0 || grove === 0 || steppe === 0 || plateau === 0 || gorge === 0 || riverZone === 0 || north === 0 || onEirn(x) || desert === 0 ? -1 : interiorAt(x)
-    particles(x, z, t, ground, room < 0 ? air : { kind: 'clear', intensity: 0 }, quality)
+    const effects = weatherEffects(settings)
+    const lightning = air.flash * effects.flash
+    particles(x, z, t, ground, room < 0 ? air : { kind: 'clear', intensity: 0 }, quality, effects)
     beams(x, z, t, room, quality)
-    dust.visible = room >= 0 || !['rain', 'storm', 'snow', 'blood'].includes(air.kind)
+    // The spore fall forecasts Mireth's fog hazards even on Minimal.
+    const motes = grove === 0 && (air.warning || air.spores > 0) ? 480 : effects.motes
+    dust.visible = motes > 0 && (room >= 0 || !['rain', 'storm', 'snow', 'blood'].includes(air.kind))
+    dust.geometry.setDrawRange(0, motes)
+    for (let i = effects.wisps; i < layers.length; i++) layers[i].visible = false
     if (room >= 0) {
       scene.environmentIntensity = ridge > 0 || grove > 0 || steppe > 0 || plateau > 0 || gorge > 0 || riverZone > 0 || north > 0 || desert > 0 ? 0.29 : 0.165
       scene.environmentRotation.y = 0
@@ -158,7 +164,8 @@ export function atmosphere(scene, key, sky, dust) {
       dust.material.opacity = 0.81
       dust.material.color.setHex(room === 3 || arena ? 0xff7c1c : hue)
       dust.material.size = room === 3 ? 0.154 : 0.126
-      for (const [i, o] of layers.entries()) {
+      for (let i = 0; i < effects.wisps; i++) {
+        const o = layers[i]
         const dx = wrap(i * 9.217 + t * 0.29 - x, 36)
         const dz = wrap(i * 3.37 + Math.sin(t * 0.09 + i) - z, 24) - 4
         const d = Math.hypot(dx, dz)
@@ -223,7 +230,7 @@ export function atmosphere(scene, key, sky, dust) {
     sky.color.lerp(bloodHaze, dusk * 0.63).lerp(cloudLight, 0.31 * cloud)
     // Direct light diffuses through overcast. Let the underside of armour
     // pick up warm soil, cool snow, or the olive of the fen as the hero moves.
-    sky.intensity += cloud * 0.32 + icefall * 0.11 + air.flash * 2.75
+    sky.intensity += cloud * 0.32 + icefall * 0.11 + lightning * 2.75
     const snowfield = Math.max(zone.ice, pass * 0.74, icefall * 0.69)
     sky.groundColor
       .copy(duskSoil)
@@ -232,7 +239,7 @@ export function atmosphere(scene, key, sky, dust) {
       .lerp(lowSun, 0.14 * twilight + 0.29 * zone.rust)
       .lerp(snowBounce, snowfield)
       .lerp(bloodHaze, 0.29 * dusk)
-    scene.environmentIntensity = 0.21 + day * 0.13 + snowfield * 0.066 - cloud * 0.045 + air.flash * 0.15
+    scene.environmentIntensity = 0.21 + day * 0.13 + snowfield * 0.066 - cloud * 0.045 + lightning * 0.15
     if (north === 0) {
       scene.fog.color.copy(nightMist).lerp(ice, 0.17 + day * 0.53).lerp(horizon, 0.08 * twilight)
       sky.groundColor.copy(snowBounce).lerp(nightMist, 0.68 - day * 0.36)
@@ -302,7 +309,7 @@ export function atmosphere(scene, key, sky, dust) {
     key.color
       .lerp(umbra, dusk * 0.98)
       .lerp(cloudLight, cloud)
-      .lerp(flash, air.flash)
+      .lerp(flash, lightning)
     dust.material.color.copy(frost).lerp(lowSun, twilight).lerp(sparks, cinder)
     // Tiny airborne flecks must not resemble a second luminous disc near
     // the eye. Extinguish the foreground glints altogether at totality.
@@ -313,7 +320,8 @@ export function atmosphere(scene, key, sky, dust) {
       dust.material.opacity=.19+air.spores*(air.warning?.7:.53)
       dust.material.size=.064+.045*air.spores
     }
-    for (const [i, o] of layers.entries()) {
+    for (let i = 0; i < effects.wisps; i++) {
+      const o = layers[i]
       const dx = wrap(i * 9.17 + t * (0.24 + 0.14 * Math.sin(i * 18.6)) - x, 37)
       const dz = wrap(i * 3.47 + Math.sin(t * 0.14 + i) - z, 29) - 5
       const d = Math.hypot(dx, dz)

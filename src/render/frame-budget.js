@@ -27,3 +27,63 @@ export function lightBudget(settings) {
 export function labelScale(width, height, dpr, reduced = false) {
   return Math.min(reduced ? 1 : 2, dpr, Math.sqrt(4_000_000 / Math.max(1, width * height)))
 }
+
+// Resolve overrides from the live device preferences. Never put render
+// settings into a world snapshot, collision rule or climate simulation.
+export function weatherQuality(settings = {}) {
+  const { weather, quality, mobile } = settings
+  if (weather === 'minimal' || weather === 'light' || weather === 'full') return weather
+  return !mobile || !(quality < 1) ? 'full' : quality < 0.75 ? 'minimal' : 'light'
+}
+
+export function sceneryQuality(settings = {}) {
+  if (settings.scenery === 'light') return 0.6
+  if (settings.scenery === 'full') return Math.max(1, settings.quality ?? 1)
+  return settings.mobile ? settings.quality ?? 1 : Math.max(1, settings.quality ?? 1)
+}
+
+export function compactActors(settings = {}) {
+  return settings.characters === 'light' ||
+    (settings.characters !== 'full' && settings.mobile && settings.quality < 0.75)
+}
+
+// At the last adaptive step, first simplify the scene without lowering
+// the number of pixels. Give it a complete window to reach a playable
+// cadence. A single cut or pause should not soften the image.
+export function adaptiveBuffer() {
+  let shrinking = false, elapsed = 0, frames = 0, recovered = 0
+  function reset() {
+    shrinking = false
+    elapsed = frames = recovered = 0
+  }
+  function quality(settings) {
+    if (!settings.adaptive) return settings.quality
+    if (settings.priority === 'sharp') return settings.preset
+    if (settings.priority === 'speed' || !settings.mobile || shrinking) return settings.quality
+    return Math.max(0.75, settings.quality)
+  }
+  function sample(delta, settings) {
+    if (!settings.adaptive || !settings.mobile || settings.quality >= 0.75 ||
+        settings.priority === 'sharp' || settings.priority === 'speed') {
+      reset()
+      return false
+    }
+    if (!(delta > 0) || delta > 2) {
+      elapsed = frames = recovered = 0
+      return false
+    }
+    elapsed += delta
+    frames++
+    if (elapsed < 2) return false
+    const fps = frames / elapsed
+    frames = elapsed = 0
+    recovered = fps >= 44 ? recovered + 1 : 0
+    if ((!shrinking && fps < 27) || (shrinking && recovered >= 3)) {
+      shrinking = !shrinking
+      recovered = 0
+      return true
+    }
+    return false
+  }
+  return { quality, sample, reset }
+}

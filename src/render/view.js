@@ -20,7 +20,7 @@ import { prepareShadows } from './shadow-programs.js'
 import { yieldTurn, textureJobs, finishUploads, stagePrograms, watchAssets } from './loading.js'
 import { prepareVisages, uploadVisages } from './actors/visages.js'
 import { present } from './presentation.js'
-import { shadowClock, shadowSize, labelScale, lightBudget } from './frame-budget.js'
+import { shadowClock, shadowSize, labelScale, lightBudget, compactActors } from './frame-budget.js'
 import { renderScale } from '../client/mobile-runtime.js'
 import { vaultSigns } from '../expeditions/vaults/vault-signs.js'
 import { floors, floorAt } from '../expeditions/abyss/abyss-plan.js'
@@ -134,11 +134,15 @@ const staffTint = new T.Color()
 
 export async function createView(canvas, labels, settings) {
   const reduced = () => settings.mobile && settings.quality < 1
+  const constrained = () => compactActors(settings)
   // WebGL fixes multisampling at context creation. Avoid extra color and
   // depth samples when entering on mobile Low or the adaptive default.
   const renderer = new T.WebGLRenderer({
     canvas, antialias: !settings.mobile || settings.quality > 1, powerPreference: 'high-performance',
   })
+  // Count shadow and film passes with their world frame. Three otherwise
+  // clears the counters before the last full-screen quad on desktop High.
+  renderer.info.autoReset = false
   // Three's development diagnostics synchronize each program with the driver.
   if (import.meta.env?.PROD) renderer.debug.checkShaderErrors = false
   const uploads = textureJobs(renderer, reduced())
@@ -154,6 +158,7 @@ export async function createView(canvas, labels, settings) {
   scene.matrixWorldAutoUpdate = false
   function drawWorld() {
     for (const root of scene.children) if (root.visible) root.updateMatrixWorld()
+    renderer.info.reset()
     lens.render(scene, camera)
   }
   const camera = new T.PerspectiveCamera(39, 1, 0.25, 92)
@@ -236,22 +241,24 @@ export async function createView(canvas, labels, settings) {
     effects = []
   const ray = new T.Raycaster(),
     aimPos = new T.Vector3()
-  let lastWidth, lastHeight, lastDPR, lastQuality, lastShadow, lastScale
+  let lastWidth, lastHeight, lastDPR, lastQuality, lastShadow, lastScale, lastBuffer
   function resize() {
     if (!innerWidth || !innerHeight) return
     if (lastWidth === innerWidth && lastHeight === innerHeight &&
         lastDPR === devicePixelRatio && lastQuality === settings.quality &&
-        lastShadow === settings.shadow && lastScale === settings.resolution) return
+        lastShadow === settings.shadow && lastScale === settings.resolution && lastBuffer === settings.bufferQuality) return
     lastWidth = innerWidth
     lastHeight = innerHeight
     lastDPR = devicePixelRatio
     lastQuality = settings.quality
     lastShadow = settings.shadow
     lastScale = settings.resolution
+    lastBuffer = settings.bufferQuality
     camera.aspect = innerWidth / innerHeight
     camera.updateProjectionMatrix()
-    const ratio = renderScale(settings.quality, innerWidth, innerHeight, devicePixelRatio, settings.mobile, lastScale)
-    renderer.setDrawingBufferSize(innerWidth, innerHeight, ratio)
+    const ratio = renderScale(lastBuffer ?? settings.quality, innerWidth, innerHeight, devicePixelRatio, settings.mobile, lastScale)
+    if (canvas.width !== Math.floor(innerWidth * ratio) || canvas.height !== Math.floor(innerHeight * ratio) ||
+        renderer.getPixelRatio() !== ratio) renderer.setDrawingBufferSize(innerWidth, innerHeight, ratio)
     const side = shadowSize(settings.quality, settings.mobile, lastShadow)
     renderer.shadowMap.enabled = !!side
     if (side !== moon.shadow.mapSize.x) {
@@ -626,7 +633,7 @@ export async function createView(canvas, labels, settings) {
   dust.frustumCulled = false
   scene.add(dust)
   await yieldTurn()
-  const weather = atmosphere(scene, moon, sky, dust)
+  const weather = atmosphere(scene, moon, sky, dust, settings)
   const shadowMat = new T.MeshBasicMaterial({
     map: glowMap,
     color: 0x000108,
@@ -716,7 +723,7 @@ export async function createView(canvas, labels, settings) {
     }
   }
   const residents = [...VILLAGES, ...villagers]
-  const resident = kind => stageResident(kind, { reduced: reduced() })
+  const resident = kind => stageResident(kind, { reduced: reduced(), pressure: constrained })
   const merchants = []
   const stallKind = (v, i) => v.trader ? (i ? 'orin' : 'mara') : v.name.toLowerCase()
   // One partially tailored rig at a time. Prioritise stall keepers while
@@ -967,14 +974,14 @@ export async function createView(canvas, labels, settings) {
   function* stageArrivalActor(p, me, style) {
     if (p.kind) {
       return yield* prepareActor(p.kind, {
-        reduced: reduced(),
+        reduced: reduced(), pressure: constrained,
         hunt: p.hunt, accent: style.accent, dungeon: p.dungeon, wing: p.wing, cave: p.cave,
         rift: p.riftBoss ? p.rift : undefined, abyss: style.abyss, rank: p.rank, variant: style.look.variant,
       })
     }
     const remote = p.id !== me
     const distant = remote && distantMage(at(p.x, p.z))
-    const actor = yield* prepareActor('mage', { ...p, remote, distant, reduced: reduced() }, remote ? undefined : firstMage)
+    const actor = yield* prepareActor('mage', { ...p, remote, distant, reduced: reduced(), pressure: constrained }, remote ? undefined : firstMage)
     if (!remote) firstMage = null
     return actor
   }
@@ -1582,16 +1589,21 @@ export async function createView(canvas, labels, settings) {
       else text(n.str, x + sin(n.start * 8) * 11, y - 13 - f * 39, n.color, 21)
     }
     ctx.globalAlpha = 1
-    for (let i = 0; i < dustPos.count; i++) {
-      const wrap = (v, span) => v - span * Math.floor(v / span + 0.5)
-      dustPos.setXYZ(
-        i,
-        cx + wrap(i * 29.57 + 0.22 * t + sin(t * 0.4 + i) - cx, 38),
-        cy + 4 + wrap(i * 13.7 - t * (room === 3 ? -1.36 : wetland === 0 ? 0.72 + (i % 7) * 0.067 : 0.27), 9),
-        cz + wrap(i * 1.73 + 0.15 * t - cz, 30),
-      )
+    if (dust.visible) {
+      const count = Math.min(dustPos.count, dust.geometry.drawRange.count)
+      for (let i = 0; i < count; i++) {
+        const wrap = (v, span) => v - span * Math.floor(v / span + 0.5)
+        dustPos.setXYZ(
+          i,
+          cx + wrap(i * 29.57 + 0.22 * t + sin(t * 0.4 + i) - cx, 38),
+          cy + 4 + wrap(i * 13.7 - t * (room === 3 ? -1.36 : wetland === 0 ? 0.72 + (i % 7) * 0.067 : 0.27), 9),
+          cz + wrap(i * 1.73 + 0.15 * t - cz, 30),
+        )
+      }
+      dustPos.clearUpdateRanges()
+      dustPos.addUpdateRange(0, count * 3)
+      dustPos.needsUpdate = true
     }
-    dustPos.needsUpdate = true
     if (entranceShot) titleCard(ctx, floor, lord, innerWidth, innerHeight)
     if (renderer.shadowMap.enabled) {
       renderer.shadowMap.needsUpdate = refreshShadow(t, jumped || shadowDirty, settings.quality >= 2)
@@ -1632,7 +1644,7 @@ export async function createView(canvas, labels, settings) {
       const programs = lens.prepare(scene, camera)
       const mage = tiles.then(async () => {
         await yieldTurn()
-        firstMage = await runSlices(prepareActor('mage', { ...spawn, reduced: reduced() }))
+        firstMage = await runSlices(prepareActor('mage', { ...spawn, reduced: reduced(), pressure: constrained }))
         return lens.prepare(scene, camera, firstMage.root)
       })
       await Promise.all([tiles, faces, cave])
@@ -1670,6 +1682,7 @@ export async function createView(canvas, labels, settings) {
       await finishUploads(renderer.getContext())
     },
     render,
+    renderInfo: renderer.info.render,
     aim,
     target,
     get elevation() {

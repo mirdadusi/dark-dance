@@ -5,7 +5,7 @@ import { breakables, REPAIR_SECONDS } from '../../core/breakables.js'
 import { BUILDINGS } from '../../world/houses.js'
 import { lantern } from './village.js'
 import { stageResident } from '../actors/actors.js'
-import { lightScenery } from './visibility.js'
+import { compactActors, sceneryQuality } from '../frame-budget.js'
 import { residentFade } from '../camera.js'
 import { wards } from '../../world/plan.js'
 import { flyingButtresses, lanternTower } from './skyline.js'
@@ -542,7 +542,9 @@ function workingPose(actor, kind) {
 export function streetLife(scene, settings) {
   const actors = []
   const bounds = new Sphere(undefined, 2.5)
-  const stage = (i) => stageResident(streetPeople[i].kind, { reduced: lightScenery(settings) })
+  const pressure = () => compactActors(settings)
+  const stage = (i) => stageResident(streetPeople[i].kind, { reduced: settings?.mobile && settings.quality < 1, pressure })
+  const horizon = () => sceneryQuality(settings) < 0.75 ? 14 ** 2 : 21 ** 2
   // Keep the architecture cache independent of the staggered creation
   // of residents. Hide the whole street in one operation below ground.
   const residents = new Group()
@@ -595,7 +597,10 @@ export function streetLife(scene, settings) {
     }
     residents.visible = true
     // Pace skin creation on arrival, especially after waystone travel.
-    let budget = 1, candidate, nearest = 36 ** 2
+    // Only ambient street performers have a shorter staging horizon.
+    // Quest givers and other interactive villagers use the actor system.
+    const reach = horizon()
+    let budget = 1, candidate, nearest = reach < 21 ** 2 ? 20 ** 2 : 36 ** 2
     const impacts = []
     for (const slot in world.broken) {
       const prop = breakables[slot]
@@ -611,7 +616,7 @@ export function streetLife(scene, settings) {
       // A detached bystander skips animation, skeleton upload and matrix walks.
       bounds.center.set(p.x, 1.1, p.z)
       const visible =
-        !p.resting && distance2 < 21 ** 2 &&
+        !p.resting && distance2 < reach &&
         (!frustum || distance2 <= 4 ** 2 || frustum.intersectsSphere(bounds)) &&
         (p.x - eye.x) ** 2 + (p.z - eye.z) ** 2 + (eye.y - 1) ** 2 > 2.7 ** 2
       if (!visible) {
@@ -667,7 +672,7 @@ export function streetLife(scene, settings) {
         pending = preview?.i === candidate
           ? preview
           : { i: candidate, work: stage(candidate) }
-      if (pending && nearest < 21 ** 2) {
+      if (pending && nearest < reach) {
         const end = performance.now() + 1.25
         do tailor()
         while (pending && performance.now() < end)
@@ -687,7 +692,7 @@ export function streetLife(scene, settings) {
   // visibility and may finish the same job if the player arrives early.
   let preview
   function* prime(x, z, startup = false) {
-    let candidate, nearest = 21 ** 2
+    let candidate, nearest = horizon()
     for (const i of streetPeople.keys()) {
       const p = streetPosition(i, time)
       const distance = (x - p.x) ** 2 + (z - p.z) ** 2

@@ -31,6 +31,8 @@ try {
   const [width, height, deviceScaleFactor] = {
     mac: [1440, 900, 2],
     tablet: [1194, 834, 2],
+    // One CSS viewport consistent with the reported 658 x 395 drawing buffer at 0.6.
+    compact: [1097, 659, 1.75],
     // 1920 × 1200 touch display. This models viewport pressure, not a particular GPU.
     landscape: [1280, 800, 1.5],
     phone: [390, 844, 3],
@@ -47,8 +49,11 @@ try {
     console.error(e.message)
   })
   await page.addInitScript(
-    ({ quality }) => {
-      if (quality) localStorage.setItem('dd.settings', JSON.stringify({ quality, adaptive: false }))
+    ({ quality, reduced }) => {
+      if (quality) localStorage.setItem('dd.settings', JSON.stringify({
+        quality, adaptive: false,
+        ...(reduced ? { weather: 'minimal', scenery: 'light', characters: 'light' } : {}),
+      }))
       let calls = 0,
         tris = 0,
         x,
@@ -124,7 +129,7 @@ try {
       }
       requestAnimationFrame(tick)
     },
-    { quality: +process.env.FIXED_QUALITY || 0 },
+    { quality: +process.env.FIXED_QUALITY || 0, reduced: process.env.LIGHT_SCENE === '1' },
   )
   await page.goto('http://127.0.0.1:' + port + '/')
   await page.waitForSelector('.census.ready')
