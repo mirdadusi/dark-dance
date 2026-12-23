@@ -11,6 +11,15 @@ Open the repository root in VS Code. In **Vaultbench → Projects → Velthrain*
 
 Earlier releases used **Dark Dance**. The [title decision](../evidence/names.md) explains the change. Keep the existing `DD-` requirement numbers and [save locations](../guide/platforms.md) when working from the [Velthrain repository](https://github.com/mirdadusi/velthrain).
 
+**Realm reliability · 0.33.0** has 167 executable examples across 76 requirements. Follow the [release evidence](../evidence/production-033.md) across four areas of work.
+
+| Area | Requirement | Design notes |
+| --- | --- | --- |
+| Realm | [DD-075 · Saved victories](../requirements/DD-075-progress.md) | [Commit order and retries](../design/progress-commit.md) |
+| Engineering | [DD-076 · Server health and recovery](../requirements/DD-076-realm-ops.md) | [Private monitoring and backup](../design/realm-ops.md) |
+| Engineering | [DD-006 · Sustained population](../requirements/DD-006-capacity.md) | [Endurance checks](../design/realm-endurance.md) |
+| Engineering | [DD-050 · Local performance](../requirements/DD-050-displays.md) | [Frame measurements](../guide/frame-time.md) |
+
 **Monster balance and image clarity · 0.32.0 hosted update** covers 160 scenarios across 74 requirements. See the [level 1–100 audit](../evidence/monster-coverage.md), [monster appearance checks](../evidence/monster-render.md) and [tablet and Ultra comparison](../evidence/clarity.md). The [earlier field feedback](../evidence/field-feedback.md) explains the original controls and camera changes. Follow [the development rule](../workflow.md#keep-the-design-current-with-the-game) for every change a player can experience.
 
 | Area | Requirement | Design notes |
@@ -117,5 +126,7 @@ The ferry to Eirn, barge to Orsava and icebreaker to Norrveil are open. Find all
 | Separate puddles from river currents | [DD-072](../requirements/DD-072-puddles.md) |
 | Balance patrols, packs and rift waves | [DD-073](../requirements/DD-073-field-combat.md) |
 | Follow the mage through trees, granite and ruins | [DD-074](../requirements/DD-074-tree-sightlines.md) |
+| Hold rewards until the save succeeds | [DD-075](../requirements/DD-075-progress.md) |
+| Check a stalled realm and verify backups | [DD-076](../requirements/DD-076-realm-ops.md) |
 
 Use the [development guide](../workflow.md) for a change, the [architecture](../design/architecture.md) for boundaries and the [test record](../evidence/hour-without-stars.md) for release decisions.

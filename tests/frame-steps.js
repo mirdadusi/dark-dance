@@ -2,10 +2,40 @@ import assert from 'node:assert/strict'
 import { cacheableAsset } from '../src/server/static-site.js'
 import { wheelZoom } from '../src/client/controls.js'
 import { frameReport } from '../src/client/frame-report.js'
+import { localProfile } from '../src/client/local-profile.js'
 import { present } from '../src/render/presentation.js'
 import { adaptiveBuffer, shadowClock } from '../src/render/frame-budget.js'
 import { adaptiveGraphics, renderScale } from '../src/client/mobile-runtime.js'
 export const frameSteps = {
+  'a player starts the local profiler'(c) {
+    c.profile = localProfile(() => c.clock)
+    c.profile.start()
+  },
+  'a slow frame and world updates straddle a long menu visit'(c) {
+    for (const t of [0, 20, 320, 30320, 30340]) {
+      if (t === 30320) c.profile.pause()
+      c.profile.received(t)
+      const sample = c.profile.frame(t, t)
+      c.clock = t + 2
+      sample.scene()
+      c.clock = t + 7
+      sample.beginDraw(null)
+      c.clock = t + 15
+      sample.endDraw()
+      sample.finish(t + 16)
+    }
+  },
+  'the local breakdown excludes the menu and separates client work from scene preparation and drawing'(c) {
+    const p = c.profile.read()
+    assert.equal(p.elapsedMs, 340)
+    assert.equal(p.hitches250, 1)
+    assert.equal(p.client.mean, 3)
+    assert.equal(p.scene.mean, 5)
+    assert.equal(p.draw.mean, 8)
+    assert.equal(p.updates.p95, 300)
+    assert.equal(p.jitterMs, 280)
+    assert.equal(p.gpu, null)
+  },
   'a tablet using automatic detail at its lowest scene tier'(c) {
     c.gfx = { mobile: true, adaptive: true, quality: 0.6, preset: 0.75, priority: 'auto' }
     c.buffer = adaptiveBuffer()

@@ -1,3 +1,4 @@
+import { pauseNotice } from './progress-commit.js'
 import { mageLook } from '../core/lineage.js'
 // Public characters have a separate admission path. A party code, invite or
 // private mage file can never authenticate a citizen of the shared world.
@@ -98,6 +99,8 @@ export function admitCitizens(capacity = REALM_SIZE) {
     }
     if (peer.ws.readyState !== 1 || (peer.room && (!deleting || peer.hash !== previous)))
       return { error: 'Connection closed.' }
+    // Authentication can finish during a pending gameplay write.
+    if (room.blockedProgress) return { error: pauseNotice }
     // From here through checkpoint do not yield. A concurrent registration
     // or a second browser signing into the same character may have won.
     if (create && room.byName.has(canonical))

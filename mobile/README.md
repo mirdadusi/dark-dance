@@ -2,6 +2,8 @@
 
 Android, iPhone and iPad build **3200** retain the application identifier `tech.inspaired.velthrain` from build 3100. Update in place through the same distribution channel to preserve local saves and preferences. Removing the app can erase solo progress. The app’s settings show the downloaded game version and the installed native client version separately.
 
+The hosted game can update independently. Version 0.33.0 adds a local performance test in **Settings → Game diagnostics** and changes server save handling. Neither feature requires a new native executable. Check the game and shell versions separately.
+
 Both clients carry the [MIT license](../LICENSE), the [M.I.R.D.A. philosophy](../PHILOSOPHY.md) and [third-party notices](../THIRD_PARTY_NOTICES.md) for their build. Local outputs go to `mobile-builds/`.
 
 Both app targets load the same live [Ashen Vale](https://relax.inspaired.tech/velthrain/) as the browser. The Android app uses Android System WebView. The iPhone and iPad app uses WKWebView. The game downloads from the server at launch, so gameplay updates reach all three clients together. Each native app needs internet access and WebGL 2.

@@ -4,9 +4,28 @@ import { createWorld, join } from '../src/core/sim.js'
 import { realmBroadcast } from '../src/server/realm-stream.js'
 import { readState } from '../src/net/stream.js'
 import { stageSurvey } from '../tools/capacity-report.mjs'
+import { deliveryMeter } from '../tools/realm-endurance.mjs'
 import { stage } from './survey-fixture.js'
 
 export const horizonSteps = {
+  'a crowd of 200 test mages receiving ten updates per second'(c) {
+    c.count = 200
+  },
+  'one mage receives a late update every tenth packet'(c) {
+    const meter = deliveryMeter(c.count)
+    for (let i = 0; i < c.count; i++) {
+      for (let frame = 1; frame <= 100; frame++) {
+        const late = i === 199 && frame % 10 === 9 ? 100 : 0
+        meter.receive(i, frame * 100 + late)
+      }
+    }
+    c.delivery = meter.finish(10000)
+  },
+  'the crowd fails the receiver check despite a fast pooled percentile'({ delivery }) {
+    assert.equal(delivery.p95FrameGapMs, 100)
+    assert.equal(delivery.worstClientP95Ms, 200)
+    assert.equal(delivery.missed, 1)
+  },
   'a compact receiver with one potion on the ground'(c) {
     const world = createWorld()
     join(world, 'owner', 'Nela')

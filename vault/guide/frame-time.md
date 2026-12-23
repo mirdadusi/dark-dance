@@ -37,6 +37,46 @@ node tests/cache-browser.mjs
 
 [The profiler](../../tests/frame-profile.mjs) runs an isolated loopback server and signs in one disposable account. It observes game WebGL draws from the browser, including shadow and post-processing passes. It records wall time to the HUD, arrival, standing, moving and casting, then a straight walk. Each three-number array gives the median, 95th percentile and maximum. The foliage cutaway uniform follows the mage. Changes in its horizontal coordinates divided by time give an independent speed estimate. Read the straight segment for that comparison. On turning frames the HUD and the camera can be sampled at different points in an animation callback. A scene without that shader can omit speed observations. Instrumentation has a cost. Treat these numbers as comparative measurements, never universal frame limits. [Review the data](../evidence/steady-stride.md).
 
+## Measure one minute on a tablet
+
+[DD-050](../requirements/DD-050-displays.md) adds an optional test in **Settings → Game diagnostics → Local performance test**. In Czech, open **Nastavení → Diagnostika hry → Měření výkonu na zařízení**. You must already be in the world. The result stays in memory. It is excluded from both **Copy report** and **Send to developer**. Leaving the session, rejoining or starting another test clears it. Collect the numbers before doing any of those.
+
+1. Use landscape orientation, the same saved starting spot, time of day where possible, and the same camera pitch and zoom. Note the game version, quality, adaptive setting, resolution and effective buffer size. Keep power mode, temperature and background workloads comparable.
+2. Select **Start measuring** and resume play. Stand still for ten seconds. Orbit past trees and nearby stonework for fifteen seconds. Walk toward the village for twenty seconds. Spend the final fifteen seconds casting and turning back toward the starting point. The interval counter excludes menus and time in the background. Opening a menu interrupts both frame and world-update intervals.
+3. Return to the test. It stops automatically after 60 seconds of active frame intervals. Choose **Stop measuring** to finish earlier. Record the values or crop a screenshot to this section alone. Compare a first traversal with a warm repeat, then repeat with just one change, such as a lower fixed resolution. Compare solo with online at the same spot if the screen looks smooth but movement jumps.
+
+Each row shows the mean and the 95th percentile in milliseconds. One slow frame can fall outside the percentile, so check the separate counts of intervals at least 50 and 250 ms. A 250 ms hitch contributes to both counts. For 30 fps the frame budget is about 33.3 ms.
+
+| Row | What is measured | Next check |
+| --- | --- | --- |
+| Frame interval | Time between active animation callbacks | Compare repeat runs and the two hitch counts. Browser scheduling and display refresh affect this interval. |
+| Game logic and HUD | Controls, solo simulation or online movement prediction, event handling and the HUD inside the client loop | Compare solo and online, then idle and casting. Server simulation and asynchronous packet handling occur outside this span. |
+| Scene preparation | Actor and terrain updates, animation and scene matrices before drawing | Rotate in place, enter a crowded street and revisit it. Look for large changes during first use. |
+| WebGL submission | Time spent inside the render call, including driver waits, shadow and film passes | Compare draw counts in Settings and try a lower scenery tier. A driver wait can reflect earlier GPU work. |
+| GPU | A subset of draw submissions with valid hardware timer results | Lower resolution first. GPU work can overlap CPU work, so adding this time to the other rows would double count some work. |
+| World update gap | Elapsed time between consecutive state messages as observed on the client | Compare with frame hitches. The average absolute change between adjacent gaps measures jitter. Server pacing, the link and a busy browser can all change this value. It is not a round-trip measurement. |
+
+The [client sampler](../../src/client/local-profile.js) allocates six fixed histograms totalling 46,176 bytes on demand. It keeps totals and counts, without recording individual events. Percentiles use tenths below 100 ms and whole milliseconds above, with an overflow bucket at 1,023 ms. The [GPU timer](../../src/render/gpu-profile.js) allows a single WebGL2 elapsed-time query in flight, checks readiness on a later frame and polls a busy query at most every 125 ms. Disjoint or unavailable results are skipped. A missing GPU row means no valid sample was available. Sampling can itself add overhead. Repeat with the test off when investigating a borderline case.
+
+### Optional Android host check
+
+On an authorized test device with Android platform tools, run the following from the developer machine immediately after the route. Use an isolated device or select the intended device with `adb -s` if several are connected.
+
+```sh
+mkdir -p test-results
+capture=$(mktemp test-results/webview-frames.XXXXXX)
+adb shell dumpsys gfxinfo tech.inspaired.velthrain framestats > "$capture"
+printf 'Android frame capture saved in %s\n' "$capture"
+```
+
+Keep the file private and remove it after analysis. The rows cover recent Android window frames. A WebView can composite game content separately, so a smooth host timeline can coexist with slow WebGL frames. Read the local GPU and submission rows alongside it. No device or ADB capture is required for the in-game test.
+
+### Repeatable browser check
+
+Run `node --test tests/local-profile.test.js`, `node --test --test-name-pattern=DD-050 tests/behaviour.test.js` and `node tests/local-profile-browser.mjs`. The [browser check](../../tests/local-profile-browser.mjs) serves the game locally through Vite. It plays solo, intercepts report availability and rejects any POST. It checks the report preview before and after toggling the test, verifies consent stays off and rotates the viewport to 320 px wide.
+
+During a 1.7 s Chromium walk at 1097 × 659 the English run with the timer disabled captured 104 intervals, a 16.7 ms frame p95 and the unavailable GPU message. The Czech run captured 103 intervals and five valid GPU samples averaging 2.7 ms. Neither issued a POST. This exercises the screen and sampling paths. A physical Redmi run and host capture remain separate measurements.
+
 ## Locate the wait
 
 | Symptom | First place to check | How to narrow it down |

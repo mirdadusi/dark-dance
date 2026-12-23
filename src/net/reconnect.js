@@ -54,7 +54,7 @@ export function reconnect(url, request, ready, failed, dial = url => new WebSock
       } catch {
         return fail()
       }
-      if (packet?.type === 'error' && packet.reason === 'inUse') return retry()
+      if (packet?.type === 'error' && (packet.reason === 'inUse' || packet.reason === 'saving')) return retry()
       if (packet?.type !== 'welcome' || !packet.world) return fail()
       detach()
       cancel()

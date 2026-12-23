@@ -156,10 +156,16 @@ export async function createView(canvas, labels, settings) {
   // The world root never moves. Avoid descending through every previously
   // visited (hidden) city and dungeon to refresh its matrices on each draw.
   scene.matrixWorldAutoUpdate = false
-  function drawWorld() {
+  function drawWorld(sample) {
     for (const root of scene.children) if (root.visible) root.updateMatrixWorld()
     renderer.info.reset()
-    lens.render(scene, camera)
+    if (!sample) return lens.render(scene, camera)
+    sample.beginDraw(renderer.getContext())
+    try {
+      lens.render(scene, camera)
+    } finally {
+      sample.endDraw()
+    }
   }
   const camera = new T.PerspectiveCamera(39, 1, 0.25, 92)
   const moon = new T.DirectionalLight(0xb9dbff, 2.7)
@@ -1618,12 +1624,12 @@ export async function createView(canvas, labels, settings) {
       shadowDirty = false
     }
   }
-  function render(world, me, dt, events, hover, network = false, pose, preview) {
+  function render(world, me, dt, events, hover, network = false, pose, preview, sample) {
     localPose = pose
     localCast = preview
     finishNow(assemble(world, me, dt, events, hover, network))
     localPose = localCast = undefined
-    drawWorld()
+    drawWorld(sample)
   }
   function prime({ x, z }) {
     return Promise.all([grotto.prime(x, z), terrain.prime(x, z)])

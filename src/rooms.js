@@ -1,5 +1,6 @@
 // One process hosts persistent worlds. The simulation only sees online mages.
 // The invitation code identifies a world. A private key identifies one mage.
+import { commitProgress, retryProgress, pauseNotice } from './server/progress-commit.js'
 import { deliveryDue, realmClock, STEP_MS } from './server/realm-clock.js'
 import { expeditionAt } from './expeditions/regions.js'
 import { publicScope } from './server/region-stream.js'
@@ -39,10 +40,6 @@ import { commitClan, depart, enterParty, partyStore } from './server/party-store
 const ROOM_LIMIT = 24
 const PARTY_SIZE = 8
 const SAVE_MS = 3000
-const durableEvents = new Set([
-  'purchase', 'upgrade', 'claim', 'war', 'restart',
-  'wing', 'riftReward', 'spire', 'reborn', 'quest', 'seal', 'win', 'dungeon', 'hunt', 'hunted',
-])
 const MAX_BUFFER = 256 * 1024
 
 function reject(ws, message, reason) {
@@ -114,7 +111,7 @@ function checkDuel(room, peer, input) {
   }
 }
 
-function tick(room, now, steps, deadline, checkpoint) {
+function tick(room, now, steps, deadline, checkpoint, ops) {
   const inputs = Object.create(null)
   let events
   for (let i = 0; i < steps; i++) {
@@ -130,24 +127,25 @@ function tick(room, now, steps, deadline, checkpoint) {
     const changes = step(room.world, inputs, STEP_MS / 1000)
     if (!events) events = changes
     else for (const event of changes) events.push(event)
-    checkTrades(room)
   }
-  // The receiving client can immediately sign out or reconnect after a
-  // reward. Commit the completed tick before publishing its new inventory.
-  for (const e of events) {
-    if (durableEvents.has(e.type) || (e.type === 'travel' && e.scroll != null)) {
-      checkpoint(room)
-      break
-    }
+  if (!commitProgress(room, events, checkpoint)) {
+    for (const { ws } of room.members) notice(ws, pauseNotice)
+    return
   }
+  checkTrades(room)
   const shared = room.world.publicRealm
   // Keep the 20 Hz simulation clock during rush hour. Combine every pair
   // of frames, including one-shot input effects, for a 10 Hz network feed.
   const lateness = performance.now() - deadline
   if (shared && room.members.size > 128 && !deliveryDue(room, steps, lateness >= 0, lateness)) {
     room.pending = room.pending ? room.pending.concat(events) : events
-    return events
+    return
   }
+  broadcast(room, events, ops)
+}
+
+function broadcast(room, events, ops) {
+  const shared = room.world.publicRealm
   const visible = room.pending ? room.pending.concat(events) : events
   room.pending = null
   room.pendingSteps = 0
@@ -157,7 +155,9 @@ function tick(room, now, steps, deadline, checkpoint) {
   let separated
   for (const peer of room.members) {
     const { ws } = peer
-    if (ws.readyState !== WebSocket.OPEN || ws.bufferedAmount >= MAX_BUFFER) {
+    const deferred = ws.readyState !== WebSocket.OPEN || ws.bufferedAmount >= MAX_BUFFER
+    ops?.delivery(ws.bufferedAmount, deferred)
+    if (deferred) {
       peer.synced = false
       peer.rows = null
       continue
@@ -190,12 +190,11 @@ function tick(room, now, steps, deadline, checkpoint) {
       peer.synced = true
     }
   }
-  return events
 }
 
 export function attachRooms(
   httpServer,
-  { dataDir, hostKey, getOrigin, published, trustProxy = false, capacity = REALM_SIZE } = {},
+  { dataDir, hostKey, getOrigin, published, trustProxy = false, capacity = REALM_SIZE, ops } = {},
 ) {
   if (!Number.isInteger(capacity) || capacity < 1 || capacity > REALM_SIZE)
     throw new RangeError('VELTHRAIN_REALM_SIZE must be an integer between 1 and ' + REALM_SIZE)
@@ -210,7 +209,7 @@ export function attachRooms(
   const realmEnabled = !hostKey && (!!published || !trustProxy)
   let realm
   httpServer.realmStatus = () => ({
-    available: realmEnabled,
+    available: realmEnabled && !realm?.blockedProgress,
     online: realm?.members.size || 0,
     capacity,
   })
@@ -250,23 +249,35 @@ export function attachRooms(
     // The last public account can be deleted. Replace the old checkpoint
     // with an empty roster so that restarting cannot resurrect it.
     if (!room.accounts.size && !room.world.publicRealm) return false
+    const start = performance.now()
     try {
       store.save(room)
     } catch (error) {
+      ops?.save(room.code, 'barrier', performance.now() - start, false)
       return saveFailed(room, error)
     }
+    ops?.save(room.code, 'barrier', performance.now() - start, true)
     return saved(room)
   }
 
   const scheduled = new WeakMap()
   function backgroundSave(room) {
     room.nextSave = Date.now() + SAVE_MS
+    const start = performance.now()
     const pending = store.schedule(room)
     if (scheduled.get(room) === pending) return
     scheduled.set(room, pending)
     pending.then(
-      published => { if (published && !stopped) saved(room) },
-      error => { if (!stopped) saveFailed(room, error) },
+      published => {
+        if (!published || stopped) return
+        ops?.save(room.code, 'background', performance.now() - start, true)
+        saved(room)
+      },
+      error => {
+        if (stopped) return
+        ops?.save(room.code, 'background', performance.now() - start, false)
+        saveFailed(room, error)
+      },
     )
   }
 
@@ -286,6 +297,7 @@ export function attachRooms(
     const { ws } = peer
     if (!realmEnabled || !peer.safeOrigin) return reject(ws, 'Join the Ashen Vale on inspaired.tech.')
     openRealm()
+    if (realm.blockedProgress) return reject(ws, pauseNotice, 'saving')
     const accountOnly = ['delete', 'issueRecovery', 'resetPassword'].includes(data.action)
     if (!accountOnly && data.stream !== 2 && realm.members.size >= 64)
       return reject(ws, 'Refresh the game to join a busy realm.')
@@ -367,6 +379,7 @@ export function attachRooms(
   function resumeCitizen(peer, data) {
     const { ws } = peer
     if (!realmEnabled || !peer.safeOrigin || !realm) return reject(ws, 'Sign in again.')
+    if (realm.blockedProgress) return reject(ws, pauseNotice, 'saving')
     const ticket = returns.take(data.ticket)
     if (ticket?.busy) return reject(ws, 'Sign in again.', 'inUse')
     const account = ticket && realm.accounts.get(ticket.hash)
@@ -375,6 +388,7 @@ export function attachRooms(
     // reconnect cannot create a character, select a slot or issue an order.
     const result = chooseCharacter(realm, ticket.hash, { action: 'enter', slot: ticket.slot }, capacity, checkpoint)
     if (result.error || result.retry) return reject(ws, result.error || 'Sign in again.')
+    ops?.reconnect()
     welcomeCitizen(peer, result, { stream: 2, packed: 1, reconnect: 1 })
   }
 
@@ -412,6 +426,7 @@ export function attachRooms(
 
     if (code && room.invite && data.token == null && data.invite !== room.invite)
       return reject(ws, 'Open the full invitation link from a friend to join this private world.')
+    if (room.blockedProgress) return reject(ws, pauseNotice, 'saving')
     const result = enterParty(room, data, room.members.size >= PARTY_SIZE)
     if (result.error) return reject(ws, result.error, result.reason)
     const { id, hash, token } = result
@@ -511,7 +526,12 @@ export function attachRooms(
         return reject(ws, 'Invalid JSON.')
       }
       if (peer.authorizing) return reject(ws, 'Sign in once.')
+      if (peer.room?.blockedProgress) {
+        if (data?.type !== 'input' && ++changes === 1) notice(ws, pauseNotice)
+        return
+      }
       if (peer.choice) {
+        if (realm.blockedProgress) return reject(ws, pauseNotice, 'saving')
         if (data?.type !== 'character' || ++changes > 5) return reject(ws, 'Choose one character at a time.')
         const choice = peer.choice
         if (choice.stream !== 2 && realm.members.size >= 64)
@@ -584,9 +604,27 @@ export function attachRooms(
       choosing.delete(peer)
       const room = peer.room
       if (!room) return
+      ops?.disconnect(code)
       if (room.world.publicRealm) returns.release(peer.hash, code)
       room.members.delete(peer)
       depart(room, peer.id, peer.hash)
+      // A new connection or character using the same account receives a
+      // complete welcome. Do not send it the last session's reward popups.
+      if (room.pending)
+        room.pending = room.pending.filter(e => e.id !== peer.id ||
+          !(privateEvent.has(e.type) || e.type === 'level' || e.type === 'travel'))
+      if (!room.members.size) {
+        room.pending = null
+        room.pendingSteps = 0
+      }
+      if (room.blockedProgress) {
+        if (room === realm) {
+          room.departures ??= new Set()
+          room.departures.add(peer.id)
+        }
+        room.nextSave = Math.min(room.nextSave, Date.now() + 150)
+        return
+      }
       if (room.world.publicRealm) presence(room, peer.id)
       checkTrades(room)
       // Collapse mass disconnects into a single atomic checkpoint. Always
@@ -605,8 +643,24 @@ export function attachRooms(
     timer = setTimeout(simulate, Math.max(1, Math.ceil(deadline - performance.now()))).unref()
   }
   function update(steps, deadline) {
+    const start = performance.now()
     const now = Date.now()
     for (const room of rooms.values()) {
+      if (room.blockedProgress) {
+        if (room === realm) room.at = now
+        if (now >= room.nextSave) {
+          const events = retryProgress(room, checkpoint)
+          if (events && room.departures) {
+            for (const id of room.departures) presence(room, id)
+            room.departures = null
+          }
+          if (events) {
+            checkTrades(room)
+            if (room.members.size) broadcast(room, events, ops)
+          }
+        }
+        continue
+      }
       if (room === realm) {
         if (!room.members.size && (!room.failed || !room.accounts.size)) {
           room.pendingSteps = 0
@@ -624,11 +678,15 @@ export function attachRooms(
         }
         room.at = now
       }
-      if (room.members.size) tick(room, now, steps, deadline, checkpoint)
-      if (now >= room.nextSave) {
+      if (room.members.size) tick(room, now, steps, deadline, checkpoint, ops)
+      if (!room.blockedProgress && now >= room.nextSave) {
         if (room.members.size) backgroundSave(room)
         else checkpoint(room)
       }
+    }
+    if (ops) {
+      const end = performance.now()
+      ops.tick(steps, end - start, Math.max(0, end - deadline))
     }
   }
   // Owner decisions arrive through the private directory only. Keep the
@@ -639,7 +697,7 @@ export function attachRooms(
     if (!realmEnabled) return
     try {
       if (!realm && inbox.existing()) openRealm()
-      if (!realm) return
+      if (!realm || realm.blockedProgress) return
       if (Date.now() >= nextPrune) {
         nextPrune = Date.now() + 60_000
         if (pruneSafety(realm)) checkpoint(realm)

@@ -80,6 +80,10 @@ For web revision `CR17pifP` we changed how obstructing trees, rocks, buildings a
 
 **Hosted verification, 23 December 2026 at 18:44 UTC.** [The published build](../../vault/evidence/clarity.md#hosted-verification--23-december-2026) matched 22 files. After a service worker reload, a Czech tablet browser in Android wrapper emulation read revision `CR17pifP`. Two solo entries preserved the upgraded XP bar and the half-wounded seal guard. The diagnostics preview sent nothing. These are developer checks. We still need the tester’s assessment on the physical tablet.
 
+### Realm reliability and local measurements · 0.33.0
+
+Freezes on the Redmi Pad SE remain a physical-device check. [Developer checks](../../vault/evidence/production-033.md) cover browser behavior and interrupted server saves. The new **Local performance test** separates time spent preparing the scene, issuing WebGL commands, handling game logic and waiting between network updates. Some WebViews also supply GPU timings. Players can stop or restart measurement. It ends automatically after 60 seconds of play. Results stay in memory and disappear on leaving the world. The separate optional report continues to use its existing preview and consent.
+
 ### Tester follow-up for the hosted version
 
 1. Select **Low**, **100%** resolution, **Automatic** shadows and adaptive resolution. Leave the new controls on **Automatic**. Fully close Velthrain and reopen it online. Keep the existing installation and saved data. Check for `CR17pifP`. Turn past the trees and braziers near Sanctuary, then fight an enemy of your level. Note the in-game time and weather if spots appear.
@@ -89,7 +93,7 @@ For web revision `CR17pifP` we changed how obstructing trees, rocks, buildings a
 
 **Czech retest request**
 
-> Ahoj, díky za zpětnou vazbu. Zavři prosím Velthrain úplně, znovu ho otevři online a v nastavení ověř verzi CR17pifP. Na nízké kvalitě zkus otočit kameru za stromem a u ohniště v Sanctuary. Jsou ještě vidět černé tečky nebo rozmazaný obraz? Pokud ano, napiš prosím, kde se to stalo, kolik bylo ve hře hodin a jaké bylo počasí. Pomůže i snímek bez jmen a chatu. Zkus také souboj s příšerou na stejné úrovni a napiš, jakou máš zbraň a kolik kouzel bylo potřeba. Diagnostiku můžeš poslat přímo z nastavení.
+> Ahoj, díky za zpětnou vazbu. Zavři prosím Velthrain úplně, znovu ho otevři online a v nastavení ověř verzi 0.33.0 (DzOnCSGz). Ve světě otevři Nastavení → Diagnostika hry a zvol Spustit měření. Po minutě hraní si tam můžeš prohlédnout výsledky. Měření se nikam neodesílá. Na nízké kvalitě zkus otočit kameru za stromem a u ohniště v Sanctuary. Jsou ještě vidět černé tečky nebo rozmazaný obraz? Pokud ano, napiš prosím, kde se to stalo, kolik bylo ve hře hodin a jaké bylo počasí. Pomůže i snímek bez jmen a chatu. Zkus také souboj s příšerou na stejné úrovni a napiš, jakou máš zbraň a kolik kouzel bylo potřeba. Diagnostiku můžeš poslat přímo z nastavení.
 
 ## Draft wording for the Google Play production access application
 

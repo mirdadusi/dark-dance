@@ -1,0 +1,172 @@
+// Aggregate server measurements only. No account, room, message or socket
+// identifiers enter the snapshot. One bounded window per server process.
+import { monitorEventLoopDelay } from 'node:perf_hooks'
+import { rename, rm, statfs, writeFile } from 'node:fs/promises'
+import { join } from 'node:path'
+import { STEP_MS } from './realm-clock.js'
+
+export const opsFile = 'realm-ops.json'
+export const intervalMs = 5000
+const round = value => Math.round(value * 10) / 10
+
+// One window normally has 100 simulation calls. Even a burst of expensive
+// transactions retains at most 256 latencies plus its exact count and peak.
+function timings() {
+  const values = new Float64Array(256)
+  let count = 0, max = 0
+  return {
+    add(ms) {
+      values[count++ % values.length] = ms
+      max = Math.max(max, ms)
+    },
+    drain() {
+      const sorted = values.slice(0, Math.min(values.length, count)).sort()
+      const percentile = f => round(sorted[Math.ceil(sorted.length * f) - 1] ?? 0)
+      const result = { count, p95: percentile(.95), p99: percentile(.99), max: round(max) }
+      count = max = 0
+      return result
+    },
+  }
+}
+
+export function realmMetrics(publicCode, now = Date.now) {
+  const tick = timings(), barrier = timings(), background = timings()
+  let steps = 0, lateMs = 0, attempts = 0, skipped = 0, peakBytes = 0
+  let disconnects = 0, abnormal = 0, reconnects = 0, failures = 0
+  let previous, activeSince, lastSaved, failed = false
+  return {
+    tick(n, ms, late) {
+      steps += n
+      tick.add(ms)
+      lateMs = Math.max(lateMs, late)
+    },
+    save(code, kind, ms, ok) {
+      const series = kind === 'background' ? background : barrier
+      series.add(ms)
+      if (!ok) failures++
+      if (code !== publicCode) return
+      failed = !ok
+      if (ok) lastSaved = now()
+    },
+    delivery(bytes, deferred) {
+      attempts++
+      if (deferred) skipped++
+      peakBytes = Math.max(peakBytes, bytes)
+    },
+    disconnect(code) {
+      disconnects++
+      if (code === 1006 || code === 1011 || code === 1013) abnormal++
+    },
+    reconnect() {
+      reconnects++
+    },
+    sample({ available, online, capacity }, at = now()) {
+      if (online) activeSince ??= at
+      else activeSince = undefined
+      const elapsedMs = Math.max(0, at - (previous ?? at))
+      const report = {
+        schema: 1, at, elapsedMs, stopped: false, available, online, capacity,
+        steps, tick: tick.drain(), lateMs: round(lateMs),
+        speedPct: elapsedMs ? round(100 * steps * STEP_MS / elapsedMs) : 0,
+        barrier: barrier.drain(), background: background.drain(), failed, failures,
+        saveAgeMs: lastSaved == null ? null : Math.max(0, at - lastSaved),
+        unsavedMs: online ? Math.max(0, at - Math.max(activeSince, lastSaved ?? 0)) : 0,
+        attempts, skipped, peakBytes, disconnects, abnormal, reconnects,
+      }
+      previous = at
+      steps = lateMs = attempts = skipped = peakBytes = 0
+      disconnects = abnormal = reconnects = failures = 0
+      return report
+    },
+  }
+}
+
+// Recompute freshness when the operator reads the file. A dead process
+// cannot be trusted to change a green dashboard to red itself.
+export function readiness(s, now = Date.now()) {
+  const critical = [], warnings = []
+  if (s.stopped) critical.push('stopped')
+  if (now - s.at > 3 * intervalMs || s.at - now > intervalMs) critical.push('stale')
+  if (!s.available) critical.push('disabled')
+  if (s.failed) critical.push('save-failed')
+  if (s.unsavedMs > 3 * intervalMs) critical.push('save-overdue')
+  if (s.freeMiB === null) critical.push('disk-unknown')
+  else if (s.freeMiB < 128) critical.push('disk-critical')
+  else if (s.freeMiB < 1024) warnings.push('disk-low')
+  if (s.failures) warnings.push('save-errors')
+  if (s.barrier.p95 >= STEP_MS) warnings.push('save-latency')
+  if (s.tick.p95 >= .8 * STEP_MS || s.lateMs >= STEP_MS) warnings.push('tick-budget')
+  if (s.elapsedMs >= 4000 && (s.speedPct < 99 || s.speedPct > 101)) warnings.push('clock')
+  if (s.loopP99Ms >= 70) warnings.push('loop-delay')
+  if (s.cpuPct >= 85) warnings.push('cpu')
+  if (s.skipped) warnings.push('delivery')
+  if (s.abnormal >= 3) warnings.push('disconnects')
+  return { ready: critical.length === 0, critical, warnings }
+}
+
+// The data directory has a single server writer. A failed publication
+// leaves the last complete report in place until the next successful turn.
+async function publish(path, snapshot) {
+  const staging = path + '.pending'
+  await rm(staging, { force: true })
+  try {
+    await writeFile(staging, JSON.stringify(snapshot) + '\n', { mode: 0o600, flag: 'wx' })
+    await rename(staging, path)
+  } finally {
+    await rm(staging, { force: true })
+  }
+}
+
+export function realmOps(dataDir, publicCode, status, log = console.error) {
+  const metrics = realmMetrics(publicCode)
+  const loop = monitorEventLoopDelay({ resolution: 20 })
+  let cpu, sampled, timer, pending, lastAlert = ''
+  function alert(message) {
+    if (message !== lastAlert) log('Velthrain realm monitor ' + (message || 'recovered'))
+    lastAlert = message
+  }
+  async function report(stopped) {
+    try {
+      const snapshot = metrics.sample(status())
+      const now = performance.now()
+      const usage = process.cpuUsage(cpu)
+      snapshot.cpuPct = sampled == null ? 0 : round((usage.user + usage.system) / (10 * Math.max(1, now - sampled)))
+      cpu = process.cpuUsage()
+      sampled = now
+      snapshot.rssMiB = round(process.memoryUsage.rss() / 1048576)
+      snapshot.loopP99Ms = round(loop.percentile(99) / 1e6)
+      loop.reset()
+      snapshot.stopped = stopped
+      const disk = await statfs(dataDir).catch(() => null)
+      snapshot.freeMiB = disk ? Math.floor(disk.bavail * disk.bsize / 1048576) : null
+      await publish(join(dataDir, opsFile), snapshot)
+      const { critical, warnings } = readiness(snapshot)
+      if (!stopped) alert([...critical, ...warnings].join(' '))
+    } catch {
+      alert('snapshot-write-failed')
+    }
+  }
+  function refresh() {
+    pending ??= report(false).finally(() => { pending = undefined })
+    return pending
+  }
+  return {
+    ...metrics,
+    start() {
+      if (!timer) {
+        loop.enable()
+        timer = setInterval(refresh, intervalMs)
+        timer.unref()
+      }
+      return refresh()
+    },
+    async close() {
+      if (!timer) return
+      clearInterval(timer)
+      timer = undefined
+      loop.disable()
+      await pending
+      await report(true)
+    },
+  }
+}

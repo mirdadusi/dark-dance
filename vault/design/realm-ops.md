@@ -1,0 +1,106 @@
+---
+type: decision
+project: '[[vault/projects/velthrain]]'
+area: Engineering
+status: active
+---
+
+# Check a realm from the operator terminal
+
+[DD-076](../requirements/DD-076-realm-ops.md) separates three questions. Can the server answer HTTP? Can this host accept realm clients? Is the process keeping time, delivering updates and saving their progress?
+
+`/health` answers the first question. The existing `/realm-status` reports public availability and population. Use the private dashboard for the third. A green report by itself proves neither persistence after a power cut nor a player capacity. Use the [capacity trials](../requirements/DD-006-capacity.md) to qualify a build.
+
+## Read the dashboard
+
+The [server](../../server.js) enables monitoring by default for a published public realm. Set `VELTHRAIN_OPS=0` to disable or `VELTHRAIN_OPS=1` to include a local host. The server and reader use the same `VELTHRAIN_DATA_DIR`. The reader also supports `DARK_DANCE_DATA_DIR` and defaults to `~/.dark-dance/worlds`. For development, friends or LAN hosts with a separate directory, pass the matching path.
+
+```sh
+node tools/realm-ops.mjs --watch
+node tools/realm-ops.mjs --data-dir "$HOME/.dark-dance/dev-worlds" --json
+```
+
+On the production host the [dashboard](../../src/server/realm-dashboard.js) ships with the server code. Use the configured SSH host alias in place of `GAME_HOST`. Run the reader with the service identity and keep this terminal private.
+
+```sh
+ssh -t GAME_HOST 'cd /srv/relax-dark-dance/current && sudo -n -u relax-dark-dance /usr/bin/node src/server/realm-dashboard.js --data-dir /var/lib/relax-dark-dance --watch'
+```
+
+If systemd isolates the dynamic user’s state directory, an authorized administrator can run the packaged reader against the same directory using `sudo -n /usr/bin/node /srv/relax-dark-dance/current/src/server/realm-dashboard.js --data-dir /var/lib/relax-dark-dance --json`. Keep file and directory permissions private.
+
+One-shot exit codes are 0 for ready, 1 for ready with warnings, 2 for unavailable or critical and 64 for incorrect arguments. A job that polls the JSON should examine both the exit code and alert lists. Watch mode refreshes every five seconds until interrupted. The server logs alert changes and recovery. No alerts leave the machine automatically.
+
+## Interpret the measurements
+
+The [collector](../../src/server/realm-ops.js) samples five-second windows between reads. It counts every observation and preserves the peak. For each timing series p95 and p99 use the latest 256 values in the window. An initial empty window has no measured work. Online and capacity refer to the public realm. Update work, deliveries, disconnects, save attempts and process resources cover the host.
+
+| Signal | Meaning |
+| --- | --- |
+| Clock | Number of fixed 50 ms steps divided by elapsed wall time, expressed as a percentage of the nominal 20 Hz. Catch-up steps count separately. |
+| Update | Duration of a host update, including any catch-up work, across active rooms. Maximum lateness measures overrun relative to the next deadline. |
+| Save barrier | Elapsed time at the [synchronous checkpoint](../../src/server/party-store.js) for operations such as trades. |
+| Background save | Elapsed time through completion of a [scheduled save](../../src/server/checkpoint-writer.js), including queued work. Superseded jobs do not count as errors. |
+| Save age | Time since the last successful public commit in this process. Idle periods can be long. Only active time without success counts toward overdue status. |
+| Delivery | Skipped sends out of attempted deliveries and the largest sampled WebSocket output queue in bytes. This cannot measure latency at the player’s screen. |
+| Departures | In-game closes, with codes 1006, 1011 and 1013 counted separately. Resumed sessions count successful ticket returns. |
+| Process | CPU time as a percentage of one core, resident memory and observed p99 event-loop delay at a 20 ms sampling period. |
+| Disk | MiB available to the process on the data volume. |
+
+## Alert policy
+
+These are initial operator thresholds. They do not automatically restart the host, change admission limits or modify rewards.
+
+| Severity | Trigger | Operator response |
+| --- | --- | --- |
+| Critical | Missing, invalid, stopped or more than 15 seconds old, or clock over 5 seconds ahead | Verify service status, host time, private file access and writer logs. A missing file can mean monitoring was disabled. |
+| Critical | Public access off, unresolved public save failure or over 15 active seconds without a successful public save | Inspect logs and storage. Avoid restarting a process that still holds unsaved data. Confirm a subsequent public commit before closing the incident. |
+| Critical | Data volume unavailable or less than 128 MiB free | Restore headroom for the next checkpoint. Preserve worlds, recovery data and current backups. |
+| Warning | Less than 1 GiB free, a failed save of any kind or barrier p95 at least 50 ms | Inspect volume growth and synchronous commits. A private party save cannot clear a failed public commit. |
+| Warning | Update p95 at least 40 ms, overrun at least 50 ms, or clock outside 99–101% over at least four seconds | Compare update work, commits and delivery pressure before adjusting the player cap. |
+| Warning | CPU at least 85% of one core or raw loop p99 at least 70 ms | Compare with persistent load and process contention. |
+| Warning | Any skipped delivery or three abnormal departures in a window | Check queue size, bandwidth, session recovery and player-side measurements. |
+
+## Failure and privacy boundaries
+
+The only output file is `realm-ops.json` in the private data directory. Each write stages a mode 0600 file beside it, then renames it. One write can be active at a time. Shutdown publishes a final stopped marker. A crashed process leaves its last sample, which the reader marks stale after 15 seconds. The collector logs a write failure and retries on a later interval. Existing samples can remain apparently healthy until the stale deadline.
+
+The collector never writes names, room codes, account keys, addresses, messages, uploaded diagnostics or individual packets. It stores no historical series. The reader rejects unexpected fields, non-private permissions, symlinks and oversized files. It opens no game checkpoint and requires no public route. Keep the report out of player exports and public assets.
+
+## Verification
+
+Run `node --test tests/realm-ops.test.js` and `node --test --test-name-pattern=DD-076 tests/behaviour.test.js`. [The focused tests](../../tests/realm-ops.test.js) check bounded windows, pressure and recovery, CLI permission checks, invalid snapshots and a disposable loopback host when a web build exists. [The examples](../../tests/ops-steps.js) distinguish a quiet realm from a stalled writer and prove that only a public save can clear its failure signal. The checks do not prove external alert delivery, restoration time or physical network capacity.
+
+The local 0.33 run passed six operator checks and two Vaultbench examples. A real WebSocket registered a temporary mage, received a state update and closed normally. The monitor recorded commits, simulation work, delivery and departure without the name, ID or return ticket. On a separate loopback server, both the snapshot and staging URL returned 404. The public status retained its original fields and a graceful exit wrote a stopped marker. The disabled server created no report.
+
+## Capture and rehearse a recovery point
+
+Run [the backup command](../../src/server/realm-backup.js) in a separate Node process. Choose a pre-existing, dedicated directory with mode 0700 owned by the operator running the command, outside both the checkout and live data. The operator needs read access to the private worlds. Keep the backup volume encrypted and outside the public file tree. The tool writes ordinary checkpoint files and its own private manifest. It performs no encryption or remote transfer.
+
+The following Linux example assumes the protected directory already exists. With a dynamic service user, an authorized administrator can run the packaged reader against the private state directory. Use explicit paths to avoid capturing the wrong game.
+
+```sh
+cd /srv/relax-dark-dance/current
+sudo -n /usr/bin/node src/server/realm-backup.js create \
+  --data-dir /var/lib/relax-dark-dance --backup-dir /var/backups/velthrain --keep 3
+sudo -n /usr/bin/node src/server/realm-backup.js verify \
+  --backup-dir /var/backups/velthrain
+```
+
+- A successful command prints a generation ID, count of worlds and verification result. `verify` opens the newest generation, or pass `--snapshot ID` to rehearse a specific one. Verification works without the live directory. A nonzero exit needs operator attention. Keep the generation ID paired with the exact server release and game revision.
+- Creation requires an existing public save. It selects only the committed public checkpoint and up to 256 named party checkpoints. It excludes diagnostics, review queues, pending writes and monitoring files. The public file can be up to 32 MiB and each party up to 1 MiB. The command checks for 512 MiB of free space plus a 2 MiB margin beyond the checkpoint bytes. Concurrent disk use can still exhaust storage.
+- The writer publishes each game checkpoint by rename. Reading its open descriptor captures a complete file even while the game is active. Different parties can represent slightly different times. If the set of world filenames changes during capture, retry. A backup does not include pending writes or in-memory rewards. For a coordinated upgrade or incident, stop writes first and preserve the matching release and state as described in [the rollback rehearsal](../guide/safe-return.md#upgrade-and-rollback-rehearsal).
+- In a private staging directory the command writes mode 0600 copies and a manifest containing the game version, filenames, byte counts and SHA-256 checksums. It reads them back and invokes the real [party and public loaders](../../src/server/party-store.js) on every copy. This exercises the save schema, character roster, market and calendar restoration without touching live state. Checksums detect damaged copies. Protect the manifest and files together.
+- A verified generation is published by rename. Rotation removes only older recognized generations after checking their inventory and hashes. The default retains three successful generations. `--keep` accepts one through five. Allow space for one extra copy during creation, up to 1,152 MiB of raw worlds at the default count. This policy does not prune deployment snapshots, external copies or failed rotations. A crash or I/O error may leave extra files. If `.velthrain-backup.lock` remains, first confirm no job is running. Preserve and inspect the staging directory privately before clearing that lock. Never discard an earlier verified copy to make a failing run pass.
+- A dry restore loads the worlds into isolated process memory. To restore service, first preserve the failed state and rehearse the matching binary with an isolated copy of the world files. Check real account entry, inventory, offline payouts and return tokens in that controlled environment. Reconcile later account deletions, credentials, moderation and trades before admitting anyone. An old generation can contain earlier credentials and deleted accounts. The tool never installs a backup over the live world.
+
+### Optional schedule
+
+No job is installed automatically. After a successful manual rehearsal, a host administrator can schedule the same create command using a restricted systemd service and timer or the authorized backup operator's crontab. For example, this runs every six hours at minute 17 in host local time.
+
+```text
+17 */6 * * * /usr/bin/node /srv/relax-dark-dance/current/src/server/realm-backup.js create --data-dir /var/lib/relax-dark-dance --backup-dir /var/backups/velthrain --keep 3
+```
+
+Check the destination mount before writing. Run away from upgrades and peak play. Monitor the job's exit and the age of the last verified generation separately from the dashboard. A six-hour interval can lose six hours of changes even if every job succeeds, and longer when a run fails. Set the interval and retention to the accepted loss window, private data policy and available storage. A same-host generation cannot protect against loss of that host. Keep a separately protected off-host copy and rehearse a restore from it before promising a recovery time.
+
+[Four disposable checks](../../tests/realm-backup.test.js) recovered public gold and a private return token, rejected tampering, invalid accounts, missing public data, unsafe paths and overlapping jobs, and confirmed bounded rotation preserved unrelated files. These checks used synthetic saves only.

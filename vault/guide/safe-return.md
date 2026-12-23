@@ -23,6 +23,10 @@ Follow [DD-066](../requirements/DD-066-offline-recovery.md) through the [form](.
 2. Follow [DD-065](../requirements/DD-065-dormant-loot.md) into [party-store](../../src/server/party-store.js). Loot for a benched mage belongs to that slot. An offline seller can still earn gold. Only immutable lists of dormant drops qualify for reuse between saves. Always serialize current heroes, profiles, market escrow and active drops.
 3. At 256 or more public accounts, schema 3 can store a compressed page per dormant character. The [codec](../../src/server/drop-pages.js) caps inflated output at 16 KiB per page. Larger original lists stay inline. Restoring checks owners and existing save validation still runs. Reject malformed files without starting an empty replacement world. The whole checkpoint still has a 32 MiB ceiling.
 
+### Changes in 0.33
+
+An interrupted session can now encounter a pending save. A return attempt waits within the existing reconnect window and sends only the admission request. A manual sign-in may need to wait until the room recovers. Follow [the save boundary](../design/progress-commit.md) for what persists across a crash, and [the operator guide](../design/realm-ops.md) for recovery checks. A web update to 0.33.0 works with the released 0.31 and 0.32 mobile shells.
+
 ### Upgrade and rollback rehearsal
 
 - Stop writes, save the old program version and take a protected backup of the complete world directory. Check the actual host’s save location. It may use `VELTHRAIN_DATA_DIR`, the older `DARK_DANCE_DATA_DIR` setting or the default `~/.dark-dance/worlds`. The container uses `/worlds`. Never commit saves or use them in a public test.

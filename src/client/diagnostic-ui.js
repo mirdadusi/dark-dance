@@ -22,6 +22,12 @@ export function diagnosticPanel(native) {
       <button class="primary" type="button" id="sendDiagnostics" disabled>${t('diagnostic.send')}</button>
     </div>
     <div role="status" id="diagnosticStatus" tabindex="-1"></div>
+    <section id="localProfile" hidden>
+      <strong>${t('diagnostic.profileTitle')}</strong>
+      <p>${t('diagnostic.profileIntro')}</p>
+      <div id="profileResults" role="status"></div>
+      <button class="framed" type="button" id="profileToggle"></button>
+    </section>
     <button class="framed" type="button" data-do="back">${t('game.close')}</button>
   </section>`
 }
@@ -78,8 +84,57 @@ async function available() {
   }
 }
 
-export async function mountDiagnostics(panel, report) {
+// A separate display, with no reference to the report or its consent controls.
+function showProfile(find, profile) {
+  const results = find('profileResults'), toggle = find('profileToggle')
+  const format = new Intl.NumberFormat(language, { maximumFractionDigits: 1 })
+  const number = value => typeof value === 'number' ? format.format(value) : value
+  function line(text) {
+    const row = document.createElement('p')
+    row.textContent = text
+    results.append(row)
+  }
+  function update() {
+    const p = profile.read()
+    toggle.textContent = t(profile.running ? 'diagnostic.profileStop' :
+      p ? 'diagnostic.profileAgain' : 'diagnostic.profileStart')
+    results.replaceChildren()
+    if (profile.running) line(t('diagnostic.profileProgress'))
+    if (!p?.frame) return
+    line(t('diagnostic.profileFrames', {
+      seconds: number(p.elapsedMs / 1000), count: p.frame.count,
+      slow: p.hitches50, stalls: p.hitches250,
+    }))
+    line(t('diagnostic.profileLegend'))
+    const table = document.createElement('dl')
+    const row = (key, stats) => {
+      const name = document.createElement('dt'), value = document.createElement('dd')
+      name.textContent = t(key, { count: stats.count })
+      value.textContent = number(stats.mean) + ' / ' + number(stats.p95)
+      table.append(name, value)
+    }
+    row('diagnostic.profileFrame', p.frame)
+    row('diagnostic.profileClient', p.client)
+    row('diagnostic.profileScene', p.scene)
+    row('diagnostic.profileDraw', p.draw)
+    if (p.gpu) row('diagnostic.profileGpu', p.gpu)
+    if (p.updates) row('diagnostic.profileUpdates', p.updates)
+    results.append(table)
+    if (!p.gpu) line(t('diagnostic.profileNoGpu'))
+    if (p.jitterMs !== null) line(t('diagnostic.profileJitter', { ms: number(p.jitterMs) }))
+  }
+  find('localProfile').hidden = false
+  toggle.onclick = () => {
+    if (profile.running) profile.stop()
+    else profile.start()
+    update()
+  }
+  update()
+}
+
+export async function mountDiagnostics(panel, report, profile) {
   const find = id => panel.querySelector('#' + id)
+  if (profile) showProfile(find, profile)
   const issue = find('diagnosticIssue'), payload = find('diagnosticPayload')
   const consent = find('diagnosticConsent'), send = find('sendDiagnostics')
   const actions = find('diagnosticActions'), status = find('diagnosticStatus')

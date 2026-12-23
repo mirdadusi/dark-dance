@@ -90,7 +90,8 @@ test('oversized UTF-8 data fails without changing disk, blocking another room or
   hero.gold = 657
   const tooLarge = store.schedule(room)
   const otherSave = store.schedule(other)
-  await assert.rejects(tooLarge, /Invalid party checkpoint/)
+  await assert.rejects(tooLarge, { code: 'CHECKPOINT_TOO_LARGE' })
+  assert.throws(() => store.save(room), { code: 'CHECKPOINT_TOO_LARGE' })
   assert.equal(balance(), previous)
   assert.equal(await otherSave, true)
   assert.equal(store.read(other.code).accounts.get(key).hero.name, 'Reed')

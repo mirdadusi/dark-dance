@@ -1,0 +1,24 @@
+name: Velthrain isolated endurance
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  mixed:
+    runs-on: ubuntu-latest
+    timeout-minutes: 145
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - run: npm ci
+      - name: Run two hours with 200 local clients
+        env:
+          VELTHRAIN_REALM_SIZE: 200
+        run: node tests/realm-capacity.mjs 200 7200 30 --play --soak --mixed > "$RUNNER_TEMP/soak.jsonl"
+      - name: Check client delivery, clock, saves and reload
+        if: always()
+        run: node tools/capacity-report.mjs --soak "$RUNNER_TEMP/soak.jsonl"

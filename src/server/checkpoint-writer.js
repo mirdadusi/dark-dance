@@ -7,6 +7,13 @@ import { renameSync } from 'node:fs'
 import { unlink, writeFile } from 'node:fs/promises'
 import { setImmediate as yieldTurn } from 'node:timers/promises'
 
+// Retrying a snapshot above the format limit needs operator intervention,
+// even if plenty of physical disk space remains.
+export function checkSaveSize(bytes, limit) {
+  if (bytes > limit)
+    throw Object.assign(Error('Invalid party checkpoint. Size limit exceeded.'), { code: 'CHECKPOINT_TOO_LARGE' })
+}
+
 export function checkpointWriter(capture, destination, committed, abandoned) {
   // A fast host restart can start a new writer before cancelled I/O on
   // the old host completes. Each writer only removes its own staging file.
@@ -38,8 +45,9 @@ export function checkpointWriter(capture, destination, committed, abandoned) {
         if (job.cancelled) return
         chunk += (i ? ',' : '') + encode(rows[i])
         if (chunk.length >= 128 * 1024 || performance.now() >= end) {
-          budget -= Buffer.byteLength(chunk)
-          if (budget < 0) throw Error('Invalid party checkpoint.')
+          const bytes = Buffer.byteLength(chunk)
+          checkSaveSize(bytes, budget)
+          budget -= bytes
           yield chunk
           await yieldTurn()
           chunk = ''
@@ -47,7 +55,7 @@ export function checkpointWriter(capture, destination, committed, abandoned) {
         }
       }
       chunk += ']}'
-      if (Buffer.byteLength(chunk) > budget) throw Error('Invalid party checkpoint.')
+      checkSaveSize(Buffer.byteLength(chunk), budget)
       yield chunk
     }
 

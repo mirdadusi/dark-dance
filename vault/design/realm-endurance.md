@@ -1,0 +1,63 @@
+---
+type: decision
+project: '[[vault/projects/velthrain]]'
+area: Engineering
+status: active
+---
+
+# Measuring sustained realm delivery
+
+[DD-006](../requirements/DD-006-capacity.md) asks how long players can move, cast and receive updates. The [earlier external trial](../evidence/responsiveness-032.md#independent-host-trial) only measured a minute at 200 players after the reward ordering fix. Even when the world clock keeps pace, a pooled percentile can hide one player receiving a late update every few packets.
+
+## What changes during the run
+
+[The fixture](../../tests/realm-capacity.mjs) creates a disposable public realm and opens one normal account per socket. Both processes run on the same machine and every listener binds to loopback. The server sees the configured admission ceiling and rejects one additional registration when that ceiling is reached. Only the disposable realm is saved and reloaded.
+
+In mixed mode, all mages move and aim with the normal filtered client controls. Every thirty seconds they alternate between twelve travel destinations and a crowd near the Rookhaven waystone. They track a moving point 1.8 metres from each destination, request Arc Bolt twice per second while settled, retry unsuccessful travel and try to revive if killed.
+
+The [game rules](../../src/core/sim.js) block travel for five seconds after dealing or taking damage. During the last 6.5 seconds before a scheduled move, any mage in combat holds fire to let projectiles land and the timer expire. Mages still travelling approach the nearest waystone and resume fire on arrival. The generator never edits the simulation. Report the number of spell requests, attempts to travel after the initial setup, and mages who disengaged in each window. Death and revival counts use observed transitions across zero HP. A fall and revival between two received states could go unobserved.
+
+The test samples each mage's received position once in the second half of every ten-second interval. At least 95% must be alive within five metres of the assigned waystone. Independently, at least 95% must have moved and 95% must have cast successfully during each interval. For each missing arrival, check whether the mage was dead, too far from any waystone, still in combat or waiting for travel.
+
+One continuous run retains accounts, open connections, ongoing combat and the advancing world clock. Travel, approach and crowded frames count toward the measurements. The crowd stresses interest filtering and visual effects. A crowded waystone does not simulate a coordinated castle siege, complex quest state or real mobile networks.
+
+## Delivery and bounded memory
+
+[The meter](../../tools/realm-endurance.mjs) measures gaps between received state messages. It includes the delay to the first message and checks the silent tail at shutdown for a stall. A gap at a workload switch belongs to the arriving frame. Each player and the pooled stream have a histogram for the entire run. Mixed runs also separate distributed and crowd samples. Each histogram has 2,576 32-bit counters, or 10,304 bytes. The three groups for 200 players occupy approximately 5.93 MiB of counter storage. Memory per player is independent of the number of frames. The activity table adds one compact row per ten seconds, capped at 720 rows.
+
+The percentile uses the sample at zero-based index `floor(sample count × percentile)`. Gap bins record the lower edge at 0.1 ms resolution below 250 ms and at 10 ms resolution up to one second. A percentile in the overflow bucket uses the largest observed wait. The failure test compares unrounded peaks with 1,000 ms. Report p95, p99 and the longest wait for every receiver with an ordinal local to this run. Keep account names, addresses, tokens and chat text out of reports.
+
+## What fails the run
+
+* Every receiver must average at least eight updates per second with p95 below 200 ms, both overall and in each workload. An interruption lasting a second or longer fails the run. A single slow receiver cannot pass on the pooled value.
+* Simulation speed must stay between 99% and 101% over the full run. Every account must receive world chat. All intended sockets must remain connected. At least 27 control samples and four transmitted input packets per player per second on average keep a slow generator from qualifying.
+* [Realm operations](../../src/server/realm-ops.js) supplies the five-second health samples. Preserve the union of critical alerts and warnings, active simulation steps, checkpoint attempts, skipped deliveries, queue peaks and the worst sampled latencies. A critical alert, failed checkpoint, skipped delivery or missing activity from the server fails the run. Report warnings separately so an operator can inspect headroom.
+* The final checkpoint must reload with the expected number of accounts and each original hero ID. A successful reload alone cannot prove every balance, inventory or reward survived. Test crash recovery and economy invariants separately.
+
+The [report tool](../../tools/capacity-report.mjs) reads the run and its own restore record together. Only the full mixed two-hour run with a 200-player admission ceiling and 200 active mages qualifies for this local endurance label. A passing local trial cannot authorize a larger live population. See [the operating procedure](../capacity.md#local-endurance) and [the deterministic checks](../../tests/realm-endurance.test.js).
+
+## Harness verification
+
+On 23 December 2026 the local development checkout ran eight clients for ten seconds in crowd mode. Direct loopback, an eight-seat cap and fresh accounts exercised normal registration. All eight mages reached the assigned location, moved, cast and received chat. The ninth account was refused. The server measured 200 simulation steps, three completed saves and 1,600 attempted deliveries with zero skips, critical alerts or write failures. World speed was 100%. The worst client p95 was 53.8 ms, the worst p99 was 58.4 ms and the longest gap was 61.5 ms. All eight original hero IDs matched the restored roster. This was a smoke check. The local configuration used neither a proxy nor external users.
+
+The [200-receiver example](../../tests/horizon-steps.js) inserts one delayed update every tenth packet for a single client. The pooled p95 remains 100 ms. That receiver's 200 ms p95 fails the exact boundary check. A separate interrupted two-client process exited unsuccessfully and removed its temporary save directory.
+
+## Two-minute mixed trials on 23 December 2026
+
+These trials ran on a development checkout based on `5889354`, with local changes, Node 26.15.1 and macOS 26.7.3 on a 10-core M2 Pro with 16 GiB RAM. Both used 200 fresh accounts, a 200-seat limit and direct loopback WebSockets. The server and generator shared the workstation. To reproduce the duration, use the [local endurance command](../capacity.md#local-endurance) with `120` in place of `7200`.
+
+The first trial failed the activity check. All 200 moved and cast in every window, but only 183 reached the crowd at the samples around 95 and 105 seconds. The requirement was 190. The world advanced 2,400 steps, all players received 1,199 updates, and every hero ID survived reload. Worst receiver p95 was 106.7 ms and p99 was 116 ms. The longest gap reached 344.1 ms. The server reported a tick budget warning, a maximum deadline overrun of 209.1 ms and a peak event-loop delay of 278.7 ms.
+
+The first fixture kept attacking during travel. A [deterministic simulation](../../tests/realm-endurance.test.js) reproduced six successive combat denials against one stationary enemy and a successful journey after disengaging. The original trial did not log combat or deaths, so the exact cause for those 17 mages is unknown. The revised fixture records both, handles disengagement and keeps the same arrival, movement, casting and delivery thresholds.
+
+The second trial passed the short workload. All 200 mages moved and cast in all 12 windows. One was waiting for travel at the 35-second sample. All other samples recorded 200 arrivals. The clients sent 45,418 spell requests and 549 travel requests after setup. Seventeen mages disengaged before the first move. There were no observed deaths, revivals or disconnects. All 200 received chat, registration 201 was refused and all original hero IDs matched on reload.
+
+| Second trial | Worst receiver p95 | Worst receiver p99 | Longest gap |
+| --- | ---: | ---: | ---: |
+| Overall | 106.2 ms | 110.7 ms | 269.8 ms |
+| Distributed | 106.6 ms | 111.5 ms | 117.8 ms |
+| Crowd | 106.0 ms | 110.0 ms | 269.8 ms |
+
+The world advanced at 100% speed for 2,400 steps. The server recorded 52 saves, 239,800 delivery attempts, zero skips and no alerts. Each client received 1,198 or 1,199 updates. Server CPU averaged 22.9% of one core. Peak resident memory was 241 MiB and the state payload averaged 26.7 Mbit/s. The longest synchronous save took 11.9 ms. The 204.7 ms event-loop peak and crowd gap over a quarter of a second merit profiling during a longer run.
+
+The fixture and checkout changed between trials. These results establish a repeatable test procedure and leave open the two-hour endurance check, mobile frame timing and an independent encrypted trial on representative infrastructure.

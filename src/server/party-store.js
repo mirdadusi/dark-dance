@@ -18,7 +18,7 @@ import { homedir } from 'node:os'
 import { join as pathJoin, resolve, sep } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { validMarket } from './market.js'
-import { checkpointWriter } from './checkpoint-writer.js'
+import { checkpointWriter, checkSaveSize } from './checkpoint-writer.js'
 import { validCharacters } from './characters.js'
 import { dormantDrops, packDrops, PAGE_SCHEMA, PAGE_THRESHOLD, unpackRoster } from './drop-pages.js'
 import { persistArena } from '../core/arena.js'
@@ -97,6 +97,7 @@ function archive(room, background = false) {
     schema: paged ? PAGE_SCHEMA : hasBench ? ROSTER_SCHEMA : SCHEMA,
     code,
     savedAt: Date.now(),
+    progressId: room.progressId,
     invite: room.invite,
     market: room.market,
     reports: room.reports?.length ? room.reports : undefined,
@@ -112,7 +113,8 @@ function check(condition) {
 }
 
 function restore(code, file) {
-  const { schema, code: savedCode, snapshot, roster, savedAt, invite, market, reports } = JSON.parse(file)
+  const { schema, code: savedCode, snapshot, roster, savedAt, invite, market, reports, progressId } = JSON.parse(file)
+  check(progressId === undefined || (typeof progressId === 'string' && /^[a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/.test(progressId)))
   check(
     (schema === SCHEMA || ([ROSTER_SCHEMA, PAGE_SCHEMA].includes(schema) && code === PUBLIC_CODE)) &&
       savedCode === code &&
@@ -186,7 +188,7 @@ function restore(code, file) {
       if (world.war.remaining <= 0) world.war = null
     }
   }
-  return { code, world, accounts, invite, market, reports }
+  return { code, world, accounts, invite, market, reports, progressId }
 }
 
 // A host runs one writer per data directory. At most MAX_WORLDS files can
@@ -261,7 +263,7 @@ export function partyStore(
       const file = destination(room.code)
       const temp = file + '.tmp'
       const json = archive(room)
-      check(Buffer.byteLength(json) <= maxBytes(room.code))
+      checkSaveSize(Buffer.byteLength(json), maxBytes(room.code))
       // A stale temporary can remain after a power cut. The previous good
       // save stays in place until the replacement has been written and synced.
       rmSync(temp, { force: true })

@@ -10,6 +10,8 @@ status: active
 
 A thousand registered accounts do not demonstrate a playable realm. Require 60 seconds with 1,000 active clients using the target encrypted path, at least 99% simulation speed, at least eight updates per player per second, a 95th percentile update gap below 200 ms, the requested sampling rate, chat, movement, casts, clean disconnect accounting and a complete save reload. Repeat the test from a separate generator before increasing public admission. During every complete ten-second interval at least 950 clients must move and at least 950 must cast successfully.
 
+For the current 200-player admission limit, first exercise the release candidate on a disposable loopback realm. Use a two-hour mixed run for local endurance evidence. Each receiver in each workload must average at least eight updates per second with p95 delivery below 200 ms. Record p99 and the longest gap. Fail any interruption of a second or longer. Check actual arrivals, movement and casts in every complete ten-second interval. A shorter replay exercises the harness. Only a separate, representative encrypted trial can justify changing public capacity.
+
 ## Acceptance criteria
 
 ```gherkin
@@ -22,18 +24,23 @@ Scenario: Detect idle accounts after an initial burst
   Given a one-minute 1000-player result
   When most mages stop attacking in the last ten seconds
   Then the capacity check fails its sustained activity rule
+
+Scenario: Detect one slow receiver in a busy crowd
+  Given a crowd of 200 test mages receiving ten updates per second
+  When one mage receives a late update every tenth packet
+  Then the crowd fails the receiver check despite a fast pooled percentile
 ```
 
 ## Decisions
 
-[Design record](../design/ADR-001-realm.md)
+[Design record](../design/ADR-001-realm.md) · [Endurance checks](../design/realm-endurance.md)
 
 ## Implementation
 
-[src/rooms.js](../../src/rooms.js) · [src/server/realm-clock.js](../../src/server/realm-clock.js) · [tools/capacity-report.mjs](../../tools/capacity-report.mjs)
+[src/rooms.js](../../src/rooms.js) · [src/server/realm-clock.js](../../src/server/realm-clock.js) · [tools/capacity-report.mjs](../../tools/capacity-report.mjs) · [Delivery measurements](../../tools/realm-endurance.mjs)
 
 ## Verification
 
 [Executable example](../../tests/behaviour.test.js) · [tests/realm-capacity.mjs](../../tests/realm-capacity.mjs) · [tests/combat-profile.mjs](../../tests/combat-profile.mjs) · [tests/replica-profile.mjs](../../tests/replica-profile.mjs)
 
-[Iron Vigil test record](../evidence/iron-vigil.md)
+[Per-player checks](../../tests/realm-endurance.test.js) · [Receiver example](../../tests/horizon-steps.js) · [Iron Vigil test record](../evidence/iron-vigil.md)

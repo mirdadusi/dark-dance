@@ -16,6 +16,7 @@
   "notices.tradeBeforeDuel": "Před vstupem do arény nebo soubojem dokonči obchod.",
   "notices.tradeBeforeGate": "Před naloděním nebo průchodem branou dokonči obchod.",
   "notices.saveRetry": "Uložení na serveru se nezdařilo. Za chvíli to server zkusí znovu.",
+  "notices.savePaused": "Hra je pozastavená, dokud server neuloží postup. Chvíli prosím počkej.",
   "notices.progressSaved": "Postup se uložil na server.",
   "notices.joinVale": "Připoj se do světa The Ashen Vale na inspaired.tech.",
   "notices.refreshRealm": "Ve světě je rušno. Obnov stránku s hrou a zkus se připojit znovu.",

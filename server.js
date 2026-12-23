@@ -8,6 +8,8 @@ import { fileURLToPath } from 'node:url'
 import { networkInterfaces, homedir } from 'node:os'
 import { execFile } from 'node:child_process'
 import { attachRooms } from './src/rooms.js'
+import { PUBLIC_CODE } from './src/server/citizens.js'
+import { realmOps } from './src/server/realm-ops.js'
 import { staticSite } from './src/server/static-site.js'
 import { diagnosticIntake } from './src/server/diagnostic-intake.js'
 
@@ -69,7 +71,7 @@ const vite = dev
         middlewareMode: true,
         hmr: false,
         fs: {
-          deny: ['.env', '.env.*', '*.{crt,pem}', '**/.git/**', '**/*.dd-world.json*', '**/*.mage.json', '**/diagnostics/**'],
+          deny: ['.env', '.env.*', '*.{crt,pem}', '**/.git/**', '**/*.dd-world.json*', '**/*.mage.json', '**/diagnostics/**', '**/realm-ops.json*'],
         },
       },
     })
@@ -86,8 +88,11 @@ const dataDir =
     friends ? 'friends-worlds' : lan ? 'lan-worlds' : dev ? 'dev-worlds' : 'worlds',
   )
 const trustProxy = setting('TRUST_PROXY') === '1'
+const monitor = setting('OPS') ?? (published && !hostKey ? '1' : '0')
+const ops = monitor === '1' ? realmOps(dataDir, PUBLIC_CODE, () => server.realmStatus()) : undefined
 const stopRooms = attachRooms(server, {
   dataDir,
+  ops,
   hostKey,
   published,
   capacity: setting('REALM_SIZE') === undefined
@@ -110,6 +115,7 @@ async function shutdown() {
   stopRooms()
   server.close()
   server.closeAllConnections()
+  await ops?.close()
   await diagnostics?.close()
   await vite?.close()
 }
@@ -172,4 +178,8 @@ server.on('error', async (error) => {
   console.error(error.message)
   process.exit(1)
 })
-server.listen(port, host, launch)
+// A rejected duplicate launch must never replace a running server's report.
+server.listen(port, host, () => {
+  ops?.start()
+  launch()
+})

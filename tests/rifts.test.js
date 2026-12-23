@@ -6,7 +6,7 @@ import { WebSocket } from 'ws'
 import { attachRooms } from '../src/rooms.js'
 import { admitCitizens, indexCitizens } from '../src/server/citizens.js'
 import assert from 'node:assert/strict'
-import { mkdtempSync, rmSync } from 'node:fs'
+import { mkdirSync, mkdtempSync, rmdirSync, rmSync } from 'node:fs'
 import { join as pathJoin } from 'node:path'
 import { tmpdir } from 'node:os'
 import {
@@ -251,7 +251,8 @@ test('Older campaigns default to closed rifts and invalid marks cannot equip a l
   assert.equal(restored.players.me.attunement, -1)
 })
 
-test(
+for (const blocked of [false, true]) test(
+  blocked ? 'A failed rift save withholds the victory from both sockets and admission until one successful retry' :
   'An older public checkpoint accepts a rift, streams its boss to both players and keeps rewards private',
   { timeout: 20000 },
   async (t) => {
@@ -325,18 +326,44 @@ test(
       assert.equal(welcome.type, 'welcome')
       assert.equal(welcome.world.rifts[0].wave, 3)
       assert.ok(welcome.world.enemies.some((e) => e.riftBoss && e.name === rifts[0].boss))
+      const frames = []
+      const warning = Promise.withResolvers()
+      ws.on('message', buffer => {
+        const m = JSON.parse(buffer)
+        if (m.type === 'notice' && /save failed/i.test(m.message)) warning.resolve()
+        if (m.type === 'state') frames.push(m)
+      })
       const won = new Promise((resolve) => {
         ws.on('message', (buffer) => {
           const m = JSON.parse(buffer)
           if (m.type === 'state' && m.events.some((e) => e.stage === 'won')) resolve(m)
         })
       })
-      return { ws, world: welcome.world, won }
+      return { ws, world: welcome.world, won, frames, warning: warning.promise }
     }
     const player = await client(a.name)
     const observer = await client(b.name)
     assert.equal(observer.world.players[a.id].riftRun, undefined)
+    const blocker = pathJoin(dir, room.code + '.dd-world.json.tmp')
+    if (blocked) mkdirSync(blocker)
     player.ws.send(JSON.stringify({ type: 'input', cast: 0, auto: true }))
+    if (blocked) {
+      await Promise.all([player.warning, observer.warning])
+      const before = store.realm()
+      indexCitizens(before)
+      assert.equal(before.byId.get(a.id).hero.riftMarks, 0)
+      assert.equal(before.world.rifts[0].phase, 'wave')
+      await new Promise(resolve => setTimeout(resolve, 220))
+      for (const peer of [player, observer])
+        assert.ok(!peer.frames.some(m => m.hero.riftMarks || m.events.some(e => e.stage === 'won')))
+      const late = new WebSocket('ws://' + host + '/party', { origin: 'http://' + host })
+      await once(late, 'open')
+      late.send(JSON.stringify({ type: 'account', name: a.name, password, action: 'login' }))
+      const refused = JSON.parse((await once(late, 'message'))[0])
+      assert.equal(refused.type, 'error')
+      assert.match(refused.message, /paused/i)
+      rmdirSync(blocker)
+    }
     const [mine, theirs] = await Promise.all([player.won, observer.won])
     for (const frame of [mine, theirs]) assert.equal(frame.patch.world.rifts[0].phase, 'cooldown')
     assert.ok(mine.events.some((e) => e.type === 'riftReward' && e.id === a.id))
@@ -347,5 +374,12 @@ test(
     indexCitizens(saved)
     assert.equal(saved.byId.get(a.id).hero.riftMarks, 1)
     assert.equal(saved.byId.get(b.id).hero.riftMarks, 0)
+    if (blocked) {
+      assert.ok(saved.progressId)
+      await new Promise(resolve => setTimeout(resolve, 200))
+      assert.equal(player.frames.flatMap(m => m.events).filter(e => e.type === 'riftReward').length, 1)
+      assert.equal(saved.byId.get(a.id).hero.gold, mine.hero.gold)
+      assert.equal(saved.byId.get(a.id).hero.xp, mine.hero.xp)
+    }
   },
 )

@@ -2,6 +2,7 @@
 // Raising the public ceiling has a stricter, explicit service objective.
 import { readFileSync } from 'node:fs'
 import { pathToFileURL } from 'node:url'
+import { soakReport } from './realm-endurance.mjs'
 
 function issuesAt(row, final, target, total, transport = 'loopback WSS + Caddy') {
   const active = Math.ceil(target * 0.95)
@@ -52,12 +53,43 @@ export function stageSurvey(rows, final) {
 }
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
   const independent = process.argv[2] === '--independent'
-  const data = readFileSync(process.argv[independent ? 3 : 2] ?? 0, 'utf8')
+  const soak = process.argv[2] === '--soak'
+  const data = readFileSync(process.argv[independent || soak ? 3 : 2] ?? 0, 'utf8')
     .trim()
     .split(/\r?\n/)
     .filter((s) => s.startsWith('{'))
     .map((s) => JSON.parse(s))
-  if (independent) {
+  if (soak) {
+    if (data.length !== 2) throw Error('Expected one soak measurement and one restore report')
+    const [row, restored] = data
+    const { issues, endurance } = soakReport(row, restored)
+    console.log(row.count, 'local players,', row.seconds, 'seconds,', row.mode)
+    for (const phase of ['delivery', 'distributed', 'crowd']) {
+      const result = row[phase]
+      if (!result) continue
+      console.log(phase, 'worst receiver p95 / p99 / max in ms',
+        result.worstClientP95Ms, result.worstClientP99Ms, result.worstGapMs, 'misses', result.missed)
+    }
+    if (row.activity?.length) {
+      if (row.activity[0].deaths != null) {
+        const totals = {}
+        for (const name of ['deaths', 'revivals', 'disengaged', 'castRequests', 'travelRequests'])
+          totals[name] = row.activity.reduce((sum, w) => sum + w[name], 0)
+        console.log('Observed activity', totals)
+      }
+      const target = Math.ceil(row.count * .95)
+      for (const [i, w] of row.activity.entries()) {
+        if (w.moved < target || w.cast < target || w.positioned < target)
+          console.log('Missed activity at seconds', i * 10, 'to', (i + 1) * 10, w)
+      }
+    }
+    console.log('Server health', row.serverHealth)
+    console.log('Matching restored heroes', restored.matchingHeroes)
+    if (issues.length) {
+      console.log('Missed', issues.join(', '))
+      process.exitCode = 1
+    } else console.log(endurance ? 'Passed two-hour local endurance' : 'Passed the shorter or alternate local workload')
+  } else if (independent) {
     if (!data.length || data.length % 2 !== 0) throw Error('Expected pairs of stage and restore reports')
     for (let i=0; i<data.length; i+=2) {
       const {count,issues} = independentTrial(data[i], data[i+1])

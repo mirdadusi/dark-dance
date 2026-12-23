@@ -9,6 +9,30 @@ status: active
 
 Use a development checkout with Node 22 or later. These tools listen only on loopback. They create temporary accounts and a separate world. The encrypted case requires Linux, Caddy and OpenSSL. Run one capacity test at a time, with sufficient file descriptors for 1,000 sockets on each leg. A full run can take several minutes because real registrations derive a password verifier for each account.
 
+## Local endurance
+
+Run these commands from the game checkout. Use a quiet computer with its normal Node and WebSocket dependencies. The fixture starts a new loopback listener and isolated temporary save directory. It requires no live accounts or server credentials. Choose one run at a time. For a short check of both workload transitions, use a full minute.
+
+```bash
+mkdir -p test-results
+VELTHRAIN_REALM_SIZE=8 node tests/realm-capacity.mjs 8 60 30 --play --soak --mixed >test-results/realm-smoke.jsonl
+npm run report:capacity -- --soak test-results/realm-smoke.jsonl
+```
+
+For the two-hour run, budget extra time for registration, refusal of the surplus account, saving and reloading. The command keeps a 200-player limit only for its disposable child process. Observe progress on standard error once a minute. Ctrl+C cancels the exercise and the harness removes its temporary world. A cancelled run cannot qualify.
+
+```bash
+mkdir -p test-results
+VELTHRAIN_REALM_SIZE=200 node tests/realm-capacity.mjs 200 7200 30 --play --soak --mixed >test-results/realm-200-soak.jsonl
+npm run report:capacity -- --soak test-results/realm-200-soak.jsonl
+```
+
+The [manual GitHub Actions workflow](../.github/workflows/endurance.yml) runs the same two-hour exercise in isolation on a hosted runner. It uses no production connection. Record the runner class when sharing the results. Only start this job deliberately, since it consumes over two hours of runner time.
+
+Use `--soak --crowd` for one cluster, or `--soak` alone for dispersed activity. Both accept whole ten-second intervals from 10 to 7,200 seconds. Mixed mode needs whole minutes. All three require `--play` and 30 Hz. Direct WebSockets are the default. On Linux, add `--tls` for a disposable local Caddy proxy. Endurance mode refuses SSH, staged surveys and protocol comparisons. Start a new log for each run. A missed objective returns a nonzero exit code. Keep the measurements and run the report anyway to diagnose which checks failed.
+
+Record the tested revision, machine, operating system, Node version, competing workload, transport, count and duration with the report. Inspect the worst receiver in each workload, the health warnings and any missed ten-second activity windows. The soak generator pauses spell requests during travel and while disengaging from combat before a move. Check the activity totals alongside any missed arrivals, deaths and revivals. Full rules, interpretation and limitations are in [the endurance decision](design/realm-endurance.md). Stable client controls and gameplay require [separate device measurements](guide/frame-time.md).
+
 ## Isolate the bottleneck
 
 | Command | What it measures |
@@ -60,7 +84,7 @@ stage=$(fixture_host 'mktemp -d /tmp/velthrain-test.XXXXXXXX')
 [[ $stage =~ ^/tmp/velthrain-test\.[A-Za-z0-9]+$ ]]
 trap 'fixture_host "rm -rf -- $stage"' EXIT
 export VELTHRAIN_BENCH_DIR="$stage"
-COPYFILE_DISABLE=1 tar -czf - src package.json node_modules/ws \
+COPYFILE_DISABLE=1 tar -czf - src package.json node_modules/ws tools/realm-endurance.mjs \
   tests/{independent-server,loopback-proxy,realm-capacity}.mjs |
   fixture_host "cd $stage && tar xzf -"
 ulimit -n 8192

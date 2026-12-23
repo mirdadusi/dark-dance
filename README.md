@@ -1,12 +1,20 @@
-# Velthrain · Performance and responsiveness
+# Velthrain · Realm reliability
 
 Velthrain is a dark fantasy action RPG for the browser, Android and iOS. Explore the Vale as a mage, learn one of six schools of magic and defend the cities when the blood moon rises. Play solo, invite a private party or meet other players in one persistent world.
 
 **[Play online](https://relax.inspaired.tech/velthrain/)** · [Download version 0.31.0](https://github.com/mirdadusi/velthrain/releases/tag/v0.31.0) · [Privacy policy](https://relax.inspaired.tech/velthrain/privacy.html) · [Controls](#controls) · [Hosting](#host-online) · [Licenses and credits](#licenses-and-credits)
 
-## Performance and responsiveness · 0.32.0
+## Realm reliability · 0.33.0
 
-**Updating as a tester** — Close Velthrain completely and reopen it online. The hosted game updates independently of the installed app. Check **Settings** for game 0.32.0 and web revision `CR17pifP`. For the Android launch fixes, use **Update** on the [Google Play listing](https://play.google.com/store/apps/details?id=tech.inspaired.velthrain) when available to your enrolled account. Keep the existing installation and stay in your current test.
+**Updating as a tester** — Close Velthrain completely and reopen it online. The hosted game updates independently of the installed app. Check **Settings** for game 0.33.0 and web revision `DzOnCSGz`. For the Android launch fixes, use **Update** on the [Google Play listing](https://play.google.com/store/apps/details?id=tech.inspaired.velthrain) when available to your enrolled account. Keep the existing installation and stay in your current test.
+
+**If a save fails during play**, the affected room pauses. Wait for the saved message, then resume play. The game holds back the reward and ignores new actions during the pause. If a brief connection loss interrupts the save, the game tries to rejoin. A longer outage may require signing in again. Solo progress stays on the device.
+
+**To investigate a slowdown**, enter a world and open **Settings → Game diagnostics → Local performance test → Start measuring**. Resume play for up to 60 seconds. Return to that panel before leaving the world. The measurements stay in memory and are excluded from diagnostic submissions. [Reading the results](vault/guide/frame-time.md)
+
+For operators, see [checking a realm and rehearsing a restore](vault/design/realm-ops.md), [save guarantees](vault/design/progress-commit.md) and [the 0.33 test record](vault/evidence/production-033.md). The live limit remains 200.
+
+## Performance and responsiveness · 0.32.0
 
 **On the road** your mage starts closer on mobile Low, with clearer cape stitching, a brighter school crest and softer light on the face. Pinch to change the distance. Trees, facades, granite and sections of ruins fade when they block the camera. See the [camera and graphics checks](vault/evidence/clarity.md). On Low, Automatic can keep a sharper intermediate resolution during moderate slowdowns. Choose **Character detail → Full** before entering to keep detailed monsters and townsfolk as well as the mage. Puddles stay calm between footsteps. Water still flows down the river and below the falls.
 

@@ -16,6 +16,7 @@
   "notices.tradeBeforeDuel": "Finish trading before visiting the ring or duelling.",
   "notices.tradeBeforeGate": "Finish the trade before boarding or passing a gate.",
   "notices.saveRetry": "Server save failed. Retrying shortly.",
+  "notices.savePaused": "Play is paused while the server saves progress. Please wait.",
   "notices.progressSaved": "Server progress saved.",
   "notices.joinVale": "Join the Ashen Vale on inspaired.tech.",
   "notices.refreshRealm": "Refresh the game to join a busy realm.",

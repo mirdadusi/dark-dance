@@ -93,6 +93,8 @@ export function runtimeAudit(graph) {
   const admin = new Set([
     ...reachable(graph, 'src/server/moderate.js'),
     ...reachable(graph, 'src/server/diagnostic-review.js'),
+    ...reachable(graph, 'src/server/realm-backup.js'),
+    ...reachable(graph, 'src/server/realm-dashboard.js'),
   ])
   const seen = new Set(),
     active = new Set(),

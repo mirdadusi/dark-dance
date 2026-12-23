@@ -1,3 +1,5 @@
+import { progressSteps } from './progress-steps.js'
+import { opsSteps } from './ops-steps.js'
 import { heroDetailSteps } from './hero-detail-steps.js'
 import { puddleSteps } from './puddles-steps.js'
 import { fieldCombatSteps } from './field-combat-steps.js'
@@ -46,6 +48,8 @@ function receive(peer, encode) {
 }
 
 const steps = {
+  ...progressSteps,
+  ...opsSteps,
   ...treeSteps,
   ...fieldCombatSteps,
   ...puddleSteps,

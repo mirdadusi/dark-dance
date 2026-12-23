@@ -31,7 +31,7 @@ Scenario: Intermittent freezes
 
 ## Decisions
 
-[Separate visual feedback from committed changes](../guide/review-031.md#3-where-each-job-belongs) and retain compatibility with older installations.
+[Separate visual feedback from committed changes](../guide/review-031.md#3-where-each-job-belongs) and retain compatibility with older installations. [Save and resume](../design/progress-commit.md) defines when input pauses and how a lost connection recovers.
 
 ## Implementation
 

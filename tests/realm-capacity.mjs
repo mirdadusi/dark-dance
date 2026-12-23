@@ -3,18 +3,22 @@
 import assert from 'node:assert/strict'
 import { once } from 'node:events'
 import { fork } from 'node:child_process'
-import { mkdtempSync, rmSync } from 'node:fs'
+import { mkdtempSync, rmSync, statfsSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { randomUUID } from 'node:crypto'
 import { createServer } from 'node:http'
 import { setTimeout as pause } from 'node:timers/promises'
 import { WebSocket } from 'ws'
+import { monitorEventLoopDelay } from 'node:perf_hooks'
+import { WAYPOINTS } from '../src/world/places.js'
+import { approach, deliveryMeter, healthRollup, positionStatus, workload, workloadIssues } from '../tools/realm-endurance.mjs'
 import { controlChannel } from '../src/net/control-channel.js'
 import { attachRooms } from '../src/rooms.js'
 import { decodeEffects } from '../src/net/packed.js'
 import { readState } from '../src/net/stream.js'
-import { REALM_SIZE } from '../src/server/citizens.js'
+import { PUBLIC_CODE, REALM_SIZE } from '../src/server/citizens.js'
+import { intervalMs, readiness, realmMetrics } from '../src/server/realm-ops.js'
 import { partyStore } from '../src/server/party-store.js'
 
 const capacity = Number(process.env.VELTHRAIN_REALM_SIZE ?? process.env.DARK_DANCE_REALM_SIZE ?? REALM_SIZE)
@@ -27,7 +31,9 @@ async function serve(dataDir, tls) {
   const backend = '127.0.0.1:' + http.address().port
   const proxy = tls ? await (await import('./loopback-proxy.mjs')).loopbackProxy(dataDir, backend) : null
   const host = proxy?.host ?? backend
+  const ops = process.argv.includes('--soak') ? realmMetrics(PUBLIC_CODE) : null
   const stop = attachRooms(http, {
+    ops,
     dataDir,
     capacity,
     trustProxy: true,
@@ -38,16 +44,48 @@ async function serve(dataDir, tls) {
   setInterval(() => {
     max = Math.max(max, process.memoryUsage.rss())
   }, 100).unref()
-  let reference = process.cpuUsage()
+  const lag = ops && monitorEventLoopDelay({ resolution: 20 })
+  lag?.enable()
+  let reference = process.cpuUsage(), previousCPU = reference
+  const health = healthRollup()
+  let monitor
+  function observe() {
+    const sample = ops.sample(http.realmStatus())
+    const usage = process.cpuUsage(previousCPU)
+    previousCPU = process.cpuUsage()
+    sample.cpuPct = (usage.user + usage.system) / (10 * Math.max(sample.elapsedMs, 1))
+    sample.loopP99Ms = +(lag.percentile(99) / 1e6).toFixed(1)
+    sample.loopPeakMs = +(lag.max / 1e6).toFixed(1)
+    lag.reset()
+    try {
+      const fs = statfsSync(dataDir)
+      sample.freeMiB = Math.floor(fs.bsize * fs.bavail / 1048576)
+    } catch {
+      sample.freeMiB = null
+    }
+    const { critical, warnings } = readiness(sample)
+    health.add(sample, critical, warnings, Math.round(process.memoryUsage.rss() / 1048576))
+  }
   process.on('message', async (operation) => {
     if (operation === 'start') {
-      reference = process.cpuUsage()
+      lag?.reset()
+      previousCPU = reference = process.cpuUsage()
+      if (ops) {
+        ops.sample(http.realmStatus())
+        monitor = setInterval(observe, intervalMs).unref()
+      }
       process.send('ready')
       return
     }
     const cpu = process.cpuUsage(reference)
     if (operation === 'sample') {
+      if (ops) {
+        clearInterval(monitor)
+        observe()
+      }
       process.send({
+        serverHealth: ops ? health.report() : undefined,
+        rssMiB: Math.round(process.memoryUsage.rss() / 1048576),
         cpuSec: (cpu.user + cpu.system) / 1e6,
         ...http.realmStatus(),
         peakMiB: Math.round(max / 1048576),
@@ -74,13 +112,28 @@ async function run(count, seconds, hz) {
   const tls = independent || process.argv.includes('--tls')
   const play = process.argv.includes('--play')
   const stages = process.argv.includes('--stages')
-  assert.ok(Number.isInteger(seconds) && seconds >= 10 && seconds <= 600)
+  const soak = process.argv.includes('--soak')
+  const mixed = process.argv.includes('--mixed')
+  const crowd = process.argv.includes('--crowd')
+  const mode = mixed ? 'mixed' : crowd ? 'crowd' : 'distributed'
+  // Preserve the traditional log in short capacity runs. Soak stdout
+  // contains only the measurement and restore JSON rows.
+  const progress = soak ? console.error : console.log
+  assert.ok(Number.isInteger(seconds) && seconds >= 10 && seconds <= (soak ? 7200 : 600))
+  if (mixed || crowd) assert.ok(soak && !(mixed && crowd), 'Choose one workload with --soak')
+  if (soak) {
+    assert.ok(play && hz === 30 && !stages && !independent && !process.argv.includes('--survey') &&
+      !process.argv.includes('--compare'), 'Use --play --soak on local loopback at 30 Hz')
+    assert.ok(seconds % (mixed ? 60 : 10) === 0, 'Use complete 10 second windows or 60 second mixed cycles')
+  }
   assert.ok([10, 20, 30].includes(hz))
   assert.ok(Number.isInteger(count) && count >= 2 && count <= capacity)
   const dataDir = mkdtempSync(join(tmpdir(), 'velthrain-capacity-'))
   const child = independent
     ? fork(new URL('./independent-server.mjs', import.meta.url), [dataDir])
-    : fork(new URL(import.meta.url), ['--server', dataDir, tls ? '--tls' : '--direct'])
+    : fork(new URL(import.meta.url), [
+        '--server', dataDir, tls ? '--tls' : '--direct', ...(soak ? ['--soak'] : []),
+      ])
   const exits = once(child, 'exit')
   const clients = []
   let windowStart,
@@ -90,7 +143,15 @@ async function run(count, seconds, hz) {
     live = false,
     totalBytes = 0,
     unexpected = 0
-  const delays = []
+  let delivery, phases
+  const stop = new AbortController()
+  child.on('exit', () => {
+    if (!closing) stop.abort(Error('Isolated server stopped unexpectedly'))
+  })
+  const cancel = () => stop.abort()
+  process.once('SIGINT', cancel)
+  process.once('SIGTERM', cancel)
+  const destination = (i, ms) => (workload(mode, ms) === 'crowd' ? 1 : i % 12)
   try {
     const [{ host, ca }] = await Promise.race([once(child, 'message'), exits.then(() => [{}])])
     if (!host) throw Error('Local test server exited before listening.')
@@ -134,12 +195,23 @@ async function run(count, seconds, hz) {
             if (live) {
               totalBytes += buffer.length
               const now = performance.now()
-              if (c.lastFrame) delays.push(now - c.lastFrame)
-              c.lastFrame = now
+              const ms = now - windowStart
+              delivery.receive(c.index, ms)
+              if (mixed && ms < seconds * 1000)
+                phases[workload(mode, ms)].receive(c.index, ms, c.lastFrame ?? 0)
+              c.lastFrame = ms
               c.frames++
               // Count observed activity in each complete ten-second window.
               // A single cast at admission is insufficient evidence of ongoing play.
-              const bucket = windows[Math.floor((now - windowStart) / 10000)]
+              const bucket = windows[Math.floor(ms / 10000)]
+              if (soak && bucket) {
+                if (c.hp > 0 && m.hero.hp <= 0) bucket.deaths++
+                if (c.hp <= 0 && m.hero.hp > 0) bucket.revivals++
+                if (c.whereBucket !== bucket && ms % 10000 >= 5000) {
+                  c.whereBucket = bucket
+                  bucket[positionStatus(m.hero, WAYPOINTS, destination(c.index, ms))]++
+                }
+              }
               if (
                 bucket &&
                 c.motionBucket !== bucket &&
@@ -160,6 +232,7 @@ async function run(count, seconds, hz) {
               c.moved ||= (m.hero.x - c.startX) ** 2 + (m.hero.z - c.startZ) ** 2 > 0.1
             }
             c.hp = m.hero.hp
+            c.combat = m.hero.combat
             c.x = m.hero.x
             c.z = m.hero.z
           }
@@ -180,7 +253,7 @@ async function run(count, seconds, hz) {
       if (i === capacity) {
         assert.equal(result.type, 'error')
         assert.match(result.message, /full/)
-        console.log('Full realm rejected client', i + 1)
+        progress('Full realm rejected client', i + 1)
       } else {
         assert.equal(result.type, 'welcome', result.message)
         assert.equal(result.capacity, capacity)
@@ -197,19 +270,24 @@ async function run(count, seconds, hz) {
         Array.from({ length: 3 }, async () => {
           while (next < total) {
             const i = next++
+            stop.signal.throwIfAborted()
             await seat(i)
-            if (clients.length % 100 === 0) console.log('Connected', clients.length)
+            if (clients.length % 100 === 0) progress('Connected', clients.length)
           }
         }),
       )
     }
     const command = async (op) => {
-      const pending = once(child, 'message')
+      const signal = AbortSignal.any([stop.signal, AbortSignal.timeout(30000)])
+      signal.throwIfAborted()
+      const pending = once(child, 'message', { signal })
       child.send(op)
       return (await pending)[0]
     }
     async function measure(count, seconds, hz, sampleControls = play) {
-      totalBytes = delays.length = 0
+      totalBytes = 0
+      delivery = deliveryMeter(count)
+      if (mixed) phases = { crowd: deliveryMeter(count), distributed: deliveryMeter(count) }
       for (const c of clients) {
         c.channel = controlChannel()
         c.frames = 0
@@ -219,7 +297,7 @@ async function run(count, seconds, hz) {
       }
       clients[0].ws.send(JSON.stringify({ type: 'chat', channel: 'world', text: 'All present' }))
       for (const c of clients)
-        c.ws.send(JSON.stringify({ type: 'input', action: 'travel:' + (c.index % 12) }))
+        c.ws.send(JSON.stringify({ type: 'input', action: 'travel:' + destination(c.index, 0) }))
       await pause(1250)
       assert.equal(clients.filter((c) => c.online === count).length, count)
       for (const c of clients) {
@@ -230,14 +308,29 @@ async function run(count, seconds, hz) {
       const cpu = process.cpuUsage()
       const start = performance.now(),
         worldStart = clients[0].time
-      windows = Array.from({ length: Math.ceil(seconds / 10) }, () => ({ moved: 0, cast: 0 }))
+      windows = Array.from({ length: Math.ceil(seconds / 10) }, (_, i) =>
+        soak ? {
+          mode: workload(mode, i * 10000), moved: 0, cast: 0, positioned: 0, dead: 0,
+          combat: 0, outOfRange: 0, awaitingTravel: 0, deaths: 0, revivals: 0,
+          disengaged: 0, castRequests: 0, travelRequests: 0,
+        } : { moved: 0, cast: 0 })
       windowStart = start
       live = true
-      let frame = 0,
-        packets = 0
+      let frame = 0, packets = 0, nextProgress = 60
       playing = setInterval(() => {
         const now = performance.now()
+        const ms = now - start
+        const bucket = soak && windows[Math.floor(ms / 10000)]
+        if (soak && now - start >= nextProgress * 1000) {
+          const recent = windows[nextProgress / 10 - 1]
+          console.error('Elapsed seconds', nextProgress, 'last activity window', recent, 'disconnects', unexpected)
+          nextProgress += 60
+        }
         for (const c of clients) {
+          if (soak && c.ws.bufferedAmount >= 256 * 1024) {
+            stop.abort(Error('Generator input queue reached 256 KiB'))
+            return
+          }
           const a = c.index * 2.39996323 + (frame * 0.95) / hz
           const input = {
             type: 'input',
@@ -247,21 +340,34 @@ async function run(count, seconds, hz) {
             x: Math.cos(a),
             z: Math.sin(a),
           }
+          if (soak && c.hp > 0) {
+            const target = destination(c.index, ms)
+            const preparing = mixed && ms + 6500 < seconds * 1000 && destination(c.index, ms + 6500) !== target
+            approach(input, c, WAYPOINTS, target, preparing, (frame + c.index) % hz === 0)
+            if (bucket && c.disengaging && c.waitBucket !== bucket) {
+              c.waitBucket = bucket
+              bucket.disengaged++
+            }
+          }
           if (sampleControls && !c.channel(input, now)) continue
+          if (bucket) {
+            if (input.cast === 0) bucket.castRequests++
+            if (input.action?.startsWith('travel:')) bucket.travelRequests++
+          }
           packets++
           input.seq = frame + 1
           c.ws.send(JSON.stringify(input))
         }
         frame++
       }, 1000 / hz)
-      await pause(seconds * 1000)
+      await pause(seconds * 1000, undefined, { signal: stop.signal })
       clearInterval(playing)
       live = false
       const elapsed = (performance.now() - start) / 1000
       const ratio = (clients[0].time - worldStart) / elapsed
       const frames = clients.map((c) => c.frames)
-      delays.sort((a, b) => a - b)
-      const p95 = delays[Math.floor(delays.length * 0.95)]
+      const summary = delivery.finish(elapsed * 1000)
+      const p95 = summary.p95FrameGapMs
       const chat = clients.filter((c) => c.chat === 1).length
       const cast = clients.filter((c) => c.casts).length
       const moved = clients.filter((c) => c.moved).length
@@ -301,6 +407,18 @@ async function run(count, seconds, hz) {
         p95 < 200 &&
         frame / elapsed >= hz * 0.9 &&
         packets / count / elapsed >= (sampleControls ? 4 : hz * 0.9)
+      if (soak) {
+        Object.assign(result, {
+          seconds, mode, delivery: summary, available: report.available, serverHealth: report.serverHealth,
+          rssMiB: report.rssMiB,
+          ...(mixed ? {
+            distributed: phases.distributed.finish(seconds * 500, false),
+            crowd: phases.crowd.finish(seconds * 500, false),
+          } : {}),
+        })
+        result.issues = workloadIssues(result)
+        result.pass = !result.issues.length
+      }
       results.push(result)
       console.log(JSON.stringify(result))
     }
@@ -337,7 +455,12 @@ async function run(count, seconds, hz) {
     const report = await command('save')
     await exits
     const restored = independent ? {accounts:{size:report.restored}} : partyStore(dataDir).realm()
+    if (soak) {
+      const ids = new Set([...restored.accounts.values()].map(entry => entry.hero.id))
+      report.matchingHeroes = clients.filter(c => ids.has(c.id)).length
+    }
     console.log(JSON.stringify({ ...report, restored: restored.accounts.size }))
+    if (soak) assert.equal(report.matchingHeroes, count)
     assert.equal(report.online, count)
     assert.equal(restored.accounts.size, count)
     assert.ok(
@@ -347,6 +470,8 @@ async function run(count, seconds, hz) {
   } finally {
     closing = true
     clearInterval(playing)
+    process.off('SIGINT', cancel)
+    process.off('SIGTERM', cancel)
     if (child.connected) child.disconnect()
     await exits
     for (const c of clients) c.ws.terminate()

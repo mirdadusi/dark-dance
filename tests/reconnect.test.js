@@ -76,3 +76,24 @@ test('client retries only admission, ignores stale replies and stops after cance
   assert.equal(failures, 2)
   assert.ok(sockets.length <= 11)
 })
+
+test('a save pause retries only the return request until a fresh welcome arrives', t => {
+  t.mock.timers.enable({ apis: ['setTimeout'] })
+  const sockets = [], sent = [], accepted = []
+  const request = { type: 'resume', ticket: 'still-valid' }
+  reconnect('test', request, ws => accepted.push(ws), () => assert.fail('save pause was treated as terminal'), () => {
+    const ws = { send: text => sent.push(JSON.parse(text)), close() {} }
+    sockets.push(ws)
+    return ws
+  })
+  for (const delay of [500, 1100, 2000]) {
+    t.mock.timers.tick(delay)
+    const socket = sockets.at(-1)
+    socket.onopen()
+    const reply = sockets.length === 3 ? { type: 'welcome', world: {} } : { type: 'error', reason: 'saving' }
+    socket.onmessage({ data: JSON.stringify(reply) })
+  }
+  t.mock.timers.tick(40_000)
+  assert.deepEqual(sent, [request, request, request])
+  assert.deepEqual(accepted, [sockets[2]])
+})

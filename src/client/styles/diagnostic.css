@@ -87,3 +87,30 @@
   color: var(--cream);
   background: #0c202a;
 }
+#localProfile {
+  margin: 14px 0;
+  padding: 12px 14px;
+  border-block: 1px solid #aa8c596b;
+  background: #060e15a6;
+}
+#localProfile strong {
+  color: var(--cream);
+  font-size: 19px;
+}
+#profileResults {
+  user-select: text;
+  -webkit-user-select: text;
+  font-variant-numeric: tabular-nums;
+}
+#profileResults dl {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 4px 8px;
+  margin: 6px 0;
+  font-size: 16px;
+}
+#profileResults dd {
+  color: var(--sky);
+  text-align: right;
+  margin: 0;
+}

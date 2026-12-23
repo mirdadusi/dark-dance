@@ -47,6 +47,7 @@ import { passerby, streetPeople } from './world/streets.js'
 import './client/styles/base.css'
 import './client/gamepad.css'
 import { frameReport } from './client/frame-report.js'
+import { localProfile } from './client/local-profile.js'
 import { diagnosticTiming, snapshot as diagnosticSnapshot } from './client/diagnostic-report.js'
 import { diagnosticPanel, mountDiagnostics } from './client/diagnostic-ui.js'
 import { adaptiveBuffer, menuClock, weatherQuality } from './render/frame-budget.js'
@@ -227,6 +228,7 @@ const prefs = {
 const governor = adaptiveGraphics()
 const buffer = adaptiveBuffer()
 const performanceReport = frameReport()
+const profile = localProfile()
 const timing = diagnosticTiming()
 const drawingBuffer = $('#realm')
 let fromDiagnostics = ''
@@ -521,7 +523,10 @@ function open(key, returnTo = '') {
   if (state.panel === 'settings' || state.panel === 'coop') saveSettings()
   if ((state.panel === 'coop' || gate(state.panel)) && !state.code && socket) disconnect()
   if (key !== 'reportPlayer') reportedPlayer = undefined
-  if (key) timing.pause()
+  if (key) {
+    timing.pause()
+    profile.pause()
+  }
   state.panel = key
   backTo = returnTo
   control.reset()
@@ -1044,7 +1049,7 @@ function open(key, returnTo = '') {
     mountDiagnostics(panel, diagnosticSnapshot({
       frames: performanceReport, timing, mode: state.world ? online() ? 'online' : 'solo' : 'menu',
       settings: graphics, canvas: drawingBuffer, userAgent: navigator.userAgent, revision,
-    }))
+    }), state.world ? profile : undefined)
   }
   if (key === 'recovery' || key === 'issueRecovery') mountRecovery(panel)
   if (trip?.speaker && key === trip.panel) state.view.portrait.show($('#speaker'), trip.speaker(p))
@@ -1231,6 +1236,7 @@ function disconnect() {
 function home(message = '') {
   lastHudWorld = null
   performanceReport.reset()
+  profile.reset()
   timing.reset()
   const menu = shared() ? 'login' : gate(state.panel) ? state.panel : 'coop'
   const enteredName = $('#accountName')?.value
@@ -1345,6 +1351,7 @@ async function play(w, me, code) {
   show('#loading', false)
   frameTime = performance.now()
   performanceReport.reset()
+  profile.reset()
   timing.reset()
   hud()
   if (shared())
@@ -1471,7 +1478,11 @@ function listen(ws, url, citizen, deadline) {
     }
     if (m.type === 'state') {
       if (state.loading || document.hidden || state.panel) timing.pause()
-      else timing.received(performance.now())
+      else {
+        const received = performance.now()
+        timing.received(received)
+        if (profile.running) profile.received(received)
+      }
       const prev = self(),
         before = state.world
       decodeEffects(m)
@@ -1882,6 +1893,7 @@ document.addEventListener('visibilitychange', () => {
   if (document.hidden && state.world) {
     performanceReport.sample(0, false)
     timing.pause()
+    profile.pause()
     persist()
     governor.sample(0)
     buffer.sample(0, graphics)
@@ -2259,6 +2271,7 @@ function frame(now) {
   // queued for the next covered frame so a hit or death is never discarded.
   dt = coveredStep(dt, !!state.panel, graphics)
   if (!dt) return
+  const sample = !state.panel && profile.running ? profile.frame(now, began) : undefined
   // A cross-city route follows the road back to the local waystone.
   // Never spend a scroll, skip combat or send a travel action from afar.
   if (state.guide?.transfer && self().hp > 0 && self().combat <= 0 && atWaystone(self()))
@@ -2269,8 +2282,9 @@ function frame(now) {
   if (!state.panel && !state.chat) bridge.feedback(events, state.me, now)
   for (const e of events) feedback(e, events)
   const gesture = anticipation.read(now)
-  state.view.render(state.world, state.me, dt, events, control.hover, online(),
-    online() ? motion.position(now) : undefined, gesture)
+  const pose = online() ? motion.position(now) : undefined
+  sample?.scene()
+  state.view.render(state.world, state.me, dt, events, control.hover, online(), pose, gesture, sample)
   // The slot highlights on the same frame as the local opening pose.
   // Reserve mana bars and cooldown shading for the host response.
   if (preparing !== gesture?.spell) {
@@ -2286,8 +2300,12 @@ function frame(now) {
     lastHudWorld = state.world
     hudAt = now
   }
-  if (!state.panel) performanceReport.submitted(performance.now() - began, state.view.renderInfo,
-    drawingBuffer.width, drawingBuffer.height, weatherQuality(graphics))
+  if (!state.panel) {
+    const finished = performance.now()
+    sample?.finish(finished)
+    performanceReport.submitted(finished - began, state.view.renderInfo,
+      drawingBuffer.width, drawingBuffer.height, weatherQuality(graphics))
+  }
 }
 let lastHudWorld, preparing, hudAt = 0
 requestAnimationFrame(frame)
