@@ -62,3 +62,9 @@ With a saved world, the previous [room manager](https://github.com/mirdadusi/vel
 | Restore before clock, one saved hero | 95.5–102.8 ms | 52.4, 52.2, 52.4 ms |
 
 This moves a real cost into startup. It does not measure large-roster startup time or identify every contributor to the hosted pause. [DD-076](../requirements/DD-076-realm-ops.md) also tests the failure path. The damaged-save example incorrectly reported ready before the fix. Tests cover a rejected bind, an already listening host, a restored character, and continued private play while a bad public save remains untouched.
+
+## Hosted startup verification on 23 December 2026 at 20:59 UTC
+
+[The startup change](https://github.com/mirdadusi/velthrain/commit/ec07a3011105f01c7745b6d9a7adbd06b5e253e2) passed 1,036 tests including 171 executable scenarios. Four browser checks repeated reconnect, roster, account recovery and trading. Deployment repeated the game tests and passed 21 Relax and 10 hosting checks. The deployed room manager matched the tested source byte for byte. All 22 public files checked still matched. The browser repeated the solo save and local profiling checks with the same web revision. The backup passed verification again.
+
+The public realm was empty. The private dashboard showed readiness at launch and at five, ten and fifteen seconds. The first three windows recorded 99, 100 and 101 steps respectively. No warning or qualifying stall appeared. This is one idle restart. The 200-player encrypted trial above preceded the startup change. The stricter [two-hour check](../design/realm-endurance.md) requires its own completed run and successful character reload. Physical Redmi Pad SE verification remains open.
