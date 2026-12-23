@@ -39,3 +39,11 @@ On the same physical tablet, use the same Low settings. Check the crest while wa
 ## Local results
 
 The production build passed 965 Node tests, including 154 executable examples in 74 requirements. All four vault checks and the 720-entry source map passed. A separate comparison matched every cumulative reference value through 85 and every new step through 100. In the Czech touch simulation the eight measured tab taps took 10–18 ms to the next frame, with no long tasks in that sample. The rank screens at 99 and 100, the final mastery, Crown entry, phone rotation, desktop and touch landscape journeys and isolated fir passed in Chromium. The [closed test record](../../mobile/play/closed-test-feedback.md) tracks the physical retest.
+
+## Hosted verification · 23 December 2026
+
+[Game commit 5b88288](https://github.com/mirdadusi/velthrain/commit/5b88288de8ef624ca554ead117fead8e73d271e1) is live at [Velthrain](https://relax.inspaired.tech/velthrain/) as web revision `DMWmx3jl`. The host rebuilt the same index and passed 965 game tests and 31 hosting checks. After startup, 22 public files matched the local build byte for byte. The realm reported availability, diagnostics enabled and the existing 200-player limit.
+
+A fresh Czech Chromium touch context used the Android 0.31.0 user agent at 1097 × 659. After service worker reload, the diagnostics preview showed the new revision. Consent started unchecked. Opening and closing the preview sent no report. A temporary legacy solo mage at level 10 entered with 208 of 417 XP. The first entry showed 11,458 of 22,973 and saved the marker. A second entry showed exactly the same figures. No player account or tester save was used.
+
+The hosted update changes the web client and server. An installed Android client fetches the update after closing and reopening online. There was no mobile binary or store submission in this change.

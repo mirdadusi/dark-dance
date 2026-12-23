@@ -68,6 +68,8 @@ The matched run submitted 46% fewer triangles. The larger buffer contained 56% m
 
 **Changes in `DMWmx3jl`**. We improved mobile framing, lighting and cape detail, softened still water, changed how foreground trees and granite fade and gave veterans and elite patrols more health and different tactics. A separate progression update adjusts rewards and preserves existing levels and relative bar progress.
 
+**Hosted verification, 23 December 2026**. [The developer check](../../vault/evidence/field-feedback.md#hosted-verification--23-december-2026) matched 22 public files, confirmed the new version after a Czech tablet browser reload and carried an older level 10 solo save through two entries. Diagnostics stayed opt-in. The host passed 965 game tests and 31 hosting checks.
+
 **Device retest pending**. Check the mage while moving, the camera behind a tree, a puddle beside the road and a fight with a same-level patrol. Note spells, equipment, player and enemy level, and the number of hits. Repeat a familiar route separately online and solo. A browser check cannot close the device issue.
 
 ### Tester follow-up for the hosted version
