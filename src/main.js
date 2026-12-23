@@ -46,7 +46,9 @@ import { passerby, streetPeople } from './world/streets.js'
 import './client/styles/base.css'
 import './client/gamepad.css'
 import { frameReport } from './client/frame-report.js'
-import { adaptiveBuffer } from './render/frame-budget.js'
+import { diagnosticTiming, snapshot as diagnosticSnapshot } from './client/diagnostic-report.js'
+import { diagnosticPanel, mountDiagnostics } from './client/diagnostic-ui.js'
+import { adaptiveBuffer, weatherQuality } from './render/frame-budget.js'
 import { detailControls, detailSummary, graphicsPreferences, mountDetailControls } from './client/graphics-settings.js'
 import { adaptiveGraphics, clientBuild, mobileDevice, nativeBridge } from './client/mobile-runtime.js'
 import { lineageOf, likeness, mageLook, traits } from './core/lineage.js'
@@ -224,6 +226,9 @@ const prefs = {
 const governor = adaptiveGraphics()
 const buffer = adaptiveBuffer()
 const performanceReport = frameReport()
+const timing = diagnosticTiming()
+const drawingBuffer = $('#realm')
+let fromDiagnostics = ''
 // The Android shell can span multiple hosted releases. Use only the public
 // bundle fingerprint when identifying a web build in a tester's screenshot.
 const revision = new URL(import.meta.url).pathname.match(/-([\w-]{8})\.js$/)?.[1]
@@ -449,6 +454,7 @@ function settingsBody() {
     recentFrames() +
     '<small id="clientBuild">' + tr('game.buildInfo', clientBuild(navigator.userAgent)) +
     (revision ? ' · ' + revision : '') + '</small>' +
+    cmd('diagnostics', tr('diagnostic.title'), 'framed') +
     (device.native ? cmd('nativeSettings', tr('game.deviceSettingsHaptics'), 'framed') : '') +
     (touch?.settings() ?? '') +
     control.padSettings() +
@@ -509,6 +515,7 @@ function open(key, returnTo = '') {
   if (state.panel === 'settings' || state.panel === 'coop') saveSettings()
   if ((state.panel === 'coop' || gate(state.panel)) && !state.code && socket) disconnect()
   if (key !== 'reportPlayer') reportedPlayer = undefined
+  if (key) timing.pause()
   state.panel = key
   backTo = returnTo
   control.reset()
@@ -627,6 +634,11 @@ function open(key, returnTo = '') {
     heading = tr('game.settings')
     body = settingsBody()
   }
+  if (key === 'diagnostics') {
+    mode = 'wide'
+    heading = tr('diagnostic.title')
+    body = diagnosticPanel(device.native)
+  }
   if (key === 'help') {
     heading = tr('game.howToPlay')
     body =
@@ -660,6 +672,7 @@ function open(key, returnTo = '') {
       row('Esc', tr('game.menu')) +
       `<p><small>${tr('game.holdASpellToRepeatIt')}</small></p>` +
       `<details id="licenses"><summary>${tr('game.licensesCredits')}</summary><div>${tr('game.loading')}</div></details>` +
+      cmd('diagnostics', tr('diagnostic.title'), 'framed') +
       cmd('done', tr('game.understood'), 'framed')
   }
   if (key === 'pause') {
@@ -1021,6 +1034,12 @@ function open(key, returnTo = '') {
     mountSafety(panel, send, shared(), reportedPlayer, deleted)
   }
   if (gate(key)) mountGateway(key === 'login', connect)
+  if (key === 'diagnostics') {
+    mountDiagnostics(panel, diagnosticSnapshot({
+      frames: performanceReport, timing, mode: state.world ? online() ? 'online' : 'solo' : 'menu',
+      settings: graphics, canvas: drawingBuffer, userAgent: navigator.userAgent, revision,
+    }))
+  }
   if (key === 'recovery' || key === 'issueRecovery') mountRecovery(panel)
   if (trip?.speaker && key === trip.panel) state.view.portrait.show($('#speaker'), trip.speaker(p))
   if (key === 'schools') state.view.portrait.show($('#speaker'), 'mage', { ...p, school: rites[preview].key })
@@ -1164,6 +1183,7 @@ function back() {
   if ($('#play').classList.contains('unframed')) return $('#play').classList.remove('unframed')
   if (state.chat) return social.minimize()
   if (['death', 'victory'].includes(state.panel)) return
+  if (state.panel === 'diagnostics') return open(backTo, fromDiagnostics)
   if (state.panel) open(backTo)
   else if (state.world) open('pause')
 }
@@ -1205,6 +1225,7 @@ function disconnect() {
 function home(message = '') {
   lastHudWorld = null
   performanceReport.reset()
+  timing.reset()
   const menu = shared() ? 'login' : gate(state.panel) ? state.panel : 'coop'
   const enteredName = $('#accountName')?.value
   if (self()) {
@@ -1242,6 +1263,7 @@ document.addEventListener('input', (event) => {
 
 async function initialize(spawn) {
   if (state.view) return
+  const started = performance.now()
   state.loading = true
   show('#loading', true)
   try {
@@ -1264,6 +1286,7 @@ async function initialize(spawn) {
       tr('game.thisGameNeedsAWebgl2')
     throw e
   } finally {
+    timing.prepared(performance.now() - started)
     state.loading = false
     show('#loading', false)
   }
@@ -1316,6 +1339,7 @@ async function play(w, me, code) {
   show('#loading', false)
   frameTime = performance.now()
   performanceReport.reset()
+  timing.reset()
   hud()
   if (shared())
     toast(
@@ -1437,6 +1461,8 @@ function listen(ws, url, citizen, deadline) {
       play(m.world, m.id, m.code)
     }
     if (m.type === 'state') {
+      if (state.loading || document.hidden || state.panel) timing.pause()
+      else timing.received(performance.now())
       const prev = self(),
         before = state.world
       decodeEffects(m)
@@ -1723,6 +1749,10 @@ document.addEventListener('click', async (e) => {
     return repaint()
   }
   if (id === 'north') return state.view.center()
+  if (id === 'diagnostics') {
+    fromDiagnostics = backTo
+    return open(id, state.panel)
+  }
   if (id === 'enter') return solo()
   if (id === 'back' || id === 'done') return back()
   if (id === 'switchMage') {
@@ -1816,6 +1846,7 @@ window.addEventListener('pagehide', persist)
 document.addEventListener('visibilitychange', () => {
   if (document.hidden && state.world) {
     performanceReport.sample(0, false)
+    timing.pause()
     persist()
     governor.sample(0)
     buffer.sample(0, graphics)
@@ -2215,7 +2246,8 @@ function frame(now) {
     lastHudWorld = state.world
     hudAt = now
   }
-  if (!state.panel) performanceReport.submitted(performance.now() - began, state.view.renderInfo)
+  if (!state.panel) performanceReport.submitted(performance.now() - began, state.view.renderInfo,
+    drawingBuffer.width, drawingBuffer.height, weatherQuality(graphics))
 }
 let lastHudWorld, preparing, hudAt = 0
 requestAnimationFrame(frame)
@@ -2229,3 +2261,4 @@ else if (invited || hostKey || route.get('online') === '1') open('coop')
 else open(route.get('menu') === '1' ? '' : 'realmGate')
 // Page load can precede the localized UI. Signal only after mounting the initial route.
 document.documentElement.dataset.startup = 'ready'
+timing.ready(performance.now())
