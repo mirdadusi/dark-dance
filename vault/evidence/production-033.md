@@ -37,3 +37,17 @@ Two [120-second local trials](../design/realm-endurance.md) exercised 200 client
 The optional [two-hour workflow](../../.github/workflows/endurance.yml) needs a separate manual run. These figures cannot certify 1,000 players or establish performance across the public network. Keep the 200-player limit.
 
 The pre-upgrade backup on inspaired.tech passed a checksum check and a fresh process loaded the saved world through the candidate reader. The original files remained in place. The command keeps up to three restricted upgrade backups in its separate directory and excludes diagnostic submissions. It does not configure a recurring job or protect against loss of the host. See [the operating procedure](../design/realm-ops.md).
+
+## Release checks
+
+[The 0.33.0 game commit](https://github.com/mirdadusi/velthrain/commit/c2292c195f172d9896a27dd6d385ada9f768370c) passed 1,016 automated tests, including 167 executable examples for 76 requirements. The [source map](../guide/source-map.md) covers 744 entries. The import review found 442 runtime files with no cycles or unreachable modules. The operator dashboard and backup reader have independent command entry points.
+
+Ten browser scripts passed. In addition to the eight checks above, the [mobile safety check](../../tests/mobile-safety-browser.mjs) exercised rotation, resolution, reporting, both account deletion routes and cross-device sign-out against disposable players. The [roster check](../../tests/roster-browser.mjs) restored the original character after switching slots and tested the name retry flow in both orientations. The hosted web update uses existing mobile launchers. No native package, Play release or tester invitation is required to fetch new web assets.
+
+## Hosted verification · 23 December 2026 at 20:30 UTC
+
+The first deployment correctly stopped on an established connection. A test client was polling the old build. After that connection closed, the idle check passed. The deployment reran 1,016 game tests, 21 Relax tests and 10 hosting checks. The [live game](https://relax.inspaired.tech/velthrain/) reported 0.33.0, revision `DzOnCSGz`. All 22 public files compared, including the entry document, privacy page, worker, manifest, JavaScript and CSS, matched the tested output byte for byte.
+
+A browser using the Android 0.32.0 user agent first loaded `CR17pifP` under the service worker. It closed that tab, kept its storage and reopened into `DzOnCSGz`. Another browser using the Android 0.31.0 user agent checked the Czech interface after a worker reload. A synthetic legacy level-10 solo mage converted to 11,458 / 22,973 XP, and the half-health enemy retained 133 / 266 HP across two entries. Local measurement showed scene timings. Consent remained off and no diagnostic POST occurred.
+
+A five-second interval shortly after restart reached 174.8 ms maximum lateness with zero online players. The monitor logged a tick-budget warning and recovery. Each of three subsequent five-second samples showed readiness, 100% clock speed, no missed deadline and no warnings. The cause of the spike is unresolved. The deployed backup command verified the pre-upgrade recovery point again. No production players or account data were used to generate load.
