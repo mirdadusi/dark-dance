@@ -1,10 +1,40 @@
 import assert from 'node:assert/strict'
+import { once } from 'node:events'
+import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises'
+import { createServer } from 'node:http'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
+import { attachRooms } from '../src/rooms.js'
+import { PUBLIC_CODE } from '../src/server/citizens.js'
 import { realmMetrics, readiness } from '../src/server/realm-ops.js'
 
 const status = { available: true, online: 1, capacity: 200 }
 const sample = (metrics, at, online = 1) => metrics.sample({ ...status, online }, at)
 
 export const opsSteps = {
+  async 'an unreadable public world in a private game directory'(c) {
+    c.dir = await mkdtemp(join(tmpdir(), 'velthrain-unreadable-'))
+    c.actor = { dispose: () => rm(c.dir, { recursive: true, force: true }) }
+    c.file = join(c.dir, PUBLIC_CODE + '.dd-world.json')
+    await writeFile(c.file, 'incomplete')
+  },
+  async 'the host binds its port and reports readiness before any login'(c) {
+    const http = createServer()
+    const stop = attachRooms(http, { dataDir: c.dir })
+    try {
+      http.listen(0, '127.0.0.1')
+      await once(http, 'listening')
+      c.status = http.realmStatus()
+    } finally {
+      stop()
+      http.close()
+    }
+  },
+  async 'public admission is closed and the original file survives shutdown'(c) {
+    assert.equal(c.status.available, false)
+    assert.equal(c.status.online, 0)
+    assert.equal(await readFile(c.file, 'utf8'), 'incomplete')
+  },
   'a monitored realm with one active mage'(c) {
     c.metrics = realmMetrics('public')
     sample(c.metrics, 1000)

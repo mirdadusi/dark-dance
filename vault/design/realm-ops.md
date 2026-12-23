@@ -11,6 +11,12 @@ status: active
 
 `/health` answers the first question. The existing `/realm-status` reports public availability and population. Use the private dashboard for the third. A green report by itself proves neither persistence after a power cut nor a player capacity. Use the [capacity trials](../requirements/DD-006-capacity.md) to qualify a build.
 
+## Bind and restore
+
+The HTTP listener owns the port before [rooms](../../src/rooms.js) open a saved public world. A host that is already listening starts immediately. A pending launch that loses its port starts no simulation, WebSocket handler or moderation timer. This prevents a second launch on the same address from acting on the first server’s save. Operators must still give different hosts separate data directories.
+
+Restore and index the saved roster before starting the simulation clock and reporting readiness. This moves the cold read into startup. Count it when measuring time until the host answers. Keep creation on demand for empty directories and skip public restoration on private hosts. When restoration fails, keep the file intact, refuse public sign-ins and report unavailable until restart. Private parties can still operate. Stop the service and verify the backup before restoring, then restart and check both availability and the dashboard.
+
 ## Read the dashboard
 
 The [server](../../server.js) enables monitoring by default for a published public realm. Set `VELTHRAIN_OPS=0` to disable or `VELTHRAIN_OPS=1` to include a local host. The server and reader use the same `VELTHRAIN_DATA_DIR`. The reader also supports `DARK_DANCE_DATA_DIR` and defaults to `~/.dark-dance/worlds`. For development, friends or LAN hosts with a separate directory, pass the matching path.

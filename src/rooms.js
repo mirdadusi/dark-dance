@@ -207,9 +207,10 @@ export function attachRooms(
   const returns = returnTickets()
   const choosing = new Set()
   const realmEnabled = !hostKey && (!!published || !trustProxy)
-  let realm
+  let realm, server, clock, timer, reviews, heartbeat
+  let stopped = false, restoreFailed = false
   httpServer.realmStatus = () => ({
-    available: realmEnabled && !realm?.blockedProgress,
+    available: !!server && !stopped && realmEnabled && !restoreFailed && !realm?.blockedProgress,
     online: realm?.members.size || 0,
     capacity,
   })
@@ -218,14 +219,6 @@ export function attachRooms(
   function publicTransport(request) {
     if (request.url === '/party?stream=2') delete request.headers['sec-websocket-extensions']
   }
-  httpServer.prependListener('upgrade', publicTransport)
-  const server = new WebSocketServer({
-    server: httpServer,
-    path: '/party',
-    maxPayload: 4096,
-    // Context takeover compresses repeated snapshots without a custom delta protocol.
-    perMessageDeflate: { clientNoContextTakeover: true, zlibDeflateOptions: { level: 2 } },
-  })
 
   // Keep unsaved rooms in memory for retries on transient disk failures.
   function saveFailed(room, error) {
@@ -285,20 +278,22 @@ export function attachRooms(
   }
 
   function openRealm() {
-    if (!realm) {
-      realm = store.realm()
-      realm.members = new Set()
-      indexCitizens(realm)
-      realm.nextSave = Date.now() + SAVE_MS
-      realm.at = Date.now()
-      rooms.set(PUBLIC_CODE, realm)
-      if (pruneSafety(realm)) checkpoint(realm)
-    }
+    if (realm) return
+    const candidate = store.realm()
+    candidate.members = new Set()
+    indexCitizens(candidate)
+    const changed = pruneSafety(candidate)
+    candidate.at = Date.now()
+    candidate.nextSave = candidate.at + SAVE_MS
+    realm = candidate
+    rooms.set(PUBLIC_CODE, realm)
+    if (changed) checkpoint(realm)
   }
 
   async function enterRealm(peer, data) {
     const { ws } = peer
     if (!realmEnabled || !peer.safeOrigin) return reject(ws, 'Join the Ashen Vale on inspaired.tech.')
+    if (restoreFailed) return reject(ws, 'The shared world could not be opened. Try again later.')
     openRealm()
     if (realm.blockedProgress) return reject(ws, pauseNotice, 'saving')
     const accountOnly = ['delete', 'issueRecovery', 'resetPassword'].includes(data.action)
@@ -462,7 +457,7 @@ export function attachRooms(
     )
   }
 
-  server.on('connection', (ws, request) => {
+  function connect(ws, request) {
     ws.on('error', () => ws.terminate())
     if (server.clients.size > ROOM_LIMIT * PARTY_SIZE + capacity + 12) return reject(ws, 'Server is busy.')
     const { origin, host } = request.headers
@@ -636,10 +631,8 @@ export function attachRooms(
         room.nextSave = Math.min(room.nextSave, Date.now() + 150)
       else checkpoint(room)
     })
-  })
+  }
 
-  const clock = realmClock(performance.now())
-  let timer = setTimeout(simulate, STEP_MS).unref()
   function simulate() {
     const { steps, deadline } = clock(performance.now())
     if (steps) update(steps, deadline)
@@ -697,11 +690,9 @@ export function attachRooms(
   // queue moving and expire old evidence even while all mages are offline.
   let nextPrune = 0,
     reviewFailed = false
-  const reviews = setInterval(() => {
-    if (!realmEnabled) return
+  function review() {
+    if (!realm || realm.blockedProgress) return
     try {
-      if (!realm && inbox.existing()) openRealm()
-      if (!realm || realm.blockedProgress) return
       if (Date.now() >= nextPrune) {
         nextPrune = Date.now() + 60_000
         if (pruneSafety(realm)) checkpoint(realm)
@@ -721,8 +712,8 @@ export function attachRooms(
       if (!reviewFailed) console.error('Velthrain could not process moderation decisions.', error.code || '')
       reviewFailed = true
     }
-  }, 1000).unref()
-  const heartbeat = setInterval(() => {
+  }
+  function ping() {
     returns.prune()
     for (const [ip, budget] of attempts) if (budget.until <= Date.now()) attempts.delete(ip)
     for (const [ip, times] of createTimes) if (Date.now() - times.at(-1) >= 3600_000) createTimes.delete(ip)
@@ -733,16 +724,44 @@ export function attachRooms(
         ws.ping()
       }
     }
-  }, 15000).unref()
+  }
 
-  let stopped = false
+  // Wait for ownership of the port. A rejected second launch must never
+  // open, moderate or checkpoint the running server's world.
+  function start() {
+    if (stopped) return
+    if (realmEnabled && inbox.existing()) {
+      try {
+        openRealm()
+      } catch (error) {
+        restoreFailed = true
+        console.error('Public save could not be restored. Check the save before restarting.', error.code || '')
+      }
+    }
+    httpServer.prependListener('upgrade', publicTransport)
+    server = new WebSocketServer({
+      server: httpServer,
+      path: '/party',
+      maxPayload: 4096,
+      // Context takeover compresses repeated snapshots without a custom delta protocol.
+      perMessageDeflate: { clientNoContextTakeover: true, zlibDeflateOptions: { level: 2 } },
+    })
+    server.on('connection', connect)
+    clock = realmClock(performance.now())
+    timer = setTimeout(simulate, STEP_MS).unref()
+    reviews = setInterval(review, 1000).unref()
+    heartbeat = setInterval(ping, 15000).unref()
+  }
+
   function cleanup() {
     if (stopped) return
     stopped = true
+    httpServer.off('listening', start)
+    httpServer.off('close', cleanup)
+    if (!server) return
     clearTimeout(timer)
     clearInterval(reviews)
     clearInterval(heartbeat)
-    httpServer.off('close', cleanup)
     httpServer.off('upgrade', publicTransport)
     for (const room of rooms.values()) {
       // Snapshot online mages together. A delayed close callback must not
@@ -755,5 +774,7 @@ export function attachRooms(
     rooms.clear()
   }
   httpServer.once('close', cleanup)
+  if (httpServer.listening) start()
+  else httpServer.prependOnceListener('listening', start)
   return cleanup
 }

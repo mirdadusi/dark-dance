@@ -21,6 +21,8 @@ Imagine pressing **T** at a bell. Your fingers mean “try to ring it”. Only t
 | Renderer | [view.js](../../src/render/view.js), [realm.js](../../src/render/realm.js) | A reusable scene, camera, environment, actors and effects loaded after entry |
 | Development | [Vite config](../../vite.config.js), [lab](../../tools/learning-lab.html), [test scripts](../../package.json) | Serve modules, inspect examples and create production assets |
 
+The host binds its port, then [restores the public save](../design/realm-ops.md#bind-and-restore) before starting its clock. This keeps loading out of the first second of gameplay. An empty host waits for a player before creating a world. For a damaged public save, check the private dashboard and preserve the original file. The HTTP process can still answer requests and host private parties.
+
 ```mermaid
 flowchart TD
   Keys[Keyboard, gamepad or tap] --> Control[Browser controls]

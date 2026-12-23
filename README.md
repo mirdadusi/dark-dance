@@ -10,6 +10,8 @@ Velthrain is a dark fantasy action RPG for the browser, Android and iOS. Explore
 
 **Large worlds** can now save rewards faster by reusing offline character data. The server still writes account changes in full, including a sale that pays a character who signed out. The [checkpoint and delivery tests](vault/evidence/checkpoints-0331.md) include a 200-player run on an isolated copy of the hosting environment.
 
+**During server restarts** the host loads the existing public world before it accepts players. If that save cannot be restored, the public realm stays unavailable. Private parties and solo play remain available. See the [operator guide](vault/design/realm-ops.md#bind-and-restore).
+
 **If a save fails during play**, the affected room pauses. Wait for the saved message, then resume play. The game holds back the reward and ignores new actions during the pause. If a brief connection loss interrupts the save, the game tries to rejoin. A longer outage may require signing in again. Solo progress stays on the device.
 
 **To investigate a slowdown**, enter a world and open **Settings → Game diagnostics → Local performance test → Start measuring**. Resume play for up to 60 seconds. Return to that panel before leaving the world. The measurements stay in memory and are excluded from diagnostic submissions. [Reading the results](vault/guide/frame-time.md)

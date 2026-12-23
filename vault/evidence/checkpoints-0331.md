@@ -41,3 +41,24 @@ With the public server idle, [the independent fixture](../capacity.md#run-the-ge
 All 200 clients received chat, moved and cast in all six ten-second windows. There were no unexpected disconnects. The clock advanced at 99.9%. Each receiver obtained 599–601 updates. The pooled p95 gap was 171.9 ms, under the 200 ms threshold. The estimated outgoing payload was 30.9 Mbit/s. The reported peak server RSS was 216 MiB. The temporary server reloaded 200 accounts and its staging directory was removed.
 
 This is a one-minute external trial through a single SSH transport. It measures pooled delivery. The local mixed test examines each receiver separately. A slow connection can be hidden in a pooled percentile. Neither trial qualifies a higher admission ceiling.
+
+## Hosted checks on 23 December 2026 at 20:51 UTC
+
+[The first 0.33.1 deployment](https://github.com/mirdadusi/velthrain/commit/18ee04339afd6c6a54025ce967ce4e1369e01e0c) passed 1,031 automated tests including 170 behavior examples. Eight browser checks covered reconnects, character selection, trading, diagnostics, local profiling, cache updates, mobile startup and tablet menus. The backup passed a restore rehearsal before and after deployment. The game, Relax menu and hosting checks passed. All 22 public HTML, script, style, manifest and worker files checked matched the local build.
+
+A Czech touch browser with the Android 0.32.0 user agent and an active service worker updated from 0.33.0 (`DzOnCSGz`) to 0.33.1 (`CH5TLCTo`) on reopening online. With the 0.31.0 user agent, two solo entries preserved a migrated level 10 hero and a half-health wraith. The profile controls worked with diagnostic consent off. No report was sent. These checks cover browser behavior only.
+
+## Investigating the startup pause
+
+The first five-second sample after restart recorded a 462.3 ms interval with zero public players. It ended about 1.4 seconds after startup. The measured update and its synchronous saves took less than 0.1 ms. The dashboard cleared the current warning and kept the earlier peak visible. This timing suggested checking what the first moderation poll did between updates.
+
+With a saved world, the previous [room manager](https://github.com/mirdadusi/velthrain/blob/18ee04339afd6c6a54025ce967ce4e1369e01e0c/src/rooms.js#L700) restored and indexed it synchronously about one second after launch. A local comparison used fresh Node processes and a loopback HTTP listener with no players. Each recorded two seconds after binding. For the saved case a separate process first wrote a synthetic world with one offline hero. Peak intervals are the largest differences between consecutive simulation starts, excluding the initial load.
+
+| Local host, three starts each | Time to listening callback | Peak interval per run |
+| --- | ---: | ---: |
+| Previous order, empty directory | 2.2–2.6 ms | 52.3, 51.8, 52.0 ms |
+| Previous order, one saved hero | 2.2–2.6 ms | 171.5, 172.6, 164.8 ms |
+| Restore before clock, empty directory | 2.2–2.4 ms | 52.2, 52.4, 53.0 ms |
+| Restore before clock, one saved hero | 95.5–102.8 ms | 52.4, 52.2, 52.4 ms |
+
+This moves a real cost into startup. It does not measure large-roster startup time or identify every contributor to the hosted pause. [DD-076](../requirements/DD-076-realm-ops.md) also tests the failure path. The damaged-save example incorrectly reported ready before the fix. Tests cover a rejected bind, an already listening host, a restored character, and continued private play while a bad public save remains untouched.

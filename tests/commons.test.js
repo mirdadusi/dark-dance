@@ -1,7 +1,7 @@
 import { execFileSync } from 'node:child_process'
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { mkdtempSync, readFileSync, rmSync } from 'node:fs'
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { randomUUID } from 'node:crypto'
@@ -93,6 +93,32 @@ async function world(t, options = {}) {
     },
   }
 }
+test('A saved roster is in memory when the host starts accepting connections', async t => {
+  const r = await world(t)
+  const first = await r.client(sign('Sanne'))
+  assert.equal(first.type, 'welcome')
+  await first.close()
+  await r.restart()
+  // Only a host that has already restored the roster can recognize Sanne.
+  rmSync(join(r.dataDir, PUBLIC_CODE + '.dd-world.json'))
+  const back = await r.client(sign('Sanne', 'login'))
+  assert.equal(back.type, 'welcome')
+  assert.equal(back.id, first.id)
+  await back.close()
+})
+
+test('A failed public restore protects the save and leaves private parties usable', async t => {
+  const r = await world(t)
+  writeFileSync(join(r.dataDir, PUBLIC_CODE + '.dd-world.json'), 'incomplete')
+  await r.restart()
+  assert.equal(r.status().available, false)
+  assert.equal((await r.client(sign('Sanne'))).type, 'error')
+  const party = await r.client({ type: 'join', name: 'Sanne' })
+  assert.equal(party.type, 'welcome')
+  await party.close()
+  assert.equal(r.save(), 'incomplete')
+})
+
 test(
   'registration, sign-in, one active login and separate character saves across restart',
   { timeout: 15000 },

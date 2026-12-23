@@ -224,6 +224,40 @@ test('An unavailable snapshot writer never interrupts gameplay and can recover',
   assert.ok(!logs.at(-1).includes('snapshot-write-failed'))
 })
 
+test('A duplicate bind leaves the HTTP error with the launcher and starts no rooms', async t => {
+  const dir = await directory(t)
+  const owner = createServer().listen(0, '127.0.0.1')
+  t.after(() => owner.close())
+  await once(owner, 'listening')
+  const other = createServer()
+  const original = other.listeners('listening')
+  const stop = attachRooms(other, { dataDir: dir })
+  t.after(stop)
+  assert.equal(other.realmStatus().available, false)
+  const failed = once(other, 'error')
+  other.listen(owner.address().port, '127.0.0.1')
+  assert.equal((await failed)[0].code, 'EADDRINUSE')
+  assert.equal(other.listenerCount('upgrade'), 0)
+  stop()
+  assert.deepEqual(other.listeners('listening'), original)
+  assert.deepEqual(await readdir(dir), [])
+})
+
+test('An already listening host starts immediately and can detach without creating a world', async t => {
+  const dir = await directory(t)
+  const http = createServer().listen(0, '127.0.0.1')
+  t.after(() => http.close())
+  await once(http, 'listening')
+  const stop = attachRooms(http, { dataDir: dir })
+  t.after(stop)
+  assert.equal(http.realmStatus().available, true)
+  assert.ok(http.listenerCount('upgrade') > 0)
+  assert.deepEqual(await readdir(dir), [])
+  stop()
+  assert.equal(http.listenerCount('upgrade'), 0)
+  assert.equal(http.realmStatus().available, false)
+})
+
 test('Published host exposes no ops route and keeps health and player counts compatible', {
   timeout: 20000, skip: !existsSync('dist/index.html'),
 }, async t => {

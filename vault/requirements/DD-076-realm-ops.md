@@ -27,7 +27,14 @@ Scenario: A pause is still visible after the host recovers
   Given a short realm update that finished late after a long gap
   When the next five seconds of play run on time
   Then the dashboard stays ready and separates the earlier wait from update work and synchronous saves
+
+Scenario: A damaged save stays protected on startup
+  Given an unreadable public world in a private game directory
+  When the host binds its port and reports readiness before any login
+  Then public admission is closed and the original file survives shutdown
 ```
+
+Load an existing public save only after a successful bind and before the first simulation interval. A duplicate launch must leave the running world alone. Hosts without a public save still create it on demand. A damaged public save must leave private parties usable.
 
 Keep one recent worst interval visible for up to five minutes, even after a healthy sampling window. Distinguish time spent inside the update from the time between callbacks. Show synchronous checkpoint time within each part. Leave the cause open and calculate alerts from current conditions only. Keep the existing private file and publication schedule.
 
