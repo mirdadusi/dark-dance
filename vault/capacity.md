@@ -129,3 +129,5 @@ test "$run" -eq 0
 Choose 60–600 seconds in multiples of ten. For two full travel and crowd cycles, use `120 30 --play --independent --mixed`. The generator waits for the next rally before starting mixed measurements. Use a fresh fixture for each run. The population must equal its configured limit. The trial refuses an extra account and verifies that the final checkpoint contains all original heroes after restart.
 
 Each pair of JSON rows describes one run and its own restart. The independent report checks every pair and exits unsuccessfully if any stage missed the target. The [old measurements](evidence/responsiveness-032.md) describe pooled delivery. Only the [per-player checks](design/realm-endurance.md#encrypted-trials) can establish current eligibility. A fast average can conceal individual stalls, especially during the crowded half of each minute.
+
+[Two-hour Ubuntu run and blocking flush](evidence/endurance-0333.md)

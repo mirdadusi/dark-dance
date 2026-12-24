@@ -4,11 +4,13 @@ Velthrain is a dark fantasy action RPG for the browser, Android and iOS. Explore
 
 **[Play online](https://relax.inspaired.tech/velthrain/)** · [Download version 0.31.0](https://github.com/mirdadusi/velthrain/releases/tag/v0.31.0) · [Privacy policy](https://relax.inspaired.tech/velthrain/privacy.html) · [Controls](#controls) · [Hosting](#host-online) · [Licenses and credits](#licenses-and-credits)
 
-## Realm delivery · 0.33.4
+## Realm delivery · 0.33.4 candidate
 
 The server prepares enemy details when a player can see them. On compact connections, earning gold or upgrading armor sends the changed fields with your normal movement and combat update. A reconnection still restores the whole character. The [comparison](vault/evidence/owner-0334.md) found 7.13% less traffic in a simulated crowd and 0.26% less across twelve destinations.
 
 The [delivery tests](vault/evidence/delivery-0334.md) now check each player separately. The public limit stays at 200. Follow the [zero additional cost policy](vault/workflow.md#zero-additional-cost) for local and GitHub checks.
+
+The [two-hour Ubuntu run on 0.33.3](vault/evidence/endurance-0333.md) failed after a disk flush interrupted delivery for over four seconds. The candidate warns operators of a single blocking save and waits a full interval after it finishes before a routine retry. The initial pause remains an open issue.
 
 ## Saving character progress · 0.33.3
 

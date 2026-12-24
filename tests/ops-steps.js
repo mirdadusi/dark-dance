@@ -12,6 +12,29 @@ const status = { available: true, online: 1, capacity: 200 }
 const sample = (metrics, at, online = 1) => metrics.sample({ ...status, online }, at)
 
 export const opsSteps = {
+  'a successful four-second reward save followed by a hundred fast commits'(c) {
+    c.clock = 6000
+    c.metrics = realmMetrics('vale', () => c.clock)
+    c.metrics.save('vale', 'barrier', 4376.4, true, {
+      gameplay: true, bytes: 521134, start: 0, captured: 2.4, written: 2.6, flushed: 4376.1,
+    })
+    for (let i = 0; i < 100; i++) c.metrics.save('vale', 'barrier', 2, true)
+  },
+  'the operator checks that window and a later window with only a slow background write'(c) {
+    const first = sample(c.metrics, c.clock)
+    assert.equal(first.barrier.p95, 2)
+    c.first = readiness(first, c.clock)
+    c.clock += 5000
+    c.metrics.save('vale', 'background', 4622, true)
+    c.later = sample(c.metrics, c.clock)
+  },
+  'only the first window warns of a blocking save and the latest world stays available'(c) {
+    assert.equal(c.first.ready, true)
+    assert.ok(c.first.warnings.includes('save-stall'))
+    assert.ok(!c.first.warnings.includes('save-latency'))
+    assert.ok(!readiness(c.later, c.clock).warnings.includes('save-stall'))
+    assert.equal(c.later.slowestSave.flushMs, 4373.5)
+  },
   'a gameplay checkpoint that spends most of its time flushing the file'(c) {
     c.clock = 6000
     c.metrics = realmMetrics('vale', () => c.clock)

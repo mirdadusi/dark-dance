@@ -1,11 +1,30 @@
 import assert from 'node:assert/strict'
-import { commitProgress, retryProgress } from '../src/server/progress-commit.js'
+import { commitProgress, retryProgress, writeCheckpoint } from '../src/server/progress-commit.js'
 import { createWorld, join, step } from '../src/core/sim.js'
 import { stations } from '../src/expeditions/othrys/othrys-plan.js'
 import { rifts, tickRifts } from '../src/expeditions/rifts/rifts.js'
 import { rosterPages } from '../src/server/roster-pages.js'
 
 export const progressSteps = {
+  'a room whose next reward must reach disk'(c) {
+    c.room = { nextSave: 0 }
+    c.now = 5000
+    c.delays = []
+  },
+  'a successful write and a failed retry each take over four seconds'(c) {
+    for (const fail of [false, true]) {
+      const attempt = () => writeCheckpoint(c.room, () => {
+        c.now += 4376
+        if (fail) throw Error('disk unavailable')
+      }, undefined, () => c.now)
+      if (fail) assert.throws(attempt, /disk unavailable/)
+      else attempt()
+      c.delays.push(c.room.nextSave - c.now)
+    }
+  },
+  'each completion leaves a full three seconds before another scheduled write'(c) {
+    assert.deepEqual(c.delays, [3000, 3000])
+  },
   'a mage aligning the wheel tracing in Othrys'(c) {
     const world = createWorld()
     world.publicRealm = true

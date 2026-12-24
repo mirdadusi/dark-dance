@@ -83,6 +83,7 @@ These are initial operator thresholds. They do not automatically restart the hos
 | Critical | Public access off, unresolved public save failure or over 15 active seconds without a successful public save | Inspect logs and storage. Avoid restarting a process that still holds unsaved data. Confirm a subsequent public commit before closing the incident. |
 | Critical | Data volume unavailable or less than 128 MiB free | Restore headroom for the next checkpoint. Preserve worlds, recovery data and current backups. |
 | Warning | Less than 1 GiB free, a failed save of any kind or barrier p95 at least 50 ms | Inspect volume growth and synchronous commits. A private party save cannot clear a failed public commit. |
+| Warning | `save-stall` when the current synchronous maximum reaches 1,000 ms | Inspect [save phases](#find-the-cost-of-a-synchronous-save) and compare the latest completion time with the receiver peak. A lone long commit can leave p95 unchanged. Successful saves keep the host ready. The warning clears on rotation. |
 | Warning | Update p95 at least 40 ms, overrun at least 50 ms, or clock outside 99–101% over at least four seconds | Compare update work, commits and delivery pressure before adjusting the player cap. |
 | Warning | CPU at least 85% of one core or raw loop p99 at least 70 ms | Compare with persistent load and process contention. |
 | Warning | Any skipped delivery or three abnormal departures in a window | Check queue size, bandwidth, session recovery and player-side measurements. |

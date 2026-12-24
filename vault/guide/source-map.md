@@ -11,7 +11,7 @@ status: active
 
 Generated with `npm run guide:write`. Run `npm run guide:check` after moving a file or changing an export.
 
-753 source, configuration and test files. The 444 files in src contain 98757 lines. Local imports include re-exports, literal dynamic imports, worker entry URLs and relative stylesheet references. Counts exclude third-party packages. A dash in the checks column means no test imports the file directly. Browser tests also exercise modules through the game.
+753 source, configuration and test files. The 444 files in src contain 98771 lines. Local imports include re-exports, literal dynamic imports, worker entry URLs and relative stylesheet references. Counts exclude third-party packages. A dash in the checks column means no test imports the file directly. Browser tests also exercise modules through the game.
 
 ## Where to start
 
@@ -602,7 +602,7 @@ main.js orchestrates the browser. rooms.js orchestrates a server room. Follow th
 | File | Lines | Local imports / importers¹ | Exports or test subject | Direct check |
 |---|---:|---:|---|---|
 | [main.js](../../src/main.js) | 2322 | 93 / 0 | — | — |
-| [rooms.js](../../src/rooms.js) | 784 | 21 / 1 | `attachRooms` | [arena-network.test.js](../../tests/arena-network.test.js) +27 |
+| [rooms.js](../../src/rooms.js) | 785 | 21 / 1 | `attachRooms` | [arena-network.test.js](../../tests/arena-network.test.js) +27 |
 
 <a id="group-31"></a>
 
@@ -797,12 +797,12 @@ Admission, durable storage, privacy, social features, commerce and output schedu
 | [moderate.js](../../src/server/moderate.js) | 42 | 4 / 0 | — | — |
 | [moderation.js](../../src/server/moderation.js) | 137 | 0 / 5 | `acceptableContent`, `validSafety`, `validReports`, `pruneSafety`, `reportPlayer`, `moderate` | [moderation.test.js](../../tests/moderation.test.js) +1 |
 | [party-store.js](../../src/server/party-store.js) | 445 | 13 / 3 | `REALM_BYTES`, `partyStore`, `enterParty`, `depart`, `commitClan`, `changeClan` | [account-scale.mjs](../../tests/account-scale.mjs) +37 |
-| [progress-commit.js](../../src/server/progress-commit.js) | 54 | 1 / 2 | `pauseNotice`, `appendProgress`, `commitProgress`, `retryProgress` | [progress-signals.test.js](../../tests/progress-signals.test.js) +1 |
+| [progress-commit.js](../../src/server/progress-commit.js) | 65 | 1 / 2 | `pauseNotice`, `SAVE_MS`, `writeCheckpoint`, `appendProgress`, `commitProgress`, `retryProgress` | [progress-signals.test.js](../../tests/progress-signals.test.js) +1 |
 | [realm-backup.js](../../src/server/realm-backup.js) | 189 | 3 / 0 | `backup` | [realm-backup.test.js](../../tests/realm-backup.test.js) |
 | [realm-clock.js](../../src/server/realm-clock.js) | 28 | 0 / 2 | `STEP_MS`, `realmClock`, `deliveryDue` | [behaviour.test.js](../../tests/behaviour.test.js) +3 |
-| [realm-dashboard.js](../../src/server/realm-dashboard.js) | 140 | 1 / 1 | `readDashboard`, `dashboard`, `main` | [realm-ops.test.js](../../tests/realm-ops.test.js) |
+| [realm-dashboard.js](../../src/server/realm-dashboard.js) | 141 | 1 / 1 | `readDashboard`, `dashboard`, `main` | [realm-ops.test.js](../../tests/realm-ops.test.js) |
 | [realm-input.js](../../src/server/realm-input.js) | 48 | 1 / 1 | `acceptInput`, `inputForStep`, `withAck` | [leap.test.js](../../tests/leap.test.js) +4 |
-| [realm-ops.js](../../src/server/realm-ops.js) | 304 | 1 / 2 | `opsFile`, `intervalMs`, `stallShape`, `saveShape`, `realmMetrics`, `readiness`, `realmOps` | [ops-steps.js](../../tests/ops-steps.js) +2 |
+| [realm-ops.js](../../src/server/realm-ops.js) | 305 | 1 / 2 | `opsFile`, `intervalMs`, `stallShape`, `saveShape`, `realmMetrics`, `readiness`, `realmOps` | [ops-steps.js](../../tests/ops-steps.js) +2 |
 | [realm-stream.js](../../src/server/realm-stream.js) | 411 | 7 / 1 | `privateEvent`, `visibleEffect`, `publicMage`, `worldNews`, `publicEnemy`, `publicBolt`, `realmBroadcast` | [avara.test.js](../../tests/avara.test.js) +17 |
 | [region-stream.js](../../src/server/region-stream.js) | 59 | 2 / 2 | `regionState`, `publicScope`, `regionFrames` | — |
 | [return-tickets.js](../../src/server/return-tickets.js) | 36 | 0 / 1 | `returnTickets` | [reconnect.test.js](../../tests/reconnect.test.js) |
@@ -901,7 +901,7 @@ Node checks, executable specification steps, socket clients, load tools and brow
 | [commons.test.js](../../tests/commons.test.js) | 599 | 2 / 0 | [rooms.js](../../src/rooms.js), [citizens.js](../../src/server/citizens.js) | — |
 | [controls-browser.mjs](../../tests/controls-browser.mjs) | 281 | 0 / 0 | — | — |
 | [controls-input.test.js](../../tests/controls-input.test.js) | 182 | 1 / 0 | [controls.js](../../src/client/controls.js) | — |
-| [cost-policy.test.js](../../tests/cost-policy.test.js) | 39 | 0 / 0 | — | — |
+| [cost-policy.test.js](../../tests/cost-policy.test.js) | 41 | 0 / 0 | — | — |
 | [depths.test.js](../../tests/depths.test.js) | 230 | 3 / 0 | [sim.js](../../src/core/sim.js), [land.js](../../src/world/land.js), [places.js](../../src/world/places.js) | — |
 | [dhoram-art.test.js](../../tests/dhoram-art.test.js) | 162 | 11 / 0 | [masonry.js](../../src/render/world/masonry.js), [dhoram-cities.js](../../src/expeditions/dhoram/dhoram-cities.js), [dhoram-gorge.js](../../src/expeditions/dhoram/dhoram-gorge.js) | — |
 | [dhoram-browser.mjs](../../tests/dhoram-browser.mjs) | 149 | 3 / 0 | [sim.js](../../src/core/sim.js), [dhoram-plan.js](../../src/expeditions/dhoram/dhoram-plan.js) | — |
@@ -1003,7 +1003,7 @@ Node checks, executable specification steps, socket clients, load tools and brow
 | [norrveil.test.js](../../tests/norrveil.test.js) | 348 | 6 / 0 | [sim.js](../../src/core/sim.js), [places.js](../../src/world/places.js), [paths.js](../../src/world/paths.js) | — |
 | [north-steps.js](../../tests/north-steps.js) | 132 | 3 / 0 | `northSteps` | [behaviour.test.js](../../tests/behaviour.test.js) |
 | [notice-events.test.js](../../tests/notice-events.test.js) | 47 | 2 / 0 | [sim.js](../../src/core/sim.js), [index.js](../../src/i18n/index.js) | — |
-| [ops-steps.js](../../tests/ops-steps.js) | 114 | 3 / 0 | `opsSteps` | [behaviour.test.js](../../tests/behaviour.test.js) |
+| [ops-steps.js](../../tests/ops-steps.js) | 137 | 3 / 0 | `opsSteps` | [behaviour.test.js](../../tests/behaviour.test.js) |
 | [orsava-browser.mjs](../../tests/orsava-browser.mjs) | 212 | 3 / 0 | [sim.js](../../src/core/sim.js), [orsava.js](../../src/expeditions/orsava/orsava.js), [orsava-plan.js](../../src/expeditions/orsava/orsava-plan.js) | — |
 | [orsava-network.test.js](../../tests/orsava-network.test.js) | 160 | 6 / 0 | [rooms.js](../../src/rooms.js), [party-store.js](../../src/server/party-store.js), [places.js](../../src/world/places.js) | — |
 | [orsava.test.js](../../tests/orsava.test.js) | 345 | 7 / 0 | [sim.js](../../src/core/sim.js), [places.js](../../src/world/places.js), [paths.js](../../src/world/paths.js) | — |
@@ -1024,7 +1024,7 @@ Node checks, executable specification steps, socket clients, load tools and brow
 | [prism.test.js](../../tests/prism.test.js) | 62 | 4 / 0 | [prism.js](../../src/expeditions/dhoram/prism.js), [actors.js](../../src/render/actors/actors.js), [dhoram-plan.js](../../src/expeditions/dhoram/dhoram-plan.js) | — |
 | [progress-crash.test.js](../../tests/progress-crash.test.js) | 74 | 1 / 0 | [party-store.js](../../src/server/party-store.js) | — |
 | [progress-signals.test.js](../../tests/progress-signals.test.js) | 114 | 9 / 0 | [sim.js](../../src/core/sim.js), [norrveil-plan.js](../../src/expeditions/norrveil/norrveil-plan.js), [dhoram-plan.js](../../src/expeditions/dhoram/dhoram-plan.js) | — |
-| [progress-steps.js](../../tests/progress-steps.js) | 129 | 5 / 0 | `progressSteps` | [behaviour.test.js](../../tests/behaviour.test.js) |
+| [progress-steps.js](../../tests/progress-steps.js) | 148 | 5 / 0 | `progressSteps` | [behaviour.test.js](../../tests/behaviour.test.js) |
 | [published.test.js](../../tests/published.test.js) | 101 | 1 / 0 | [rooms.js](../../src/rooms.js) | — |
 | [puddles-steps.js](../../tests/puddles-steps.js) | 49 | 4 / 0 | `puddleSteps` | [behaviour.test.js](../../tests/behaviour.test.js) |
 | [quest-experience.test.js](../../tests/quest-experience.test.js) | 87 | 13 / 0 | [sim.js](../../src/core/sim.js), [ascent.js](../../src/core/ascent.js), [eirn-plan.js](../../src/expeditions/eirn/eirn-plan.js) | — |
@@ -1033,8 +1033,8 @@ Node checks, executable specification steps, socket clients, load tools and brow
 | [realm-backup.test.js](../../tests/realm-backup.test.js) | 101 | 4 / 0 | [sim.js](../../src/core/sim.js), [citizens.js](../../src/server/citizens.js), [party-store.js](../../src/server/party-store.js) | — |
 | [realm-capacity.mjs](../../tests/realm-capacity.mjs) | 575 | 12 / 0 | [places.js](../../src/world/places.js), [control-channel.js](../../src/net/control-channel.js), [rooms.js](../../src/rooms.js) | — |
 | [realm-client.js](../../tests/realm-client.js) | 44 | 2 / 0 | `enter` | [arena-network.test.js](../../tests/arena-network.test.js) +9 |
-| [realm-endurance.test.js](../../tests/realm-endurance.test.js) | 328 | 3 / 0 | [sim.js](../../src/core/sim.js), [places.js](../../src/world/places.js) | — |
-| [realm-ops.test.js](../../tests/realm-ops.test.js) | 443 | 5 / 0 | [rooms.js](../../src/rooms.js), [citizens.js](../../src/server/citizens.js), [realm-clock.js](../../src/server/realm-clock.js) | — |
+| [realm-endurance.test.js](../../tests/realm-endurance.test.js) | 330 | 3 / 0 | [sim.js](../../src/core/sim.js), [places.js](../../src/world/places.js) | — |
+| [realm-ops.test.js](../../tests/realm-ops.test.js) | 454 | 5 / 0 | [rooms.js](../../src/rooms.js), [citizens.js](../../src/server/citizens.js), [realm-clock.js](../../src/server/realm-clock.js) | — |
 | [realm-route.mjs](../../tests/realm-route.mjs) | 65 | 4 / 0 | `defend`, `readDefender`, `rallyStart`, `routeFor`, `observeSiege` | [horizon-steps.js](../../tests/horizon-steps.js) +3 |
 | [realm-siege.test.js](../../tests/realm-siege.test.js) | 115 | 6 / 0 | [sim.js](../../src/core/sim.js), [control-channel.js](../../src/net/control-channel.js), [realm-input.js](../../src/server/realm-input.js) | — |
 | [realm-stream.test.js](../../tests/realm-stream.test.js) | 396 | 7 / 0 | [eirn-plan.js](../../src/expeditions/eirn/eirn-plan.js), [sim.js](../../src/core/sim.js), [realm-stream.js](../../src/server/realm-stream.js) | — |
@@ -1135,7 +1135,7 @@ Build and maintenance commands plus the interactive learning lab. Run through pa
 |---|---:|---:|---|---|
 | [art-lab.html](../../tools/art-lab.html) | 85 | 0 / 0 | — | — |
 | [art-lab.js](../../tools/art-lab.js) | 276 | 2 / 0 | — | — |
-| [capacity-report.mjs](../../tools/capacity-report.mjs) | 187 | 1 / 0 | `capacityIssues`, `independentTrial`, `stageSurvey` | [behaviour.test.js](../../tests/behaviour.test.js) +2 |
+| [capacity-report.mjs](../../tools/capacity-report.mjs) | 191 | 1 / 0 | `capacityIssues`, `independentTrial`, `stageSurvey` | [behaviour.test.js](../../tests/behaviour.test.js) +2 |
 | [code-atlas.mjs](../../tools/code-atlas.mjs) | 300 | 0 / 0 | `sourceGraph`, `reachable`, `runtimeAudit`, `documentGraph` | [asset-rights.test.js](../../tests/asset-rights.test.js) +1 |
 | [housekeeping.mjs](../../tools/housekeeping.mjs) | 123 | 0 / 0 | `captures`, `viteResidue`, `pruneResidue` | [housekeeping.test.js](../../tests/housekeeping.test.js) |
 | [learning-lab.css](../../tools/learning-lab.css) | 168 | 0 / 0 | — | — |

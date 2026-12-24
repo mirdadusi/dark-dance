@@ -89,3 +89,5 @@ Scenario: An older checkpoint has enough accounts but the wrong heroes
 [Per-player checks](../../tests/realm-endurance.test.js) · [Receiver example](../../tests/horizon-steps.js) · [Iron Vigil test record](../evidence/iron-vigil.md)
 
 [Rally schedule](../../tests/realm-route.mjs) · [Combat regression](../../tests/realm-siege.test.js) · [Failed journey and siege rehearsals](../evidence/realm-0332.md) · [Completed two-hour run](../evidence/endurance-0332.md)
+
+[Two-hour Ubuntu run and blocking flush](../evidence/endurance-0333.md)

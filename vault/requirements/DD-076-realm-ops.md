@@ -10,6 +10,8 @@ status: active
 
 An operator can check the running server over a private terminal, even when the game cannot answer public requests. The server publishes a single aggregate snapshot outside the site. Keep names, identifiers, packet contents, chat, diagnostic reports and credentials out of it. Keep public liveness and player counts compatible.
 
+Flag one synchronous save of at least one second in the current window even when the p95 stays low. A successful slow write keeps the service ready. A background operation of the same duration must not trigger the synchronous stall warning. Clear the alert in the next healthy window, retaining the existing private peak history.
+
 ## Acceptance criteria
 
 ```gherkin
@@ -27,6 +29,11 @@ Scenario: A pause is still visible after the host recovers
   Given a short realm update that finished late after a long gap
   When the next five seconds of play run on time
   Then the dashboard stays ready and separates the earlier wait from update work and synchronous saves
+
+Scenario: One long save among many quick ones
+  Given a successful four-second reward save followed by a hundred fast commits
+  When the operator checks that window and a later window with only a slow background write
+  Then only the first window warns of a blocking save and the latest world stays available
 
 Scenario: A damaged save stays protected on startup
   Given an unreadable public world in a private game directory
@@ -62,3 +69,5 @@ An operator can capture the last committed public world and all party checkpoint
 ## Verification
 
 [Operator scenarios](../../tests/ops-steps.js) · [Metrics, private files and dashboard checks](../../tests/realm-ops.test.js) · [Isolated recovery checks](../../tests/realm-backup.test.js)
+
+[Two-hour Ubuntu run and blocking flush](../evidence/endurance-0333.md)

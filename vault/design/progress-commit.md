@@ -21,6 +21,10 @@ Previously [the room loop](../../src/rooms.js) attempted a checkpoint for a rift
 4. Retry the save after three seconds, sooner if someone leaves. Reuse the ID. Never repeat the kill, purchase, drop roll or XP calculation. A departure moves the mage into the dormant roster. Recheck trades and notify friends after saving. A [reconnect](../../src/net/reconnect.js) can retry a temporary saving response without spending its single-use ticket or reissuing a command. The existing 36-second deadline remains.
 5. On success resume delivery, once, to remaining sockets. A disconnected mage gets the balance on the next welcome. A client with a full outgoing queue can miss the celebration and recover its state on a new baseline. A recently disconnected character's private events, level and travel notices cannot follow the account to another slot.
 
+## After a long flush
+
+The [two-hour Ubuntu run](../evidence/endurance-0333.md) exposed a 4.37 second flush. A deadline set before that write had already expired when it returned. Count three seconds from the completion of a synchronous attempt, including an error. This avoids an immediate redundant movement save on success and a loop of consecutive automatic attempts on failure. Keep the earlier deadline for departures, the final shutdown checkpoint and immediate saves on new durable events. The initial flush can still stall the process. Moving a blocking operation into a promise without isolating the mutable room would let pending rewards escape.
+
 ## Puzzle clues and character choices
 
 A quest message can report a reward or just show a clue. Previously, three incorrect Othrys wheel placements followed by the correct answer caused four immediate saves. The [wheel example](../../tests/progress-steps.js) now shows all four messages and requests one immediate save for the completed chapter. The chapter still pays 460 gold. A different reward in the same step still requires a checkpoint.

@@ -104,6 +104,10 @@ function writeJobSummary(row, restored, issues) {
   for (const [label, phase] of [['Overall', row.delivery], ['Travel', row.distributed], ['Crowd', row.crowd]])
     lines.push('| ' + [label, number(phase?.worstClientP95Ms), number(phase?.worstClientP99Ms),
       number(phase?.worstGapMs)].join(' | ') + ' |')
+  const save = row.serverHealth?.slowestSave
+  if (save)
+    lines.push('', 'Longest synchronous save took ' + number(save.totalMs) +
+      ' ms, including ' + number(save.flushMs) + ' ms in the disk flush.')
   if (issues.length) lines.push('', 'Failed checks — ' + issues.join(', '))
   appendFileSync(process.env.GITHUB_STEP_SUMMARY, lines.join('\n') + '\n')
 }

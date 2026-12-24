@@ -53,6 +53,17 @@ test('Operator windows count every attempt, bound percentile storage and clear o
   assert.deepEqual([fresh.attempts, fresh.failures, fresh.barrier.count, fresh.tick.max], [0, 0, 0, 0])
 })
 
+test('one synchronous second warns even if the operation falls out of the percentile ring', () => {
+  for (const delay of [999.9, 1000]) {
+    const ops = realmMetrics('vale', () => 5000)
+    ops.save('party', 'barrier', delay, true)
+    for (let i = 0; i < 256; i++) ops.save('vale', 'barrier', 1, true)
+    const report = readiness(ops.sample(realm), 5000)
+    assert.deepEqual(report.warnings, delay === 1000 ? ['save-stall'] : [])
+    assert.equal(report.ready, true)
+  }
+})
+
 test('Failed save phases include only the elapsed work and reset after admission', () => {
   let at = 10000
   const ops = realmMetrics('vale', () => at)

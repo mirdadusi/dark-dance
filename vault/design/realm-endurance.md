@@ -109,3 +109,5 @@ The world advanced at 100% speed for 2,400 steps. The server recorded 52 saves, 
 The fixture and checkout changed between these short trials. The [first two-hour run](../evidence/realm-0332.md) missed five travel checks. The [repeat on 0.33.2](../evidence/endurance-0332.md) passed every ten-second window and exposed a 535.6 ms peak receiver gap. Judge mobile frame time and independent encrypted delivery separately.
 
 Starting in 0.33.3, the report also retains the [slowest synchronous save](realm-ops.md#find-the-cost-of-a-synchronous-save). The server records when it ended, how large it was and which phase occupied the time. Compare it with the worst server interval. Either can happen outside the other. The receiver uses its own monotonic clock, so close timestamps alone cannot establish cause.
+
+[Two-hour Ubuntu run and blocking flush](../evidence/endurance-0333.md)

@@ -1,6 +1,6 @@
 // One process hosts persistent worlds. The simulation only sees online mages.
 // The invitation code identifies a world. A private key identifies one mage.
-import { appendProgress, commitProgress, retryProgress, pauseNotice } from './server/progress-commit.js'
+import { appendProgress, commitProgress, retryProgress, pauseNotice, SAVE_MS, writeCheckpoint } from './server/progress-commit.js'
 import { deliveryDue, realmClock, STEP_MS } from './server/realm-clock.js'
 import { expeditionAt } from './expeditions/regions.js'
 import { publicScope } from './server/region-stream.js'
@@ -39,7 +39,6 @@ import { commitClan, depart, enterParty, partyStore } from './server/party-store
 
 const ROOM_LIMIT = 24
 const PARTY_SIZE = 8
-const SAVE_MS = 3000
 const MAX_BUFFER = 256 * 1024
 
 function reject(ws, message, reason) {
@@ -242,13 +241,15 @@ export function attachRooms(
   // Transactions, admission, final disconnect and shutdown are barriers.
   // Never publish a success acknowledgement before the commit reaches disk.
   function checkpoint(room, save = store.save) {
-    room.nextSave = Date.now() + SAVE_MS
     // The last public account can be deleted. Replace the old checkpoint
     // with an empty roster so that restarting cannot resurrect it.
-    if (!room.accounts.size && !room.world.publicRealm) return false
+    if (!room.accounts.size && !room.world.publicRealm) {
+      room.nextSave = Date.now() + SAVE_MS
+      return false
+    }
     const trace = ops ? { start: performance.now(), gameplay: save === store.saveProgress } : undefined
     try {
-      save(room, trace)
+      writeCheckpoint(room, save, trace)
     } catch (error) {
       ops?.save(room.code, 'barrier', performance.now() - trace.start, false, trace)
       return saveFailed(room, error)

@@ -276,6 +276,7 @@ test('the Actions summary shows strict results without echoing private records',
   const end = restore(200)
   row.runId = end.runId = 'private-run'
   row.serverHealth.warnings = ['private-note']
+  row.serverHealth.slowestSave = { totalMs: 4376.4, flushMs: 4373.5, notes: 'private' }
   const inspect = (records, expected) => {
     writeFileSync(path, '')
     const run = spawnSync(process.execPath, [script, '--soak', '--require-endurance', '--job-summary'], {
@@ -291,6 +292,7 @@ test('the Actions summary shows strict results without echoing private records',
   assert.match(passed, /Passed/)
   assert.match(passed, /720 of 720/)
   assert.match(passed, /10 attacks/)
+  assert.match(passed, /4376.4 ms.*4373.5 ms/)
   assert.match(passed, /Crowd \| 100 \| 100 \| 100/)
   row.activity[3].cast = 189
   row.delivery.worstGapMs = 'private-value'

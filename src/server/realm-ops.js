@@ -227,6 +227,7 @@ export function readiness(s, now = Date.now()) {
   else if (s.freeMiB < 1024) warnings.push('disk-low')
   if (s.failures) warnings.push('save-errors')
   if (s.barrier.p95 >= STEP_MS) warnings.push('save-latency')
+  if (s.barrier.max >= 1000) warnings.push('save-stall')
   if (s.tick.p95 >= .8 * STEP_MS || s.lateMs >= STEP_MS) warnings.push('tick-budget')
   if (s.elapsedMs >= 4000 && (s.speedPct < 99 || s.speedPct > 101)) warnings.push('clock')
   if (s.loopP99Ms >= 70) warnings.push('loop-delay')

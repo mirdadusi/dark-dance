@@ -19,6 +19,17 @@ function requiresSave(e) {
 
 export const pauseNotice = 'Play is paused while the server saves progress. Please wait.'
 
+export const SAVE_MS = 3000
+export function writeCheckpoint(room, save, trace, now = Date.now) {
+  // A slow flush can outlast the entire retry interval. Start the next
+  // interval on completion so neither outcome immediately schedules more I/O.
+  try {
+    save(room, trace)
+  } finally {
+    room.nextSave = now() + SAVE_MS
+  }
+}
+
 // Catch-up can include an otherwise silent talent or mastery choice in any
 // step. Keep its signal and the original event objects until commit.
 export function appendProgress(batch, changes) {

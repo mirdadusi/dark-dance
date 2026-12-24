@@ -19,6 +19,7 @@ const actions = {
   'disk-low': 'Check volume growth and backup retention.',
   'save-errors': 'Check recent save errors for all rooms.',
   'save-latency': 'Inspect synchronous inventory and reward commits.',
+  'save-stall': 'Compare the slowest synchronous save and flush with the peak update interval.',
   'tick-budget': 'Compare update work with the 50 ms budget.',
   clock: 'Inspect the simulation clock and host pressure.',
   'loop-delay': 'Check blocking work and host contention.',

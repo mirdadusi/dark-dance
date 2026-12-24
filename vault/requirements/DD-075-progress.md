@@ -16,6 +16,8 @@ The host may serialize a view of the current world directly. Both immediate and 
 
 For online characters, a successful talent or mastery choice must survive the same interruption as an awarded item. Save it before showing the changed stats. Rejected selections need no write. A player can retry an unchanged puzzle answer and still receive the same clue without making everyone wait for a checkpoint. Preserve every existing save for an answer that changes the puzzle, including resets.
 
+A synchronous write may take longer than the ordinary three-second save interval. Start the next routine save or failure retry interval only when the write finishes. A new reward, transaction, explicit shutdown or earlier departure deadline still takes priority. Never show uncommitted changes to hide the wait.
+
 ## Acceptance criteria
 
 ```gherkin
@@ -39,6 +41,11 @@ Scenario: An offline sale followed by a reward
   When an offline payout commits before a second gameplay save
   Then the seller keeps the payout and unchanged mages need no new encoding
 
+Scenario: A long disk flush consumes more than one save interval
+  Given a room whose next reward must reach disk
+  When a successful write and a failed retry each take over four seconds
+  Then each completion leaves a full three seconds before another scheduled write
+
 Scenario: A wrong tracing still gives direction
   Given a mage aligning the wheel tracing in Othrys
   When the mage tries three wrong positions then finds the missing tooth
@@ -61,3 +68,5 @@ Scenario: Permanent character choices survive a failed save
 ## Verification
 
 [Roster equivalence and failure checks](../../tests/roster-progress.test.js) · [Commit examples](../../tests/progress-steps.js) · [Puzzle feedback and character choices](../../tests/progress-signals.test.js) · [Two real clients](../../tests/rifts.test.js) · [Crash boundaries](../../tests/progress-crash.test.js) · [Resume attempts](../../tests/reconnect.test.js)
+
+[Two-hour Ubuntu run and blocking flush](../evidence/endurance-0333.md)

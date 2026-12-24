@@ -20,9 +20,11 @@ test('only the two reviewed workflows can run on a standard public Ubuntu runner
     assert.match(jobs[1], /^    if: github\.event\.repository\.visibility == 'public'$/m)
     assert.deepEqual(yaml.match(/^.*runs-on:.*$/gm), ['    runs-on: ubuntu-latest'])
     assert.deepEqual(yaml.match(/^.*uses:.*$/gm), [
-      '      - uses: actions/checkout@v4', '      - uses: actions/setup-node@v4',
+      '      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1',
+      '      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0',
     ])
-    assert.doesNotMatch(yaml, /\bcache:|upload-artifact|actions\/cache|\bmatrix:/)
+    assert.match(yaml, /^          package-manager-cache: false$/m)
+    assert.doesNotMatch(yaml, /\s+cache:|upload-artifact|actions\/cache|\bmatrix:/)
     if (job === 'mixed') assert.match(yaml, /^on:\n  workflow_dispatch:\npermissions:/m)
   }
 })
