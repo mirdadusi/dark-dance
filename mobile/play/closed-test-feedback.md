@@ -96,6 +96,8 @@ The [developer measurements](../../vault/evidence/checkpoints-0331.md) separate 
 
 The server spends less time preparing nearby players for a crowded scene. [The packet replay](../../vault/evidence/nearby-0332.md) checked that characters and their order remain unchanged. The [siege trials](../../vault/evidence/realm-0332.md) exposed an occasional long wait for an update. A server timing improvement by itself cannot establish a frame rate on the Redmi Pad SE.
 
+**Hosted verification on 24 December 2026 at 00:10 UTC.** The [browser checks](../../vault/evidence/realm-0332.md#hosted-verification-on-24-december-2026-at-0010-utc) covered the cached update to `CCR0Q1cN`, touch menus and spell input. The existing Android client loads the hosted game when reopened online. No new Play bundle was submitted. Keep the physical Redmi Pad SE check open.
+
 ### Tester follow-up for the hosted version
 
 1. Select **Low**, **100%** resolution, **Automatic** shadows and adaptive resolution. Leave the new controls on **Automatic**. Fully close Velthrain and reopen it online. Keep the existing installation and saved data. Check for game 0.33.2 and web revision `CCR0Q1cN`. Turn past the trees and braziers near Sanctuary, then fight an enemy of your level. Note the in-game time and weather if spots appear.

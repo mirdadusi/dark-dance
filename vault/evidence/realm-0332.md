@@ -75,3 +75,17 @@ The latest server code with both timing fields ran on an isolated copy on the tw
 The one-minute distributed run passed. All 200 received chat, moved and cast in all six windows. No unexpected disconnects occurred. Each received 590–592 updates. The clock advanced at 100.2% and the pooled p95 gap was 132.5 ms. The host averaged 51.6% of one core with 218 MiB peak resident memory. Outgoing game payload was 31.6 Mbit/s. The generator sampled at 28.9 Hz and sent 5.8 inputs per player per second. The fixture reopened 200 accounts.
 
 This tests a separate path from the mixed workload. It uses a pooled percentile and a short distributed journey. It cannot establish individual delivery during a siege, mobile rendering performance, 1,000-player capacity or a two-hour pass. The public cap stays at 200.
+
+## Hosted verification on 24 December 2026 at 00:10 UTC
+
+[Release source](https://github.com/mirdadusi/velthrain/commit/2dbe45a225ada68212a40dd4582e30e0d45cc2f4) passed 1,049 automated tests including 173 behavior examples. The nine browser checks covered reconnects, character selection, trades, caching, mobile startup, diagnostics, profiling, tablet menus and the response to casting. Deployment repeated the game tests and passed 21 Relax and 10 hosting checks. The verified backup reopened before and after deployment. The four changed server modules matched the source checksums. The private dashboard showed readiness and no warnings in the first five-second sample.
+
+The desktop browser simulated touch. In the tablet menu test, the next frame followed a tap in 13–19 ms across eight samples. For casts, the local pose appeared before server confirmation on all thirty taps. Each row measures ten taps under one latency setting. Times are milliseconds.
+
+| Added round-trip delay | Median local pose | Slowest local pose | Median confirmation | Slowest confirmation |
+| ---: | ---: | ---: | ---: | ---: |
+| 0 | 17.5 | 18.7 | 52.6 | 72.7 |
+| 80 | 17.0 | 20.2 | 129.0 | 139.4 |
+| 150 | 16.8 | 18.3 | 209.2 | 222.0 |
+
+The hosted game serves 0.33.2 (`CCR0Q1cN`). All 22 public files checked matched the local build. A persistent Czech tablet browser profile using the Android 0.32.0 user agent picked up the new version from 0.33.1 (`CH5TLCTo`) after closing and reopening. The 0.31.0 user agent restored a legacy level 10 solo save and a half-health wraith across two entries. Diagnostic consent remained off. No report was sent. Physical verification on the Redmi Pad SE remains open.
