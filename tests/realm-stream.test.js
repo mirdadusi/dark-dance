@@ -172,6 +172,94 @@ test('crowds preserve friends, private events and clan counts, remove distant ma
   assert.equal(back.players.p1, undefined)
 })
 
+test('only visible enemies are projected, once across cells and formats, with private AI fields removed', () => {
+  const room = town(65)
+  const w = room.world
+  for (let i = 0; i < 3; i++) Object.assign(w.players['p' + i], { x: 3 + i * 6, z: 3 })
+  const visits = []
+  const enemy = (id, x, fields = {}) => ({
+    ...w.enemies[0], id, kind: 'knight', site: -1, x, z: 3,
+    home: 'private-home', patrol: 'private-patrol', post: 'private-post', cd: 'private-cd',
+    attacks: 'private-attacks', ...fields,
+    get name() { visits.push(id); return 'Observed ' + id },
+  })
+  const trail = [{ x: 5, z: 4 }]
+  w.enemies = [
+    enemy('remote', -140, { hunt: 2, raid: 'moon' }),
+    enemy('seal', 120, { site: 1 }),
+    enemy('mirror', 6, { mirrorTrace: { target: 'private-target', trail } }),
+    enemy('warden', -120, { kind: 'warden' }),
+  ]
+  const send = realmBroadcast(room, [])
+  assert.deepEqual(visits, [])
+  for (const [i, packed] of [true, false, false].entries()) {
+    const peer = { id: 'p' + i, packed }
+    const packet = send(peer, i === 2)
+    assert.ok(!packet.includes('private-'))
+    const view = readState(null, JSON.parse(packet), peer.id)
+    assert.deepEqual(view.worldNews, { hunts: [2], raiders: 1 })
+    assert.deepEqual(view.enemies.map(e => e.id), ['seal', 'mirror', 'warden'])
+    assert.deepEqual(view.enemies[1].mirrorTrace, { trail })
+  }
+  assert.deepEqual(visits, ['seal', 'mirror', 'warden'])
+  assert.equal(room.spatialRows.has('remote'), false)
+  assert.ok(!room.spatialRows.get('mirror').shape.includes('private-'))
+})
+
+test('a returning viewer gets a full enemy when another viewer kept its motion baseline', () => {
+  const room = town(65)
+  const w = room.world
+  Object.assign(w.players.p0, { x: 3, z: 3 })
+  Object.assign(w.players.p1, { x: 9, z: 3 })
+  const foe = { ...w.enemies[0], id: 'patrol', name: 'Guard', kind: 'knight', site: -1, x: 51, z: 3, yaw: 0, hurt: 0 }
+  w.enemies = [foe]
+  const a = { id: 'p0', packed: true }, b = { id: 'p1' }
+  function move(x) {
+    foe.x = x
+    const send = realmBroadcast(room, [])
+    for (const peer of [b, a]) {
+      const message = JSON.parse(send(peer))
+      peer.view = readState(peer.view, message, peer.id)
+      peer.patch = message.patch
+    }
+  }
+  move(51) // Exactly 48 metres from the first cell centre.
+  for (const peer of [a, b]) assert.equal(peer.patch.enemies[0].name, 'Guard')
+  move(51.01)
+  assert.deepEqual(a.patch.gone, ['patrol'])
+  assert.equal(a.view.enemies.length, 0)
+  assert.ok(Array.isArray(b.patch.enemies[0]))
+  move(50)
+  assert.equal(a.patch.enemies[0].name, 'Guard')
+  assert.ok(Array.isArray(b.patch.enemies[0]))
+  assert.deepEqual(a.view.enemies, b.view.enemies)
+  move(120)
+  assert.equal(room.spatialRows.has(foe.id), false)
+  for (const peer of [a, b]) assert.equal(peer.view.enemies.length, 0)
+  foe.name = 'Returning guard'
+  move(49)
+  for (const peer of [a, b]) assert.equal(peer.patch.enemies[0].name, 'Returning guard')
+})
+
+test('a distant expedition boss keeps its regional visibility and veil on small and crowded hosts', () => {
+  for (const count of [2, 65]) {
+    const room = town(count)
+    const w = room.world
+    Object.assign(w.players.p0, { x: EIRN, z: -35 })
+    Object.assign(w.players.p1, { x: 3, z: 3 })
+    const boss = { ...w.enemies[0], id: 'queen', x: EIRN, z: 35, kind: 'warden', vessa: true, unveiled: 42 }
+    w.enemies = [boss]
+    for (const unveiled of [42, 0]) {
+      boss.unveiled = unveiled
+      const send = realmBroadcast(room, [])
+      assert.deepEqual(next(send, { id: 'p1' }).enemies, [])
+      const shore = JSON.parse(send({ id: 'p0' }, true)).world
+      assert.equal(shore.enemies[0].unveiled, Number(unveiled > 0))
+      assert.equal(boss.unveiled, unveiled)
+    }
+  }
+})
+
 test('an active dungeon map keeps the status of both remote seal guards', () => {
   const room = town(65),
     w = room.world,

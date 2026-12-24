@@ -31,6 +31,8 @@ Scenario: A dense crowd keeps a stable shared view
 
 Above 64 players, keep up to twelve ordinary neighbours per square. Preserve the previous order at equal scores and finish the current ring of squares before choosing the twelve. Membership in the previous view cannot extend the range. Priority actors still appear separately for the relevant viewer.
 
+Build each enemy’s public row only when a viewer needs it, at most once per broadcast. Preserve the simulation order, the 48-metre boundary in crowds and the existing exceptions for expedition rooms, Abyss floors, wardens and seal guards. Global hunt and raid counts must still include distant enemies. A viewer who regains sight of an enemy receives a complete public row even if another viewer kept seeing it. Never send private targeting or patrol information.
+
 ## Decisions
 
 [Simulation and delivery](../design/ADR-001-realm.md)
@@ -43,4 +45,4 @@ Above 64 players, keep up to twelve ordinary neighbours per square. Preserve the
 
 [Executable examples](../../tests/behaviour.test.js) · [Interest and privacy checks](../../tests/realm-stream.test.js)
 
-[Iron Vigil test record](../evidence/iron-vigil.md) · [Crowded-cell comparison](../evidence/nearby-0332.md)
+[Iron Vigil test record](../evidence/iron-vigil.md) · [Crowded-cell comparison](../evidence/nearby-0332.md) · [Enemy projection comparison](../evidence/nearby-0334.md)

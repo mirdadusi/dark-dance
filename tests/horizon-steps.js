@@ -3,13 +3,37 @@ import { attackStudy, entries } from '../src/client/codex/field-codex.js'
 import { createWorld, join } from '../src/core/sim.js'
 import { realmBroadcast } from '../src/server/realm-stream.js'
 import { readState } from '../src/net/stream.js'
-import { stageSurvey } from '../tools/capacity-report.mjs'
+import { independentTrial, stageSurvey } from '../tools/capacity-report.mjs'
 import { deliveryMeter, soakReport } from '../tools/realm-endurance.mjs'
-import { stage } from './survey-fixture.js'
+import { independentStage, stage } from './survey-fixture.js'
 import { threatened, trouble } from '../src/world/vigil.js'
 import * as journey from './realm-route.mjs'
 
 export const horizonSteps = {
+  'an independent encrypted run with 200 players and a matching restart'(c) {
+    Object.assign(c, independentStage(200))
+    assert.deepEqual(independentTrial(c.measurement, c.restart).issues, [])
+  },
+  'one receiver repeatedly waits 200 milliseconds while the others receive updates every 100 milliseconds'(c) {
+    const meter = deliveryMeter(200)
+    for (let frame = 1; frame <= 600; frame++) {
+      for (let i = 0; i < 200; i++)
+        meter.receive(i, frame * 100 + (i === 199 && frame % 10 === 9 ? 100 : 0))
+    }
+    c.measurement.delivery = meter.finish(60000)
+    c.measurement.p95FrameGapMs = c.measurement.delivery.p95FrameGapMs
+  },
+  'the independent trial fails delivery despite its passing pooled timing'(c) {
+    assert.equal(c.measurement.p95FrameGapMs, 100)
+    assert.equal(c.measurement.delivery.missed, 1)
+    assert.deepEqual(independentTrial(c.measurement, c.restart).issues, ['delivery'])
+  },
+  'the saved account count matches but one original hero is missing'(c) {
+    c.restart.matchingHeroes--
+  },
+  'the independent trial fails recovery even if every player received all updates'(c) {
+    assert.deepEqual(independentTrial(c.measurement, c.restart).issues, ['restore'])
+  },
   'twelve groups of travelling mages fighting on the road'(c) {
     c.groups = Array.from({ length: 12 }, () => [])
     for (let index = 0; index < 200; index++) {
@@ -114,6 +138,19 @@ export const horizonSteps = {
   'the client receives an explicit empty drop list'(c) {
     assert.deepEqual(c.delta.drops, [])
     assert.deepEqual(c.view.drops, [])
+  },
+  'the owner earns gold and upgrades armor in the same frame'(c) {
+    const hero = c.room.world.players.owner
+    hero.gold += 17
+    hero.forged.armor[0]++
+    c.delta = c.update()
+  },
+  'the owner sees both changes without receiving unchanged weapons again'(c) {
+    const hero = c.room.world.players.owner
+    assert.equal(c.delta.hero.weapons, undefined)
+    assert.equal(c.delta.hero.gold, hero.gold)
+    assert.deepEqual(c.delta.hero.forged, hero.forged)
+    assert.deepEqual(c.view.players.owner, JSON.parse(JSON.stringify(hero)))
   },
   'two independent Ash Knight studies'(c) {
     const knight = entries.find((x) => x.kind === 'knight')

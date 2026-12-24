@@ -34,6 +34,7 @@ import { inspectionGeometry } from '../src/render/inspection.js'
 import { Vector3 } from 'three'
 import { controlChannel } from '../src/net/control-channel.js'
 import { capacityIssues } from '../tools/capacity-report.mjs'
+import { stage as capacityStage } from './survey-fixture.js'
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { realmClock } from '../src/server/realm-clock.js'
@@ -114,24 +115,7 @@ const steps = {
     assert.equal(whole.drawRange.count, Infinity)
   },
   'a one-minute 1000-player result'(ctx) {
-    ctx.result = {
-      count: 1000,
-      online: 1000,
-      unexpected: 0,
-      elapsed: 60,
-      activity: Array.from({ length: 6 }, () => ({ moved: 1000, cast: 1000 })),
-      transport: 'loopback WSS + Caddy',
-      samplesHz: 30,
-      perPlayerInputHz: 6,
-      input: 'client',
-      moved: 1000,
-      cast: 1000,
-      chat: 1000,
-      minFrames: 598,
-      p95FrameGapMs: 120,
-      clockPercent: 100,
-      pass: true,
-    }
+    ctx.result = capacityStage(1000)
     assert.deepEqual(capacityIssues(ctx.result, { restored: 1000 }), [])
   },
   'the world advances only 55 seconds'({ result }) {

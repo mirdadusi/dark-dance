@@ -284,7 +284,9 @@ export function realmBroadcast(room, events) {
     mages.set(p.id, row)
     append(byCell, group(p), row)
   }
-  const foes = enemies.map((e) => encode(next, prior, publicEnemy(e)))
+  // The host sends all views synchronously before the next simulation step.
+  // Cache public rows by index for this broadcast only, once a cell needs them.
+  const foes = new Array(enemies.length)
   const shots = new Map(),
     dangers = []
   for (const b of bolts) {
@@ -323,15 +325,19 @@ export function realmBroadcast(room, events) {
       for (const mage of mages.values()) if (near(mage.row)) list.push(mage)
     }
     const floor = floorAt(hero.x)
+    const visibleFoes = []
+    for (let i = 0; i < enemies.length; i++) {
+      const e = enemies[i]
+      if (
+        near(e) ||
+        (region ? expeditionAt(e.x) === region : (e.kind === 'warden' || e.site >= 0) && !expeditionAt(e.x)) ||
+        (floor && floor.i === e.abyss)
+      ) visibleFoes.push(foes[i] ??= encode(next, prior, publicEnemy(e)))
+    }
     const scene = {
       list,
       region,
-      foes: foes.filter(
-        ({ row: e }) =>
-          near(e) ||
-          (region ? expeditionAt(e.x) === region : (e.kind === 'warden' || e.site >= 0) && !expeditionAt(e.x)) ||
-          (floor && floor.i === e.abyss),
-      ),
+      foes: visibleFoes,
       dangers: dangers.filter((s) => near(s.row)),
       effects: effects.filter((e) => visibleEffect(e, near)),
     }

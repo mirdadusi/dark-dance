@@ -94,7 +94,7 @@ Consider a mage pressing the wrong wheel position twice, then solving the puzzle
 
 During a save, the server can borrow the live world while it encodes the encounter. Once execution yields, combat can change that world. The [storage tests](../../tests/roster-progress.test.js) exercise that boundary. The [private dashboard](../design/realm-ops.md#find-the-cost-of-a-synchronous-save) separates preparation, writing, flushing and publication. A long flush can delay every player even when the network is healthy.
 
-## Repository review at 0.33.3
+## Repository review at 0.33.4
 
 [The generated map](source-map.md) inventories all application modules and styles, plus tests, tools, launchers and mobile sources. The generator parses JavaScript, checks literal local imports, lists exports and links directly importing tests. The following counts are reachability through imports in this revision. A dynamically loaded module counts once, regardless of how often the game uses it.
 
@@ -114,6 +114,8 @@ In [Mireth](mireth.md), pathfinding and collision use a single list of canal cut
 
 | Risk found | What changed or remains to do |
 | --- | --- |
+| Shared enemy data and private rewards have different lifetimes | [Build public enemy rows once per broadcast](../design/ADR-001-realm.md#choosing-visible-enemies) when a viewer needs them. Keep [private changes](../design/ADR-003-delivery.md) on the recipient's own baseline. A missed send requires a complete refresh. |
+| One fast group can hide late updates for a few players | [Measure each receiver](../design/realm-endurance.md#encrypted-trials) across both travel and crowd intervals. Validate original hero IDs separately from the account count. |
 | Host-only market and trade modules were among client and core files | Both are in server. The permutation of client and server imports is checked in [DD-027](../requirements/DD-027-repository.md) |
 | Drawing code lived alongside terrain and spells | Wagons, waystones and sorcery live in render. Numeric terrain helpers have no graphics dependency |
 | Three regions needed similar timed mechanisms | Shared score runner and sentry lifecycle with isolated room state. [Ward journey](../../src/expeditions/ward-journey.js) owns gates, distance checks and payment. Each region supplies a route and rules. [Lethra](lethra.md) adds two successive handoffs |

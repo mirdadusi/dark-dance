@@ -22,6 +22,13 @@ Keep the existing ordered WebSocket path and version 2 patches. Request `packed:
 | Missile | A 13-value birth record includes owner, kind, color, velocity, hostility, optional rift and remaining lifetime. Updates use the four-value motion tuple. |
 | Hit and cast | Ordered tagged arrays retain actor, source or spell, customization and visual position. Other effects keep their original objects. Convert fractional visual coordinates and timing to thousandths. |
 | Loot | Each peer remembers its own last serialized list. Omit an identical list only with a valid baseline. Send an explicit empty array after the final pickup. A reset always resends the full list. |
+| Private hero | Keep exact motion, health, mana and cooldowns. On compact connections send each changed inventory, reward or quest field once. Replace a changed nested record as a whole. Never share this comparison or its baseline between recipients. |
+
+### Keeping an exact hero
+
+Previously any gold or XP change sent the entire hero again. Stream 2 already interprets an owner with an ID as a replacement and merges fields without an ID into the preceding private hero. Continue using that rule for [compact owner updates](../../src/net/hero-snapshot.js). Keep the previous values independent of mutable simulation objects. Compare and record all changes before emitting the update. A previous frame must remain usable by the interface when it compares two snapshots.
+
+A merge cannot remove an old field. Send the complete hero on a change of identity or layout, including a field that becomes undefined and disappears during JSON encoding. A new socket starts without a baseline. If the server skips delivery it clears the recipient's rows and the next projection resets both private and public state. Plain clients still receive the complete hero on a private change. Neither prediction nor movement acknowledgements participate in this comparison.
 
 The producer keys the projection cache by scene, encoding and previous public membership. Only the public part can be shared. The client expands effects before audio, particles or pose selection. Actor state is reconstructed separately. Keep tuple ordering synchronized in the [codec](../../src/net/packed.js). Extend the negotiation marker if an incompatible layout is needed. A new combat effect should remain an object until a round-trip test covers the new layout.
 
@@ -35,4 +42,4 @@ The [projection profile](../../tests/replica-profile.mjs) can compare `--plain` 
 
 ## Verification
 
-[DD-008](../requirements/DD-008-delivery.md) · [Compatibility tests](../../tests/packed.test.js) · [Lineage and room changes](../../tests/orsava.test.js) · [Release measurements](../evidence/drowned-horizon.md)
+[DD-008](../requirements/DD-008-delivery.md) · [Compatibility tests](../../tests/packed.test.js) · [Lineage and room changes](../../tests/orsava.test.js) · [Release measurements](../evidence/drowned-horizon.md) · [Private owner comparison](../evidence/owner-0334.md)

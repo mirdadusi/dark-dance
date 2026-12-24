@@ -1,6 +1,6 @@
 // Fields which may change on every physics step. The other fields are
 // compared to the last private snapshot without copying or encoding every
-// inventory every 100 ms. A change or a transport reset sends all fields.
+// inventory every 100 ms. A transport reset sends all fields.
 const moving = new Set([
   'x',
   'z',
@@ -38,12 +38,13 @@ function equal(a, b) {
   return true
 }
 
-// Even when the field count stays constant a new optional field can take
-// another's place (for instance one absent from the previous JSON). A
-// reordered record can also be sent in full without changing semantics.
-function sameKeys(keys, previous) {
-  if (!previous || keys.length !== previous.length) return false
-  for (let i = 0; i < keys.length; i++) if (keys[i] !== previous[i]) return false
+// An id-less update is merged into the previous private hero. A missing
+// property cannot clear an old value, even if its key still exists in JS.
+function sameLayout(p, keys, previous) {
+  if (!previous || p.id !== previous.id || keys.length !== previous.keys.length) return false
+  for (let i = 0; i < keys.length; i++) if (keys[i] !== previous.keys[i]) return false
+  for (const { key, defined } of previous.motion)
+    if ((p[key] !== undefined) !== defined) return false
   return true
 }
 
@@ -53,21 +54,24 @@ function sameKeys(keys, previous) {
 function changed(p, peer) {
   const keys = Object.keys(p)
   const prev = peer.cold
-  if (!sameKeys(keys, prev?.keys)) {
+  if (!sameLayout(p, keys, prev)) {
     const fields = keys.filter((k) => !moving.has(k))
-    peer.cold = { keys, fields, values: structuredClone(fields.map((k) => p[k])) }
-    return true
+    const motion = keys.filter((k) => moving.has(k)).map((key) => ({ key, defined: p[key] !== undefined }))
+    peer.cold = { id: p.id, keys, motion, fields, values: structuredClone(fields.map((k) => p[k])) }
+    return p
   }
   // Update every changed field before returning, including simultaneous gains.
-  let dirty = false
+  let updates, full = false
   for (let i = 0; i < prev.fields.length; i++) {
-    const value = p[prev.fields[i]]
+    const key = prev.fields[i]
+    const value = p[key]
     if (value !== prev.values[i] && !equal(value, prev.values[i])) {
+      if (!peer.packed || value === undefined || prev.values[i] === undefined) full = true
+      if (!full) (updates ??= Object.create(null))[key] = value
       prev.values[i] = value !== null && typeof value === 'object' ? structuredClone(value) : value
-      dirty = true
     }
   }
-  return dirty
+  return full ? p : updates
 }
 
 // Small invitation parties receive a whole-world packet, including the
@@ -107,7 +111,8 @@ export function personal(p, peer) {
   // never resend the owner's full inventory on every network frame.
   const reportFlight = p.gust || peer.riding
   peer.riding = !!p.gust
-  if (changed(p, peer)) return p
+  const updates = changed(p, peer)
+  if (updates === p) return p
   const {
     x,
     z,
@@ -145,5 +150,5 @@ export function personal(p, peer) {
     echo,
   }
   if (reportFlight) fields.gust = p.gust
-  return fields
+  return updates ? { ...fields, ...updates } : fields
 }

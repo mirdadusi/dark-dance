@@ -27,9 +27,11 @@ VELTHRAIN_REALM_SIZE=200 node tests/realm-capacity.mjs 200 7200 30 --play --soak
 npm run report:capacity -- --soak test-results/realm-200-soak.jsonl --require-endurance
 ```
 
-The [manual GitHub Actions workflow](../.github/workflows/endurance.yml) runs the same two-hour exercise in isolation on a hosted runner. It uses no production connection. Record the runner class when sharing the results. Only start this job deliberately, since it consumes over two hours of runner time.
+The [manual GitHub Actions workflow](../.github/workflows/endurance.yml) runs the same two-hour exercise on a fresh [GitHub-hosted Ubuntu runner](https://docs.github.com/en/actions/concepts/runners/github-hosted-runners). Both processes use that runner. No production connection, deployment credentials or registered self-hosted runner are needed. Under **Actions → Velthrain isolated endurance**, open the run and its **mixed** job. From 0.33.4, the run page also shows the aggregate result for a completed pair of records. Read the final check even if the load generator exited unsuccessfully. Keep the job URL, revision and runner class with the result. The raw measurement exists only for that job.
 
-Use `--soak --crowd` for one cluster, or `--soak` alone for dispersed activity. Both accept whole ten-second intervals from 10 to 7,200 seconds. Mixed mode needs whole minutes. All three require `--play` and 30 Hz. Direct WebSockets are the default. On Linux, add `--tls` for a disposable local Caddy proxy. Endurance mode refuses SSH, staged surveys and protocol comparisons. Start a new log for each run. A missed objective returns a nonzero exit code. Keep the measurements and run the report anyway to diagnose which checks failed.
+The workflow runs on manual dispatch. The standard runner is free for this public repository under [GitHub Actions billing](https://docs.github.com/en/billing/concepts/product-billing/github-actions). Under the [zero additional cost policy](workflow.md#zero-additional-cost), both workflows skip jobs when visibility is private, internal or missing. Use local tests in those cases. A skipped job supplies no evidence. A larger hosted runner can cost money even on a public project.
+
+Use `--soak --crowd` for one cluster, or `--soak` alone for dispersed activity. Both accept whole ten-second intervals from 10 to 7,200 seconds. Mixed mode needs whole minutes. All three require `--play` and 30 Hz. Direct WebSockets are the default. On Linux, add `--tls` for a disposable local Caddy proxy. Endurance mode refuses staged surveys and protocol comparisons. The [separate generator](#run-the-generator-on-a-separate-machine) has its own time limit and report command. Start a new log for each run. A missed objective returns a nonzero exit code. Keep the measurements and run the report anyway to diagnose which checks failed.
 
 Record the tested revision, machine, operating system, Node version, competing workload, transport, count and duration with the report. Inspect the worst receiver in each workload, the health warnings and any missed ten-second activity windows. The soak generator pauses spell requests during travel and while disengaging from combat before a move. Check the activity totals alongside any missed arrivals, deaths and revivals. Full rules, interpretation and limitations are in [the endurance decision](design/realm-endurance.md). Stable client controls and gameplay require [separate device measurements](guide/frame-time.md).
 
@@ -73,24 +75,30 @@ Use the [release record](evidence/drowned-horizon.md) to compare conditions. The
 
 ## Verification
 
+[Individual encrypted delivery and restart](evidence/delivery-0334.md) · [Cost checks](../tests/cost-policy.test.js)
+
 [DD-006](requirements/DD-006-capacity.md) · [Benchmark](../tests/realm-capacity.mjs) · [Encrypted proxy](../tests/loopback-proxy.mjs) · [Report](../tools/capacity-report.mjs)
 
 ## Find a measured ceiling
 
 On an isolated Linux test machine run `node tests/realm-capacity.mjs 1000 60 30 --play --tls --survey`. Save standard output and inspect the exit code. This uses the same fixed-step simulation, sample filtering, normal accounts, travel and chat as the other encrypted test. It tries 200, 300, 350, 400, 450, 500, 600 and 750 for one minute each. At the first missed intermediate stage it stops adding intermediate populations. It always attempts the final 1,000-player measurement and a checkpoint reload. A failed gameplay objective results in a nonzero exit. The output contains aggregate measurements only.
 
-Use `npm run report:capacity -- path/to/log` on the complete output. It scales required activity to 95% of the stage population. It checks every full ten-second interval, the slowest client's update count and the pooled p95 gap. The generator and proxy share the host. A later fast stage cannot erase a slower earlier one. The final roster must match the largest stage. The report never edits service settings.
+Use `npm run report:capacity -- path/to/log` on the complete output. It scales required activity to 95% of the stage population. It checks every full ten-second interval, each receiver's update count, p95 and longest gap, and the pooled p95 gap. The generator and proxy share the host. A later fast stage cannot erase a slower earlier one. The final roster must match the largest stage. The report never edits service settings.
 
 For a matched payload comparison run `npm run profile:realm -- --plain` followed by `npm run profile:realm`. For an end-to-end comparison add `--plain` to a separate capacity run with the same options. Record the version and run order. The [wire format](design/ADR-003-delivery.md) retains support for older tabs.
 
 ## Run the generator on a separate machine
 
+First verify the existing plan covers the extra traffic, storage and CPU with zero additional cost. At a payload of 30 Mbit/s, a two-minute observation alone sends roughly 450 MB before setup, encryption and transport overhead. If the terms are unknown, use local tests. Only after verifying coverage for this run, set `VELTHRAIN_BENCH_NO_COST=1` in the current shell. Never persist that confirmation in a profile or CI environment.
+
 Use an authorized, preconfigured SSH alias for a Linux test host with Node, Caddy and OpenSSL. Verify the host key beforehand. A single SSH connection forwards WSS to a disposable Caddy process. This tests the real host CPU and an external path while keeping both listeners on loopback. The forwarding process assigns a different local source address per simulated player so normal connection limits stay active. SSH transport overhead and shared TCP congestion can affect delivery. Keep production traffic out of the test world and stop if the host becomes busy.
 
-Run from the checkout after installing dependencies. This Bash example copies only the runtime and three fixtures. Run one fresh population at a time. The key can come from the SSH alias or agent. If using a dedicated key file, set `VELTHRAIN_BENCH_KEY` and use the same identity for staging and cleanup.
+Run from the checkout after installing dependencies. This Bash example copies the runtime and test dependencies to a temporary directory. Run one fresh population at a time. The key can come from the SSH alias or agent. If using a dedicated key file, set `VELTHRAIN_BENCH_KEY` and use the same identity for staging and cleanup.
 
 ```bash
 set -euo pipefail
+[[ ${VELTHRAIN_BENCH_NO_COST:-} == 1 ]] || { echo 'Unverified cost. Use local mode.'; exit 1; }
+export VELTHRAIN_BENCH_NO_COST
 export VELTHRAIN_BENCH_HOST=your-test-alias
 options=(-T -o BatchMode=yes -o StrictHostKeyChecking=yes)
 if [[ -n "${VELTHRAIN_BENCH_KEY:-}" ]]; then
@@ -108,9 +116,16 @@ COPYFILE_DISABLE=1 tar -czf - src package.json node_modules/ws tools/realm-endur
   fixture_host "cd $stage && tar xzf -"
 ulimit -n 8192
 export VELTHRAIN_REALM_SIZE=200
+umask 077
+mkdir -p test-results
+log=$(mktemp test-results/independent.XXXXXXXX)
+run=0
 node tests/realm-capacity.mjs "$VELTHRAIN_REALM_SIZE" 60 30 --play --independent \
-  > isolated.log || { cat isolated.log; exit 1; }
-node tools/capacity-report.mjs --independent isolated.log
+  > "$log" || run=$?
+node tools/capacity-report.mjs --independent "$log"
+test "$run" -eq 0
 ```
 
-[Measured runs](evidence/responsiveness-032.md) include a missed stage. Each pair of JSON rows describes one run and its own restart. The independent report checks every pair and exits unsuccessfully if any stage missed the target. For a missed run, keep the log and run the report separately.
+Choose 60–600 seconds in multiples of ten. For two full travel and crowd cycles, use `120 30 --play --independent --mixed`. The generator waits for the next rally before starting mixed measurements. Use a fresh fixture for each run. The population must equal its configured limit. The trial refuses an extra account and verifies that the final checkpoint contains all original heroes after restart.
+
+Each pair of JSON rows describes one run and its own restart. The independent report checks every pair and exits unsuccessfully if any stage missed the target. The [old measurements](evidence/responsiveness-032.md) describe pooled delivery. Only the [per-player checks](design/realm-endurance.md#encrypted-trials) can establish current eligibility. A fast average can conceal individual stalls, especially during the crowded half of each minute.

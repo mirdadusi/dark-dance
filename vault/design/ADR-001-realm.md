@@ -23,6 +23,12 @@ With more than 64 mages, round each coordinate down to its six-metre cell and me
 
 Precompute the cell offsets once. Discard candidates beyond 48 metres, then subtract nine square metres from the squared distance for each previously visible mage. The [room broadcaster](../../src/server/realm-stream.js) scores each eligible candidate once. Insert it into a list of at most twelve rows, after existing equal scores. This preserves the order of the former stable sort. Scores and rows belong only to the current cell. Priority actors and personal updates still belong to the receiver. Smaller populations retain their existing region views.
 
+## Choosing visible enemies
+
+The [broadcaster](../../src/server/realm-stream.js) examines the simulation array in order. Visibility depends only on coordinates, enemy kind, site and Abyss floor. A small population shares a view per expedition region. Crowds use the cell centre and include the exact 48-metre boundary. Keep distant members of the same expedition room, markers for wardens and seal guards outside expeditions, and the viewer’s Abyss floor. The journal counts all live hunt targets and raiders independently of those tests.
+
+On the first match, filter the enemy through `publicEnemy` and store its encoded row at that array index for this broadcast. Reuse it for other cells and formats. Only the public projection enters scene data. The [sender](../../src/rooms.js) consumes all views synchronously before the world changes. Never keep this index across a tick or an asynchronous wait. A viewer’s own previous IDs determine whether to send a full enemy or a movement update.
+
 ## Consequences
 
 The projection cache lasts one broadcast. The cold snapshot costs memory per peer. Reducing the update rate under pressure protects physics but can still hurt responsiveness. Both clock drift and delivery gaps must pass. Simply increasing the login limit or adding more writers to one save directory would not solve these issues.
@@ -34,3 +40,5 @@ The projection cache lasts one broadcast. The cold snapshot costs memory per pee
 ## Verification
 
 [Clock](../requirements/DD-001-clock.md) · [Privacy](../requirements/DD-002-frames.md) · [Controls](../requirements/DD-003-controls.md) · [Capacity](../requirements/DD-006-capacity.md)
+
+[Enemy visibility, allocation counts and packet comparison](../evidence/nearby-0334.md)

@@ -12,7 +12,7 @@ import { partyStore } from '../src/server/party-store.js'
 
 async function serve() {
   const dir = mkdtempSync(join(tmpdir(), 'velthrain-split-'))
-  const child = fork(new URL('./realm-capacity.mjs', import.meta.url), ['--server', dir, '--tls'])
+  const child = fork(new URL('./realm-capacity.mjs', import.meta.url), ['--server', dir, '--tls', '--soak'])
   const exited = once(child, 'exit')
   let seats = 0, port
   // Each test socket originates at a distinct loopback address, just as
@@ -45,8 +45,12 @@ async function serve() {
       child.send(op)
       const [report] = await pending
       if (op === 'save') {
-        await exited
-        report.restored = partyStore(dir).realm().accounts.size
+        const [code] = await exited
+        if (code !== 0) throw Error('Isolated server did not exit cleanly')
+        // The generator compares these synthetic IDs on its private control
+        // channel and discards them before emitting the aggregate result.
+        const { accounts } = partyStore(dir).realm()
+        report.loadedIds = Array.from(accounts.values(), entry => entry.hero.id)
       }
       console.log(JSON.stringify(report))
       if (op === 'save') break
@@ -62,6 +66,8 @@ async function serve() {
 }
 
 async function generatorLink() {
+  if (process.env.VELTHRAIN_BENCH_NO_COST !== '1')
+    throw Error('Verify zero additional cost for compute, storage and traffic before using the independent generator')
   const { VELTHRAIN_BENCH_HOST:host, VELTHRAIN_BENCH_DIR:dir, VELTHRAIN_BENCH_KEY:key, VELTHRAIN_REALM_SIZE:size } = process.env
   if (!/^[\w][\w.@-]*$/.test(host || '') || !/^\/tmp\/velthrain-test\.[A-Za-z0-9]+$/.test(dir || '') ||
     !/^\d{1,4}$/.test(size || '')) throw Error('Expected an isolated benchmark directory and capacity')

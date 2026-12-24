@@ -4,6 +4,12 @@ Velthrain is a dark fantasy action RPG for the browser, Android and iOS. Explore
 
 **[Play online](https://relax.inspaired.tech/velthrain/)** · [Download version 0.31.0](https://github.com/mirdadusi/velthrain/releases/tag/v0.31.0) · [Privacy policy](https://relax.inspaired.tech/velthrain/privacy.html) · [Controls](#controls) · [Hosting](#host-online) · [Licenses and credits](#licenses-and-credits)
 
+## Realm delivery · 0.33.4
+
+The server prepares enemy details when a player can see them. On compact connections, earning gold or upgrading armor sends the changed fields with your normal movement and combat update. A reconnection still restores the whole character. The [comparison](vault/evidence/owner-0334.md) found 7.13% less traffic in a simulated crowd and 0.26% less across twelve destinations.
+
+The [delivery tests](vault/evidence/delivery-0334.md) now check each player separately. The public limit stays at 200. Follow the [zero additional cost policy](vault/workflow.md#zero-additional-cost) for local and GitHub checks.
+
 ## Saving character progress · 0.33.3
 
 The host now saves a talent or mastery choice before you see your new stats. Repeating an unchanged puzzle hint no longer makes the whole room wait for a save. Answers that reset a sequence still count as progress. These changes apply in the Vale and private parties. Solo saves remain on your device.

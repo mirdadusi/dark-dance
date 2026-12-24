@@ -190,15 +190,24 @@ export function activityReport({ count, seconds, mode, activity }) {
   return { expected, seen: windows.length, complete, invalid, missed, failed, missing, totals }
 }
 
-function delivered(row, count, duration) {
-  if (row?.missed !== 0 || !Number.isFinite(row.p95FrameGapMs) || row.p95FrameGapMs < 0 ||
+export function delivered(row, count, duration, stage) {
+  if (!tally(count) || count < 1 || count > 1000 || !Number.isFinite(duration) || duration <= 0 ||
+    row?.missed !== 0 || !Number.isFinite(row.p95FrameGapMs) || row.p95FrameGapMs < 0 ||
     row.p95FrameGapMs >= 200 || !Array.isArray(row.receivers) || row.receivers.length !== count) return false
+  let min = Infinity, max = 0, p95 = 0, p99 = 0, worst = 0
   for (const [i, r] of row.receivers.entries()) {
     if (r?.index !== i || r.pass !== true || !tally(r.frames) || r.frames < duration * 8 ||
       !Number.isFinite(r.p95) || r.p95 < 0 || r.p95 >= 200 || !Number.isFinite(r.p99) || r.p99 < r.p95 ||
       !Number.isFinite(r.worstMs) || r.worstMs < r.p99 || r.worstMs >= 1000) return false
+    min = Math.min(min, r.frames)
+    max = Math.max(max, r.frames)
+    p95 = Math.max(p95, r.p95)
+    p99 = Math.max(p99, r.p99)
+    worst = Math.max(worst, r.worstMs)
   }
-  return true
+  if (stage && (min !== stage.minFrames || max !== stage.maxFrames || stage.p95FrameGapMs !== row.p95FrameGapMs))
+    return false
+  return p95 === row.worstClientP95Ms && p99 === row.worstClientP99Ms && worst === row.worstGapMs
 }
 
 // Compare the server's wall-clock samples with the client's monotonic
@@ -243,16 +252,19 @@ export function siegeReport(row) {
   return { ok, seen, missing }
 }
 
-export function workloadIssues(row) {
+export const independentTransport = 'independent WSS + Caddy over SSH'
+
+export function workloadIssues(row, independent = false) {
   const { count, seconds, mode, serverHealth: health } = row
   const mixed = mode === 'mixed'
   const activity = activityReport(row)
   const checks = {
     population: Number.isInteger(count) && count >= 2 && count <= 1000,
-    duration: Number.isInteger(seconds) && seconds >= 10 && seconds <= 7200 &&
+    duration: Number.isInteger(seconds) && seconds >= (independent ? 60 : 10) && seconds <= (independent ? 600 : 7200) &&
       seconds % (mixed ? 60 : 10) === 0 && Number.isFinite(row.elapsed) &&
       row.elapsed >= seconds - .01 && row.elapsed < seconds + 1,
-    workload: ['crowd', 'distributed', 'mixed'].includes(mode) && row.input === 'client' &&
+    workload: ['crowd', 'distributed', 'mixed'].includes(mode) && row.input === 'client',
+    transport: independent ? row.transport === independentTransport :
       ['direct WS', 'loopback WSS + Caddy'].includes(row.transport),
     online: row.available === true && row.online === count && row.unexpected === 0,
     clock: Number.isFinite(row.clockPercent) && row.clockPercent >= 99 && row.clockPercent <= 101,
@@ -260,8 +272,8 @@ export function workloadIssues(row) {
       Number.isFinite(row.perPlayerInputHz) && row.perPlayerInputHz >= 4,
     chat: row.chat === count,
     activity: activity.complete && !activity.missed.length,
-    siege: row.route === undefined ? row.rehearsal === undefined : siegeReport(row).ok,
-    delivery: delivered(row.delivery, count, row.elapsed) &&
+    siege: row.route === undefined ? !(independent && mixed) && row.rehearsal === undefined : siegeReport(row).ok,
+    delivery: delivered(row.delivery, count, row.elapsed, independent ? row : undefined) &&
       (!mixed || (delivered(row.distributed, count, seconds / 2) && delivered(row.crowd, count, seconds / 2))),
     health: observed(health, row.elapsed, count),
   }
@@ -274,14 +286,17 @@ export function enduranceShape(row, restored) {
   return row?.seconds === 7200 && row.mode === 'mixed' && row.count === 200 && restored?.capacity === 200
 }
 
+export function restoredRun(row, restored) {
+  return typeof row.runId === 'string' && !!row.runId.trim() && row.runId === restored?.runId &&
+    restored.finalSave === true && restored.matchingHeroes === row.count && restored.online === row.count &&
+    restored.restored === row.count && tally(restored.capacity) && restored.capacity >= row.count && restored.capacity <= 1000
+}
+
 export function soakReport(row, restored) {
   if (!row || typeof row !== 'object' || Array.isArray(row)) return { issues: ['measurement'], endurance: false }
   const issues = workloadIssues(row)
   if (!issues.length && enduranceShape(row, restored) && row.route !== 'vigil') issues.push('missing siege evidence')
   if (row.pass !== true && !issues.length) issues.push('benchmark')
-  if (typeof row.runId !== 'string' || !row.runId.trim() || row.runId !== restored?.runId || restored.finalSave !== true ||
-    restored.matchingHeroes !== row.count || restored.online !== row.count ||
-    restored.restored !== row.count || !tally(restored.capacity) || restored.capacity < row.count || restored.capacity > 1000)
-    issues.push('restore')
+  if (!restoredRun(row, restored)) issues.push('restore')
   return { issues, endurance: !issues.length && enduranceShape(row, restored) }
 }

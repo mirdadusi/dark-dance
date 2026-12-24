@@ -12,4 +12,6 @@ Follow the [development rule](https://github.com/mirdadusi/velthrain/blob/main/v
 
 ## Verification
 
+Confirm this change introduces no additional cost. Record any skipped checks and their local equivalents.
+
 Record the checks you ran, result, hardware or browser and outstanding risks. Distinguish tester feedback from developer measurements. Keep private reports, identifiers and credentials out of the PR.

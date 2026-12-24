@@ -1,5 +1,8 @@
 import assert from 'node:assert/strict'
 import { spawnSync } from 'node:child_process'
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join as joinPath } from 'node:path'
 import { test } from 'node:test'
 import { fileURLToPath } from 'node:url'
 import {
@@ -262,6 +265,40 @@ test('the strict CLI accepts only a complete mixed pair at the intended size and
   assert.match(broken.stdout, /Expected 720 activity windows, received 719/)
   assert.match(broken.stdout, /Invalid activity at seconds 0 to 10/)
   assert.doesNotMatch(broken.stdout, /NaN|TypeError/)
+})
+
+test('the Actions summary shows strict results without echoing private records', t => {
+  const dir = mkdtempSync(joinPath(tmpdir(), 'velthrain-summary-'))
+  t.after(() => rmSync(dir, { recursive: true, force: true }))
+  const path = joinPath(dir, 'summary.md')
+  const script = fileURLToPath(new URL('../tools/capacity-report.mjs', import.meta.url))
+  const row = result(200, 7200)
+  const end = restore(200)
+  row.runId = end.runId = 'private-run'
+  row.serverHealth.warnings = ['private-note']
+  const inspect = (records, expected) => {
+    writeFileSync(path, '')
+    const run = spawnSync(process.execPath, [script, '--soak', '--require-endurance', '--job-summary'], {
+      input: records.map(value => JSON.stringify(value)).join('\n'),
+      env: { ...process.env, GITHUB_STEP_SUMMARY: path },
+    })
+    assert.equal(run.status, expected)
+    const summary = readFileSync(path, 'utf8')
+    assert.doesNotMatch(summary, /private|receivers|runId/)
+    return summary
+  }
+  const passed = inspect([row, end], 0)
+  assert.match(passed, /Passed/)
+  assert.match(passed, /720 of 720/)
+  assert.match(passed, /10 attacks/)
+  assert.match(passed, /Crowd \| 100 \| 100 \| 100/)
+  row.activity[3].cast = 189
+  row.delivery.worstGapMs = 'private-value'
+  const failed = inspect([row, end], 1)
+  assert.match(failed, /Failed/)
+  assert.match(failed, /activity, delivery/)
+  assert.match(failed, /719 of 720/)
+  assert.doesNotMatch(inspect([row], 1), /Passed/)
 })
 
 test('a transient save failure remains visible after a successful window', () => {

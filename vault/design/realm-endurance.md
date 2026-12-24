@@ -31,6 +31,16 @@ Record world time at the beginning and end. One receiver observes the replicated
 
 One continuous run retains accounts, open connections, ongoing combat and the advancing world clock. Travel, approach and crowded frames count toward the measurements. The crowd stresses interest filtering and visual effects. A crowded waystone does not simulate a coordinated castle siege, complex quest state or real mobile networks.
 
+## Encrypted trials
+
+Use the [local procedure](../capacity.md#local-endurance) by default. The separate generator checks the operator's explicit confirmation of zero incremental cost before starting an SSH connection. This check cannot inspect an invoice. Confirm the hosting allowance for compute, temporary storage and transfer for each planned workload. If the terms are unknown, leave the setting absent. Existing logs remain readable offline.
+
+Apply the same [delivery meter](../../tools/realm-endurance.mjs) to encrypted loopback, survey and independent trials. Check the original receiver rows as well as the pooled timing. Each ordinal must occur exactly once in order. Verify the number of frames, p95, p99 and longest gap, including the first response and the silent tail. Cross-check reported maxima and frame ranges. Missing rows, a gap of at least one second or a p95 of 200 ms or higher fail delivery. Old pooled reports do not establish this.
+
+Use the [independent fixture](../../tests/independent-server.mjs) for one 60–600 second test with standard 30 Hz inputs. The temporary server starts its own five-second health monitor after registration. The timer includes some travel time for the start and sample commands over the private connection. Keep the same one-second coverage tolerance as local runs. Check each ten-second activity window, including arrival. Mixed trials alternate travel and crowd phases and check each separately.
+
+On shutdown the isolated host verifies the final barrier, exits and reopens its private world. Compare the restored synthetic hero IDs with the original clients across the private control connection. Include only counts in the result. Pair both records by run ID and require the expected seat limit. The [report](../../tools/capacity-report.mjs) rejects unpaired records and checks each trial separately. A short encrypted run cannot earn the local endurance label.
+
 ## Delivery and bounded memory
 
 [The meter](../../tools/realm-endurance.mjs) measures gaps between received state messages. It includes the delay to the first message and checks the silent tail at shutdown for a stall. A gap at a workload switch belongs to the arriving frame. Each player and the pooled stream have a histogram for the entire run. Mixed runs also separate distributed and crowd samples. Each histogram has 2,576 32-bit counters, or 10,304 bytes. The three groups for 200 players occupy approximately 5.93 MiB of counter storage. Memory per player is independent of the number of frames. The activity table adds one compact row per ten seconds, capped at 720 rows.
@@ -46,6 +56,8 @@ The percentile uses the sample at zero-based index `floor(sample count × percen
 * The server must complete the shutdown checkpoint successfully. An older background save could still contain every account after a failed final write. Check the shutdown write separately and require the expected number of accounts and every original hero ID exactly once on reload. A successful reload alone cannot prove every balance, inventory or reward survived. Test crash recovery and economy invariants separately.
 
 The [report tool](../../tools/capacity-report.mjs) reads the run and its own restore record together. Only the full mixed two-hour run with a 200-player admission ceiling and 200 active mages qualifies for this local endurance label. A passing local trial cannot authorize a larger live population. See [the operating procedure](../capacity.md#local-endurance) and [the deterministic checks](../../tests/realm-endurance.test.js).
+
+The [manual workflow](../../.github/workflows/endurance.yml) requests an aggregate [job summary](https://docs.github.com/en/actions/reference/workflows-and-actions/workflow-commands#adding-a-job-summary). The strict checker controls the verdict. Show the observed clock, attacks, activity, receiver timings and recovery on the run page. Keep raw logs, identifiers and free text out of the summary. An incomplete pair cannot produce a passing summary. No persistent artifact is needed.
 
 ## Running a private trial on macOS
 

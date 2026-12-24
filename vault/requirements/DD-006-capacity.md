@@ -22,6 +22,12 @@ The mixed exercise should represent ordinary fights on the journey as well as a 
 
 The two-machine trial may wait up to five seconds before registration for its newly issued temporary certificate to become valid on the generator clock. Reject larger offsets, keep normal TLS validation and exclude setup from measured gameplay.
 
+Apply the individual delivery target to encrypted trials and population surveys too. Every receiver must have at least eight updates per second, a p95 below 200 ms and no one-second silence. A passing pooled result cannot excuse a slow player. An older pooled log can describe a historical run but cannot pass this release check.
+
+The independent encrypted test must verify one fresh population, one run ID, a successful final save and a match for every original hero. Confirm active play and continuous server monitoring during the timed window. In a mixed test, require delivery in both travel and crowded phases. Keep the two-hour local result and the independent result distinct. Emit only anonymous receiver ordinals and aggregate totals.
+
+The [zero additional cost policy](../workflow.md#zero-additional-cost) applies to all trials. Use the existing machine by default. Hosted CI must skip jobs before runner allocation unless visibility is explicitly public. A two-machine benchmark requires verified coverage for its resource use. If coverage is unknown, record the missing evidence and continue locally.
+
 ## Acceptance criteria
 
 ```gherkin
@@ -54,6 +60,16 @@ Scenario: Defend travellers on the way to a rally
   Given twelve groups of travelling mages fighting on the road
   When each mage has a spell request before leaving and then holds fire
   Then every group has frost and fire support and no departing mage restarts combat
+
+Scenario: A fast group hides a slow player on the encrypted path
+  Given an independent encrypted run with 200 players and a matching restart
+  When one receiver repeatedly waits 200 milliseconds while the others receive updates every 100 milliseconds
+  Then the independent trial fails delivery despite its passing pooled timing
+
+Scenario: An older checkpoint has enough accounts but the wrong heroes
+  Given an independent encrypted run with 200 players and a matching restart
+  When the saved account count matches but one original hero is missing
+  Then the independent trial fails recovery even if every player received all updates
 ```
 
 ## Decisions
@@ -65,6 +81,8 @@ Scenario: Defend travellers on the way to a rally
 [src/rooms.js](../../src/rooms.js) · [src/server/realm-clock.js](../../src/server/realm-clock.js) · [tools/capacity-report.mjs](../../tools/capacity-report.mjs) · [Delivery measurements](../../tools/realm-endurance.mjs)
 
 ## Verification
+
+[Independent delivery and recovery](../evidence/delivery-0334.md) · [Encrypted trial checks](../../tests/survey.test.js) · [Cost safeguards](../../tests/cost-policy.test.js)
 
 [Executable example](../../tests/behaviour.test.js) · [tests/realm-capacity.mjs](../../tests/realm-capacity.mjs) · [tests/combat-profile.mjs](../../tests/combat-profile.mjs) · [tests/replica-profile.mjs](../../tests/replica-profile.mjs)
 

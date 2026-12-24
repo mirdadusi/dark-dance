@@ -21,6 +21,12 @@ For a performance issue, start with [a frame](guide/frame-time.md). Reproduce on
 
 For a worked graphics example, follow [DD-035](requirements/DD-035-moving-sky.md) through [the light calculation](design/moving-sky.md), [its executable steps](../tests/heavens-steps.js) and [the GPU comparison](../tests/sky-light-browser.mjs). For an example of a proposed world with working practice controls, use [DD-034](requirements/DD-034-sky-trials.md) and [The Moving Heavens](design/moving-heavens.md).
 
+## Zero additional cost
+
+Run development and tests on existing equipment. Never add a paid service, a metered overage or a trial with automatic billing. Use an existing host only when its allowance covers compute, storage and transfer for the planned operation. Otherwise run the [local workload](capacity.md#local-endurance) and record what remains unverified.
+
+Both GitHub Actions jobs require an explicitly public repository and use the standard Ubuntu runner. A private, internal or unconfirmed repository skips the job before GitHub assigns a runner. Keep endurance manual and avoid persistent Actions caches and artifact uploads. Review new actions and runner labels for [billing impact](https://docs.github.com/en/billing/concepts/product-billing/github-actions). A [skipped job can appear successful](https://docs.github.com/en/actions/how-tos/write-workflows/choose-when-workflows-run/control-jobs-with-conditions). Inspect the job steps before recording a result. For a private checkout run the same Node commands locally. Keep a separate [spending limit](https://docs.github.com/en/billing/how-tos/set-up-budgets) where the repository owner has enabled one. Workflow guards cover only the revisions containing them.
+
 ## Keep the design current with the game
 
 Every change a player can see, hear or feel belongs in the relevant Vaultbench section in the same change as the code. Start with **Connections**, search for the rule it replaces, and extend its existing requirement and design note. Create a requirement for a new independent behavior. Update each affected section when the change crosses boundaries.

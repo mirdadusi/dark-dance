@@ -12,7 +12,9 @@ import { setTimeout as pause } from 'node:timers/promises'
 import { WebSocket } from 'ws'
 import { monitorEventLoopDelay } from 'node:perf_hooks'
 import { WAYPOINTS } from '../src/world/places.js'
-import { approach, deliveryMeter, healthRollup, recordPosition, workload, workloadIssues } from '../tools/realm-endurance.mjs'
+import {
+  approach, deliveryMeter, healthRollup, independentTransport, recordPosition, workload, workloadIssues,
+} from '../tools/realm-endurance.mjs'
 import { controlChannel } from '../src/net/control-channel.js'
 import { attachRooms } from '../src/rooms.js'
 import { decodeEffects } from '../src/net/packed.js'
@@ -122,7 +124,7 @@ async function run(count, seconds, hz) {
   const tls = independent || process.argv.includes('--tls')
   const play = process.argv.includes('--play')
   const stages = process.argv.includes('--stages')
-  const soak = process.argv.includes('--soak')
+  const soak = independent || process.argv.includes('--soak')
   const runId = soak && randomUUID()
   const mixed = process.argv.includes('--mixed')
   const crowd = process.argv.includes('--crowd')
@@ -137,10 +139,13 @@ async function run(count, seconds, hz) {
   // contains only the measurement and restore JSON rows.
   const progress = soak ? console.error : console.log
   assert.ok(Number.isInteger(seconds) && seconds >= 10 && seconds <= (soak ? 7200 : 600))
+  if (independent)
+    assert.ok(count === capacity && seconds >= 60 && seconds <= 600,
+      'Use one independent run at the fixture seat limit for 60–600 seconds')
   if (mixed || crowd) assert.ok(soak && !(mixed && crowd), 'Choose one workload with --soak')
   if (soak) {
-    assert.ok(play && hz === 30 && !stages && !independent && !process.argv.includes('--survey') &&
-      !process.argv.includes('--compare'), 'Use --play --soak on local loopback at 30 Hz')
+    assert.ok(play && hz === 30 && !stages && !process.argv.includes('--survey') &&
+      !process.argv.includes('--compare'), 'Use --play at 30 Hz with a single measured population')
     assert.ok(seconds % (mixed ? 60 : 10) === 0, 'Use complete 10 second windows or 60 second mixed cycles')
   }
   assert.ok([10, 20, 30].includes(hz))
@@ -451,7 +456,7 @@ async function run(count, seconds, hz) {
       const report = await command('sample')
       const result = {
         packed,
-        transport: independent ? 'independent WSS + Caddy over SSH' : tls ? 'loopback WSS + Caddy' : 'direct WS',
+        transport: independent ? independentTransport : tls ? 'loopback WSS + Caddy' : 'direct WS',
         count,
         input: sampleControls ? 'client' : 'raw',
         samplesHz: +(frame / elapsed).toFixed(1),
@@ -470,6 +475,7 @@ async function run(count, seconds, hz) {
         maxFrames: Math.max(...frames),
         clockPercent: +(ratio * 100).toFixed(1),
         p95FrameGapMs: p95 == null ? null : +p95.toFixed(1),
+        ...(tls || soak ? { delivery: summary } : {}),
         outgoingMbps: +((totalBytes * 8) / elapsed / 1e6).toFixed(1),
       }
       result.pass =
@@ -480,7 +486,7 @@ async function run(count, seconds, hz) {
         moved >= count * 0.95 &&
         result.minFrames >= elapsed * (count > 128 ? 8 : 15) &&
         ratio > 0.9 &&
-        p95 < 200 &&
+        p95 < 200 && (!tls || summary.missed === 0) &&
         frame / elapsed >= hz * 0.9 &&
         packets / count / elapsed >= (sampleControls ? 4 : hz * 0.9)
       if (soak) {
@@ -488,14 +494,14 @@ async function run(count, seconds, hz) {
           runId, startedAt: new Date(wallStart).toISOString(),
           worldStart, worldEnd: clients[0].time,
           ...(mixed ? { route: 'vigil', rehearsal: rehearsal[0]?.split('=')[1] } : {}),
-          seconds, mode, delivery: summary, available: report.available, serverHealth: report.serverHealth,
+          seconds, mode, available: report.available, serverHealth: report.serverHealth,
           rssMiB: report.rssMiB,
           ...(mixed ? {
             distributed: phases.distributed.finish(seconds * 500, false),
             crowd: phases.crowd.finish(seconds * 500, false),
           } : {}),
         })
-        result.issues = workloadIssues(result)
+        result.issues = workloadIssues(result, independent)
         result.pass = !result.issues.length
       }
       results.push(result)
@@ -531,23 +537,23 @@ async function run(count, seconds, hz) {
     await measure(count, seconds, hz)
     if (play && process.argv.includes('--compare')) await measure(count, seconds, hz, false)
     closing = true
-    const report = await command('save')
+    const { loadedIds, ...report } = await command('save')
     const [exitCode] = await exits
     stop.signal.throwIfAborted()
     if (soak) assert.equal(exitCode, 0, 'Isolated server did not exit cleanly')
-    const restored = independent ? {accounts:{size:report.restored}} : partyStore(dataDir).realm()
+    const restored = independent ? loadedIds : Array.from(partyStore(dataDir).realm().accounts.values(), e => e.hero.id)
     if (soak) {
       report.runId = runId
-      const ids = new Set([...restored.accounts.values()].map(entry => entry.hero.id))
+      const ids = new Set(restored)
       report.matchingHeroes = clients.filter(c => ids.delete(c.id)).length
     }
-    console.log(JSON.stringify({ ...report, restored: restored.accounts.size }))
+    console.log(JSON.stringify({ ...report, restored: restored.length }))
     if (soak) {
       assert.equal(report.finalSave, true, 'Shutdown checkpoint failed')
       assert.equal(report.matchingHeroes, count)
     }
     assert.equal(report.online, count)
-    assert.equal(restored.accounts.size, count)
+    assert.equal(restored.length, count)
     assert.ok(
       results.every((r) => r.pass),
       'Capacity target missed, see stage measurements.',
