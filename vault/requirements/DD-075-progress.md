@@ -18,11 +18,21 @@ For online characters, a successful talent or mastery choice must survive the sa
 
 A synchronous write may take longer than the ordinary three-second save interval. Start the next routine save or failure retry interval only when the write finishes. A new reward, transaction, explicit shutdown or earlier departure deadline still takes priority. Never show uncommitted changes to hide the wait.
 
-Gameplay writes and disk flushes must leave the host free to advance other rooms, process sockets and monitor health. Hold the committing room's next simulation step and any publication until the captured result is durable. One operation per room may be in flight. Never accept a pending promise as proof of publication. A failed operation clears queued gameplay input, retains the exact batch and retries under the original ID. Shutdown must fence late callbacks. Explicit account and trade transactions retain their own commit boundary.
+Gameplay writes and disk flushes must leave the host free to advance other rooms, process sockets and monitor health. Keep the private party waiting. A public room may simulate up to four more steps without broadcasting until its first immutable capture is durable. If a second step grants progress, save the follow-up before releasing either result. Stop advancing at that boundary. One logical commit per room may be in flight. A shared public room may make one extra physical copy of exactly the same bytes after a delay. A late copy must never publish over a later generation. Never accept a pending promise as proof of publication. A failed operation clears queued gameplay input, retains the exact batch and retries under the original ID. Shutdown must fence late callbacks. Explicit account and trade transactions retain their own commit boundary.
 
 ## Acceptance criteria
 
 ```gherkin
+Scenario: A second reward while the Vale is saving
+  Given a public reward whose write has not yet finished
+  When the next simulated step earns another reward
+  Then neither reward is visible until both checkpoints succeed in order
+
+Scenario: Limit work during a storage outage
+  Given a public reward whose write has not yet finished
+  When the disk stays busy through ten more scheduled steps
+  Then only four steps advance and no unconfirmed frame is sent
+
 Scenario: A reward is waiting for storage
   Given two rooms and an unfinished reward write in the first
   When another room earns gold before the first write finishes
@@ -71,13 +81,15 @@ Scenario: Permanent character choices survive a failed save
 
 ## Decisions
 
-[Progress and recovery](../design/progress-commit.md)
+[Progress and recovery](../design/progress-commit.md) · [Contested transfers](../design/economy-recovery.md)
 
 ## Implementation
 
 [Commit rules](../../src/server/progress-commit.js) · [Choice and hint signals](../../src/core/progress.js) · [Room loop](../../src/rooms.js) · [Storage](../../src/server/party-store.js) · [Offline row cache](../../src/server/roster-pages.js)
 
 ## Verification
+
+[Delayed public writes](../../tests/public-persistence.test.js) · [200-player fault injection](../evidence/public-0336.md) · [Market and trade recovery](../evidence/economy-0336.md)
 
 [Roster equivalence and failure checks](../../tests/roster-progress.test.js) · [Commit examples](../../tests/progress-steps.js) · [Puzzle feedback and character choices](../../tests/progress-signals.test.js) · [Two real clients](../../tests/rifts.test.js) · [Crash boundaries](../../tests/progress-crash.test.js) · [Resume attempts](../../tests/reconnect.test.js)
 

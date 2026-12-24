@@ -4,7 +4,13 @@ Velthrain is a dark fantasy action RPG for the browser, Android and iOS. Explore
 
 **[Play online](https://relax.inspaired.tech/velthrain/)** · [Download version 0.31.0](https://github.com/mirdadusi/velthrain/releases/tag/v0.31.0) · [Privacy policy](https://relax.inspaired.tech/velthrain/privacy.html) · [Controls](#controls) · [Hosting](#host-online) · [Licenses and credits](#licenses-and-credits)
 
-## Saving while other rooms play · 0.33.5 candidate
+## Saving in a busy Vale · 0.33.6 candidate
+
+The public world can keep simulating for up to four more steps while a reward is being saved. If several players are online and one file is unusually slow, the server can write the same captured data to a second file. Only one can replace the last save. If storage remains unavailable, the room pauses and retries before showing the reward. A movement update or a brief animation alone does not confirm a purchase.
+
+See the [roadmap](vault/roadmap.md), [public delay test](vault/evidence/public-0336.md), [trade recovery](vault/evidence/economy-0336.md) and [rollback rehearsal](vault/evidence/recovery-0336.md). The public admission limit remains 200.
+
+## Saving while other rooms play · 0.33.5
 
 The host can now save a quest reward, upgrade or talent choice while other rooms keep playing. The room that earned the reward waits for the save to finish. A long wait displays a pause notice. If the disk write fails, the server retries the same result and discards buffered actions. After confirmation, signing back in restores the saved progress.
 

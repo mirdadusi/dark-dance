@@ -50,12 +50,17 @@ export function readDashboard(directory) {
   try {
     const file = fstatSync(fd)
     if (!file.isFile() || file.size > 8192 || file.mode & 0o077) throw Error()
-    const { worstStall, slowestSave, progress, slowestProgress, ...sample } = JSON.parse(readFileSync(fd, 'utf8'))
+    const { worstStall, slowestSave, progress, slowestProgress, extraWrites, ...sample } = JSON.parse(readFileSync(fd, 'utf8'))
     if (sample.schema !== 1 || !matches(sample, shape)) throw Error()
     // Earlier hosts did not report separate asynchronous gameplay writes.
     if (progress !== undefined) {
       if (!matches(progress, progressShape) || !Number.isSafeInteger(progress.count)) throw Error()
       sample.progress = progress
+    }
+    if (extraWrites !== undefined) {
+      if (!progress || !Number.isSafeInteger(extraWrites) || extraWrites < 0 || extraWrites > progress.count)
+        throw Error()
+      sample.extraWrites = extraWrites
     }
     if (worstStall !== undefined) {
       if (!matches(worstStall, stallShape) && !matches(worstStall, timedStall)) throw Error()
@@ -94,6 +99,7 @@ export function dashboard(s) {
     'Update          ' + times(s.tick),
     'Save barrier    ' + times(s.barrier),
     ...(s.progress ? ['Progress save   ' + times(s.progress)] : []),
+    ...(s.extraWrites ? ['Extra public writes    ' + s.extraWrites] : []),
     'Background save ' + times(s.background),
     'Last realm save    ' + (s.saveAgeMs == null ? 'none this run' : s.saveAgeMs + ' ms ago') +
       '    failed attempts ' + s.failures,

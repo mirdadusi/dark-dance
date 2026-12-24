@@ -89,6 +89,8 @@ Scenario: An older checkpoint has enough accounts but the wrong heroes
 
 ## Verification
 
+[Controlled public delay at 200 players](../evidence/public-0336.md) · [Return after simultaneous cuts](../evidence/recovery-0336.md)
+
 [Independent delivery and recovery](../evidence/delivery-0334.md) · [Encrypted trial checks](../../tests/survey.test.js) · [Cost safeguards](../../tests/cost-policy.test.js)
 
 [Executable example](../../tests/behaviour.test.js) · [tests/realm-capacity.mjs](../../tests/realm-capacity.mjs) · [tests/combat-profile.mjs](../../tests/combat-profile.mjs) · [tests/replica-profile.mjs](../../tests/replica-profile.mjs)

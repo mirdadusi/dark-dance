@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict'
+import * as progress from '../src/server/progress-commit.js'
 import { commitProgress, retryProgress, writeCheckpoint } from '../src/server/progress-commit.js'
 import { createWorld, join, step } from '../src/core/sim.js'
 import { stations } from '../src/expeditions/othrys/othrys-plan.js'
@@ -6,6 +7,51 @@ import { rifts, tickRifts } from '../src/expeditions/rifts/rifts.js'
 import { rosterPages } from '../src/server/roster-pages.js'
 
 export const progressSteps = {
+  'a public reward whose write has not yet finished'(c) {
+    c.room = { world: { publicRealm: true }, members: new Set() }
+    c.writes = []
+    c.confirmed = []
+    c.run = () => {
+      const write = Promise.withResolvers()
+      c.writes.push({ ...write, id: c.room.progressId })
+      return write.promise
+    }
+    const result = commitProgress(c.room, [{ type: 'gold' }], c.run, e => c.confirmed.push(e))
+    assert.equal(result, false)
+  },
+  'the next simulated step earns another reward'(c) {
+    assert.equal(progress.advancePending(c.room, 1, () => [{ type: 'loot' }]), 1)
+    assert.equal(progress.advancePending(c.room, 1, () => assert.fail('extra step')), 0)
+  },
+  async 'neither reward is visible until both checkpoints succeed in order'(c) {
+    assert.equal(c.writes.length, 1)
+    const done = c.room.savingProgress.done
+    c.writes[0].resolve(true)
+    await Promise.resolve()
+    assert.equal(c.writes.length, 2)
+    assert.notEqual(c.writes[0].id, c.writes[1].id)
+    assert.deepEqual(c.confirmed, [])
+    assert.equal(progress.advancePending(c.room, 1, () => assert.fail('unbounded follow-up')), 0)
+    c.writes[1].resolve(true)
+    await done
+    assert.deepEqual(c.confirmed, [[{ type: 'gold' }, { type: 'loot' }]])
+    assert.ok(!progress.progressPending(c.room))
+  },
+  'the disk stays busy through ten more scheduled steps'(c) {
+    c.count = 0
+    for (let i = 0; i < 10; i++) progress.advancePending(c.room, 1, () => {
+      c.count++
+      return [{ type: 'cast' }]
+    })
+  },
+  async 'only four steps advance and no unconfirmed frame is sent'(c) {
+    assert.equal(c.count, 4)
+    assert.deepEqual(c.confirmed, [])
+    c.writes[0].resolve(true)
+    await c.room.savingProgress.done
+    assert.equal(c.writes.length, 1)
+    assert.equal(c.confirmed[0].length, 5)
+  },
   'two rooms and an unfinished reward write in the first'(c) {
     c.peer = { input: {}, actions: [] }
     c.first = { members: new Set([c.peer]) }

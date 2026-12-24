@@ -116,18 +116,77 @@ export function approach(input, client, places, target, preparing, retry) {
   input.z /= scale
 }
 
+export const memoryFields = ['rss', 'heapUsed', 'heapTotal', 'external', 'arrayBuffers']
+const maxSamples = 122 // five-second samples plus timer drift and the final partial observation
+
+// Keep only one ten-minute interval of observations. The client generator
+// and the registration phase are outside the measured process and interval.
+function serverMemory() {
+  const series = [], current = []
+  function summarize() {
+    const samples = current.length
+    const row = { samples }
+    for (const field of memoryFields) {
+      const sorted = current.map(point => point[field]).sort((a, b) => a - b)
+      row[field] = [Math.floor(.1 * samples), Math.floor(.5 * samples), samples - 1]
+        .map(index => rounded(sorted[index] / 1048576))
+    }
+    return row
+  }
+  return {
+    add(elapsedMs, memory) {
+      // Include a sample exactly on the ten-minute boundary in the preceding
+      // interval. The last observation can arrive just after the two-hour mark.
+      if (current.length && series.length < 11 && elapsedMs > (series.length + 1) * 600000) {
+        series.push(summarize())
+        current.length = 0
+      }
+      if (current.length < maxSamples) current.push(memory)
+    },
+    report: () => current.length ? [...series, summarize()] : [],
+  }
+}
+
+// Median pairwise slopes for the six ten-minute intervals of hour two.
+// Evaluate the lower decile and median separately. A rising slope needs
+// investigation, and on its own cannot identify the cause of growth.
+export function memoryTrend(health) {
+  const series = health?.memoryMiB
+  if (!Array.isArray(series) || series.length !== 12) return
+  let samples = 0
+  for (const row of series) {
+    if (!Number.isInteger(row?.samples) || row.samples < 100 || row.samples > maxSamples) return
+    samples += row.samples
+    for (const field of memoryFields) {
+      const values = row[field]
+      if (!Array.isArray(values) || values.length !== 3 ||
+        !values.every((n, i) => Number.isFinite(n) && n >= 0 && (!i || n >= values[i - 1]))) return
+    }
+  }
+  if (samples !== health.windows) return
+  return memoryFields.map(field => [0, 1].map(index => {
+    const slopes = []
+    for (let a = 6; a < 11; a++)
+      for (let b = a + 1; b < 12; b++)
+        slopes.push(6 * (series[b][field][index] - series[a][field][index]) / (b - a))
+    slopes.sort((a, b) => a - b)
+    return rounded(slopes[7])
+  }))
+}
+
 // Feed the same five-second samples as the operator dashboard. Keep a
 // bounded aggregate so a green final window cannot hide a prior outage.
 export function healthRollup() {
   const critical = new Set(), warnings = new Set()
+  const memory = serverMemory()
   const summary = {
     elapsedMs: 0, longestWindowMs: 0,
-    windows: 0, steps: 0, saves: 0, progressSaves: 0, failures: 0, deliveries: 0, skipped: 0, peakBytes: 0,
+    windows: 0, steps: 0, saves: 0, progressSaves: 0, extraWrites: 0, failures: 0, deliveries: 0, skipped: 0, peakBytes: 0,
     worstLoopP99Ms: 0, loopPeakMs: 0, worstTickP95Ms: 0, worstLateMs: 0, longestBarrierMs: 0, longestBackgroundMs: 0,
     longestProgressMs: 0, longestUnsavedMs: 0, firstRssMiB: null, lastRssMiB: null,
   }
   return {
-    add(sample, errors, alerts, rssMiB) {
+    add(sample, errors, alerts, usage) {
       for (const reason of errors) critical.add(reason)
       for (const warning of alerts) warnings.add(warning)
       summary.windows++
@@ -142,6 +201,7 @@ export function healthRollup() {
       summary.steps += sample.steps
       const progress = sample.progress?.count ?? 0
       summary.progressSaves += progress
+      summary.extraWrites += sample.extraWrites ?? 0
       summary.saves += sample.background.count + sample.barrier.count + progress
       summary.failures += sample.failures
       summary.deliveries += sample.attempts
@@ -155,10 +215,12 @@ export function healthRollup() {
       summary.longestProgressMs = Math.max(summary.longestProgressMs, sample.progress?.max ?? 0)
       summary.longestBackgroundMs = Math.max(summary.longestBackgroundMs, sample.background.max)
       summary.longestUnsavedMs = Math.max(summary.longestUnsavedMs, sample.unsavedMs)
+      memory.add(summary.elapsedMs, usage)
+      const rssMiB = Math.round(usage.rss / 1048576)
       summary.firstRssMiB ??= rssMiB
       summary.lastRssMiB = rssMiB
     },
-    report: () => ({ ...summary, critical: [...critical], warnings: [...warnings] }),
+    report: () => ({ ...summary, memoryMiB: memory.report(), critical: [...critical], warnings: [...warnings] }),
   }
 }
 
@@ -281,6 +343,7 @@ export function workloadIssues(row, independent = false) {
     delivery: delivered(row.delivery, count, row.elapsed, independent ? row : undefined) &&
       (!mixed || (delivered(row.distributed, count, seconds / 2) && delivered(row.crowd, count, seconds / 2))),
     health: observed(health, row.elapsed, count),
+    memory: seconds !== 7200 || !!memoryTrend(health),
   }
   return Object.keys(checks).filter(key => !checks[key])
 }

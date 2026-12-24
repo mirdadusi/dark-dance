@@ -16,6 +16,28 @@ function requiresSave(e) {
     (e.type === 'travel' && e.scroll != null) ||
     (e.type === 'rift' && e.stage === 'won')
 }
+const durableBatch = events => hasCharacterChoice(events) || events.some(requiresSave)
+
+// Public play can get four steps ahead of the immutable image on disk.
+// Keep the events behind the same publication fence as the updated heroes.
+// Stop on the first new durable change so there can be only one follow-up.
+export function advancePending(room, steps, simulate) {
+  const pending = room.savingProgress
+  if (!room.world.publicRealm || !pending || room.blockedProgress ||
+      pending.paused || pending.followUp) return 0
+  let taken = 0
+  while (taken < steps && pending.advanced < 4) {
+    const changes = simulate()
+    appendProgress(pending.events, changes)
+    taken++
+    pending.advanced++
+    if (durableBatch(changes)) {
+      pending.followUp = true
+      break
+    }
+  }
+  return taken
+}
 
 export const pauseNotice = 'Play is paused while the server saves progress. Please wait.'
 
@@ -62,7 +84,7 @@ function attempt(room, events, checkpoint, settled) {
     return true
   }
   if (result && typeof result.then === 'function') {
-    const pending = room.savingProgress = { started: performance.now(), steps: 0 }
+    const pending = room.savingProgress = { started: performance.now(), steps: 0, events, advanced: 0 }
     const finish = (ok, error) => {
       if (room.savingProgress !== pending) return // superseded by shutdown
       room.savingProgress = null
@@ -70,10 +92,13 @@ function attempt(room, events, checkpoint, settled) {
       if (!ok) discardCommands(room)
       settled(ok ? events : null, error, pending)
     }
-    pending.done = Promise.resolve(result).then(
-      published => finish(published === true),
-      error => finish(false, error),
-    )
+    pending.done = Promise.resolve(result).then(published => {
+      if (room.savingProgress !== pending || published !== true || !pending.followUp) return published
+      // The first result is now recoverable by itself. The live world has
+      // moved on, so its next change needs a distinct, ordered checkpoint.
+      room.progressId = randomUUID()
+      return checkpoint(room)
+    }).then(published => finish(published === true), error => finish(false, error))
   } else {
     room.blockedProgress = events
     discardCommands(room)
@@ -83,7 +108,7 @@ function attempt(room, events, checkpoint, settled) {
 
 export function commitProgress(room, events, checkpoint, settled) {
   if (progressPending(room)) return false
-  if (!hasCharacterChoice(events) && !events.some(requiresSave)) return true
+  if (!durableBatch(events)) return true
   room.progressId = randomUUID()
   return attempt(room, events, checkpoint, settled)
 }

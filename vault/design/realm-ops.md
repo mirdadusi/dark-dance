@@ -59,6 +59,18 @@ The collector counts a completed asynchronous gameplay checkpoint once in `progr
 
 The [endurance aggregate](../../tools/realm-endurance.mjs) includes completed progress attempts in the total save count and reports `progressSaves`, `longestProgressMs` and the slowest attempt separately. Compare the receiver gaps with the clock and the duration of a delayed save before assigning a cause. Summaries contain only fixed labels and numeric timings.
 
+### Read the endurance memory series
+
+The [previous trial](../evidence/endurance-0335.md#storage-and-progress) measured 169 MiB of resident memory near the start and 327 MiB at the end. Two points cannot distinguish startup allocations, later growth or a temporary spike. During a [local endurance trial](../capacity.md#local-endurance), the [disposable server](../../tests/realm-capacity.mjs) samples its own process every five seconds and once at the end. Registration and the separate client process are excluded. No extra production timers, files or forced garbage collections are involved.
+
+The [aggregator](../../tools/realm-endurance.mjs) groups samples by elapsed server time into ten-minute intervals. For each measure the [report](../../tools/capacity-report.mjs) shows the lower tenth percentile, median and largest observed sample in MiB. Read the lower values alongside the median to see whether typical troughs keep rising across garbage collections. Five-second sampling can miss brief peaks. RSS covers resident memory across the process. Used heap and allocated heap describe JavaScript memory. External memory includes array buffers. These columns overlap and must never be added together.
+
+After the first hour, compare each pair of ten-minute intervals and divide the change by the time between them. The median of those fifteen slopes estimates growth in MiB per hour for the lower tenth percentile and the median separately. This limits the influence of one unusual interval. Inspect the whole series alongside both rates. If the heap troughs keep rising, reproduce the workload on a disposable process and inspect retained objects. If RSS grows while used heap levels out, check allocated heap, external memory and native allocations before assigning a cause. A flat trend over an hour cannot rule out a slower leak.
+
+The strict two-hour check requires twelve complete intervals, each with at least 100 observations under the existing six-second maximum monitoring gap, and one memory sample per health observation overall. The final partial observation belongs to the last interval. Missing evidence fails the check. Growth estimates are diagnostic values to review independently of the delivery result. Use the original checker for historical captures without this series.
+
+The [automated tests](../../tests/realm-endurance.test.js) include warm-up, a short spike, continued growth and incomplete evidence. On 24 December 2026 a twenty-second local trial with eight clients collected four observations and restored all eight characters. Its `serverHealth.memoryMiB` record contained one partial interval. This verifies collection and leaves the second-hour trend unmeasured.
+
 ### Investigate a pause after recovery
 
 The optional **Recent peak** section and JSON field `worstStall` show the longest qualifying interval between two host update completions. A five-second window can look healthy again by the time an operator opens the terminal. The peak survives across windows and has no effect on readiness, warnings, exit codes or log alerts. Read the file with the dashboard packaged with the running server. The new reader accepts earlier schema 1 files, while a 0.33.0 reader rejects the extra field.
@@ -79,6 +91,10 @@ The collector uses the same [monotonic timestamps as the room loop](../../src/ro
 Read `simulationMs`, `broadcastMs` and `updateBarrierMs` as separate parts of `updateMs`. The simulation measurement ends before committing rewards. Broadcast timing starts after the commit. The difference also covers room bookkeeping, trade checks, idle world advances, background save scheduling and rounding. Times accumulate across rooms before rounding to tenths of a millisecond. If at least one phase runs, the reader gets both fields. A zero can indicate skipped work or a duration below the display precision. Both fields are absent on older reports and on callbacks with no active room phases. Use the dashboard bundled with the host because the 0.33.1 reader rejects the added fields. Disabling monitoring avoids the extra clock reads.
 
 For example, the [executable scenario](../../tests/ops-steps.js) observes a 268 ms gap with 260 ms outside the update and 8 ms inside. Synchronous commits occupied 70 ms outside and 4 ms inside. Start by inspecting work between callbacks and host scheduling. For an interval dominated by update time, profile the simulation, save barriers and packet assembly. These are elapsed times. They cannot establish whether a disk operation, garbage collection, CPU contention or another event caused the pause. A freeze on one player's screen also needs client and delivery evidence.
+
+## Slow public file
+
+An optional extra write count records [delayed public copies](progress-commit.md#public-simulation-and-a-delayed-file) per observation. Count one logical save when its publication succeeds or both copies fail. Duration ends at publication. For a winning second copy the write phase includes the wait before it started. Cleanup of a late file is outside that latency. A high count calls for investigation of storage and worker contention even if delivery is smooth. One delayed file can be masked. Two concurrent stalls or a volume outage can still stop a room.
 
 ## Alert policy
 

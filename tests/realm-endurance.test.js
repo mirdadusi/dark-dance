@@ -104,6 +104,41 @@ test('a late first message, a missing peer and a slow receiver cannot pass', () 
   assert.throws(() => meter.receive(2, 0), /Invalid delivery time/)
 })
 
+const MiB = 1048576
+function usage(rss = 220, heapUsed = 60) {
+  return {
+    rss: rss * MiB, heapUsed: heapUsed * MiB, heapTotal: 100 * MiB,
+    external: 12 * MiB, arrayBuffers: 9 * MiB,
+  }
+}
+
+function twoHours() {
+  const health = healthRollup()
+  const sample = {
+    elapsedMs: 5000, steps: 100, loopP99Ms: 22, loopPeakMs: 24, tick: { p95: 8 }, lateMs: 2,
+    background: { max: 1, count: 1 }, barrier: { max: 0, count: 0 },
+    failures: 0, skipped: 0, attempts: 10000, peakBytes: 120, unsavedMs: 0,
+  }
+  for (let i = 0; i < 1440; i++) {
+    const bucket = Math.floor(i / 120)
+    // RSS warms up then levels off, with one late spike. Used heap keeps growing.
+    const memory = usage(i === 1000 ? 400 : 100 + 20 * Math.min(bucket, 6), 60 + bucket + i % 10)
+    health.add(sample, [], [], memory)
+  }
+  return health.report()
+}
+
+test('bounded server memory distinguishes warming up from growing through the second hour', () => {
+  const report = twoHours()
+  assert.equal(report.firstRssMiB, 100)
+  assert.equal(report.lastRssMiB, 220)
+  assert.equal(report.memoryMiB.length, 12)
+  assert.deepEqual(report.memoryMiB[8], {
+    samples: 120, rss: [220, 220, 400], heapUsed: [69, 73, 77],
+    heapTotal: [100, 100, 100], external: [12, 12, 12], arrayBuffers: [9, 9, 9],
+  })
+})
+
 function result(count = 2, seconds = 60) {
   // Synthesize identical timing for every receiver without opening sockets.
   function feed(duration) {
@@ -131,6 +166,7 @@ function result(count = 2, seconds = 60) {
     serverHealth: {
       windows: seconds / 5, elapsedMs: seconds * 1000, longestWindowMs: 5000,
       steps: seconds * 20, deliveries: seconds * 10 * count, failures: 0, saves: seconds / 3, skipped: 0, critical: [],
+      ...(seconds === 7200 ? { memoryMiB: twoHours().memoryMiB } : {}),
     },
     pass: true,
   }
@@ -220,6 +256,20 @@ test('one healthy sample, a suspended clock or a partial step count cannot certi
   }
 })
 
+test('a two-hour pass needs full memory coverage and valid percentiles', () => {
+  const row = result(200, 7200)
+  const series = row.serverHealth.memoryMiB
+  for (const change of [
+    undefined, series.slice(1), [...series, series[0]],
+    ...[{ samples: 119 }, { samples: 0 }, { external: [-1, 0, 0] },
+      { rss: [1, 2, 1] }, { heapTotal: null }, { heapUsed: [1, 2, Infinity] },
+      { arrayBuffers: ['1', 2, 3] }].map(patch => [{ ...series[0], ...patch }, ...series.slice(1)]),
+  ]) {
+    row.serverHealth.memoryMiB = change
+    assert.ok(soakReport(row, restore(200)).issues.includes('memory'))
+  }
+})
+
 test('a full mixed claim needs all ten live attacks at the assigned city', () => {
   const row = result(200, 7200)
   const checkpoint = restore(200)
@@ -244,7 +294,10 @@ test('the strict CLI accepts only a complete mixed pair at the intended size and
   assert.equal(rejected.status, 1)
   assert.match(rejected.stdout, /two-hour/)
   const full = [result(200, 7200), restore(200)]
-  assert.equal(inspect(full).status, 0)
+  const accepted = inspect(full)
+  assert.equal(accepted.status, 0)
+  assert.match(accepted.stdout, /80–90 .*220 \/ 220 \/ 400/)
+  assert.match(accepted.stdout, /hour two .*0 \/ 0 .*6 \/ 6/i)
   assert.equal(inspect(full.slice(0, 1)).status, 1)
   assert.equal(inspect([...full, ...short]).status, 1)
   // A full-duration capture can fail its workload. Report what actually failed.
@@ -278,6 +331,7 @@ test('the Actions summary shows strict results without echoing private records',
   const end = restore(200)
   row.runId = end.runId = 'private-run'
   row.serverHealth.warnings = ['private-note']
+  row.serverHealth.memoryMiB[0].notes = 'private'
   row.serverHealth.slowestSave = { totalMs: 4376.4, flushMs: 4373.5, notes: 'private' }
   row.serverHealth.progressSaves = 85
   row.serverHealth.slowestProgress = {
@@ -298,6 +352,8 @@ test('the Actions summary shows strict results without echoing private records',
   assert.match(passed, /Passed/)
   assert.match(passed, /720 of 720/)
   assert.match(passed, /10 attacks/)
+  assert.match(passed, /110–120 .*220 \/ 220 \/ 220/)
+  assert.match(passed, /hour two .*0 \/ 0 .*6 \/ 6/i)
   assert.match(passed, /4376.4 ms.*4373.5 ms/)
   assert.match(passed, /85 asynchronous gameplay saves.*1200 ms.*2 ms.*3 ms.*1194 ms.*1 ms/)
   assert.match(passed, /Crowd \| 100 \| 100 \| 100/)
@@ -319,9 +375,9 @@ test('a transient save failure remains visible after a successful window', () =>
     worstStall: { at: 4020, gapMs: 208, updateMs: 160, updateBarrierMs: 145 },
     slowestSave: { at: 4020, totalMs: 145, flushMs: 136 },
   }
-  health.add(sample, ['save-failed'], ['save-errors'], 220)
+  health.add(sample, ['save-failed'], ['save-errors'], usage(220))
   health.add({ ...sample, failures: 0, skipped: 0, worstStall: { at: 7440, gapMs: 110 },
-    slowestSave: { at: 7430, totalMs: 71, flushMs: 42 } }, [], [], 223)
+    slowestSave: { at: 7430, totalMs: 71, flushMs: 42 } }, [], [], usage(223))
   const summary = health.report()
   assert.deepEqual(summary.critical, ['save-failed'])
   assert.equal(summary.failures, 1)
@@ -335,8 +391,8 @@ test('a transient save failure remains visible after a successful window', () =>
   assert.deepEqual(summary.slowestSave, sample.slowestSave)
   assert.equal(summary.worstLoopP99Ms, 22.1)
   const slowestProgress = { at: 12000, totalMs: 1800, flushMs: 1780 }
-  health.add({ ...sample, progress: { count: 5, max: 1800 }, slowestProgress }, [], [], 220)
-  health.add({ ...sample, progress: latency, slowestProgress: { totalMs: 14 } }, [], [], 220)
+  health.add({ ...sample, progress: { count: 5, max: 1800 }, slowestProgress }, [], [], usage(220))
+  health.add({ ...sample, progress: latency, slowestProgress: { totalMs: 14 } }, [], [], usage(220))
   const latest = health.report()
   assert.equal(latest.saves, 14)
   assert.equal(latest.progressSaves, 6)

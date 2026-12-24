@@ -262,6 +262,7 @@ test('Dashboard accepts earlier snapshots and restricts a retained interval to k
   await write({ ...raw, slowestProgress: save })
   assert.match(dashboard(readDashboard(dir)), /Progress save[\s\S]*Slowest asynchronous checkpoint[\s\S]*flush 45 ms/)
   for (const invalid of [
+    { ...older, extraWrites: 1 }, { ...raw, extraWrites: -1 }, { ...raw, extraWrites: 1 },
     { ...older, slowestProgress: save }, { ...raw, progress: { ...progress, path: 'private' } },
     { ...raw, slowestProgress: { ...save, gameplay: false } },
     { ...raw, slowestProgress: { ...save, name: 'private' } },
@@ -499,4 +500,18 @@ test('Real public room measures committed joins, delivery and disconnects withou
     stop()
     http.close()
   }
+})
+
+test('A delayed copy costs an extra write but saves progress once', async t => {
+  const dir = await directory(t)
+  const ops = realmMetrics('vale')
+  ops.save('vale', 'progress', 86, true, { start: 0, gameplay: true, extraWrite: true })
+  const window = ops.sample(realm)
+  assert.equal(window.progress.count, 1)
+  assert.equal(window.extraWrites, 1)
+  await writeFile(join(dir, opsFile), JSON.stringify({
+    ...window, cpuPct: 0, rssMiB: 10, loopP99Ms: 20, freeMiB: 4096,
+  }), { mode: 0o600 })
+  assert.match(dashboard(readDashboard(dir)), /Extra public writes +1/)
+  assert.equal(ops.sample(realm).extraWrites ?? 0, 0)
 })

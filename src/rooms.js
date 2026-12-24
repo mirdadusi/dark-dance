@@ -1,7 +1,7 @@
 // One process hosts persistent worlds. The simulation only sees online mages.
 // The invitation code identifies a world. A private key identifies one mage.
 import {
-  appendProgress, commitProgress, discardCommands, pauseNotice, progressPending,
+  advancePending, appendProgress, commitProgress, discardCommands, pauseNotice, progressPending,
   retryProgress, SAVE_MS, writeCheckpoint,
 } from './server/progress-commit.js'
 import { deliveryDue, realmClock, STEP_MS } from './server/realm-clock.js'
@@ -269,13 +269,17 @@ export function attachRooms(
   // Neither a slow disk nor an attempted retry can suspend the host loop.
   // Only the room whose result is unpublished must wait for this Promise.
   function publishProgress(room, events, steps, deadline) {
-    let trace
-    const write = () => {
-      if (ops) trace = { start: performance.now(), gameplay: true }
-      return store.commitProgress(room, trace)
+    const write = async () => {
+      const trace = ops ? { start: performance.now(), gameplay: true } : undefined
+      let ok = false
+      try {
+        ok = await store.commitProgress(room, trace)
+        return ok
+      } finally {
+        if (!stopped) ops?.save(room.code, 'progress', performance.now() - trace.start, ok === true, trace)
+      }
     }
     const settled = (committed, error, pending) => {
-      ops?.save(room.code, 'progress', performance.now() - trace.start, !!committed, trace)
       room.nextSave = Date.now() + SAVE_MS
       if (!committed) {
         saveFailed(room, error ?? Error('Gameplay write superseded'))
@@ -295,11 +299,11 @@ export function attachRooms(
         room.nextSave = Date.now() + 150
       }
       if (!room.members.size) return
-      if (!steps || pending.paused) {
+      if (!pending.paused) room.debt = Math.min(4, (room.debt || 0) + pending.steps)
+      if (!steps || pending.paused || pending.advanced) {
         checkTrades(room)
         broadcast(room, committed, ops)
       } else {
-        room.debt = pending.steps
         deliver(room, committed, steps, deadline, ops)
       }
       for (const resume of pending.deferred ?? []) resume()
@@ -718,7 +722,11 @@ export function attachRooms(
             discardCommands(room)
             if (!room.blockedProgress) for (const { ws } of room.members) notice(ws, pauseNotice)
           }
-          if (!pending.paused) pending.steps = Math.min(steps + pending.steps, 4)
+          if (!pending.paused) {
+            const advanced = room.members.size
+              ? advancePending(room, steps, () => tick(room, now, 1, ops)) : 0
+            pending.steps = Math.min(pending.steps + steps - advanced, 4)
+          }
         } else if (now >= room.nextSave) publishProgress(room)
         continue
       }

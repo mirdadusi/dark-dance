@@ -15,11 +15,23 @@ Previously [the room loop](../../src/rooms.js) attempted a checkpoint for a rift
 
 ## Isolate the room during a gameplay write
 
-The [previous Ubuntu failure](../evidence/endurance-0333.md) blocked every room in a disk flush. Hold one pending event batch per affected room. No other world must wait for that promise. Keep the existing 20 Hz clock and skip only the affected room while its immutable snapshot is writing. Bound short catch-up work. A long storage pause must never cause unbounded simulation or fabricated network updates.
+The [previous Ubuntu failure](../evidence/endurance-0333.md) blocked every room in a disk flush. Hold one pending event batch per affected room. No other world must wait for that promise. Keep the existing 20 Hz clock. Private parties wait for their own write. The public Vale can advance within the limits below. Bound short catch-up work. A long storage pause must never cause unbounded simulation or fabricated network updates.
 
 Do not grant admission, consume a return ticket, mutate social or economic state or expose a new character roster while its room has unpublished progress. Recheck after password verification. The ordinary input buffer can hold a brief tap. Discard buffered commands when a wait becomes a pause or the write fails. A departure immediately releases its socket. Suppress stale private events and notify contacts only after publication. A synchronous shutdown snapshot supersedes pending work, including callbacks arriving after a new process starts.
 
 The [room loop](../../src/rooms.js) accepts the usual bounded inputs during a short wait. It can defer up to eight other messages per connected player in arrival order. At the first simulation update after 300 ms of waiting it shows a pause notice, clears pending commands and stops buffering. A paused room resumes without replaying missed actions. A short wait can accrue up to four steps. Each later update still advances at most four steps. Other parties have their own pending records. The public Vale is a single room, so a delayed Vale checkpoint can still delay everyone in the Vale.
+
+## Public simulation and a delayed file
+
+Keep two boundaries distinct. Simulation can advance from an immutable capture. Network publication must wait for durable progress. Advance at most four additional public steps while a write is pending, stopping at the first new durable result. Hold the events and acknowledgements. When the first succeeds, commit any new progress with a fresh ID before showing both results together. Do not advance again during that follow-up or while recovering from an error. On failure retain the whole unpublished event list and retry the current authoritative state without repeating any action. Limit catch-up to four steps. Earlier steps already simulated never run twice.
+
+When several mages share the public realm and the first file remains unfinished for 75 ms, allow one extra stage containing the same immutable bytes. This is a hedged write. Both paths use the same permission, size check, flush, close and exclusive publication rules. Only the first successful publication can win. Bound the outstanding extra work across the store, including a slow loser. A late file may only remove its own stage. Preserve one logical write in the monitor. No arbitrary command deduplication is implied.
+
+This choice targets an isolated slow file. A saturated volume can stall both paths. Keep the existing pause and retry for that case. The cost of the second stage can reach one additional 32 MiB public file. Never start a chain of replacements. Private rooms and a lone public player keep a single writer.
+
+### Incremental storage decision
+
+A journal of changed heroes alone cannot recover the world. The same step can change shared cooldowns, ground drops, quest triggers, market ownership, clan state and offline characters. Journal records would need atomic cross-record commit IDs, ordering with the synchronous account path, a bounded replay, compaction, backup coverage and rollback. A journal still needs a durable flush. For 0.33.6 keep the existing single-file reader and compare the bounded second write against the old delay. Revisit incremental storage if capture cost or repeated volume-wide stalls exceed the budget. Prove equivalence with the full roster before changing the reader.
 
 ## One batch at a time
 

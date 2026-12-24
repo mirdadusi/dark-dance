@@ -1,0 +1,71 @@
+---
+type: note
+project: '[[vault/projects/velthrain]]'
+area: Engineering
+status: active
+---
+
+# Velthrain release roadmap
+
+Use this page from [the Vaultbench project](projects/velthrain.md) to decide what to measure next. Each stage has an outcome, an exception to test, and evidence to collect. A planned test, a passing isolated test and a live rollout are separate records. The version numbers describe intended work. They do not promise dates or authorize spending.
+
+## Decisions that apply throughout
+
+* Keep public admission at **200 simultaneous players**. Change it only after [DD-006](requirements/DD-006-capacity.md) passes for the proposed limit on a representative encrypted path with an independent generator. Saved accounts and concurrent players are different counts.
+* Follow the [zero additional cost policy](workflow.md#zero-additional-cost). Existing hardware is the default. Use the guarded public standard Ubuntu workflow only while its cost conditions hold. Never buy capacity or incur metered overages for a target. If a hosted check cannot be verified as included, keep it open and publish the local evidence.
+* Use [specifications, examples and tests](workflow.md) for each change. Link the requirement, architecture decision, failing case, passing checks, benchmark, known limits and rollback path. Preserve the old measurements. Keep diagnostic data private. Use a disposable realm for destructive tests.
+* Keep combat authoritative on the server. Preserve the browser, Android and iOS clients, existing accounts and saved characters. A web update and a signed store release have separate checks.
+
+## 0.32 · Performance and responsiveness
+
+Delivered the [input and responsiveness work](evidence/responsiveness-032.md), configurable touch controls, optional diagnostics, [graphics and encounter changes](evidence/clarity.md). The last cited physical Android sample averaged 23.1 fps. Retain the [tester route](../mobile/play/closed-test-feedback.md) for comparison.
+
+## 0.33 · Persistence, profiling and monitoring
+
+| Revision | Scope and evidence |
+| --- | --- |
+| 0.33.0 | [Protect confirmed progress, measure the host and profile one active client](evidence/production-033.md) |
+| 0.33.1 | [Reduce synchronous work on a large roster and measure startup](evidence/checkpoints-0331.md) |
+| 0.33.2 | [Exercise both sieges and crowded travel](evidence/endurance-0332.md) |
+| 0.33.3 | [Protect character choices](evidence/checkpoints-0333.md) and reproduce the [four-second interruption](evidence/endurance-0333.md) |
+| 0.33.4 | [Measure every receiver and detect long writes](evidence/delivery-0334.md) |
+| 0.33.5 | [Isolate rooms](evidence/isolation-0335.md) and [compare the complete persisted characters](evidence/endurance-0335.md) |
+| 0.33.6 | Verify public simulation during delayed writes, failed trades and sales, recovery after interruption, return after disconnection and memory behavior |
+
+### 0.33.6 acceptance and limits
+
+1. [DD-075](requirements/DD-075-progress.md) must keep progress private until publication. Test one slow file and a complete storage failure separately. Require one committed result, exact balances, no stale overwrite and no replayed purchase. A sustained inability to save must stop the affected room safely.
+2. With disposable accounts test a competing market purchase, staged trade, reward, full disk, process exit, recovery from a verified backup and rollback using a matching prior program and save. Check a synchronized return of disconnected players. Do not mix deliberate disconnects with the normal endurance tally.
+3. [DD-006](requirements/DD-006-capacity.md) requires two hours with 200 simulated mages, travel and crowds, ten scheduled attacks, at least 8 updates/s per player, per-player p95 below 200 ms, no gap of one second or more, no unexpected disconnects or failed saves, 99–101% clock speed and a matching restart. Refuse player 201. Run the delayed-file experiment separately with the same population.
+4. Use [DD-076](requirements/DD-076-realm-ops.md) to compare memory across the run, including lower percentiles of heap and buffer use after warm-up. Investigate sustained growth. Two endpoints cannot settle a leak question. Record the observed trend and any unresolved risk.
+5. Before rollout, verify free host resources, an idle realm, protected backup and rollback, browser cache replacement, diagnostics consent, service readiness, build identity and preserved accounts. Keep the physical tablet check open until measured. An isolated pass only qualifies that workload.
+
+## 0.34 · Rendering and mobile performance
+
+Keep a fixed scene, camera path, device, game mode, screen resolution and weather for comparisons. Preserve mage recognition, clear enemy telegraphs, spell timing, HUD sharpness and the user’s detail ceiling. Keep a high-detail reference alongside every reduced-cost version. Start with [DD-050](requirements/DD-050-displays.md), [DD-070](requirements/DD-070-responsiveness.md), [mage detail](requirements/DD-071-hero-detail.md) and [frame timing](guide/frame-time.md).
+
+| Revision | Work | Evidence before adopting it |
+| --- | --- | --- |
+| 0.34.0 | Profile CPU, GPU when available, network, loading, allocations and draw cost | Capture cold start, cached entry, exploration, combat and menu traces separately. Identify the limiting stage for each device |
+| 0.34.1 | Distance-based actor detail, frustum and occlusion culling | Compare identical city and battle paths. Count triangles, visible actors and calls. Check camera cuts, silhouettes and hidden hazards |
+| 0.34.2 | Evaluate KTX2/Basis textures, streaming and explicit texture and geometry budgets | Measure transfer, decoding, GPU allocation and fallback on unsupported devices. Check asset licenses, skin and armor quality |
+| 0.34.3 | Stream terrain, prepare assets asynchronously and warm shaders | Compare cold and warm travel, dungeon transitions and return trips. Track hitches and disposal of abandoned work |
+| 0.34.4 | Budget rig creation, skinning, spell effects and animation updates | Check first pose, hit timing, crowds, rejected casts and visual continuity at several frame rates |
+| 0.34.5 | Adjust lighting, weather, shadows, water and automatic quality | Compare sustained performance and recovery after a slow period. Verify manual preferences, high detail and image stability |
+| 0.34.6 | Physical device verification and extended sessions | Repeat the original one-minute route, then 20 minutes per setting across city, dungeon, crowd and spells. Include fresh Low, switched Low and adaptive, rotation and heat |
+
+Proposed sustained objectives are 30 fps on Redmi Pad SE, 45–60 on modern Android hardware, 60 where supported on iPhone and iPad, 60 on MacBook and at least 60 on a gaming desktop at maximum detail. Record frame p95, p99, worst gap, frames of at least 250 ms, touch latency, memory and thermal behavior. A desktop touch simulation cannot establish a device result. Publish gaps when hardware is unavailable.
+
+## 0.35 · Networking and world partitioning
+
+Profile shared encoding, spatial interest, bandwidth priorities and slow receivers against [the delivery contract](requirements/DD-008-delivery.md). Separate gateway, realm ownership, world zones, cooperative dungeon instances and sieges behind testable interfaces. Split processes only where measurements justify it. Exercise cross-zone travel, party transfer, lost handoff, reconnect and a slow consumer. Require one authoritative owner per mage, no duplicated rewards, correct visibility, compatible clients and bounded queues.
+
+## 0.36 · High load and disaster recovery
+
+Start with isolated mixed play and a concentrated 200-player siege. With verified headroom, try 350 across cities and trading, 500 in concurrent boss fights and 1,000 distributed players. Follow [the capacity procedure](capacity.md) and stop promotion on a miss. Repeat on the independent encrypted path where included. Plan a 24-hour 200-player observation on suitable existing equipment. Record long-session memory, disk, delivery, clock, lost connections and recovery. No unverified external traffic.
+
+Rehearse loss of a process, disk exhaustion, interrupted upgrades and host loss using protected, separately stored copies when available. Specify acceptable data-loss and recovery-time limits before making service promises. Measure both, reconcile later deletions, credentials and trades, and demonstrate restoration and rollback. See [the operating procedure](design/realm-ops.md).
+
+## 0.37 · Production release candidate
+
+Freeze a tested revision and record the actual capacity and supported devices. Verify migration from earlier saves, browser and mobile updates, accessibility, English and Czech UI, account recovery and deletion, privacy, moderation, asset notices and store readiness. Rehearse staged deployment, monitoring, restore and rollback. Require a release decision that lists known limits, open defects, tester feedback and evidence for each platform. Publish only after the relevant release authorization and checks.

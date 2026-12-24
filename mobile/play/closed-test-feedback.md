@@ -108,6 +108,10 @@ The [previous endurance test](../../vault/evidence/endurance-0332.md) identified
 
 We reduced the amount of data sent after rewards and the work the host does for unseen enemies. [Individual delivery checks](../../vault/evidence/delivery-0334.md) now detect a stalled player even if the group average looks healthy. This addresses server delivery. The Redmi Pad SE still needs a physical retest. No new Play bundle is required for these changes.
 
+### Public saves · 0.33.6 candidate
+
+The [public delay test](../../vault/evidence/public-0336.md) checks whether an isolated slow save interrupts delivery to players in the same world. After deployment, repeat a quest or purchase, wait for the reward and verify it once after reconnecting. Record the web revision. A server delivery result cannot establish Android frame rate or resolve the pending Redmi Pad SE retest.
+
 ### Saving progress · 0.33.5 candidate
 
 A slow reward save in one party previously delayed every room. [The new tests](../../vault/evidence/isolation-0335.md) hold one room's disk flush while another plays and saves. This is a server change. The public deployment and physical tablet retest remain separate checks.

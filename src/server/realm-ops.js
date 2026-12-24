@@ -148,7 +148,7 @@ export function realmMetrics(publicCode, now = Date.now) {
   const tick = timings(), barrier = timings(), background = timings(), progress = timings()
   const stalls = stallHistory(now), saves = saveHistory(now), rewards = saveHistory(now)
   let steps = 0, lateMs = 0, attempts = 0, skipped = 0, peakBytes = 0
-  let disconnects = 0, abnormal = 0, reconnects = 0, failures = 0
+  let disconnects = 0, abnormal = 0, reconnects = 0, failures = 0, extraWrites = 0
   let previous, activeSince, lastSaved, failed = false
   return {
     resetStalls() {
@@ -173,6 +173,7 @@ export function realmMetrics(publicCode, now = Date.now) {
       } else if (kind === 'progress') {
         // A single asynchronous save can overlap many unrelated ticks.
         progress.add(ms)
+        if (trace?.extraWrite) extraWrites++
         if (trace) rewards.add(ms, ok, trace)
       } else background.add(ms)
       if (!ok) failures++
@@ -206,6 +207,8 @@ export function realmMetrics(publicCode, now = Date.now) {
         attempts, skipped, peakBytes, disconnects, abnormal, reconnects,
       }
       const worst = stalls.worst(at)
+      if (extraWrites) report.extraWrites = extraWrites
+      extraWrites = 0
       if (worst) report.worstStall = worst
       const slowest = saves.worst(at)
       if (slowest) report.slowestSave = slowest

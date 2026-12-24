@@ -70,7 +70,7 @@ async function serve(dataDir, tls) {
       sample.freeMiB = null
     }
     const { critical, warnings } = readiness(sample)
-    health.add(sample, critical, warnings, Math.round(process.memoryUsage.rss() / 1048576))
+    health.add(sample, critical, warnings, process.memoryUsage())
   }
   process.on('message', async (operation) => {
     if (operation === 'start') {

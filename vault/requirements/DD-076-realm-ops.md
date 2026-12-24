@@ -14,6 +14,10 @@ Flag one synchronous save of at least one second in the current window even when
 
 Measure asynchronous [gameplay checkpoints](DD-075-progress.md) at completion separately from synchronous barriers and periodic background writes. Count each attempt once, including failures, and retain its slowest phase breakdown for the existing five-minute history. Warn after an asynchronous attempt of at least one second. Its elapsed wait must never be charged as time blocking an update. Older private reports without these fields remain readable.
 
+For a [two-hour local rehearsal](DD-006-capacity.md), show server memory throughout play. Keep a bounded record of resident memory, used and allocated heap, external memory and array buffers. Distinguish warm-up from the trend during the second hour. A complete report requires measurements from all twelve ten-minute intervals. Never force garbage collection during the trial or infer a leak from the first and last sample alone. Shorter tests must remain usable without claiming a two-hour trend.
+
+When a delayed public file requires an extra copy, count one logical checkpoint and one extra write in its completion window. The dashboard must still open a snapshot without that count.
+
 ## Acceptance criteria
 
 ```gherkin
@@ -75,6 +79,10 @@ An operator can capture the last committed public world and all party checkpoint
 
 ## Verification
 
+[Fresh host restore, rollback and simultaneous reconnects](../evidence/recovery-0336.md)
+
 [Operator scenarios](../../tests/ops-steps.js) · [Metrics, private files and dashboard checks](../../tests/realm-ops.test.js) · [Isolated recovery checks](../../tests/realm-backup.test.js)
+
+[Memory sampling and evidence checks](../../tests/realm-endurance.test.js) · [Reading memory trends](../design/realm-ops.md#read-the-endurance-memory-series)
 
 [Two-hour Ubuntu run and blocking flush](../evidence/endurance-0333.md)

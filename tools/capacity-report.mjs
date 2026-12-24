@@ -2,7 +2,9 @@
 // Raising the public ceiling has a stricter, explicit service objective.
 import { appendFileSync, readFileSync } from 'node:fs'
 import { pathToFileURL } from 'node:url'
-import { activityReport, delivered, enduranceShape, restoredRun, siegeReport, soakReport, workloadIssues } from './realm-endurance.mjs'
+import {
+  activityReport, delivered, enduranceShape, memoryFields, memoryTrend, restoredRun, siegeReport, soakReport, workloadIssues,
+} from './realm-endurance.mjs'
 
 function issuesAt(row, final, target, total) {
   const active = n => Number.isSafeInteger(n) && n >= Math.ceil(target * 0.95) && n <= target
@@ -86,6 +88,24 @@ function printActivity(row) {
     console.log('Missed activity at seconds', i * 10, 'to', (i + 1) * 10, row.activity[i])
 }
 
+function memoryLines(row) {
+  if (row.seconds !== 7200) return []
+  const trend = memoryTrend(row.serverHealth)
+  if (!trend) return ['Incomplete server memory evidence.']
+  const lines = [
+    'Server memory in MiB, p10 / median / maximum. External memory includes array buffers.',
+    '', '| Minutes | Samples | RSS | Used heap | Allocated heap | External | Array buffers |',
+    '| --- | ---: | ---: | ---: | ---: | ---: | ---: |',
+  ]
+  for (const [i, point] of row.serverHealth.memoryMiB.entries()) {
+    const values = memoryFields.map(field => point[field].join(' / '))
+    lines.push('| ' + [i * 10 + '–' + (i + 1) * 10, point.samples, ...values].join(' | ') + ' |')
+  }
+  lines.push('| Hour two | MiB/h | ' + trend.map(pair => pair.join(' / ')).join(' | ') + ' |',
+    '', 'Hour two shows growth of p10 / median. Review separately for signs of continuing growth.')
+  return lines
+}
+
 // Only fixed labels, checker-defined failure names and numeric totals belong
 // on the public workflow page. Never interpolate a raw record or warning.
 function writeJobSummary(row, restored, issues) {
@@ -115,6 +135,7 @@ function writeJobSummary(row, restored, issues) {
       number(progress.totalMs) + ' ms, including capture ' + number(progress.captureMs) + ' ms, write ' +
       number(progress.writeMs) + ' ms, flush ' + number(progress.flushMs) + ' ms and publish ' +
       number(progress.publishMs) + ' ms.')
+  lines.push('', ...memoryLines(row))
   if (issues.length) lines.push('', 'Failed checks — ' + issues.join(', '))
   appendFileSync(process.env.GITHUB_STEP_SUMMARY, lines.join('\n') + '\n')
 }
@@ -143,7 +164,11 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
     console.log(row.count, 'local players,', row.seconds, 'seconds,', row.mode, 'with', restored?.capacity, 'seats')
     printDelivery(row)
     printActivity(row)
-    console.log('Server health', row.serverHealth)
+    if (row.seconds === 7200) {
+      const { memoryMiB, ...health } = row.serverHealth ?? {}
+      console.log('Server health', health)
+      console.log(memoryLines(row).join('\n'))
+    } else console.log('Server health', row.serverHealth)
     if (row.serverHealth?.worstStall && row.startedAt)
       console.log('Worst server stall ended at ms', row.serverHealth.worstStall.at - Date.parse(row.startedAt))
     console.log('Final checkpoint saved', restored?.finalSave === true)

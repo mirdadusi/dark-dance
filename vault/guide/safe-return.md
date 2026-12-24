@@ -29,6 +29,8 @@ An interrupted session can now encounter a pending save. A return attempt waits 
 
 ### Upgrade and rollback rehearsal
 
+The [0.33.6 rehearsal](../evidence/recovery-0336.md) exercises the following procedure with disposable directory copies, real sign-ins and two verified generations. Keep public return tickets separate from persistent private party tokens. A restart invalidates all public tickets, even when restoring the correct accounts. In the same running process, a dropped client can still return once with its own unexpired ticket.
+
 - Stop writes, save the old program version and take a protected backup of the complete world directory. Check the actual host’s save location. It may use `VELTHRAIN_DATA_DIR`, the older `DARK_DANCE_DATA_DIR` setting or the default `~/.dark-dance/worlds`. The container uses `/worlds`. Never commit saves or use them in a public test.
 - Start 0.31 on an isolated copy with a separate port, loopback binding and no production clients. It reads schemas 1, 2 and 3. Check roster slots, unclaimed loot, crown, account login, friends, escrow and an offline payout. Save, stop and reopen the same copy. Verify the records again.
 - Earlier hosts cannot read schema 3. To roll back, stop the new host, preserve the newer state separately and restore the old program **and its matching pre-upgrade backup**. A backup restore loses later changes, including credential rotation. Reconcile later activity and restrict access until account changes are resolved. Never lower the schema number manually.

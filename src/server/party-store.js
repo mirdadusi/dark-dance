@@ -268,9 +268,9 @@ export function partyStore(
     return json
   }
 
-  // Gameplay captures the exact frame now. Unlike a periodic movement
-  // snapshot, it cannot coalesce with a later request or wait for another
-  // room's flush. A transaction can supersede it even from a staged copy.
+  // One extra stage at most across the entire store, including a losing
+  // handle that has not closed yet. Never amplify a slow volume into a queue.
+  let extraBusy = false
   async function commitProgress(room, trace) {
     validate(room)
     const { code } = room
@@ -278,43 +278,81 @@ export function partyStore(
       throw Object.assign(Error('Gameplay checkpoint already pending.'), { code: 'CHECKPOINT_IN_FLIGHT' })
     writer.supersede(code)
     const file = destination(code)
-    const stage = file + '.' + randomBytes(8).toString('hex') + '.pending'
-    const current = () => gameplay.get(code) === stage
-    gameplay.set(code, stage)
-    let owned = false
+    const generation = {}
+    const current = () => gameplay.get(code) === generation
+    gameplay.set(code, generation)
+    let published = false
     try {
       if (code === PUBLIC_CODE && room.accounts.size < PAGE_THRESHOLD) pages.clear()
       const json = capture(room, trace)
       if (abandoned.length)
         await Promise.all(abandoned.splice(0).map(path => unlink(path).catch(() => {})))
       if (!current()) return false
-      const handle = await open(stage, 'wx', 0o600)
-      owned = true
-      try {
-        if (!current()) return false
-        await handle.writeFile(json)
-        if (trace) trace.written = performance.now()
-        if (!current()) return false
-        await handle.sync()
-        if (trace) trace.flushed = performance.now()
-      } finally {
-        await handle.close()
+
+      // Each copy owns a private file, but both must publish exactly the
+      // same image. Never capture live heroes again after yielding.
+      async function writeCopy(phase) {
+        const stage = file + '.' + randomBytes(8).toString('hex') + '.pending'
+        let owned = false
+        try {
+          const handle = await open(stage, 'wx', 0o600)
+          owned = true
+          try {
+            if (!current()) return published
+            await handle.writeFile(json)
+            if (phase) phase.written = performance.now()
+            if (!current()) return published
+            await handle.sync()
+            if (phase) phase.flushed = performance.now()
+          } finally {
+            await handle.close()
+          }
+          // No await from the ownership check through publication and
+          // invalidation. The slower copy cannot even touch the .tmp file.
+          if (!current()) return published
+          const temp = file + '.tmp'
+          renameSync(stage, temp)
+          owned = false
+          renameSync(temp, file)
+          gameplay.delete(code)
+          published = true
+          committed(code)
+          if (trace && phase !== trace) Object.assign(trace, phase)
+          return true
+        } finally {
+          if (owned) await unlink(stage).catch(() => {})
+        }
       }
-      // Never yield between the ownership check and publication. Keep the
-      // original staging boundary, including refusal of a blocked .tmp path.
-      if (!current()) return false
-      const temp = file + '.tmp'
-      renameSync(stage, temp)
-      owned = false
-      renameSync(temp, file)
-      committed(code)
-      return true
+
+      if (code !== PUBLIC_CODE || !(room.members?.size > 1) || extraBusy)
+        return await writeCopy(trace)
+      const firstPhase = trace && {}
+      const primary = writeCopy(firstPhase)
+      let timer
+      try {
+        const slow = new Promise(resolve => { timer = setTimeout(resolve, 75) })
+        const result = await Promise.race([primary, slow])
+        if (result !== undefined) return result
+        if (!current() || extraBusy) return await primary
+        extraBusy = true
+        if (trace) trace.extraWrite = true
+        const secondary = writeCopy(trace && {})
+        const copies = [primary, secondary]
+        Promise.allSettled(copies).then(() => { extraBusy = false })
+        try {
+          return await Promise.any(copies)
+        } catch (failure) {
+          throw failure.errors[0]
+        }
+      } finally {
+        clearTimeout(timer)
+        if (!published && trace) Object.assign(trace, firstPhase)
+      }
     } catch (error) {
-      if (!current()) return false
+      if (!current()) return published
       if (code === PUBLIC_CODE) pages.clear()
       throw error
     } finally {
-      if (owned) await unlink(stage).catch(() => {})
       if (current()) gameplay.delete(code)
     }
   }

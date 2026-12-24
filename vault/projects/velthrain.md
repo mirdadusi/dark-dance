@@ -7,9 +7,13 @@ tags: [velthrain, sdd, bdd, tdd]
 
 # Velthrain
 
+[Release roadmap from 0.32 through 0.37](../roadmap.md) · [0.33.6 acceptance and limits](../roadmap.md#0336-acceptance-and-limits)
+
 Open the repository root in VS Code. In **Vaultbench → Projects → Velthrain**, expand a requirement to follow its design, implementation and verification. Use **Connections** on a source file to trace a change back to its requirements.
 
 Earlier releases used **Dark Dance**. The [title decision](../evidence/names.md) explains the change. Keep the existing `DD-` requirement numbers and [save locations](../guide/platforms.md) when working from the [Velthrain repository](https://github.com/mirdadusi/velthrain).
+
+**Public progress and recovery · 0.33.6** follows [DD-075](../requirements/DD-075-progress.md) through [in-flight simulation](../design/progress-commit.md#public-simulation-and-a-delayed-file), [market and trade interruptions](../evidence/economy-0336.md) and [rollback and reconnects](../evidence/recovery-0336.md). [DD-076](../requirements/DD-076-realm-ops.md) measures [server memory](../design/realm-ops.md#read-the-endurance-memory-series). Check the [200-player fault injection](../evidence/public-0336.md) separately from ordinary endurance.
 
 **Isolated gameplay saves · 0.33.5** has 186 examples across 76 requirements. Follow [DD-075](../requirements/DD-075-progress.md) from [the room boundary](../design/progress-commit.md#isolate-the-room-during-a-gameplay-write) to [storage and socket evidence](../evidence/isolation-0335.md). [DD-076](../requirements/DD-076-realm-ops.md) measures async saves separately from host stalls. The [two-hour run](../evidence/endurance-0335.md) passed [DD-006](../requirements/DD-006-capacity.md), including the check of all 200 restored characters.
 
