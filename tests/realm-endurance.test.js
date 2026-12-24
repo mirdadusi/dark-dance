@@ -99,9 +99,18 @@ function result(count = 2, seconds = 60) {
   }
   return {
     runId: 'original', count, seconds, mode: 'mixed', elapsed: seconds, input: 'client', transport: 'direct WS',
+    ...(seconds === 7200 ? { route: 'vigil', worldStart: 30, worldEnd: 7230 } : {}),
     samplesHz: 30, perPlayerInputHz: 5, clockPercent: 100, online: count, unexpected: 0, available: true, chat: count,
-    activity: Array.from({ length: seconds / 10 }, (_, i) =>
-      ({ mode: workload('mixed', i * 10000), moved: count, cast: count, positioned: count })),
+    activity: Array.from({ length: seconds / 10 }, (_, i) => ({
+      mode: workload('mixed', i * 10000), moved: count, cast: count, positioned: count,
+      dead: 0, combat: 0, outOfRange: 0, awaitingTravel: 0,
+      deaths: 0, revivals: 0, disengaged: 0, castRequests: count * 20, travelRequests: count,
+      ...(seconds === 7200 && i % 72 === 39 ? {
+        siegeDay: 1 + Math.floor(i / 72), attacked: true,
+        siege: i % 144 === 39 ? 'Rookhaven' : 'Alderwick',
+        rally: i % 144 === 39 ? 'Rookhaven' : 'Alderwick',
+      } : {}),
+    })),
     delivery: feed(seconds), distributed: feed(seconds / 2), crowd: feed(seconds / 2),
     serverHealth: {
       windows: seconds / 5, elapsedMs: seconds * 1000, longestWindowMs: 5000,
@@ -119,9 +128,48 @@ test('dispersed frames cannot cover a failed crowd, a missed travel or a degrade
   const row = result()
   assert.deepEqual(workloadIssues(row), [])
   row.activity[3].positioned = 1
+  row.activity[3].combat = 1
   row.crowd.receivers[1].p95 = 201
   row.serverHealth.failures++
   assert.deepEqual(workloadIssues(row).sort(), ['activity', 'delivery', 'health'])
+})
+
+test('one position per mage is required even if every activity threshold is met', () => {
+  const row = result(200)
+  const window = row.activity[0]
+  Object.assign(window, {
+    moved: 190, cast: 190, positioned: 190, dead: 1, combat: 2, outOfRange: 3, awaitingTravel: 4,
+    // Transitions and requests can occur more than once for the same player.
+    deaths: 250, revivals: 249, siege: 'Rookhaven',
+  })
+  assert.deepEqual(workloadIssues(row), [])
+  for (const change of [
+    { moved: 201 }, { cast: '190' }, { positioned: 190.5, combat: 1.5 },
+    { dead: -1, combat: 4 }, { combat: 1 }, { awaitingTravel: 5 }, { outOfRange: undefined },
+    { deaths: -1 }, { revivals: 1.5 }, { disengaged: 201 }, { castRequests: null },
+    { travelRequests: undefined }, { siege: true },
+  ]) {
+    row.activity[0] = { ...window, ...change }
+    assert.deepEqual(workloadIssues(row), ['activity'], JSON.stringify(change))
+  }
+  row.activity[0] = null
+  assert.deepEqual(workloadIssues(row), ['activity'])
+  delete row.activity[0]
+  assert.deepEqual(workloadIssues(row), ['activity'])
+})
+
+test('incomplete receivers, implausible counts and mismatched pass claims fail closed', () => {
+  const row = result()
+  const restored = restore(row.count)
+  for (const [key, change] of [
+    ['activity', { activity: { length: 6 } }],
+    ['delivery', { crowd: { ...row.crowd, receivers: [null, null] } }],
+    ['health', { serverHealth: { ...row.serverHealth, saves: 1.5 } }],
+    ['duration', { elapsed: '60' }], ['controls', { samplesHz: Infinity }], ['clock', { clockPercent: '100' }],
+    ['benchmark', { pass: false }],
+  ]) assert.ok(soakReport({ ...row, ...change }, restored).issues.includes(key), key)
+  row.delivery.receivers[0].frames += .5
+  assert.ok(workloadIssues(row).includes('delivery'))
 })
 
 test('no full endurance claim on a smoke run, mismatched reload, or incomplete capture', () => {
@@ -154,6 +202,19 @@ test('one healthy sample, a suspended clock or a partial step count cannot certi
   }
 })
 
+test('a full mixed claim needs all ten live attacks at the assigned city', () => {
+  const row = result(200, 7200)
+  const checkpoint = restore(200)
+  assert.equal(soakReport(row, checkpoint).endurance, true)
+  for (const change of [{ route: undefined }, { worldStart: 15 }, { worldEnd: 100 }, { rehearsal: 'rookhaven' }])
+    assert.equal(soakReport({ ...row, ...change }, checkpoint).endurance, false)
+  const first = row.activity[39]
+  for (const change of [{ attacked: false }, { siegeDay: 2 }, { siege: 'Alderwick' }, { rally: 'Alderwick' }]) {
+    row.activity[39] = { ...first, ...change }
+    assert.equal(soakReport(row, checkpoint).endurance, false)
+  }
+})
+
 test('the strict CLI accepts only a complete mixed pair at the intended size and duration', () => {
   const script = fileURLToPath(new URL('../tools/capacity-report.mjs', import.meta.url))
   const inspect = (records, strict = true) => spawnSync(process.execPath,
@@ -168,6 +229,26 @@ test('the strict CLI accepts only a complete mixed pair at the intended size and
   assert.equal(inspect(full).status, 0)
   assert.equal(inspect(full.slice(0, 1)).status, 1)
   assert.equal(inspect([...full, ...short]).status, 1)
+  // A full-duration capture can fail its workload. Report what actually failed.
+  const [row] = full
+  row.pass = false
+  Object.assign(row.activity[42], { positioned: 141, dead: 21, combat: 22, awaitingTravel: 16, siege: 'Rookhaven' })
+  Object.assign(row.activity[330], { positioned: 73, cast: 145, combat: 108, awaitingTravel: 19 })
+  const missed = inspect(full)
+  assert.equal(missed.status, 1)
+  assert.match(missed.stdout, /Missed activity at seconds 420 to 430/)
+  assert.match(missed.stdout, /siege: 'Rookhaven'/)
+  assert.match(missed.stdout, /Missed windows 2 of 720/)
+  assert.match(missed.stdout, /moved: 0, cast: 1, positioned: 2/)
+  assert.match(missed.stdout, /dead: 21, combat: 130, outOfRange: 0, awaitingTravel: 35/)
+  assert.doesNotMatch(missed.stdout, /benchmark|two-hour mixed run .* required|Passed/)
+  row.activity[0] = null
+  row.activity.pop()
+  const broken = inspect(full)
+  assert.equal(broken.status, 1)
+  assert.match(broken.stdout, /Expected 720 activity windows, received 719/)
+  assert.match(broken.stdout, /Invalid activity at seconds 0 to 10/)
+  assert.doesNotMatch(broken.stdout, /NaN|TypeError/)
 })
 
 test('a transient save failure remains visible after a successful window', () => {

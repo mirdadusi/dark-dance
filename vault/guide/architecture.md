@@ -84,7 +84,11 @@ Use the [two-socket test](../../tests/dhoram-network.test.js) when stepping thro
 
 **Registries.** [Regions](../../src/expeditions/regions.js) maps world positions to rooms. [Journeys](../../src/expeditions/expedition-ui.js) resolves interface behavior. Preserve historical room numbers, item slots, player fields and station IDs. They appear in saves and messages far beyond the file where they were first declared.
 
-## Repository review at 0.33.1
+## Crowded cities
+
+Each client sees a limited number of other mages. The host groups viewers into six-metre squares. A crowded square considers nearby rings of squares in a fixed order. While scanning a ring, keep only the best twelve candidates so far. If a newcomer ties the last place, the earlier candidate keeps it. Finish the current ring before stopping. The next player in that ring could still be closer. Friends, trade and siege priorities are handled separately. Follow [the worked example](../design/ADR-001-realm.md#choosing-nearby-mages) and [packet comparison](../evidence/nearby-0332.md) before changing selection or ordering.
+
+## Repository review at 0.33.2
 
 [The generated map](source-map.md) inventories all application modules and styles, plus tests, tools, launchers and mobile sources. The generator parses JavaScript, checks literal local imports, lists exports and links directly importing tests. The following counts are reachability through imports in this revision. A dynamically loaded module counts once, regardless of how often the game uses it.
 

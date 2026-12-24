@@ -19,6 +19,83 @@ function town(count = 2) {
 }
 const next = (send, peer, before) => readState(before, JSON.parse(send(peer)), peer.id)
 
+// Independent oracle. Sort the whole population in cell visitation order,
+// truncate at a complete ring, then use a stable full sort for the score.
+function referenceCrowd(world, viewer, previous) {
+  const cx = Math.floor(viewer.x / 6), cz = Math.floor(viewer.z / 6)
+  const candidates = Object.values(world.players).map(p => {
+    const x = Math.floor(p.x / 6) - cx, z = Math.floor(p.z / 6) - cz
+    const d = (p.x - (6 * cx + 3)) ** 2 + (p.z - (6 * cz + 3)) ** 2
+    return { id: p.id, x, z, ring: Math.max(Math.abs(x), Math.abs(z)), d }
+  }).filter(p => p.d <= 48 ** 2)
+  candidates.sort((a, b) => a.ring - b.ring || a.x - b.x || a.z - b.z)
+  const cutoff = candidates[11]?.ring ?? 8
+  const score = p => p.d - (previous.includes(p.id) ? 9 : 0)
+  return candidates.filter(p => p.ring <= cutoff).sort((a, b) => score(a) - score(b))
+    .slice(0, 12).map(p => p.id)
+}
+
+test('crowded cells match a full stable sort for changing densities, ties and negative coordinates', () => {
+  const room = town(200)
+  const viewers = ['p0', 'p1', 'p2'].map((id, i) => ({ id, packed: i === 1, previous: [] }))
+  const players = Object.values(room.world.players)
+  for (let frame = 0; frame < 24; frame++) {
+    const span = [3, 5, 9, 15, 23, 49, 91, 137][Math.floor(frame / 3)]
+    for (const [i, p] of players.entries()) {
+      p.x = (i * 43 + frame * 3) % span - Math.floor(span / 2)
+      p.z = (i * i * 7 + frame) % span - Math.floor(span / 2)
+    }
+    for (let i = 0; i < viewers.length; i++) Object.assign(players[i], { x: i * 6 - 7, z: -6 })
+    const send = realmBroadcast(room, [])
+    for (const peer of viewers) {
+      const expected = referenceCrowd(room.world, room.world.players[peer.id], peer.previous)
+      const legacy = JSON.parse(send(peer, true))
+      assert.deepEqual(Object.keys(legacy.world.players), [...new Set([...expected, peer.id])])
+      peer.view = next(send, peer, peer.view)
+      assert.deepEqual([...peer.rows.base].filter(id => id in room.world.players), expected)
+      assert.deepEqual(new Set(Object.keys(peer.view.players)), new Set([...expected, peer.id]))
+      peer.previous = expected
+    }
+  }
+})
+
+test('finish a ring, exclude later rings and apply the visibility bonus only inside 48 metres', () => {
+  const room = town(65)
+  const peer = { id: 'p0' }
+  const place = (i, x, z) => Object.assign(room.world.players['p' + i], { x, z })
+  for (let i = 0; i < 65; i++) place(i, i < 11 ? 3 : 200, 3)
+  place(11, -5, -5)
+  place(12, -5, -4)
+  place(13, 10, 10) // Last cell of ring one beats the first two.
+  place(14, 12, 3) // Closer, but ring two is outside the completed search.
+  const first = next(realmBroadcast(room, []), peer)
+  assert.deepEqual(Object.keys(first.players), [...Array.from({ length: 11 }, (_, i) => 'p' + i), 'p13'])
+  for (let i = 1; i < 13; i++) place(i, 200, 3)
+  place(13, 51.01, 3)
+  place(14, -45, 3)
+  place(15, 51, 3)
+  const second = next(realmBroadcast(room, []), peer, first)
+  assert.deepEqual(Object.keys(second.players), ['p0', 'p14', 'p15'])
+})
+
+test('the twelve shared rows leave room for the owner, nearby friends and priority opponents', () => {
+  const room = town(80)
+  const { players } = room.world
+  for (const p of Object.values(players)) Object.assign(p, { x: 3, z: 3 })
+  const peer = { id: 'p79', packed: true }
+  room.byId.get(peer.id).profile.friends.push('p77', 'p76')
+  players.p76.x = 52
+  players.p77.x = 51
+  players.p79.duel = { peer: 'p78' }
+  room.world.war = { roster: [peer.id, 'p75'] }
+  const send = realmBroadcast(room, [])
+  const state = next(send, peer)
+  const ids = Array.from({ length: 12 }, (_, i) => 'p' + i)
+  assert.deepEqual(new Set(Object.keys(state.players)), new Set([...ids, 'p79', 'p77', 'p78', 'p75']))
+  assert.equal(state.players.p78.gold, undefined)
+  assert.deepEqual(Object.keys(next(send, { id: 'p0' }).players), ids)
+})
+
 test('local frames keep private records separate and advance motion without modifying the previous frame', () => {
   const room = town(),
     w = room.world

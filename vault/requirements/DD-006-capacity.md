@@ -14,6 +14,10 @@ For the current 200-player admission limit, first exercise the release candidate
 
 The endurance gate must reject shorter captures, partial server observations and mismatched restore records. Require a successful shutdown checkpoint and the same run identifier on the measurement and restore. Every original hero must be present after the reload.
 
+The mixed run must send the crowd to defend the threatened town on both odd and even days. Use received world time to prepare a rally before the Blood Moon. Keep the same travel, casting, movement and delivery thresholds. A forced departure during a fight must remain blocked. Keep that failure reproducible. Every ten-second window must account for each player exactly once in the position categories. Report a missed activity target separately from a missing or too short recording.
+
+The full two-hour result must show all ten attacks during the corresponding crowd phases. Preserve the observed town, day, attack and defense state. A short evening rehearsal cannot qualify. Simulated defenders may use starter spells and potions only through the usual client commands, with the same inventory, mana and cooldown restrictions as players.
+
 ## Acceptance criteria
 
 ```gherkin
@@ -36,6 +40,11 @@ Scenario: Reject a restore from a different run
   Given a measurement and a restored roster of 200 mages
   When the checkpoint belongs to a different measurement
   Then the restore check fails even though both rosters have 200 heroes
+
+Scenario: Rally before the attack on both towns
+  Given the same mixed journey on two consecutive days
+  When the Blood Moon rises during the crowd phase
+  Then the crowd is assigned to the threatened town before and after each attack
 ```
 
 ## Decisions
@@ -51,3 +60,5 @@ Scenario: Reject a restore from a different run
 [Executable example](../../tests/behaviour.test.js) · [tests/realm-capacity.mjs](../../tests/realm-capacity.mjs) · [tests/combat-profile.mjs](../../tests/combat-profile.mjs) · [tests/replica-profile.mjs](../../tests/replica-profile.mjs)
 
 [Per-player checks](../../tests/realm-endurance.test.js) · [Receiver example](../../tests/horizon-steps.js) · [Iron Vigil test record](../evidence/iron-vigil.md)
+
+[Rally schedule](../../tests/realm-route.mjs) · [Combat regression](../../tests/realm-siege.test.js) · [Two-hour results and siege rehearsals](../evidence/realm-0332.md)

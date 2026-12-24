@@ -19,7 +19,7 @@ VELTHRAIN_REALM_SIZE=8 node tests/realm-capacity.mjs 8 60 30 --play --soak --mix
 npm run report:capacity -- --soak test-results/realm-smoke.jsonl
 ```
 
-For the two-hour run, budget extra time for registration, refusal of the surplus account, saving and reloading. The command keeps a 200-player limit only for its disposable child process. Observe progress on standard error once a minute. Ctrl+C cancels the exercise and the harness removes its temporary world. A cancelled run cannot qualify.
+For the two-hour run, budget extra time for registration, refusal of the surplus account, up to 62 seconds for the initial rendezvous, saving and reloading. The command keeps a 200-player limit only for its disposable child process. Observe progress on standard error once a minute. Ctrl+C cancels the exercise and the harness removes its temporary world. A cancelled run cannot qualify.
 
 ```bash
 mkdir -p test-results
@@ -32,6 +32,23 @@ The [manual GitHub Actions workflow](../.github/workflows/endurance.yml) runs th
 Use `--soak --crowd` for one cluster, or `--soak` alone for dispersed activity. Both accept whole ten-second intervals from 10 to 7,200 seconds. Mixed mode needs whole minutes. All three require `--play` and 30 Hz. Direct WebSockets are the default. On Linux, add `--tls` for a disposable local Caddy proxy. Endurance mode refuses SSH, staged surveys and protocol comparisons. Start a new log for each run. A missed objective returns a nonzero exit code. Keep the measurements and run the report anyway to diagnose which checks failed.
 
 Record the tested revision, machine, operating system, Node version, competing workload, transport, count and duration with the report. Inspect the worst receiver in each workload, the health warnings and any missed ten-second activity windows. The soak generator pauses spell requests during travel and while disengaging from combat before a move. Check the activity totals alongside any missed arrivals, deaths and revivals. Full rules, interpretation and limitations are in [the endurance decision](design/realm-endurance.md). Stable client controls and gameplay require [separate device measurements](guide/frame-time.md).
+
+## Reproduce the Blood Moon checks
+
+The first [two-hour run](evidence/realm-0332.md) missed five travel checks. Run `node --test tests/realm-siege.test.js` to see why an immediate departure during an attack can fail. The following rehearsal uses a fresh, empty evening save for each town, prepared with the normal calendar. Neither clock nor characters are edited after the host starts. Run the two towns sequentially in a quiet environment. Check both exit codes for each town. A short rehearsal cannot establish endurance.
+
+```bash
+umask 077
+mkdir -p test-results
+trial=$(mktemp -d test-results/siege.XXXXXXXX)
+for town in rookhaven alderwick; do
+  run=0
+  VELTHRAIN_REALM_SIZE=200 node tests/realm-capacity.mjs 200 120 30 --play --soak --mixed --siege="$town" \
+    > "$trial/$town.jsonl" || run=$?
+  node tools/capacity-report.mjs --soak "$trial/$town.jsonl" || exit 1
+  test "$run" -eq 0 || exit 1
+done
+```
 
 ## Isolate the bottleneck
 
@@ -85,7 +102,7 @@ stage=$(fixture_host 'mktemp -d /tmp/velthrain-test.XXXXXXXX')
 trap 'fixture_host "rm -rf -- $stage"' EXIT
 export VELTHRAIN_BENCH_DIR="$stage"
 COPYFILE_DISABLE=1 tar -czf - src package.json node_modules/ws tools/realm-endurance.mjs \
-  tests/{independent-server,loopback-proxy,realm-capacity}.mjs |
+  tests/{independent-server,loopback-proxy,realm-capacity,realm-route}.mjs |
   fixture_host "cd $stage && tar xzf -"
 ulimit -n 8192
 export VELTHRAIN_REALM_SIZE=200

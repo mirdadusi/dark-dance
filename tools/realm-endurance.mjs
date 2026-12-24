@@ -145,43 +145,110 @@ export function healthRollup() {
   }
 }
 
+const tally = n => Number.isSafeInteger(n) && n >= 0
+const positions = ['positioned', 'dead', 'combat', 'outOfRange', 'awaitingTravel']
+const players = ['moved', 'cast', 'disengaged', ...positions]
+const events = ['deaths', 'revivals', 'castRequests', 'travelRequests']
+
+// Each mage has one sampled position. Movement, casts and disengagement count
+// distinct mages, but a player can die, revive or send input more than once.
+export function activityReport({ count, seconds, mode, activity }) {
+  const windows = Array.isArray(activity) ? activity : []
+  const expected = seconds / 10
+  const target = Math.ceil(count * .95)
+  const missed = [], invalid = []
+  const failed = { moved: 0, cast: 0, positioned: 0 }
+  const missing = { dead: 0, combat: 0, outOfRange: 0, awaitingTravel: 0 }
+  const totals = { deaths: 0, revivals: 0, disengaged: 0, castRequests: 0, travelRequests: 0 }
+  for (const [i, w] of windows.entries()) {
+    if (!w || w.mode !== workload(mode, i * 10000) ||
+      !players.every(k => tally(w[k]) && w[k] <= count) || !events.every(k => tally(w[k])) ||
+      positions.reduce((sum, k) => sum + w[k], 0) !== count ||
+      (w.siege !== undefined && typeof w.siege !== 'string')) {
+      invalid.push(i)
+      continue
+    }
+    for (const key of Object.keys(totals)) totals[key] += w[key]
+    if (w.moved >= target && w.cast >= target && w.positioned >= target) continue
+    missed.push(i)
+    for (const key of Object.keys(failed)) if (w[key] < target) failed[key]++
+    if (w.positioned < target) for (const key of Object.keys(missing)) missing[key] += w[key]
+  }
+  const complete = windows.length === expected && !invalid.length
+  return { expected, seen: windows.length, complete, invalid, missed, failed, missing, totals }
+}
+
 function delivered(row, count, duration) {
-  return row?.missed === 0 && Number.isFinite(row.p95FrameGapMs) && row.p95FrameGapMs < 200 &&
-    row.receivers?.length === count &&
-    row.receivers.every((r, i) => r.index === i && r.frames >= duration * 8 &&
-      Number.isFinite(r.p95) && r.p95 < 200 && Number.isFinite(r.p99) &&
-      Number.isFinite(r.worstMs) && r.worstMs < 1000 && r.pass === true)
+  if (row?.missed !== 0 || !Number.isFinite(row.p95FrameGapMs) || row.p95FrameGapMs < 0 ||
+    row.p95FrameGapMs >= 200 || !Array.isArray(row.receivers) || row.receivers.length !== count) return false
+  for (const [i, r] of row.receivers.entries()) {
+    if (r?.index !== i || r.pass !== true || !tally(r.frames) || r.frames < duration * 8 ||
+      !Number.isFinite(r.p95) || r.p95 < 0 || r.p95 >= 200 || !Number.isFinite(r.p99) || r.p99 < r.p95 ||
+      !Number.isFinite(r.worstMs) || r.worstMs < r.p99 || r.worstMs >= 1000) return false
+  }
+  return true
 }
 
 // Compare the server's wall-clock samples with the client's monotonic
 // duration. The final partial sample includes IPC and snapshot overhead.
 // One tick and one delivery can straddle the measurement boundary.
 function observed(health, seconds, count) {
-  return health?.windows >= Math.floor(seconds / 6) &&
+  return tally(health?.windows) && health.windows >= Math.floor(seconds / 6) &&
+    tally(health.elapsedMs) && tally(health.longestWindowMs) &&
     Math.abs(health.elapsedMs - seconds * 1000) < 1000 &&
     health.longestWindowMs > 0 && health.longestWindowMs < 6000 &&
-    health.steps >= Math.floor(seconds * 19.8) && health.steps <= Math.ceil(seconds * 20.2) &&
-    health.deliveries >= (seconds * 8 - 1) * count &&
-    health.saves > 0 && health.critical?.length === 0 && health.failures === 0 && health.skipped === 0
+    health.windows * health.longestWindowMs >= health.elapsedMs &&
+    tally(health.steps) && health.steps >= Math.floor(seconds * 19.8) && health.steps <= Math.ceil(seconds * 20.2) &&
+    tally(health.deliveries) && health.deliveries >= (seconds * 8 - 1) * count &&
+    tally(health.saves) && health.saves > 0 && Array.isArray(health.critical) &&
+    health.critical.length === 0 && health.failures === 0 && health.skipped === 0
+}
+
+// Derive expected attacks separately from the received scene. One raid
+// spans several windows, but only a live encounter during its scheduled
+// crowd phase proves the group went to the correct city on that day.
+export function siegeReport(row) {
+  const { worldStart, worldEnd, seconds, mode, activity, rehearsal } = row
+  const seen = [], missing = []
+  const valid = row.route === 'vigil' && mode === 'mixed' && Array.isArray(activity) &&
+    Number.isInteger(seconds) && seconds > 0 && seconds <= 7200 &&
+    Number.isFinite(worldStart) && worldStart >= 0 && Math.abs(worldStart % 60 - 30) < 1 &&
+    Number.isFinite(worldEnd) && Math.abs(worldEnd - worldStart - seconds) <= .01 * seconds + .2 &&
+    (rehearsal === undefined || (seconds === 120 && ['rookhaven', 'alderwick'].includes(rehearsal)))
+  if (!valid) return { ok: false, seen, missing }
+  for (let day = 1; day <= 10; day++) {
+    const time = 427.5 + (day - 1) * 720 - worldStart
+    if (time < 0 || time >= seconds) continue
+    const city = day % 2 ? 'Rookhaven' : 'Alderwick'
+    const index = Math.floor(time / 60) * 6 + 3
+    const crowd = activity.slice(index, index + 3)
+    if (crowd.some(w => w?.mode === 'crowd' && w.attacked === true && w.siegeDay === day &&
+      w.siege === city && w.rally === city)) seen.push(city)
+    else missing.push(day)
+  }
+  const ok = missing.length === 0 && (seconds !== 7200 || seen.length === 10) &&
+    (!rehearsal || seen[0]?.toLowerCase() === rehearsal)
+  return { ok, seen, missing }
 }
 
 export function workloadIssues(row) {
   const { count, seconds, mode, serverHealth: health } = row
   const mixed = mode === 'mixed'
-  const target = Math.ceil(count * .95)
+  const activity = activityReport(row)
   const checks = {
     population: Number.isInteger(count) && count >= 2 && count <= 1000,
     duration: Number.isInteger(seconds) && seconds >= 10 && seconds <= 7200 &&
-      seconds % (mixed ? 60 : 10) === 0 && row.elapsed >= seconds - .01 && row.elapsed < seconds + 1,
+      seconds % (mixed ? 60 : 10) === 0 && Number.isFinite(row.elapsed) &&
+      row.elapsed >= seconds - .01 && row.elapsed < seconds + 1,
     workload: ['crowd', 'distributed', 'mixed'].includes(mode) && row.input === 'client' &&
       ['direct WS', 'loopback WSS + Caddy'].includes(row.transport),
     online: row.available === true && row.online === count && row.unexpected === 0,
-    clock: row.clockPercent >= 99 && row.clockPercent <= 101,
-    controls: row.samplesHz >= 27 && row.perPlayerInputHz >= 4,
+    clock: Number.isFinite(row.clockPercent) && row.clockPercent >= 99 && row.clockPercent <= 101,
+    controls: Number.isFinite(row.samplesHz) && row.samplesHz >= 27 &&
+      Number.isFinite(row.perPlayerInputHz) && row.perPlayerInputHz >= 4,
     chat: row.chat === count,
-    activity: row.activity?.length === seconds / 10 &&
-      row.activity.every((w, i) => w.mode === workload(mode, i * 10000) &&
-        w.moved >= target && w.cast >= target && w.positioned >= target),
+    activity: activity.complete && !activity.missed.length,
+    siege: row.route === undefined ? row.rehearsal === undefined : siegeReport(row).ok,
     delivery: delivered(row.delivery, count, row.elapsed) &&
       (!mixed || (delivered(row.distributed, count, seconds / 2) && delivered(row.crowd, count, seconds / 2))),
     health: observed(health, row.elapsed, count),
@@ -189,14 +256,20 @@ export function workloadIssues(row) {
   return Object.keys(checks).filter(key => !checks[key])
 }
 
+// An intact two-hour capture can miss a gameplay threshold. Keep the
+// duration and population requirements separate from its measured outcome.
+export function enduranceShape(row, restored) {
+  return row?.seconds === 7200 && row.mode === 'mixed' && row.count === 200 && restored?.capacity === 200
+}
+
 export function soakReport(row, restored) {
+  if (!row || typeof row !== 'object' || Array.isArray(row)) return { issues: ['measurement'], endurance: false }
   const issues = workloadIssues(row)
-  if (row.pass !== true) issues.push('benchmark')
-  if (!row.runId || row.runId !== restored?.runId || restored.finalSave !== true ||
+  if (!issues.length && enduranceShape(row, restored) && row.route !== 'vigil') issues.push('missing siege evidence')
+  if (row.pass !== true && !issues.length) issues.push('benchmark')
+  if (typeof row.runId !== 'string' || !row.runId.trim() || row.runId !== restored?.runId || restored.finalSave !== true ||
     restored.matchingHeroes !== row.count || restored.online !== row.count ||
-    restored?.restored !== row.count || !Number.isInteger(restored?.capacity) || restored.capacity < row.count)
+    restored.restored !== row.count || !tally(restored.capacity) || restored.capacity < row.count || restored.capacity > 1000)
     issues.push('restore')
-  const endurance = !issues.length && row.seconds === 7200 && row.mode === 'mixed' &&
-    row.count === 200 && restored.capacity === row.count
-  return { issues, endurance }
+  return { issues, endurance: !issues.length && enduranceShape(row, restored) }
 }

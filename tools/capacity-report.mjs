@@ -2,7 +2,7 @@
 // Raising the public ceiling has a stricter, explicit service objective.
 import { readFileSync } from 'node:fs'
 import { pathToFileURL } from 'node:url'
-import { soakReport } from './realm-endurance.mjs'
+import { activityReport, enduranceShape, siegeReport, soakReport } from './realm-endurance.mjs'
 
 function issuesAt(row, final, target, total, transport = 'loopback WSS + Caddy') {
   const active = Math.ceil(target * 0.95)
@@ -65,9 +65,10 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
   if (soak) {
     if (data.length !== 2) throw Error('Expected one soak measurement and one restore report')
     const [row, restored] = data
+    if (!row || typeof row !== 'object' || Array.isArray(row)) throw Error('Expected a soak measurement')
     const { issues, endurance } = soakReport(row, restored)
-    if (strict && !endurance) issues.push('two-hour mixed run with 200 seats and players required')
-    console.log(row.count, 'local players,', row.seconds, 'seconds,', row.mode)
+    if (strict && !enduranceShape(row, restored)) issues.push('two-hour mixed run with 200 seats and players required')
+    console.log(row.count, 'local players,', row.seconds, 'seconds,', row.mode, 'with', restored?.capacity, 'seats')
     for (const phase of ['delivery', 'distributed', 'crowd']) {
       const result = row[phase]
       if (!result) continue
@@ -75,24 +76,28 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
         result.worstClientP95Ms, result.worstClientP99Ms, result.worstGapMs,
         'peak ended at ms', result.worstGapAtMs, 'misses', result.missed)
     }
-    if (row.activity?.length) {
-      if (row.activity[0].deaths != null) {
-        const totals = {}
-        for (const name of ['deaths', 'revivals', 'disengaged', 'castRequests', 'travelRequests'])
-          totals[name] = row.activity.reduce((sum, w) => sum + w[name], 0)
-        console.log('Observed activity', totals)
-      }
-      const target = Math.ceil(row.count * .95)
-      for (const [i, w] of row.activity.entries()) {
-        if (w.moved < target || w.cast < target || w.positioned < target)
-          console.log('Missed activity at seconds', i * 10, 'to', (i + 1) * 10, w)
-      }
+    const activity = activityReport(row)
+    if (row.route === 'vigil') {
+      const { seen, missing } = siegeReport(row)
+      console.log('Realm seconds', row.worldStart, 'to', row.worldEnd)
+      console.log('Observed attacks during rallies', seen.length, seen.join(', '))
+      if (missing.length) console.log('Missing attack evidence for game days', missing.join(', '))
     }
+    if (activity.complete) console.log('Observed activity', activity.totals)
+    if (activity.expected !== activity.seen)
+      console.log('Expected', activity.expected, 'activity windows, received', activity.seen)
+    for (const i of activity.invalid) console.log('Invalid activity at seconds', i * 10, 'to', (i + 1) * 10)
+    console.log('Missed windows', activity.missed.length, 'of', activity.seen - activity.invalid.length,
+      'valid samples', activity.failed)
+    if (activity.failed.positioned)
+      console.log('Missing positions in windows below the arrival target', activity.missing)
+    for (const i of activity.missed)
+      console.log('Missed activity at seconds', i * 10, 'to', (i + 1) * 10, row.activity[i])
     console.log('Server health', row.serverHealth)
     if (row.serverHealth?.worstStall && row.startedAt)
       console.log('Worst server stall ended at ms', row.serverHealth.worstStall.at - Date.parse(row.startedAt))
-    console.log('Final checkpoint saved', restored.finalSave === true)
-    console.log('Matching restored heroes', restored.matchingHeroes)
+    console.log('Final checkpoint saved', restored?.finalSave === true)
+    console.log('Matching restored heroes', restored?.matchingHeroes)
     if (issues.length) {
       console.log('Missed', issues.join(', '))
       process.exitCode = 1

@@ -20,6 +20,7 @@ import { readState } from '../src/net/stream.js'
 import { PUBLIC_CODE, REALM_SIZE } from '../src/server/citizens.js'
 import { intervalMs, readiness, realmMetrics } from '../src/server/realm-ops.js'
 import { partyStore } from '../src/server/party-store.js'
+import { defend, observeSiege, rallyStart, readDefender, routeFor } from './realm-route.mjs'
 
 const capacity = Number(process.env.VELTHRAIN_REALM_SIZE ?? process.env.DARK_DANCE_REALM_SIZE ?? REALM_SIZE)
 assert.ok(Number.isInteger(capacity) && capacity >= 2 && capacity <= REALM_SIZE)
@@ -126,6 +127,12 @@ async function run(count, seconds, hz) {
   const mixed = process.argv.includes('--mixed')
   const crowd = process.argv.includes('--crowd')
   const mode = mixed ? 'mixed' : crowd ? 'crowd' : 'distributed'
+  const rehearsal = process.argv.slice(5).filter(arg => arg.startsWith('--siege'))
+  if (rehearsal.length) {
+    assert.ok(rehearsal.length === 1 && mixed && soak && seconds === 120 && !tls &&
+      ['--siege=rookhaven', '--siege=alderwick'].includes(rehearsal[0]),
+      'Use --siege=rookhaven or --siege=alderwick on a local 120-second mixed rehearsal')
+  }
   // Preserve the traditional log in short capacity runs. Soak stdout
   // contains only the measurement and restore JSON rows.
   const progress = soak ? console.error : console.log
@@ -139,6 +146,20 @@ async function run(count, seconds, hz) {
   assert.ok([10, 20, 30].includes(hz))
   assert.ok(Number.isInteger(count) && count >= 2 && count <= capacity)
   const dataDir = mkdtempSync(join(tmpdir(), 'velthrain-capacity-'))
+  // Rehearsals alone may open a fresh, empty evening save. All measured
+  // play uses the normal host clock, and a full endurance run starts fresh.
+  if (rehearsal.length) {
+    try {
+      const { advanceTime } = await import('../src/core/sim.js')
+      const store = partyStore(dataDir)
+      const room = store.realm()
+      advanceTime(room.world, rehearsal[0] === '--siege=rookhaven' ? 360 : 1080)
+      store.save(room)
+    } catch (error) {
+      rmSync(dataDir, { recursive: true, force: true })
+      throw error
+    }
+  }
   const child = independent
     ? fork(new URL('./independent-server.mjs', import.meta.url), [dataDir])
     : fork(new URL(import.meta.url), [
@@ -162,7 +183,7 @@ async function run(count, seconds, hz) {
   process.once('SIGINT', cancel)
   process.once('SIGTERM', cancel)
   process.once('SIGHUP', cancel)
-  const destination = (i, ms) => (workload(mode, ms) === 'crowd' ? 1 : i % 12)
+  let destination = routeFor(mode, 0)
   try {
     const [{ host, ca }] = await Promise.race([
       once(child, 'message', { signal: stop.signal }), exits.then(() => [{}]),
@@ -205,6 +226,7 @@ async function run(count, seconds, hz) {
             }
             c.online = m.patch.world.online ?? c.online
             c.time = m.patch.world.time
+            if (mixed) readDefender(c, m)
             if (live) {
               totalBytes += buffer.length
               const now = performance.now()
@@ -218,6 +240,13 @@ async function run(count, seconds, hz) {
               // A single cast at admission is insufficient evidence of ongoing play.
               const bucket = windows[Math.floor(ms / 10000)]
               if (soak && bucket) {
+                if (c.index === 0) observeSiege(bucket, c.world)
+                if (mixed) for (const e of m.events) {
+                  if (e.id !== c.id) continue
+                  if (e.type === 'cast' && e.spell === 1) bucket.fireballs++
+                  if (e.type === 'cast' && e.spell === 2) bucket.novas++
+                  if (e.type === 'potion') bucket.heals++
+                }
                 if (c.hp > 0 && m.hero.hp <= 0) bucket.deaths++
                 if (c.hp <= 0 && m.hero.hp > 0) bucket.revivals++
                 if (c.whereBucket !== bucket && ms % 10000 >= 5000) {
@@ -308,6 +337,19 @@ async function run(count, seconds, hz) {
         c.casts = c.moved = false
         c.lastFrame = null
       }
+      if (mixed) {
+        const deadline = performance.now() + 65000
+        const initial = clients[0]
+        while (!Number.isFinite(initial.time)) {
+          if (performance.now() > deadline) throw Error('No world clock during admission')
+          await pause(50, undefined, { signal: stop.signal })
+        }
+        const ready = rallyStart(initial.time)
+        while (initial.time < ready - 1.25) {
+          if (performance.now() > deadline) throw Error('World clock stalled before muster')
+          await pause(50, undefined, { signal: stop.signal })
+        }
+      }
       clients[0].ws.send(JSON.stringify({ type: 'chat', channel: 'world', text: 'All present' }))
       for (const c of clients)
         c.ws.send(JSON.stringify({ type: 'input', action: 'travel:' + destination(c.index, 0) }))
@@ -322,9 +364,17 @@ async function run(count, seconds, hz) {
       const start = performance.now(),
         wallStart = Date.now(),
         worldStart = clients[0].time
+      destination = routeFor(mode, worldStart)
+      if (mixed) {
+        assert.ok(Math.abs(worldStart % 60 - 30) < 1, 'Missed the scheduled muster')
+        progress('Mixed route starts at world second', worldStart.toFixed(2))
+      }
       windows = Array.from({ length: Math.ceil(seconds / 10) }, (_, i) =>
         soak ? {
           mode: workload(mode, i * 10000), moved: 0, cast: 0, positioned: 0, dead: 0,
+          ...(mixed ? { fireballs: 0, novas: 0, heals: 0 } : {}),
+          ...(mixed && workload(mode, i * 10000) === 'crowd'
+            ? { rally: WAYPOINTS[destination(0, i * 10000)].name } : {}),
           combat: 0, outOfRange: 0, awaitingTravel: 0, deaths: 0, revivals: 0,
           disengaged: 0, castRequests: 0, travelRequests: 0,
         } : { moved: 0, cast: 0 })
@@ -362,6 +412,7 @@ async function run(count, seconds, hz) {
             const target = destination(c.index, ms)
             const preparing = mixed && ms + 6500 < seconds * 1000 && destination(c.index, ms + 6500) !== target
             approach(input, c, WAYPOINTS, target, preparing, (frame + c.index) % hz === 0)
+            if (mixed) defend(input, c, target)
             if (bucket && c.disengaging && c.waitBucket !== bucket) {
               c.waitBucket = bucket
               bucket.disengaged++
@@ -369,7 +420,7 @@ async function run(count, seconds, hz) {
           }
           if (sampleControls && !c.channel(input, now)) continue
           if (bucket) {
-            if (input.cast === 0) bucket.castRequests++
+            if (input.cast >= 0) bucket.castRequests++
             if (input.action?.startsWith('travel:')) bucket.travelRequests++
           }
           packets++
@@ -428,6 +479,8 @@ async function run(count, seconds, hz) {
       if (soak) {
         Object.assign(result, {
           runId, startedAt: new Date(wallStart).toISOString(),
+          worldStart, worldEnd: clients[0].time,
+          ...(mixed ? { route: 'vigil', rehearsal: rehearsal[0]?.split('=')[1] } : {}),
           seconds, mode, delivery: summary, available: report.available, serverHealth: report.serverHealth,
           rssMiB: report.rssMiB,
           ...(mixed ? {

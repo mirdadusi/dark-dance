@@ -17,6 +17,12 @@ Use a fixed 50 ms step and a monotonic deadline. Service at most four owed steps
 
 Build a public projection for a six-metre cell, keyed by the previous set of visible public rows. Materialize rows lazily. Append priority actors, private loot, notices and hero changes per viewer. A layer transition removes the old ID and adds a full replacement. A skipped send invalidates that peer’s baseline. The next delivered frame rebuilds local state. Ordered WebSockets remain the transport. Inventory snapshots own their nested values.
 
+## Choosing nearby mages
+
+With more than 64 mages, round each coordinate down to its six-metre cell and measure from the cell centre. Visit the centre first, then square rings out to eight cells. Visit cells in increasing X and then Z order within a ring. Within each cell, keep the simulation order. Stop after the first complete ring that supplies at least twelve eligible mages. A nearer mage in a later ring does not displace a mage already chosen from that search.
+
+Precompute the cell offsets once. Discard candidates beyond 48 metres, then subtract nine square metres from the squared distance for each previously visible mage. The [room broadcaster](../../src/server/realm-stream.js) scores each eligible candidate once. Insert it into a list of at most twelve rows, after existing equal scores. This preserves the order of the former stable sort. Scores and rows belong only to the current cell. Priority actors and personal updates still belong to the receiver. Smaller populations retain their existing region views.
+
 ## Consequences
 
 The projection cache lasts one broadcast. The cold snapshot costs memory per peer. Reducing the update rate under pressure protects physics but can still hurt responsiveness. Both clock drift and delivery gaps must pass. Simply increasing the login limit or adding more writers to one save directory would not solve these issues.

@@ -11,6 +11,8 @@ Open the repository root in VS Code. In **Vaultbench → Projects → Velthrain*
 
 Earlier releases used **Dark Dance**. The [title decision](../evidence/names.md) explains the change. Keep the existing `DD-` requirement numbers and [save locations](../guide/platforms.md) when working from the [Velthrain repository](https://github.com/mirdadusi/velthrain).
 
+**Crowded cities · 0.33.2** has 173 examples across 76 requirements. [Private and shared frames](../requirements/DD-002-frames.md) covers nearby player selection and the [packet comparison](../evidence/nearby-0332.md). [Sustained population](../requirements/DD-006-capacity.md) covers the [two-hour results](../evidence/realm-0332.md) and [siege rehearsals](../capacity.md#reproduce-the-blood-moon-checks). Keep the 200-player limit.
+
 **Checkpoint performance · 0.33.1** has 171 examples across 76 requirements. Follow [the measurements](../evidence/checkpoints-0331.md), [offline data reuse](../design/progress-commit.md#reusing-offline-records), [startup and stall attribution](../design/realm-ops.md) and [the stricter endurance test](../design/realm-endurance.md). The same public save format and 200-player admission limit apply.
 
 **Realm reliability · 0.33.0** has 167 executable examples across 76 requirements. Follow the [release evidence](../evidence/production-033.md) across four areas of work.

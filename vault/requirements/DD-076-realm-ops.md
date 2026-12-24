@@ -38,6 +38,8 @@ Load an existing public save only after a successful bind and before the first s
 
 Keep one recent worst interval visible for up to five minutes, even after a healthy sampling window. Distinguish time spent inside the update from the time between callbacks. Show synchronous checkpoint time within each part. Leave the cause open and calculate alerts from current conditions only. Keep the existing private file and publication schedule.
 
+For a measured game update, total the time handling inputs and simulating active rooms separately from the time building and submitting broadcasts. Count synchronous commits separately. Keep the two optional timings together and preserve older snapshots that lack both. Disabled monitoring must need no extra clock reads.
+
 ## Recoverability
 
 An operator can capture the last committed public world and all party checkpoints to a separate private location and rehearse restoring a named generation. A missing public save or a failed restore must preserve the previous recovery point. Bound the number of copies. Exclude diagnostic submissions, staging files and operator snapshots.

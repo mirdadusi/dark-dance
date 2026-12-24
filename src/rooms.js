@@ -112,6 +112,7 @@ function checkDuel(room, peer, input) {
 }
 
 function tick(room, now, steps, deadline, checkpoint, ops) {
+  const start = ops?.simulation ? performance.now() : 0
   const inputs = Object.create(null)
   let events
   for (let i = 0; i < steps; i++) {
@@ -128,6 +129,8 @@ function tick(room, now, steps, deadline, checkpoint, ops) {
     if (!events) events = changes
     else for (const event of changes) events.push(event)
   }
+  // Keep the reward checkpoint out of both room timings.
+  ops?.simulation?.(performance.now() - start)
   if (!commitProgress(room, events, checkpoint)) {
     for (const { ws } of room.members) notice(ws, pauseNotice)
     return
@@ -145,6 +148,7 @@ function tick(room, now, steps, deadline, checkpoint, ops) {
 }
 
 function broadcast(room, events, ops) {
+  const start = ops?.broadcast ? performance.now() : 0
   const shared = room.world.publicRealm
   const visible = room.pending ? room.pending.concat(events) : events
   room.pending = null
@@ -190,6 +194,7 @@ function broadcast(room, events, ops) {
       peer.synced = true
     }
   }
+  ops?.broadcast?.(performance.now() - start)
 }
 
 export function attachRooms(

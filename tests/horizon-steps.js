@@ -6,8 +6,31 @@ import { readState } from '../src/net/stream.js'
 import { stageSurvey } from '../tools/capacity-report.mjs'
 import { deliveryMeter, soakReport } from '../tools/realm-endurance.mjs'
 import { stage } from './survey-fixture.js'
+import { threatened, trouble } from '../src/world/vigil.js'
+import * as journey from './realm-route.mjs'
 
 export const horizonSteps = {
+  'the same mixed journey on two consecutive days'(c) {
+    c.beginnings = [360, 1080].map(second => journey.rallyStart(second + 14))
+  },
+  'the Blood Moon rises during the crowd phase'(c) {
+    c.trips = c.beginnings.map(start => {
+      const world = { time: start + 37.5 }
+      assert.equal(trouble(world), 'moon')
+      return { town: threatened(world).town, destination: journey.routeFor('mixed', start) }
+    })
+  },
+  'the crowd is assigned to the threatened town before and after each attack'(c) {
+    assert.deepEqual(c.trips.map(t => t.town), [0, 1])
+    for (const { town, destination } of c.trips) {
+      for (let i = 0; i < 200; i++) {
+        assert.equal(destination(i, 29999), i % 12)
+        assert.equal(destination(i, 30000), 1 + town)
+        assert.equal(destination(i, 59999), 1 + town)
+        assert.equal(destination(i, 60000), i % 12)
+      }
+    }
+  },
   'a measurement and a restored roster of 200 mages'(c) {
     c.measurement = { runId: 'first', count: 200 }
     c.restored = { runId: 'first', online: 200, capacity: 200, restored: 200, matchingHeroes: 200, finalSave: true }

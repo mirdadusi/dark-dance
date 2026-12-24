@@ -124,6 +124,43 @@ test('A measured run can discard warm-up peaks, previous completion and pending 
   assert.equal(peak.outsideBarrierMs, 0)
 })
 
+test('Peak totals cover every active room, exclude saves and reset between updates and trials', () => {
+  const ops = realmMetrics('vale', () => 6000)
+  ops.beginTick(10)
+  ops.simulation(31)
+  ops.broadcast(13)
+  ops.tick(1, 45, 0)
+  ops.save('vale', 'barrier', 17, true)
+  ops.beginTick(95)
+  ops.simulation(11)
+  ops.save('vale', 'barrier', 25, true)
+  ops.broadcast(16)
+  ops.simulation(12.04)
+  ops.broadcast(21.33)
+  ops.tick(2, 90, 30)
+  const first = ops.sample(realm).worstStall
+  assert.deepEqual(first, {
+    at: 6000, gapMs: 130, outsideMs: 40, updateMs: 90, steps: 2, lateMs: 30,
+    outsideBarrierMs: 17, updateBarrierMs: 25, simulationMs: 23, broadcastMs: 37.3,
+  })
+  ops.beginTick(200)
+  ops.simulation(126)
+  ops.tick(3, 140, 50)
+  const second = ops.sample(realm).worstStall
+  assert.equal(second.simulationMs, 126)
+  assert.equal(second.broadcastMs, 0)
+  assert.equal(first.broadcastMs, 37.3)
+  ops.beginTick(350)
+  ops.simulation(20)
+  ops.resetStalls()
+  ops.beginTick(500)
+  ops.broadcast(54)
+  ops.tick(1, 55, 5)
+  const retry = ops.sample(realm).worstStall
+  assert.equal(retry.simulationMs, 0)
+  assert.equal(retry.broadcastMs, 54)
+})
+
 test('Dashboard accepts earlier snapshots and restricts a retained interval to known numeric fields', async t => {
   const dir = await directory(t)
   const ops = realmMetrics('vale')
@@ -141,7 +178,15 @@ test('Dashboard accepts earlier snapshots and restricts a retained interval to k
   assert.match(dashboard(report), /Recent peak.*100 ms/)
   assert.match(dashboard(report), /Outside update.*0 ms.*synchronous saves.*0 ms/)
   assert.match(dashboard(report), /Inside update.*100 ms.*synchronous saves.*0 ms/)
-  for (const worstStall of [123, null, { ...raw.worstStall, secret: 'private' }, { ...raw.worstStall, steps: 'private' }]) {
+  assert.doesNotMatch(dashboard(report), /Input and simulation/)
+  const split = { ...raw.worstStall, simulationMs: 42, broadcastMs: 36.2 }
+  await write({ ...raw, worstStall: split })
+  assert.match(dashboard(readDashboard(dir)), /Input and simulation.*42 ms.*broadcast.*36.2 ms/)
+  for (const worstStall of [
+    123, null, { ...raw.worstStall, secret: 'private' }, { ...raw.worstStall, steps: 'private' },
+    { ...raw.worstStall, broadcastMs: 10 }, { ...raw.worstStall, simulationMs: 10 },
+    { ...split, broadcastMs: -1 }, { ...split, secret: 'private' }, { ...split, simulationMs: 'private' },
+  ]) {
     await write({ ...raw, worstStall })
     assert.throws(() => readDashboard(dir))
   }
@@ -297,13 +342,23 @@ test('Real public room measures committed joins, delivery and disconnects withou
   const dir = await directory(t)
   const metrics = realmMetrics(PUBLIC_CODE)
   const http = createServer()
-  let starts = 0
+  let starts = 0, simulations = 0, broadcasts = 0
   const ops = {
     ...metrics,
     beginTick(start) {
       assert.ok(Number.isFinite(start))
       starts++
       metrics.beginTick(start)
+    },
+    simulation(ms) {
+      assert.ok(Number.isFinite(ms) && ms >= 0)
+      simulations++
+      metrics.simulation(ms)
+    },
+    broadcast(ms) {
+      assert.ok(Number.isFinite(ms) && ms >= 0)
+      broadcasts++
+      metrics.broadcast(ms)
     },
   }
   const stop = attachRooms(http, { dataDir: dir, ops })
@@ -329,6 +384,8 @@ test('Real public room measures committed joins, delivery and disconnects withou
     assert.equal(sample.online, 1)
     assert.ok(sample.attempts && sample.steps && sample.tick.count && sample.barrier.count)
     assert.equal(starts, sample.tick.count)
+    assert.ok(simulations > 0)
+    assert.equal(broadcasts, simulations)
     assert.equal(sample.failed, false)
     assert.ok(Number.isInteger(sample.saveAgeMs))
     for (const secret of ['Sanne', welcome.id, welcome.ticket]) assert.ok(!JSON.stringify(sample).includes(secret))

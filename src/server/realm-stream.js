@@ -43,9 +43,52 @@ const withOwner = (e, owner) =>
   owner && (!Number.isFinite(e.x) || expeditionAt(e.x) === expeditionAt(owner.x))
 const nearbyLimit = 12
 const tile = 6
-const group = (p) => Math.floor(p.x / tile) * 4096 + Math.floor(p.z / tile)
+const stride = 4096
+const group = (p) => Math.floor(p.x / tile) * stride + Math.floor(p.z / tile)
 const distance = (a, b) => (a.x - b.x) ** 2 + (a.z - b.z) ** 2
 const localRange = 48 ** 2
+// A cell key is linear in its grid coordinates. Precompute the offsets in
+// X then Z order so equal scores retain the same order across all cells.
+const rings = Array.from({ length: 1 + Math.ceil(Math.sqrt(localRange) / tile) }, (_, radius) => {
+  const offsets = []
+  for (let x = -radius; x <= radius; x++)
+    for (let z = -radius; z <= radius; z++)
+      if (Math.max(Math.abs(x), Math.abs(z)) === radius) offsets.push(x * stride + z)
+  return offsets
+})
+
+function nearbyMages(byCell, key, center, kept) {
+  const list = [], scores = []
+  for (const ring of rings) {
+    for (const offset of ring) {
+      const bucket = byCell.get(key + offset)
+      if (!bucket) continue
+      for (const r of bucket) {
+        const d = distance(r.row, center)
+        if (d > localRange) continue
+        // A previous neighbour gets a small preference inside the range.
+        // Score once, then insert after ties without growing past the cap.
+        const score = d - (kept?.has(r.id) ? 9 : 0)
+        let i = list.length
+        if (i === nearbyLimit) {
+          if (score >= scores[i - 1]) continue
+          i--
+        }
+        while (i > 0 && score < scores[i - 1]) {
+          scores[i] = scores[i - 1]
+          list[i] = list[i - 1]
+          i--
+        }
+        scores[i] = score
+        list[i] = r
+      }
+    }
+    // A later bucket in the same ring can still displace the last row.
+    if (list.length === nearbyLimit) break
+  }
+  return list
+}
+
 const round = (n) => Math.round(n * 1000) / 1000
 const append = (map, key, value) => {
   let list = map.get(key)
@@ -271,26 +314,14 @@ export function realmBroadcast(room, events) {
       b = Math.floor(hero.z / tile)
     const center = { x: (a + 0.5) * tile, z: (b + 0.5) * tile }
     const near = (p) => crowded ? distance(p, center) <= localRange : expeditionAt(p.x) === region
-    const list = []
+    let list
     if (crowded) {
-      // Visit inner rings first. Thick spawn crowds stay bounded without
-      // sorting the whole population once for each connected player.
-      for (let radius = 0; radius <= 8 && list.length < nearbyLimit; radius++) {
-        for (let x = -radius; x <= radius; x++)
-          for (let z = -radius; z <= radius; z++) {
-            if (Math.max(Math.abs(x), Math.abs(z)) !== radius) continue
-            const bucket = byCell.get((a + x) * 4096 + b + z)
-            if (bucket) for (const r of bucket) if (near(r.row)) list.push(r)
-          }
-      }
-      // Neighbours at the edge should not disappear and reappear every
-      // time two mages pass each other. Keep an existing tie within 3 m.
-      const kept = lastVisible?.get(k)
-      const score = (r) => distance(r.row, center) - (kept?.has(r.id) ? 9 : 0)
-      list.sort((x, y) => score(x) - score(y))
-      list.length = Math.min(nearbyLimit, list.length)
+      list = nearbyMages(byCell, k, center, lastVisible?.get(k))
       room.visibleCells.set(k, new Set(list.map((r) => r.id)))
-    } else for (const mage of mages.values()) if (near(mage.row)) list.push(mage)
+    } else {
+      list = []
+      for (const mage of mages.values()) if (near(mage.row)) list.push(mage)
+    }
     const floor = floorAt(hero.x)
     const scene = {
       list,

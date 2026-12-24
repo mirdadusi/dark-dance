@@ -223,6 +223,25 @@ const steps = {
     assert.deepEqual(Object.keys(owner.view.players), ['p0'])
     assert.deepEqual(owner.view.players.p0.weapons, [0, 2])
   },
+  'both receive the next update in the same crowded square'(ctx) {
+    const { room, owner, other } = ctx
+    // The prior-visibility lookup is part of the score. Count it without a timing threshold.
+    const prior = room.visibleCells.get(0)
+    ctx.lookups = []
+    room.visibleCells.set(0, { has(id) {
+      ctx.lookups.push(id)
+      return prior.has(id)
+    } })
+    const send = realmBroadcast(room, [])
+    receive(owner, send)
+    receive(other, send)
+  },
+  'each candidate is scored once and both see the same twelve mages in order'({ room, owner, other, lookups }) {
+    const order = Object.keys(room.world.players)
+    assert.deepEqual(lookups, order)
+    assert.deepEqual(Object.keys(owner.view.players), order.slice(0, 12))
+    assert.deepEqual(Object.keys(other.view.players), order.slice(0, 12))
+  },
 }
 const folder = new URL('../vault/requirements/', import.meta.url)
 const selected = process.env.DD_REQUIREMENT

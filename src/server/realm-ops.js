@@ -17,9 +17,10 @@ export const stallShape = Object.freeze({
 // monotonic clock, even when the simulation discards excessive backlog.
 // Wall time only dates the peak and expires old buckets. No per-tick objects.
 function stallHistory(now) {
-  const peaks = Array.from({ length: 60 }, () => ({ ...stallShape }))
+  const peaks = Array.from({ length: 60 }, () => ({ ...stallShape, simulationMs: 0, broadcastMs: 0, measured: false }))
   const bucket = at => Math.floor(at / intervalMs)
   let start, previousEnd, outsideBarrierMs = 0, updateBarrierMs = 0
+  let simulationMs = 0, broadcastMs = 0, measured = false
   return {
     // The isolated load harness starts a measurement after admission.
     reset() {
@@ -27,7 +28,19 @@ function stallHistory(now) {
       start = previousEnd = undefined
       outsideBarrierMs = updateBarrierMs = 0
     },
-    begin(startMs) { start = startMs },
+    begin(startMs) {
+      start = startMs
+      simulationMs = broadcastMs = 0
+      measured = false
+    },
+    simulation(ms) {
+      simulationMs += ms
+      measured = true
+    },
+    broadcast(ms) {
+      broadcastMs += ms
+      measured = true
+    },
     barrier(ms) {
       if (start != null) updateBarrierMs += ms
       else if (previousEnd != null) outsideBarrierMs += ms
@@ -46,6 +59,9 @@ function stallHistory(now) {
           peak.updateMs = round(ms)
           peak.outsideBarrierMs = round(outsideBarrierMs)
           peak.updateBarrierMs = round(updateBarrierMs)
+          peak.measured = measured
+          peak.simulationMs = round(simulationMs)
+          peak.broadcastMs = round(broadcastMs)
           peak.steps = steps
           peak.lateMs = round(late)
         }
@@ -61,7 +77,15 @@ function stallHistory(now) {
         if (!peak.steps || peak.at > at || bucket(peak.at) <= cutoff) continue
         if (!best || peak.gapMs > best.gapMs || (peak.gapMs === best.gapMs && peak.at > best.at)) best = peak
       }
-      return best && { ...best, gapMs: round(best.gapMs) }
+      if (!best) return
+      // Older hosts and idle updates have no measured room phases.
+      const { measured, simulationMs, broadcastMs, ...result } = best
+      result.gapMs = round(best.gapMs)
+      if (measured) {
+        result.simulationMs = simulationMs
+        result.broadcastMs = broadcastMs
+      }
+      return result
     },
   }
 }
@@ -95,6 +119,8 @@ export function realmMetrics(publicCode, now = Date.now) {
   return {
     resetStalls: stalls.reset,
     beginTick: stalls.begin,
+    simulation: stalls.simulation,
+    broadcast: stalls.broadcast,
     tick(n, ms, late) {
       stalls.finish(n, ms, late)
       steps += n

@@ -1,0 +1,60 @@
+import { threatened } from '../src/world/vigil.js'
+import { VILLAGES, WAYPOINTS } from '../src/world/places.js'
+import { workload } from '../tools/realm-endurance.mjs'
+import { SPELLS } from '../src/core/sim.js'
+
+// The same two spell requests per second, using only the starter abilities
+// and inventory in the last received state. Never restart a departing attack.
+export function defend(input, c, target) {
+  if (c.raid !== target || input.cast !== 0 || input.action) return
+  if (c.hp < .6 * c.maxHp && c.potions > 0 && c.potionCd === 0) input.action = 'potion'
+  if (c.index % 4 === 0 && c.combat > 0 && c.cd[2] === 0 && c.mp >= SPELLS[2].cost) input.cast = 2
+  else if (c.cd[1] === 0 && c.mp >= SPELLS[1].cost) input.cast = 1
+}
+
+export function readDefender(c, message) {
+  const { vigil } = message.patch.world
+  if (vigil !== undefined) c.raid = vigil?.type === 'moon' && vigil.outcome === 'active'
+    ? WAYPOINTS.findIndex(w => vigil.name === w.name + ' under siege') : -1
+  const hero = message.hero
+  c.mp = hero.mp
+  c.cd = hero.cd
+  c.potionCd = hero.potionCd
+  c.maxHp = hero.maxHp ?? c.maxHp
+  c.potions = hero.potions ?? c.potions
+}
+
+// Leave time for the initial journey. A realm day lasts 12 minutes and the
+// attack starts at second 7.5 of a minute, so arrive at the top of the minute.
+export function rallyStart(time) {
+  if (!Number.isFinite(time) || time < 0) throw Error('Missing realm clock')
+  return Math.ceil((time + 2 - 30) / 60) * 60 + 30
+}
+
+export function routeFor(mode, start) {
+  let minute = -1, stone
+  return (index, ms) => {
+    if (workload(mode, ms) !== 'crowd') return index % 12
+    if (mode === 'crowd') return 1
+    const cycle = Math.floor(ms / 60000)
+    if (minute !== cycle) {
+      minute = cycle
+      const { town } = threatened({ time: start + cycle * 60 + 30 })
+      stone = WAYPOINTS.findIndex(w => w.name === VILLAGES[town].name)
+      if (stone < 0) throw Error('Missing village waystone')
+    }
+    return stone
+  }
+}
+
+// Keep only game-defined names and timings, never client identities or messages.
+export function observeSiege(window, world) {
+  const encounter = world.vigil
+  if (encounter?.type !== 'moon') return
+  const town = VILLAGES[threatened(world).town].name
+  if (encounter.name !== town + ' under siege') throw Error('Unexpected Blood Moon town')
+  window.siege = town
+  window.siegeDay = encounter.day
+  if (encounter.outcome === 'active') window.attacked = true
+  if (encounter.outcome === 'won') window.defended = true
+}

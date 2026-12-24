@@ -4,9 +4,11 @@ Velthrain is a dark fantasy action RPG for the browser, Android and iOS. Explore
 
 **[Play online](https://relax.inspaired.tech/velthrain/)** · [Download version 0.31.0](https://github.com/mirdadusi/velthrain/releases/tag/v0.31.0) · [Privacy policy](https://relax.inspaired.tech/velthrain/privacy.html) · [Controls](#controls) · [Hosting](#host-online) · [Licenses and credits](#licenses-and-credits)
 
-## Realm reliability · 0.33.1
+## Crowded cities · 0.33.2
 
-**Updating as a tester** — Close Velthrain completely and reopen it online. The hosted game updates independently of the installed app. Check **Settings** for game 0.33.1 and web revision `CH5TLCTo`. For the Android launch fixes, use **Update** on the [Google Play listing](https://play.google.com/store/apps/details?id=tech.inspaired.velthrain) when available to your enrolled account. Keep the existing installation and stay in your current test.
+The server spends less time choosing which nearby mages to show in a busy area. Character visibility, private loot, combat and travel rules stay the same. See the [packet comparison](vault/evidence/nearby-0332.md) and [two-hour test results](vault/evidence/realm-0332.md). Public admission stays at 200 players.
+
+**Updating as a tester** — Close Velthrain completely and reopen it online. The hosted game updates independently of the installed app. Check **Settings** for game 0.33.2 and web revision `CCR0Q1cN`. For the Android launch fixes, use **Update** on the [Google Play listing](https://play.google.com/store/apps/details?id=tech.inspaired.velthrain) when available to your enrolled account. Keep the existing installation and stay in your current test.
 
 **Large worlds** can now save rewards faster by reusing offline character data. The server still writes account changes in full, including a sale that pays a character who signed out. The [checkpoint and delivery tests](vault/evidence/checkpoints-0331.md) include a 200-player run on an isolated copy of the hosting environment.
 

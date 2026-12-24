@@ -22,7 +22,14 @@ Scenario: Recover a slow connection
   Given two neighbours among 100 mages
   When a mage misses a frame and returns in another cell
   Then the first frame back resets the old view and restores personal gear
+
+Scenario: A dense crowd keeps a stable shared view
+  Given two neighbours among 100 mages
+  When both receive the next update in the same crowded square
+  Then each candidate is scored once and both see the same twelve mages in order
 ```
+
+Above 64 players, keep up to twelve ordinary neighbours per square. Preserve the previous order at equal scores and finish the current ring of squares before choosing the twelve. Membership in the previous view cannot extend the range. Priority actors still appear separately for the relevant viewer.
 
 ## Decisions
 
@@ -36,4 +43,4 @@ Scenario: Recover a slow connection
 
 [Executable examples](../../tests/behaviour.test.js) · [Interest and privacy checks](../../tests/realm-stream.test.js)
 
-[Iron Vigil test record](../evidence/iron-vigil.md)
+[Iron Vigil test record](../evidence/iron-vigil.md) · [Crowded-cell comparison](../evidence/nearby-0332.md)

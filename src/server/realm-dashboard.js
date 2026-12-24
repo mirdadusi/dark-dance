@@ -33,6 +33,7 @@ const shape = {
   ...realmMetrics('').sample({ available: true, online: 0, capacity: 0 }),
   cpuPct: 0, rssMiB: 0, loopP99Ms: 0, freeMiB: null,
 }
+const timedStall = { ...stallShape, simulationMs: 0, broadcastMs: 0 }
 function matches(value, expected) {
   if (expected === null && value === null) return true
   if (typeof expected === 'boolean') return typeof value === 'boolean'
@@ -50,7 +51,8 @@ export function readDashboard(directory) {
     const { worstStall, ...sample } = JSON.parse(readFileSync(fd, 'utf8'))
     if (sample.schema !== 1 || !matches(sample, shape)) throw Error()
     if (worstStall !== undefined) {
-      if (!matches(worstStall, stallShape) || worstStall.at > sample.at) throw Error()
+      if (!matches(worstStall, stallShape) && !matches(worstStall, timedStall)) throw Error()
+      if (worstStall.at > sample.at) throw Error()
       sample.worstStall = worstStall
     }
     return { ...sample, ...readiness(sample) }
@@ -85,6 +87,9 @@ export function dashboard(s) {
         ' ms    including synchronous saves ' + peak.outsideBarrierMs + ' ms',
       '  Inside update    ' + peak.updateMs +
         ' ms    including synchronous saves ' + peak.updateBarrierMs + ' ms',
+      ...(peak.simulationMs == null ? [] : [
+        '  Input and simulation    ' + peak.simulationMs + ' ms    broadcast ' + peak.broadcastMs + ' ms',
+      ]),
     ] : []),
   ].join('\n')
 }
