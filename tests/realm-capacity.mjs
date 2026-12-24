@@ -22,7 +22,7 @@ import { readState } from '../src/net/stream.js'
 import { PUBLIC_CODE, REALM_SIZE } from '../src/server/citizens.js'
 import { intervalMs, readiness, realmMetrics } from '../src/server/realm-ops.js'
 import { partyStore } from '../src/server/party-store.js'
-import { captureProgress, defend, observeSiege, rallyStart, readDefender, routeFor } from './realm-route.mjs'
+import { captureProgress, defend, observeSiege, rallyStart, readDefender, routeFor, scheduledCast } from './realm-route.mjs'
 
 const capacity = Number(process.env.VELTHRAIN_REALM_SIZE ?? process.env.DARK_DANCE_REALM_SIZE ?? REALM_SIZE)
 assert.ok(Number.isInteger(capacity) && capacity >= 2 && capacity <= REALM_SIZE)
@@ -260,6 +260,7 @@ async function run(count, seconds, hz) {
                 if (c.index === 0) observeSiege(bucket, c.world)
                 if (mixed) for (const e of m.events) {
                   if (e.id !== c.id) continue
+                  if (e.type === 'cast') bucket.castsObserved++
                   if (e.type === 'cast' && e.spell === 1) bucket.fireballs++
                   if (e.type === 'cast' && e.spell === 2) bucket.novas++
                   if (e.type === 'potion') bucket.heals++
@@ -389,7 +390,7 @@ async function run(count, seconds, hz) {
       windows = Array.from({ length: Math.ceil(seconds / 10) }, (_, i) =>
         soak ? {
           mode: workload(mode, i * 10000), moved: 0, cast: 0, positioned: 0, dead: 0,
-          ...(mixed ? { fireballs: 0, novas: 0, heals: 0 } : {}),
+          ...(mixed ? { fireballs: 0, novas: 0, heals: 0, castsObserved: 0 } : {}),
           ...(mixed && workload(mode, i * 10000) === 'crowd'
             ? { rally: WAYPOINTS[destination(0, i * 10000)].name } : {}),
           combat: 0, outOfRange: 0, awaitingTravel: 0, deaths: 0, revivals: 0,
@@ -411,6 +412,7 @@ async function run(count, seconds, hz) {
           console.error('Elapsed seconds', nextProgress, 'last activity window', recent, 'disconnects', unexpected)
           nextProgress += 60
         }
+        const nextLeg = (Math.floor(ms / 30000) + 1) * 30000
         for (const c of clients) {
           if (soak && c.ws.bufferedAmount >= 256 * 1024) {
             stop.abort(Error('Generator input queue reached 256 KiB'))
@@ -427,7 +429,9 @@ async function run(count, seconds, hz) {
           }
           if (soak && c.hp > 0) {
             const target = destination(c.index, ms)
-            const preparing = mixed && ms + 6500 < seconds * 1000 && destination(c.index, ms + 6500) !== target
+            const departing = mixed && nextLeg < seconds * 1000 && destination(c.index, nextLeg) !== target
+            if (mixed) input.cast = scheduledCast(frame, c.index, ms, departing)
+            const preparing = departing && nextLeg - ms <= 6500
             approach(input, c, WAYPOINTS, target, preparing, (frame + c.index) % hz === 0, ms)
             if (mixed) defend(input, c, target)
             if (bucket && c.disengaging && c.waitBucket !== bucket) {
@@ -451,6 +455,8 @@ async function run(count, seconds, hz) {
       clearInterval(playing)
       live = false
       const elapsed = (performance.now() - start) / 1000
+      if (mixed) progress('Received own casts', windows.reduce((n, w) => n + w.castsObserved, 0),
+        'jump requests', windows.reduce((n, w) => n + (w.jumpRequests ?? 0), 0))
       const ratio = (clients[0].time - worldStart) / elapsed
       const frames = clients.map((c) => c.frames)
       const summary = delivery.finish(elapsed * 1000)

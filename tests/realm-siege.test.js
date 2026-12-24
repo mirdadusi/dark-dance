@@ -7,7 +7,7 @@ import { realmBroadcast } from '../src/server/realm-stream.js'
 import { acceptInput, inputForStep } from '../src/server/realm-input.js'
 import { WAYPOINTS } from '../src/world/places.js'
 import { approach, positionStatus } from '../tools/realm-endurance.mjs'
-import { captureProgress, defend, observeSiege, rallyStart, readDefender, routeFor } from './realm-route.mjs'
+import { captureProgress, defend, observeSiege, rallyStart, readDefender, routeFor, scheduledCast } from './realm-route.mjs'
 
 test('shutdown comparison catches a lost nested upgrade, stale balances and a swapped account', () => {
   const world = createWorld()
@@ -129,6 +129,60 @@ test('a departing Rookhaven crowd still gets caught in combat if the siege start
     }
   }
   assert.ok(casts.size > 0 && casts.size < 190)
+})
+
+test('departing and staying mages have 60 staggered cast slots but only defenders fire to the end', () => {
+  for (const departing of [false, true]) for (let index = 0; index < 200; index++) {
+    let count = 0, last = 0
+    for (let frame = 900; frame < 1800; frame++) {
+      const ms = frame * 1000 / 30
+      if (scheduledCast(frame, index, ms, departing) === 0) {
+        count++
+        last = ms
+      }
+    }
+    assert.equal(count, 60)
+    assert.equal(last < 58000, departing)
+  }
+})
+
+test('a late target can delay a whole group even when they had no combat warning', () => {
+  function trial(clearance) {
+    const world = createWorld()
+    world.publicRealm = true
+    const group = Array.from({ length: 48 }, (_, index) => {
+      const hero = join(world, 'p' + index, 'Mage' + index)
+      hero.x = WAYPOINTS[1].x
+      hero.z = WAYPOINTS[1].z
+      return { index, hero, channel: controlChannel(), input: {}, actions: [] }
+    })
+    const foe = { ...world.enemies[0], x: WAYPOINTS[1].x + 9, z: WAYPOINTS[1].z,
+      hp: 100000, maxHp: 100000, frozen: 1000, safe: 0 }
+    world.enemies = []
+    let frame = 840
+    for (let now = 28000; now <= 35000; now += 50) {
+      if (now === 29500) world.enemies.push(foe)
+      if (now % 100 === 0) for (const c of group) {
+        const { x, z, combat } = c.hero
+        Object.assign(c, { x, z, combat })
+      }
+      while (frame * 1000 / 30 <= now) {
+        const ms = frame * 1000 / 30
+        for (const c of group) {
+          const a = c.index * 2.39996323 + frame * .95 / 30
+          const input = { x: Math.cos(a), z: Math.sin(a), auto: true,
+            cast: scheduledCast(frame, c.index, ms, clearance && ms < 30000) }
+          approach(input, c, WAYPOINTS, ms < 30000 ? 1 : 2, ms < 30000, (frame + c.index) % 30 === 0, ms)
+          if (c.channel(input, ms)) acceptInput(c, input, ms)
+        }
+        frame++
+      }
+      step(world, Object.fromEntries(group.map(c => [c.hero.id, inputForStep(c, now)])), .05)
+    }
+    return group.filter(c => positionStatus(c.hero, WAYPOINTS, 2) === 'positioned').length
+  }
+  assert.ok(trial(false) < 38)
+  assert.equal(trial(true), 48)
 })
 
 test('a traveller responds once to a nearby warning and discards late cues', () => {

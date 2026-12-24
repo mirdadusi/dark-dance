@@ -62,3 +62,52 @@ The [simulated clients](../../tests/realm-route.mjs) now read nearby attack warn
 The packed server broadcast replay used real serialized frames and the normal input filter. With 74 jump requests, one mage was short at five seconds and all had arrived at 15 and 25 seconds. Requests do not imply successful jumps. The server still enforces the cooldown.
 
 In a separate 120-second rehearsal, a gameplay file stalled for 4,379 ms during the Alderwick siege. The server completed 77 other flushes including the identical copy. Worst receiver p95 was 107.6 ms and the longest gap was 188.9 ms. All 200 arrived and cast in all 12 windows. All 200 complete records matched after restart. This rehearsal needed no jump requests. Only the forced encounter reproduced sustained attacks reliably.
+
+## Second run failed two arrival checks
+
+[Job 159653234068](https://github.com/mirdadusi/velthrain/actions/runs/51649966821/job/159653234068) on [e95c7e6](https://github.com/mirdadusi/velthrain/commit/e95c7e6ebdffed3d77703e1279084f6347ee807e) measured 19:09:22–21:09:22 UTC on 24 December 2026. All 720 intervals met the movement and casting requirements. Only 718 met the arrival requirement. Both generator and reporter failed. All ten scheduled attacks appeared. No death, revival, failed save or unexpected disconnect occurred. The rejected 201st client stayed out.
+
+| Seconds | Moving | Casting | At destination | In combat | Waiting for travel |
+| --- | ---: | ---: | ---: | --- | ---: |
+| 2,580–2,590 | 200 | 200 | 173 | 22 at Alderwick | 5 |
+| 4,320–4,330 | 200 | 200 | 184 | 15 at Rookhaven | 1 |
+
+Alderwick was still under siege in the first interval. It was defended during the interval. The second interval showed no active siege. The earlier Sanctuary miss did not recur. Observations identify the current lock but cannot attribute it to incoming or outgoing damage.
+
+| Workload | Worst player p95 | Worst player p99 | Longest gap |
+| --- | ---: | ---: | ---: |
+| All | 102.1 ms | 105.0 ms | 121.5 ms |
+| Dispersed | 102.1 ms | 104.5 ms | 121.5 ms |
+| Crowd | 102.1 ms | 105.3 ms | 115.1 ms |
+
+The clock held 100% over 144,000 steps. All 200 received 72,000 updates each, with zero skipped deliveries. The 3,694 saves included 1,620 progress writes with a maximum of 18.6 ms. There were no second writes, critical alerts or warnings. The final save succeeded and 200 identities and 200 complete character records matched. GitHub reported no artifacts for either run and zero bytes in active caches.
+
+### Second run memory
+
+The same 1,440 observations and units apply. Endpoints were 164 and 331 MiB RSS.
+
+| Minutes | Samples | RSS | Used heap | Allocated heap | External | Array buffers |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| 0–10 | 119 | 258.9 / 281.5 / 304.5 | 41 / 61.9 / 119.3 | 161 / 169 / 206.7 | 5 / 7.6 / 17.6 | 1.1 / 3.6 / 13.7 |
+| 10–20 | 120 | 303.5 / 305.1 / 309.3 | 39.2 / 57.9 / 105.2 | 164 / 170.2 / 210.9 | 4.7 / 7.3 / 18.4 | 0.8 / 3.4 / 14.4 |
+| 20–30 | 120 | 308.3 / 311.3 / 316.2 | 38.4 / 61.3 / 98 | 162.7 / 168.3 / 190 | 5 / 7.2 / 12.9 | 1 / 3.2 / 8.9 |
+| 30–40 | 120 | 316.1 / 318.7 / 322.9 | 37.9 / 67.9 / 119.6 | 162.2 / 170.2 / 212.6 | 4.8 / 7.5 / 18.9 | 0.9 / 3.6 / 15 |
+| 40–50 | 120 | 320.5 / 321.4 / 324.9 | 36.2 / 61.6 / 114.3 | 166.6 / 172 / 196.1 | 5.1 / 7.5 / 15 | 1.2 / 3.6 / 11.1 |
+| 50–60 | 120 | 320.9 / 323.2 / 326.9 | 41.3 / 62.4 / 103.8 | 165.5 / 170 / 188.8 | 5 / 7.4 / 13 | 1.1 / 3.4 / 9.1 |
+| 60–70 | 120 | 323.8 / 324.8 / 329.3 | 39.7 / 64.7 / 95.4 | 162.6 / 170.7 / 187.7 | 4.9 / 7.2 / 13.8 | 1 / 3.2 / 9.9 |
+| 70–80 | 120 | 323.4 / 324.9 / 327.8 | 39.3 / 64.3 / 110.7 | 163.7 / 171.3 / 201.5 | 4.8 / 7.5 / 16.1 | 0.9 / 3.6 / 12.2 |
+| 80–90 | 120 | 324.2 / 325.5 / 330.5 | 37.5 / 64.8 / 127.7 | 165 / 171.6 / 216.4 | 4.8 / 7.5 / 19.7 | 0.8 / 3.5 / 15.8 |
+| 90–100 | 120 | 325.2 / 326.5 / 331 | 39.4 / 62.5 / 98.9 | 163.8 / 170.4 / 198.5 | 4.9 / 7.6 / 15.1 | 0.9 / 3.6 / 11.1 |
+| 100–110 | 120 | 324.4 / 325.8 / 329.2 | 38.8 / 65.3 / 104.3 | 164 / 170.2 / 190.8 | 5 / 7.7 / 13.2 | 1 / 3.8 / 9.3 |
+| 110–120 | 121 | 325.2 / 328.3 / 338.5 | 41.1 / 66 / 127 | 165.1 / 174.1 / 211.9 | 4.9 / 7.8 / 19.9 | 0.9 / 3.8 / 16 |
+| Hour two | MiB/h | 2 / 3.6 | 0.3 / 1.6 | 2.1 / 1.8 | 0.1 / 0.6 | 0 / 0.6 |
+
+Median RSS rose more slowly in hour two than in the first trial. The used-heap p10 growth estimate was 0.3 MiB/h and the buffer p10 estimate was flat. Neither observation establishes a long-term memory bound. Keep the 24-hour check on the [roadmap](../roadmap.md).
+
+## Projectiles in flight at departure
+
+The [simulation](../../src/core/sim.js) starts a five-second combat lock when an attack hits. A mage who saw no combat on the last frame could still fire just before leaving. A hit after the departure boundary can keep travel locked past the arrival check. A [regression test](../../tests/realm-siege.test.js) put a stationary target near Rookhaven half a second before departure. Only 33 of 48 reached the destination on time under the previous strategy. With a two-second margin for projectiles, all 48 arrived. This verifies one mechanism that can explain a miss. It cannot reconstruct the exact enemies from an anonymous run.
+
+The [revised schedule](../design/realm-endurance.md#what-changes-during-the-run) moves the 60 nominal cast slots into the first 28 seconds for mages changing destinations. Those staying behind defend for the full phase. Each mage still uses the server's normal movement, cooldown, damage and travel rules. No deadline, route, admission limit or pass threshold changed. Real requests depend on travel, combat and timer drift. The first run sent 2,795,404 requests and the second sent 2,798,727. Subsequent runs also count each caster’s own received cast events. The change in timing prevents a direct comparison of server speed.
+
+A 120-second rehearsal in Alderwick recorded 43,438 spell requests and 43,399 received cast events. All 200 mages arrived and cast in all 12 intervals. All received 1,200 updates each. The worst receiver p95 was 107.3 ms and the longest gap was 125.4 ms. All 200 characters matched after restart.

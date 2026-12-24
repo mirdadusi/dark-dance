@@ -34,6 +34,8 @@ A simulated traveller already at a waystone can observe combat ending between sc
 
 A departing simulated group must try to evade repeated attacks using ordinary directional and jump inputs while holding fire. Base the dodge on the last received attack warning, keep the same waystone targets and five-second observation, and never shorten combat or ignore a failed interval.
 
+Allow a departing mage's last projectile to finish its flight before the journey, even when the last frame showed no combat. Preserve 60 scheduled spells per settled mage per 30-second phase at 30 Hz. A mage remaining at the same stone continues to defend it until the boundary. Keep the existing combat hold, actual cast and arrival checks, and the original late-strike failure.
+
 ## Acceptance criteria
 
 ```gherkin

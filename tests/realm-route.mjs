@@ -23,8 +23,15 @@ export function captureProgress(room) {
 
 const travelGroups = 12
 
-// The same two spell requests per second, using only the starter abilities
-// and inventory in the last received state. Never restart a departing attack.
+// Mixed play samples at 30 Hz. Reserve two seconds for spells in flight
+// on a travel leg. 28 * 30 / 14 and 30 * 30 / 15 both give 60 slots.
+export function scheduledCast(frame, index, ms, departing) {
+  if (departing && ms % 30000 >= 28000) return -1
+  return (frame + index) % (departing ? 14 : 15) === 0 ? 0 : -1
+}
+
+// Use only the starter abilities and inventory in the last received state.
+// Never restart a departing attack.
 export function defend(input, c, target) {
   if ((c.disengaging || c.waitingFor != null) && !input.action && c.time >= c.jumpAt) {
     input.jump = true
