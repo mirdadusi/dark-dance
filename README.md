@@ -8,7 +8,7 @@ Velthrain is a dark fantasy action RPG for the browser, Android and iOS. Explore
 
 The host can now save a quest reward, upgrade or talent choice while other rooms keep playing. The room that earned the reward waits for the save to finish. A long wait displays a pause notice. If the disk write fails, the server retries the same result and discards buffered actions. After confirmation, signing back in restores the saved progress.
 
-The [development guide](vault/design/progress-commit.md#isolate-the-room-during-a-gameplay-write) covers recovery and remaining synchronous transactions. The [test record](vault/evidence/isolation-0335.md) separates local checks from the public service. The live limit remains 200.
+The [development guide](vault/design/progress-commit.md#isolate-the-room-during-a-gameplay-write) covers recovery and remaining synchronous transactions. In a [two-hour simulation](vault/evidence/endurance-0335.md), all 200 characters matched their saved progress after reload. A [separate test](vault/evidence/isolation-0335.md#controlled-replay) kept one party playing while another room waited over four seconds for a save. The live limit remains 200.
 
 ## Realm delivery · 0.33.4
 

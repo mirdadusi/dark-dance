@@ -1024,7 +1024,7 @@ Node checks, executable specification steps, socket clients, load tools and brow
 | [pilgrimage.test.js](../../tests/pilgrimage.test.js) | 156 | 4 / 0 | [sim.js](../../src/core/sim.js), [caverns.js](../../src/world/caverns.js), [pilgrimage.js](../../src/core/pilgrimage.js) | — |
 | [prism.test.js](../../tests/prism.test.js) | 62 | 4 / 0 | [prism.js](../../src/expeditions/dhoram/prism.js), [actors.js](../../src/render/actors/actors.js), [dhoram-plan.js](../../src/expeditions/dhoram/dhoram-plan.js) | — |
 | [progress-crash.test.js](../../tests/progress-crash.test.js) | 74 | 1 / 0 | [party-store.js](../../src/server/party-store.js) | — |
-| [progress-isolation.test.js](../../tests/progress-isolation.test.js) | 229 | 3 / 0 | [rooms.js](../../src/rooms.js), [citizens.js](../../src/server/citizens.js), [party-store.js](../../src/server/party-store.js) | — |
+| [progress-isolation.test.js](../../tests/progress-isolation.test.js) | 259 | 3 / 0 | [rooms.js](../../src/rooms.js), [citizens.js](../../src/server/citizens.js), [party-store.js](../../src/server/party-store.js) | — |
 | [progress-signals.test.js](../../tests/progress-signals.test.js) | 114 | 9 / 0 | [sim.js](../../src/core/sim.js), [norrveil-plan.js](../../src/expeditions/norrveil/norrveil-plan.js), [dhoram-plan.js](../../src/expeditions/dhoram/dhoram-plan.js) | — |
 | [progress-steps.js](../../tests/progress-steps.js) | 194 | 5 / 0 | `progressSteps` | [behaviour.test.js](../../tests/behaviour.test.js) |
 | [published.test.js](../../tests/published.test.js) | 101 | 1 / 0 | [rooms.js](../../src/rooms.js) | — |

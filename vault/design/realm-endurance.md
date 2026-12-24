@@ -9,6 +9,8 @@ status: active
 
 [DD-006](../requirements/DD-006-capacity.md) asks how long players can move, cast and receive updates. The [earlier external trial](../evidence/responsiveness-032.md#independent-host-trial) only measured a minute at 200 players after the reward ordering fix. Even when the world clock keeps pace, a pooled percentile can hide one player receiving a late update every few packets.
 
+The [0.33.5 run](../evidence/endurance-0335.md) checked two hours of delivery and restored character data. The [controlled replay](../evidence/isolation-0335.md#controlled-replay) checked a different risk by holding one room’s flush while a second party played and saved.
+
 ## What changes during the run
 
 The [independent encrypted test](../capacity.md#run-the-generator-on-a-separate-machine) creates a disposable certificate on another machine. The two clocks can differ slightly. Before opening the first socket, check the certificate start time on the generator and wait only for a positive difference of at most five seconds. A larger difference stops the trial before registration. Leave normal certificate verification enabled. This has no effect on the published service or on the timed interval.

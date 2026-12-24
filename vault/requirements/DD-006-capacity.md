@@ -97,4 +97,4 @@ Scenario: An older checkpoint has enough accounts but the wrong heroes
 
 [Rally schedule](../../tests/realm-route.mjs) · [Combat regression](../../tests/realm-siege.test.js) · [Failed journey and siege rehearsals](../evidence/realm-0332.md) · [Completed two-hour run](../evidence/endurance-0332.md)
 
-[Two-hour Ubuntu run and blocking flush](../evidence/endurance-0333.md)
+[Earlier blocking flush](../evidence/endurance-0333.md) · [Two-hour pass and full character recovery](../evidence/endurance-0335.md) · [Controlled four-second delay](../evidence/isolation-0335.md#controlled-replay)

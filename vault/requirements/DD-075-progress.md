@@ -90,3 +90,5 @@ Scenario: Permanent character choices survive a failed save
 Capture the exact world and every character before returning control to play. A slow write for one room must allow a different room to save. Keep the prior file readable until the new bytes are written, flushed and closed successfully. A newer transaction or shutdown checkpoint wins even if an earlier write finishes later. Reject an overlapping gameplay commit for the same room and keep routine movement writes from replacing the unpublished result. Verify the [storage ordering and failure cases](../../tests/gameplay-storage.test.js).
 
 A [public reconnect](../../tests/progress-isolation.test.js) during an unfinished save must leave its return ticket usable exactly once after publication. A successful return shows the committed balance without replaying the old potion effect.
+
+The [controlled replay](../evidence/isolation-0335.md#controlled-replay) must also hold a public save for the length of the previously observed flush. Verify that a separate party can enter, receive updates and commit while the public balance is still unpublished.

@@ -6,6 +6,7 @@ import { open } from 'node:fs/promises'
 import { createServer } from 'node:http'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
+import { setTimeout as wait } from 'node:timers/promises'
 import { test } from 'node:test'
 import { WebSocket } from 'ws'
 import { attachRooms } from '../src/rooms.js'
@@ -109,7 +110,7 @@ async function fixture(t, publicRealm = false) {
       if (m.type !== 'state') return
       const potions = m.hero ? m.hero.potions : m.world.players[party.id]?.potions
       const uses = m.events.filter(e => e.id === party.id && e.type === 'potion').length
-      frames.push({ potions, uses })
+      frames.push({ potions, uses, at: performance.now() })
       if (potions === 2 || uses) changed.resolve('published')
     })
     return {
@@ -227,3 +228,32 @@ test('A public return ticket survives a pending save and rotates once on recover
   assert.ok(resumed.frames.every(f => !f.uses))
   assert.equal(first.read().potions, 2)
 })
+
+// A manual timing observation on a quiet machine. Ordinary unit checks
+// above use explicit release signals and do not depend on frame rate.
+if (process.env.VELTHRAIN_REPLAY_FLUSH === '1')
+  test('Replay the Ubuntu flush duration in the public room', { timeout: 15000 }, async t => {
+    const { first, second, owner, connect, release } = await fixture(t, true)
+    const start = performance.now()
+    const other = await connect(second)
+    other.action('potion')
+    await other.changed
+    await other.nextTick()
+    const privateCommitMs = performance.now() - start
+    await owner.paused
+    await wait(Math.max(0, Math.ceil(4374 - (performance.now() - start))))
+    assert.equal(first.read().potions, 3)
+    assert.equal(owner.frames.some(frame => frame.uses || frame.potions === 2), false)
+    assert.equal(second.read().potions, 2)
+    publishedOnce(other)
+    const end = performance.now()
+    const times = [start, ...other.frames.map(f => f.at), end]
+    const worstGapMs = Math.max(...times.slice(1).map((at, i) => at - times[i]))
+    t.diagnostic(JSON.stringify({ heldMs: end - start, privateCommitMs, privateFrames: other.frames.length, worstGapMs }))
+    assert.ok(worstGapMs < 1000)
+    release(true)
+    await owner.changed
+    await owner.nextTick()
+    assert.equal(first.read().potions, 2)
+    assert.equal(owner.frames.reduce((n, f) => n + f.uses, 0), 1)
+  })
