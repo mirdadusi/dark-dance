@@ -7,6 +7,14 @@ status: active
 
 # Two-hour trials · 0.33.6
 
+**Passed the isolated 200-player test on the [third run](#third-run-passed-all-720-intervals).** The first two runs completed the full two hours and restored all characters. Both failed travel activity. These are three distinct results.
+
+| Run | Passing ten-second intervals | Worst gap | Failed saves | Matching complete characters | Verdict |
+| --- | ---: | ---: | ---: | ---: | --- |
+| [First](#first-run-failed-the-activity-requirement) | 717 / 720 | 127.5 ms | 0 | 200 / 200 | Failed |
+| [Second](#second-run-failed-two-arrival-checks) | 718 / 720 | 121.5 ms | 0 | 200 / 200 | Failed |
+| [Third](#third-run-passed-all-720-intervals) | 720 / 720 | 123.8 ms | 0 | 200 / 200 | Passed |
+
 Test the [DD-006 requirements](../requirements/DD-006-capacity.md) using the [manual workflow](../../.github/workflows/endurance.yml). Run the game and 200 simulated mages on one standard GitHub-hosted Ubuntu runner, with disposable accounts and loopback WebSockets. Refuse player 201. Alternate dispersed travel with crowded towns. Every ten seconds at least 190 distinct players must move, at least 190 must cast and at least 190 must be near their assigned destination at the five-second observation. Preserve every interval, including departure and combat. Reopen the world and compare each saved character against the expected progress under its account.
 
 The [previous release](endurance-0335.md) passed its own run. This version adds the [server memory series](../design/realm-ops.md#read-the-endurance-memory-series). The [delayed file](public-0336.md), [trade and sale](economy-0336.md) and [rollback and reconnect](recovery-0336.md) tests are separate from continuous play. No host capacity increase, paid runner, persistent cache, artifact upload or live deployment is part of this test.
@@ -111,3 +119,47 @@ The [simulation](../../src/core/sim.js) starts a five-second combat lock when an
 The [revised schedule](../design/realm-endurance.md#what-changes-during-the-run) moves the 60 nominal cast slots into the first 28 seconds for mages changing destinations. Those staying behind defend for the full phase. Each mage still uses the server's normal movement, cooldown, damage and travel rules. No deadline, route, admission limit or pass threshold changed. Real requests depend on travel, combat and timer drift. The first run sent 2,795,404 requests and the second sent 2,798,727. Subsequent runs also count each caster’s own received cast events. The change in timing prevents a direct comparison of server speed.
 
 A 120-second rehearsal in Alderwick recorded 43,438 spell requests and 43,399 received cast events. All 200 mages arrived and cast in all 12 intervals. All received 1,200 updates each. The worst receiver p95 was 107.3 ms and the longest gap was 125.4 ms. All 200 characters matched after restart.
+
+## Third run passed all 720 intervals
+
+[Job 159714500029](https://github.com/mirdadusi/velthrain/actions/runs/51668421109/job/159714500029) ran [092fd25](https://github.com/mirdadusi/velthrain/commit/092fd2558364a9507fa8be1314bf50e1c6b852aa) with Node 24.24.0 on a standard public Ubuntu runner. Measured play lasted 7,200 seconds from 21:17:09 to 23:17:09 UTC on 24 December 2026. Both the generator and the strict reporter passed. [DD-006](../requirements/DD-006-capacity.md) therefore passes for this isolated 200-player workload.
+
+All 720 ten-second intervals met the separate movement, casting and arrival minimums. All ten scheduled sieges appeared, alternating Rookhaven and Alderwick. The 201st player was refused. There were 2,822,140 cast requests, 2,822,070 observed casts by their owners, 43,737 travel requests after setup, no jump requests, no deaths and no revivals. This run exercised ordinary journeys and did not verify evasive jumps under repeated strikes. Keep the separate combat regression above. The total request volume exceeded both earlier attempts. The altered timing and different encounters prevent a claim that the server got faster.
+
+| Workload | Worst player p95 | Worst player p99 | Longest gap |
+| --- | ---: | ---: | ---: |
+| All | 104.2 ms | 108.1 ms | 123.8 ms |
+| Dispersed | 104.2 ms | 108.2 ms | 123.0 ms |
+| Crowd | 104.1 ms | 108.0 ms | 123.8 ms |
+
+All 200 clients received 72,000 updates each. The server recorded 14,400,200 delivery attempts, including the boundary frame. There were no skipped deliveries or unexpected disconnects. The clock held 100% over 144,001 steps. The application payload averaged 29.7 Mbit/s over loopback. This excludes the cost of a real encrypted Internet path.
+
+The server recorded 3,628 saves, including 1,542 progress writes. The longest progress write took 19.2 ms. There were no second writes, failed saves, critical alerts or warnings. The final save succeeded. All 200 original identities and all 200 complete records matched after the host reopened its private world. Deliberate slow storage belongs in the [separate experiment](public-0336.md).
+
+### Third run memory
+
+Again there were 1,440 observations. Resident memory rose from 170 to 326 MiB across the endpoints.
+
+| Minutes | Samples | RSS | Used heap | Allocated heap | External | Array buffers |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| 0–10 | 119 | 293.8 / 297.6 / 310.5 | 40.8 / 76.1 / 129.8 | 160.7 / 184.7 / 218.7 | 4.8 / 7.4 / 12.1 | 0.9 / 3.5 / 8.2 |
+| 10–20 | 120 | 303 / 304.7 / 308.2 | 43 / 75.1 / 133.3 | 167.1 / 185.8 / 220 | 4.9 / 7.7 / 11.9 | 1 / 3.8 / 8 |
+| 20–30 | 120 | 306.7 / 308 / 310.6 | 45.3 / 79.3 / 132.8 | 167.5 / 181.9 / 219.3 | 5.1 / 7.5 / 12.2 | 1.1 / 3.6 / 8.3 |
+| 30–40 | 120 | 312.7 / 314.2 / 320.3 | 41.8 / 79 / 130.4 | 167.6 / 183 / 218.7 | 4.8 / 7.8 / 12.5 | 0.9 / 3.9 / 8.6 |
+| 40–50 | 120 | 315.4 / 323.9 / 327.3 | 40.4 / 79 / 136.7 | 168.7 / 184.8 / 222.1 | 4.8 / 7.9 / 11.9 | 0.9 / 4 / 8 |
+| 50–60 | 120 | 323.7 / 325 / 328 | 50 / 76.9 / 137.8 | 165.7 / 182.7 / 219.9 | 4.9 / 7.7 / 12.4 | 1 / 3.8 / 8.5 |
+| 60–70 | 120 | 324.2 / 325.5 / 329.1 | 43.3 / 83.3 / 134.8 | 171.8 / 188.4 / 221 | 5.2 / 8 / 12.4 | 1.3 / 4.1 / 8.5 |
+| 70–80 | 120 | 324.2 / 325.8 / 330.6 | 42.4 / 81.2 / 132.5 | 168.5 / 182.8 / 223.3 | 5 / 7.7 / 13.8 | 1.1 / 3.8 / 9.8 |
+| 80–90 | 120 | 324.4 / 326 / 328.8 | 45.1 / 76.9 / 133.7 | 169.3 / 183.3 / 220.7 | 5.1 / 7.5 / 12 | 1.2 / 3.6 / 8.1 |
+| 90–100 | 120 | 325 / 326.3 / 333.2 | 45.2 / 75.3 / 129 | 164 / 185.5 / 221.7 | 4.8 / 7.7 / 13.7 | 0.9 / 3.7 / 9.7 |
+| 100–110 | 120 | 325 / 326.6 / 331.1 | 54.4 / 81.5 / 131.6 | 167.8 / 185.5 / 221.2 | 4.9 / 7.7 / 12.2 | 1 / 3.8 / 8.3 |
+| 110–120 | 121 | 325.4 / 326.9 / 332.3 | 47.7 / 82.1 / 137.7 | 168.9 / 186 / 223.1 | 4.9 / 8 / 13.1 | 1 / 4.1 / 9.1 |
+| Hour two | MiB/h | 1.6 / 1.7 | 7.5 / -1.4 | -3.5 / 3 | -0.4 / 0 | -0.4 / 0 |
+
+In hour two the resident median rose from 325.5 to 326.9 MiB. The estimated lower-decile used heap rose by 7.5 MiB/h while the median declined by 1.4 MiB/h. The ten-minute lower decile peaked at 54.4 MiB and fell to 47.7 MiB. Buffer and external medians had no estimated growth. This mixed signal and the [reconnect experiment](recovery-0336.md) support watching heap use in a longer run. They cannot rule out a slow leak.
+
+## Release decision
+
+Proceed to the [0.34 profiling work](../roadmap.md#034--rendering-and-mobile-performance) with these baselines. Keep admission at 200. No change to the server or game client was made between the three attempts. The passing run qualifies the revised mixed load on a single machine. It cannot certify 1,000 players, the live host, an Internet route or frame rates on a tablet.
+
+All three jobs used the guarded public workflow and standard runners under [GitHub's Actions billing rules](https://docs.github.com/en/billing/concepts/product-billing/github-actions). GitHub reported zero artifacts for each job and zero active cache bytes at the final check. No paid service, private runner or budget change was used. The included compute, traffic and storage allowance for a fresh hosted trial remains unverified. No load or deployment was sent to inspaired.tech.

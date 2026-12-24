@@ -30,11 +30,13 @@ Delivered the [input and responsiveness work](evidence/responsiveness-032.md), c
 | 0.33.3 | [Protect character choices](evidence/checkpoints-0333.md) and reproduce the [four-second interruption](evidence/endurance-0333.md) |
 | 0.33.4 | [Measure every receiver and detect long writes](evidence/delivery-0334.md) |
 | 0.33.5 | [Isolate rooms](evidence/isolation-0335.md) and [compare the complete persisted characters](evidence/endurance-0335.md) |
-| 0.33.6 | Verify public simulation during delayed writes, failed trades and sales, recovery after interruption, return after disconnection and memory behavior |
+| 0.33.6 | [Delayed writes](evidence/public-0336.md), [trade and sale recovery](evidence/economy-0336.md), [rollback and reconnects](evidence/recovery-0336.md), [two-hour results and memory](evidence/endurance-0336.md) |
 
 ### 0.33.6 acceptance and limits
 
-Read the [two-hour trials and memory measurements](evidence/endurance-0336.md) before deciding whether the candidate qualifies for rollout.
+**The isolated 200-player check passed on 24 December 2026 UTC.** The [first two trials](evidence/endurance-0336.md) missed arrivals during combat. After updating the simulated travellers, the [third trial](evidence/endurance-0336.md#third-run-passed-all-720-intervals) met all 720 activity intervals, restored all 200 complete characters and had a 123.8 ms maximum delivery gap. The gameplay and server builds were the same in all three trials.
+
+Start 0.34.0 profiling with the current 200-player cap. Keep live rollout separate. Verify hosting allowances first. Carry the [785.1 ms gap in a separate rehearsal](evidence/public-0336.md) into the next investigation and monitor the lower range of used heap over a longer session. Physical tablet verification remains open.
 
 1. [DD-075](requirements/DD-075-progress.md) must keep progress private until publication. Test one slow file and a complete storage failure separately. Require one committed result, exact balances, no stale overwrite and no replayed purchase. A sustained inability to save must stop the affected room safely.
 2. With disposable accounts test a competing market purchase, staged trade, reward, full disk, process exit, recovery from a verified backup and rollback using a matching prior program and save. Check a synchronized return of disconnected players. Do not mix deliberate disconnects with the normal endurance tally.

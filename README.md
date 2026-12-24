@@ -8,7 +8,7 @@ Velthrain is a dark fantasy action RPG for the browser, Android and iOS. Explore
 
 The public world can keep simulating for up to four more steps while a reward is being saved. If several players are online and one file is unusually slow, the server can write the same captured data to a second file. Only one can replace the last save. If storage remains unavailable, the room pauses and retries before showing the reward. A movement update or a brief animation alone does not confirm a purchase.
 
-See the [roadmap](vault/roadmap.md), [public delay test](vault/evidence/public-0336.md), [trade recovery](vault/evidence/economy-0336.md), [rollback rehearsal](vault/evidence/recovery-0336.md) and [two-hour trials](vault/evidence/endurance-0336.md). The public admission limit remains 200.
+See the [roadmap](vault/roadmap.md), [public delay test](vault/evidence/public-0336.md), [trade recovery](vault/evidence/economy-0336.md), [rollback rehearsal](vault/evidence/recovery-0336.md) and [two-hour trials](vault/evidence/endurance-0336.md). The [final isolated test](vault/evidence/endurance-0336.md#third-run-passed-all-720-intervals) passed all 720 intervals and restored all 200 complete characters. The first two trials missed town arrivals. The public admission limit remains 200.
 
 ## Saving while other rooms play · 0.33.5
 

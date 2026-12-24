@@ -76,4 +76,4 @@ All 53 scripts listed in `npm run test:browser` passed against this build after 
 
 The tablet menu test reported 8–21 ms to the next frame over eight taps. The local spell pose began before confirmation on all 30 taps with 0, 80 and 150 ms of added round-trip delay. The browser cache test reused a module, fetched the next release and replaced a changed atlas. These desktop and emulated touch results cannot replace physical Redmi Pad SE, iPad or phone measurements.
 
-The subsequent test-only changes, including the travel timing regression, passed 1,120 automated checks with all 188 Vaultbench examples. The gameplay and client source remained unchanged.
+The subsequent test-only changes, including the travel timing regression, passed 1,120 automated checks with all 188 Vaultbench examples. The gameplay and client source remained unchanged. After the [travel and casting regressions](endurance-0336.md), all 1,124 automated checks passed on the revision used for the successful two-hour run.
