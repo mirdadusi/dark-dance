@@ -2,6 +2,24 @@ import { threatened } from '../src/world/vigil.js'
 import { VILLAGES, WAYPOINTS } from '../src/world/places.js'
 import { workload } from '../tools/realm-endurance.mjs'
 import { SPELLS } from '../src/core/sim.js'
+import { persistArena } from '../src/core/arena.js'
+import { isDeepStrictEqual } from 'node:util'
+
+// Keep private character records on the disposable host. Account identity
+// matters too: a correct set of heroes under the wrong keys is not recovery.
+export function captureProgress(room) {
+  const expected = new Map()
+  for (const [hash, entry] of room.accounts) {
+    const hero = room.world.players[entry.hero.id]
+    if (hero) expected.set(hash, JSON.parse(JSON.stringify(persistArena(hero))))
+  }
+  return restored => {
+    let matches = 0
+    for (const [hash, hero] of expected)
+      if (isDeepStrictEqual(hero, restored.accounts.get(hash)?.hero)) matches++
+    return matches
+  }
+}
 
 const travelGroups = 12
 

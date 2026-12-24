@@ -12,6 +12,31 @@ const status = { available: true, online: 1, capacity: 200 }
 const sample = (metrics, at, online = 1) => metrics.sample({ ...status, online }, at)
 
 export const opsSteps = {
+  'an operator watching a party update while the Vale saves a reward'(c) {
+    c.clock = 6000
+    c.metrics = realmMetrics('vale', () => c.clock)
+    c.metrics.beginTick(4000)
+    c.metrics.tick(1, 5, 0)
+  },
+  'the asynchronous reward flush completes after four seconds'(c) {
+    c.metrics.save('vale', 'progress', 4010, true, {
+      gameplay: true, bytes: 420000, start: 0, captured: 4, written: 6, flushed: 4006,
+    })
+    c.metrics.beginTick(4050)
+    c.metrics.tick(1, 55, 5)
+    c.latest = sample(c.metrics, c.clock)
+  },
+  'the dashboard reports a delayed reward without charging that wait to the host update'(c) {
+    const report = readiness(c.latest, c.clock)
+    assert.ok(report.ready && report.warnings.includes('progress-delay'))
+    assert.ok(!report.warnings.includes('save-stall'))
+    assert.deepEqual(c.latest.progress, { count: 1, p95: 4010, p99: 4010, max: 4010 })
+    assert.equal(c.latest.slowestProgress.flushMs, 4000)
+    assert.equal(c.latest.slowestSave, undefined)
+    assert.equal(c.latest.worstStall.gapMs, 100)
+    assert.equal(c.latest.worstStall.outsideBarrierMs, 0)
+    assert.equal(c.latest.worstStall.updateBarrierMs, 0)
+  },
   'a successful four-second reward save followed by a hundred fast commits'(c) {
     c.clock = 6000
     c.metrics = realmMetrics('vale', () => c.clock)

@@ -224,3 +224,26 @@ test('in-flight background capture isolates live drops and a queued reward super
   assert.equal(await stale, false)
   assert.deepEqual(store.realm().accounts.get(key(0)).drops, [])
 })
+
+test('async gameplay captures a paged roster before returning and respects an offline transaction', async t => {
+  const { store, room, first, path, save } = setup(t)
+  const { id } = chooseCharacter(room, key(0), { action: 'enter', slot: 0 }, 200, save)
+  const current = room.world.players[id]
+  current.gold = 432
+  const dormant = room.accounts.get(key(2))
+  const initial = dormant.hero.gold
+  const pending = store.commitProgress(room)
+  current.gold = 543
+  assert.equal(await pending, true)
+  const restored = store.realm()
+  assert.equal(restored.accounts.get(key(0)).hero.gold, 432)
+  assert.equal(restored.accounts.get(key(0)).bench[0].hero.name, first.bench[0].hero.name)
+  assert.equal(restored.accounts.get(key(2)).hero.gold, initial)
+  dormant.hero.gold += 75
+  save({ ...room })
+  const expected = JSON.parse(readFileSync(path))
+  assert.equal(await store.commitProgress(room), true)
+  const actual = JSON.parse(readFileSync(path))
+  assert.deepEqual({ ...actual, savedAt: 0 }, { ...expected, savedAt: 0 })
+  assert.equal(store.realm().accounts.get(key(2)).hero.gold, initial + 75)
+})

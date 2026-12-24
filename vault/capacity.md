@@ -11,6 +11,8 @@ Use a development checkout with Node 22 or later. These tools listen only on loo
 
 ## Local endurance
 
+From 0.33.5 the [restore check](design/realm-endurance.md#what-fails-the-run) requires matching account-bound character data and matching identities. Older report pairs lack this field. Check the original revision for their historical verdict. The [isolation tests](evidence/isolation-0335.md) also measure the asynchronous progress writer separately from blocking transactions.
+
 Run these commands from the game checkout. Use a quiet computer with its normal Node and WebSocket dependencies. The fixture starts a new loopback listener and isolated temporary save directory. It requires no live accounts or server credentials. Choose one run at a time. For a short check of both workload transitions, use a full minute.
 
 ```bash

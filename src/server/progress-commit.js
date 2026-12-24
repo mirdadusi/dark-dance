@@ -39,14 +39,11 @@ export function appendProgress(batch, changes) {
   return batch
 }
 
-export function commitProgress(room, events, checkpoint) {
-  if (room.blockedProgress) return false
-  if (!hasCharacterChoice(events) && !events.some(requiresSave)) return true
-  room.progressId = randomUUID()
-  if (checkpoint(room)) return true
-  // There is at most one unpublished result. Freeze the matching world too.
-  // Never run gameplay a second time in order to retry storage.
-  room.blockedProgress = events
+export function progressPending(room) {
+  return !!(room.savingProgress || room.blockedProgress)
+}
+
+export function discardCommands(room) {
   for (const peer of room.members) {
     peer.input = {}
     peer.actions.length = 0
@@ -54,12 +51,45 @@ export function commitProgress(room, events, checkpoint) {
     peer.pendingJump = false
     peer.lastInput = 0
   }
+}
+
+// A synchronous result is useful to offline callers. A Promise never permits
+// publication in the current tick. Its completion owns exactly one batch.
+function attempt(room, events, checkpoint, settled) {
+  const result = checkpoint(room)
+  if (result === true) {
+    room.blockedProgress = null
+    return true
+  }
+  if (result && typeof result.then === 'function') {
+    const pending = room.savingProgress = { started: performance.now(), steps: 0 }
+    const finish = (ok, error) => {
+      if (room.savingProgress !== pending) return // superseded by shutdown
+      room.savingProgress = null
+      room.blockedProgress = ok ? null : events
+      if (!ok) discardCommands(room)
+      settled(ok ? events : null, error, pending)
+    }
+    pending.done = Promise.resolve(result).then(
+      published => finish(published === true),
+      error => finish(false, error),
+    )
+  } else {
+    room.blockedProgress = events
+    discardCommands(room)
+  }
   return false
 }
 
-export function retryProgress(room, checkpoint) {
+export function commitProgress(room, events, checkpoint, settled) {
+  if (progressPending(room)) return false
+  if (!hasCharacterChoice(events) && !events.some(requiresSave)) return true
+  room.progressId = randomUUID()
+  return attempt(room, events, checkpoint, settled)
+}
+
+export function retryProgress(room, checkpoint, settled) {
   const events = room.blockedProgress
-  if (!events || !checkpoint(room)) return null
-  room.blockedProgress = null
-  return events
+  if (!events || room.savingProgress) return null
+  return attempt(room, events, checkpoint, settled) ? events : null
 }

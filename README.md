@@ -4,7 +4,13 @@ Velthrain is a dark fantasy action RPG for the browser, Android and iOS. Explore
 
 **[Play online](https://relax.inspaired.tech/velthrain/)** · [Download version 0.31.0](https://github.com/mirdadusi/velthrain/releases/tag/v0.31.0) · [Privacy policy](https://relax.inspaired.tech/velthrain/privacy.html) · [Controls](#controls) · [Hosting](#host-online) · [Licenses and credits](#licenses-and-credits)
 
-## Realm delivery · 0.33.4 candidate
+## Saving while other rooms play · 0.33.5 candidate
+
+The host can now save a quest reward, upgrade or talent choice while other rooms keep playing. The room that earned the reward waits for the save to finish. A long wait displays a pause notice. If the disk write fails, the server retries the same result and discards buffered actions. After confirmation, signing back in restores the saved progress.
+
+The [development guide](vault/design/progress-commit.md#isolate-the-room-during-a-gameplay-write) covers recovery and remaining synchronous transactions. The [test record](vault/evidence/isolation-0335.md) separates local checks from the public service. The live limit remains 200.
+
+## Realm delivery · 0.33.4
 
 The server prepares enemy details when a player can see them. On compact connections, earning gold or upgrading armor sends the changed fields with your normal movement and combat update. A reconnection still restores the whole character. The [comparison](vault/evidence/owner-0334.md) found 7.13% less traffic in a simulated crowd and 0.26% less across twelve destinations.
 

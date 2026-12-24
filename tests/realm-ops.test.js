@@ -64,6 +64,40 @@ test('one synchronous second warns even if the operation falls out of the percen
   }
 })
 
+test('Asynchronous saves keep their own failures, peaks, rotation and reset', () => {
+  let at = 10000
+  const ops = realmMetrics('vale', () => at)
+  const trace = { start: 10, captured: 13, written: 16, bytes: 800, gameplay: true, extra: 'private' }
+  ops.save('vale', 'progress', 1000, false, trace)
+  ops.save('party', 'background', 1100, true)
+  ops.save('party', 'barrier', 12, true, trace)
+  const first = ops.sample(realm)
+  assert.equal(first.failed, true)
+  assert.equal(first.failures, 1)
+  assert.equal(first.barrier.count, 1)
+  assert.equal(first.background.count, 1)
+  assert.equal(first.progress.count, 1)
+  assert.equal(first.slowestSave.totalMs, 12)
+  assert.deepEqual(first.slowestProgress, {
+    at, ok: false, gameplay: true, bytes: 800, totalMs: 1000,
+    captureMs: 3, writeMs: 3, flushMs: 994, publishMs: 0,
+  })
+  assert.deepEqual(readiness(first, at).warnings, ['save-errors', 'progress-delay'])
+  at += 1000
+  ops.save('vale', 'progress', 999.9, true, trace)
+  const next = ops.sample(realm)
+  assert.equal(next.saveAgeMs, 0)
+  assert.equal(next.failed, false)
+  assert.equal(next.progress.max, 999.9)
+  assert.deepEqual(next.slowestProgress, first.slowestProgress)
+  assert.deepEqual(readiness(next, at).warnings, [])
+  at += 300000
+  assert.equal(ops.sample(realm).slowestProgress, undefined)
+  ops.save('vale', 'progress', 100, true, trace)
+  ops.resetStalls()
+  assert.equal(ops.sample(realm).slowestProgress, undefined)
+})
+
 test('Failed save phases include only the elapsed work and reset after admission', () => {
   let at = 10000
   const ops = realmMetrics('vale', () => at)
@@ -206,6 +240,9 @@ test('Dashboard accepts earlier snapshots and restricts a retained interval to k
   ops.tick(1, 100, 50)
   ops.sample(realm)
   const raw = { ...ops.sample(realm), ...host }
+  const { progress, ...older } = raw
+  await write(older)
+  assert.doesNotMatch(dashboard(readDashboard(dir)), /Progress save/)
   await write(raw)
   const report = readDashboard(dir)
   assert.deepEqual(report.warnings, [])
@@ -222,6 +259,17 @@ test('Dashboard accepts earlier snapshots and restricts a retained interval to k
   }
   await write({ ...raw, slowestSave: save })
   assert.match(dashboard(readDashboard(dir)), /Gameplay save.*59 ms.*17292 bytes[\s\S]*flush 45 ms/)
+  await write({ ...raw, slowestProgress: save })
+  assert.match(dashboard(readDashboard(dir)), /Progress save[\s\S]*Slowest asynchronous checkpoint[\s\S]*flush 45 ms/)
+  for (const invalid of [
+    { ...older, slowestProgress: save }, { ...raw, progress: { ...progress, path: 'private' } },
+    { ...raw, slowestProgress: { ...save, gameplay: false } },
+    { ...raw, slowestProgress: { ...save, name: 'private' } },
+    { ...raw, slowestProgress: { ...save, at: raw.at + 1 } },
+  ]) {
+    await write(invalid)
+    assert.throws(() => readDashboard(dir))
+  }
   for (const slowestSave of [
     null, { ...save, path: 'private' }, { ...save, flushMs: -1 }, { ...save, at: raw.at + 1 },
     { ...save, ok: 1 }, { ...save, bytes: 72.5 }, { ...save, gameplay: 'private' }, { ...save, writeMs: undefined },

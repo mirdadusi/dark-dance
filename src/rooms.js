@@ -1,6 +1,9 @@
 // One process hosts persistent worlds. The simulation only sees online mages.
 // The invitation code identifies a world. A private key identifies one mage.
-import { appendProgress, commitProgress, retryProgress, pauseNotice, SAVE_MS, writeCheckpoint } from './server/progress-commit.js'
+import {
+  appendProgress, commitProgress, discardCommands, pauseNotice, progressPending,
+  retryProgress, SAVE_MS, writeCheckpoint,
+} from './server/progress-commit.js'
 import { deliveryDue, realmClock, STEP_MS } from './server/realm-clock.js'
 import { expeditionAt } from './expeditions/regions.js'
 import { publicScope } from './server/region-stream.js'
@@ -110,7 +113,7 @@ function checkDuel(room, peer, input) {
   }
 }
 
-function tick(room, now, steps, deadline, checkpoint, ops) {
+function tick(room, now, steps, ops) {
   const start = ops?.simulation ? performance.now() : 0
   const inputs = Object.create(null)
   let events
@@ -129,10 +132,10 @@ function tick(room, now, steps, deadline, checkpoint, ops) {
   }
   // Keep the reward checkpoint out of both room timings.
   ops?.simulation?.(performance.now() - start)
-  if (!commitProgress(room, events, checkpoint)) {
-    for (const { ws } of room.members) notice(ws, pauseNotice)
-    return
-  }
+  return events
+}
+
+function deliver(room, events, steps, deadline, ops) {
   checkTrades(room)
   const shared = room.world.publicRealm
   // Keep the 20 Hz simulation clock during rush hour. Combine every pair
@@ -143,6 +146,11 @@ function tick(room, now, steps, deadline, checkpoint, ops) {
     return
   }
   broadcast(room, events, ops)
+}
+
+function withoutPrivateEvents(events, id) {
+  return events.filter(e => e.id !== id ||
+    !(privateEvent.has(e.type) || e.type === 'level' || e.type === 'travel'))
 }
 
 function broadcast(room, events, ops) {
@@ -197,11 +205,11 @@ function broadcast(room, events, ops) {
 
 export function attachRooms(
   httpServer,
-  { dataDir, hostKey, getOrigin, published, trustProxy = false, capacity = REALM_SIZE, ops } = {},
+  { dataDir, hostKey, getOrigin, published, trustProxy = false, capacity = REALM_SIZE, ops, store } = {},
 ) {
   if (!Number.isInteger(capacity) || capacity < 1 || capacity > REALM_SIZE)
     throw new RangeError('VELTHRAIN_REALM_SIZE must be an integer between 1 and ' + REALM_SIZE)
-  const store = partyStore(dataDir)
+  store ??= partyStore(dataDir)
   const inbox = reviewInbox(store.directory)
   const rooms = new Map(),
     attempts = new Map()
@@ -235,21 +243,21 @@ export function attachRooms(
   function saved(room) {
     if (room.failed) for (const { ws } of room.members) notice(ws, 'Server progress saved.')
     room.failed = false
-    if (!room.members.size && !room.world.publicRealm) rooms.delete(room.code)
+    if (!room.members.size && !room.world.publicRealm && !room.departures) rooms.delete(room.code)
     return true
   }
   // Transactions, admission, final disconnect and shutdown are barriers.
   // Never publish a success acknowledgement before the commit reaches disk.
-  function checkpoint(room, save = store.save) {
+  function checkpoint(room) {
     // The last public account can be deleted. Replace the old checkpoint
     // with an empty roster so that restarting cannot resurrect it.
     if (!room.accounts.size && !room.world.publicRealm) {
       room.nextSave = Date.now() + SAVE_MS
       return false
     }
-    const trace = ops ? { start: performance.now(), gameplay: save === store.saveProgress } : undefined
+    const trace = ops ? { start: performance.now(), gameplay: false } : undefined
     try {
-      writeCheckpoint(room, save, trace)
+      writeCheckpoint(room, store.save, trace)
     } catch (error) {
       ops?.save(room.code, 'barrier', performance.now() - trace.start, false, trace)
       return saveFailed(room, error)
@@ -258,9 +266,47 @@ export function attachRooms(
     return saved(room)
   }
 
-  // Only gameplay can reuse offline records. Social, market and roster
-  // transactions always use the general checkpoint, including staged rooms.
-  const saveProgress = room => checkpoint(room, store.saveProgress)
+  // Neither a slow disk nor an attempted retry can suspend the host loop.
+  // Only the room whose result is unpublished must wait for this Promise.
+  function publishProgress(room, events, steps, deadline) {
+    let trace
+    const write = () => {
+      if (ops) trace = { start: performance.now(), gameplay: true }
+      return store.commitProgress(room, trace)
+    }
+    const settled = (committed, error, pending) => {
+      ops?.save(room.code, 'progress', performance.now() - trace.start, !!committed, trace)
+      room.nextSave = Date.now() + SAVE_MS
+      if (!committed) {
+        saveFailed(room, error ?? Error('Gameplay write superseded'))
+        if (!pending.paused) for (const { ws } of room.members) notice(ws, pauseNotice)
+        return
+      }
+      if (pending.paused && !room.failed)
+        for (const { ws } of room.members) notice(ws, 'Server progress saved.')
+      saved(room)
+      if (room.departures) {
+        for (const id of room.departures) {
+          if (room === realm) presence(room, id)
+          committed = withoutPrivateEvents(committed, id)
+        }
+        room.departures = null
+        if (!room.members.size) return backgroundSave(room)
+        room.nextSave = Date.now() + 150
+      }
+      if (!room.members.size) return
+      if (!steps || pending.paused) {
+        checkTrades(room)
+        broadcast(room, committed, ops)
+      } else {
+        room.debt = pending.steps
+        deliver(room, committed, steps, deadline, ops)
+      }
+      for (const resume of pending.deferred ?? []) resume()
+    }
+    if (!events) retryProgress(room, write, settled)
+    else if (commitProgress(room, events, write, settled)) deliver(room, events, steps, deadline, ops)
+  }
   const scheduled = new WeakMap()
   function backgroundSave(room) {
     room.nextSave = Date.now() + SAVE_MS
@@ -300,7 +346,7 @@ export function attachRooms(
     if (!realmEnabled || !peer.safeOrigin) return reject(ws, 'Join the Ashen Vale on inspaired.tech.')
     if (restoreFailed) return reject(ws, 'The shared world could not be opened. Try again later.')
     openRealm()
-    if (realm.blockedProgress) return reject(ws, pauseNotice, 'saving')
+    if (progressPending(realm)) return reject(ws, pauseNotice, 'saving')
     const accountOnly = ['delete', 'issueRecovery', 'resetPassword'].includes(data.action)
     if (!accountOnly && data.stream !== 2 && realm.members.size >= 64)
       return reject(ws, 'Refresh the game to join a busy realm.')
@@ -314,7 +360,7 @@ export function attachRooms(
     }
     if (ws.readyState !== WebSocket.OPEN) return
     const fail = (message) =>
-      peer.room ? sendPeer(peer, { type: 'socialError', message }) : reject(ws, message)
+      peer.room ? sendPeer(peer, { type: 'socialError', message }) : reject(ws, message, result.reason)
     if (result.error) return fail(result.error)
     const { hash } = result
     if (result.recovery) {
@@ -382,7 +428,7 @@ export function attachRooms(
   function resumeCitizen(peer, data) {
     const { ws } = peer
     if (!realmEnabled || !peer.safeOrigin || !realm) return reject(ws, 'Sign in again.')
-    if (realm.blockedProgress) return reject(ws, pauseNotice, 'saving')
+    if (progressPending(realm)) return reject(ws, pauseNotice, 'saving')
     const ticket = returns.take(data.ticket)
     if (ticket?.busy) return reject(ws, 'Sign in again.', 'inUse')
     const account = ticket && realm.accounts.get(ticket.hash)
@@ -429,7 +475,7 @@ export function attachRooms(
 
     if (code && room.invite && data.token == null && data.invite !== room.invite)
       return reject(ws, 'Open the full invitation link from a friend to join this private world.')
-    if (room.blockedProgress) return reject(ws, pauseNotice, 'saving')
+    if (progressPending(room)) return reject(ws, pauseNotice, 'saving')
     const result = enterParty(room, data, room.members.size >= PARTY_SIZE)
     if (result.error) return reject(ws, result.error, result.reason)
     const { id, hash, token } = result
@@ -529,12 +575,30 @@ export function attachRooms(
         return reject(ws, 'Invalid JSON.')
       }
       if (peer.authorizing) return reject(ws, 'Sign in once.')
-      if (peer.room?.blockedProgress) {
+      const room = peer.room
+      const pending = room?.savingProgress
+      if (room?.blockedProgress || pending?.paused) {
         if (data?.type !== 'input' && ++changes === 1) notice(ws, pauseNotice)
         return
       }
+      if (pending && data?.type !== 'input') {
+        // Keep short menu interactions in arrival order. Never run one
+        // against a hero whose reward is still waiting for storage.
+        const counts = pending.counts ??= new Map()
+        const count = counts.get(peer) ?? 0
+        if (count >= 8) return notice(ws, pauseNotice)
+        counts.set(peer, count + 1)
+        const deferred = pending.deferred ??= []
+        deferred.push(() => {
+          if (peer.room === room && ws.readyState === WebSocket.OPEN) handle(data)
+        })
+        return
+      }
+      handle(data)
+    })
+    function handle(data) {
       if (peer.choice) {
-        if (realm.blockedProgress) return reject(ws, pauseNotice, 'saving')
+        if (progressPending(realm)) return reject(ws, pauseNotice, 'saving')
         if (data?.type !== 'character' || ++changes > 5) return reject(ws, 'Choose one character at a time.')
         const choice = peer.choice
         if (choice.stream !== 2 && realm.members.size >= 64)
@@ -600,7 +664,7 @@ export function attachRooms(
         if (++changes > 6) return notice(ws, 'Slow down before another clan change.')
         notice(ws, commitClan(peer.room, peer.id, data, checkpoint))
       } else reject(ws, 'Unexpected party message.')
-    })
+    }
     ws.on('close', (code) => {
       clearTimeout(deadline)
       clearTimeout(peer.choiceTimeout)
@@ -613,18 +677,14 @@ export function attachRooms(
       depart(room, peer.id, peer.hash)
       // A new connection or character using the same account receives a
       // complete welcome. Do not send it the last session's reward popups.
-      if (room.pending)
-        room.pending = room.pending.filter(e => e.id !== peer.id ||
-          !(privateEvent.has(e.type) || e.type === 'level' || e.type === 'travel'))
+      if (room.pending) room.pending = withoutPrivateEvents(room.pending, peer.id)
       if (!room.members.size) {
         room.pending = null
         room.pendingSteps = 0
       }
-      if (room.blockedProgress) {
-        if (room === realm) {
-          room.departures ??= new Set()
-          room.departures.add(peer.id)
-        }
+      if (progressPending(room)) {
+        room.departures ??= new Set()
+        room.departures.add(peer.id)
         room.nextSave = Math.min(room.nextSave, Date.now() + 150)
         return
       }
@@ -648,19 +708,18 @@ export function attachRooms(
     ops?.beginTick?.(start)
     const now = Date.now()
     for (const room of rooms.values()) {
-      if (room.blockedProgress) {
+      if (progressPending(room)) {
         if (room === realm) room.at = now
-        if (now >= room.nextSave) {
-          const events = retryProgress(room, saveProgress)
-          if (events && room.departures) {
-            for (const id of room.departures) presence(room, id)
-            room.departures = null
+        const pending = room.savingProgress
+        if (pending) {
+          if (!pending.paused && performance.now() - pending.started >= 300) {
+            pending.paused = true
+            pending.deferred = pending.counts = null
+            discardCommands(room)
+            if (!room.blockedProgress) for (const { ws } of room.members) notice(ws, pauseNotice)
           }
-          if (events) {
-            checkTrades(room)
-            if (room.members.size) broadcast(room, events, ops)
-          }
-        }
+          if (!pending.paused) pending.steps = Math.min(steps + pending.steps, 4)
+        } else if (now >= room.nextSave) publishProgress(room)
         continue
       }
       if (room === realm) {
@@ -680,8 +739,13 @@ export function attachRooms(
         }
         room.at = now
       }
-      if (room.members.size) tick(room, now, steps, deadline, saveProgress, ops)
-      if (!room.blockedProgress && now >= room.nextSave) {
+      if (room.members.size) {
+        const due = steps + (room.debt || 0)
+        const batch = Math.min(4, due)
+        room.debt = due - batch
+        publishProgress(room, tick(room, now, batch, ops), batch, deadline)
+      }
+      if (!progressPending(room) && now >= room.nextSave) {
         if (room.members.size) backgroundSave(room)
         else checkpoint(room)
       }
@@ -696,7 +760,7 @@ export function attachRooms(
   let nextPrune = 0,
     reviewFailed = false
   function review() {
-    if (!realm || realm.blockedProgress) return
+    if (!realm || progressPending(realm)) return
     try {
       if (Date.now() >= nextPrune) {
         nextPrune = Date.now() + 60_000
@@ -772,6 +836,7 @@ export function attachRooms(
       // Snapshot online mages together. A delayed close callback must not
       // overwrite a checkpoint restored by the next server process.
       for (const peer of room.members) peer.room = null
+      room.savingProgress = null
       if (room.accounts.size) checkpoint(room)
     }
     for (const ws of server.clients) ws.terminate()

@@ -6,6 +6,52 @@ import { rifts, tickRifts } from '../src/expeditions/rifts/rifts.js'
 import { rosterPages } from '../src/server/roster-pages.js'
 
 export const progressSteps = {
+  'two rooms and an unfinished reward write in the first'(c) {
+    c.peer = { input: {}, actions: [] }
+    c.first = { members: new Set([c.peer]) }
+    c.reward = [{ type: 'gold', id: 'mage' }]
+    c.pending = Promise.withResolvers()
+    c.published = []
+    c.settle = (events) => { if (events) c.published.push(events) }
+    assert.equal(commitProgress(c.first, c.reward, () => c.pending.promise, c.settle), false)
+    c.id = c.first.progressId
+    assert.ok(c.id && c.first.savingProgress)
+    assert.equal(commitProgress(c.first, c.reward, () => assert.fail('overlapping save')), false)
+  },
+  async 'another room earns gold before the first write finishes'(c) {
+    const second = { members: new Set() }
+    c.other = [{ type: 'gold', id: 'neighbour' }]
+    assert.equal(commitProgress(second, c.other, async () => true, c.settle), false)
+    await second.savingProgress.done
+    assert.deepEqual(c.published, [c.other])
+    assert.ok(c.first.savingProgress)
+    c.pending.resolve(true)
+    await c.first.savingProgress.done
+  },
+  'the second room publishes independently and the first confirms its reward once after storage succeeds'(c) {
+    assert.deepEqual(c.published, [c.other, c.reward])
+    assert.equal(c.published[1], c.reward)
+    assert.ok(!c.first.savingProgress && !c.first.blockedProgress)
+    assert.equal(retryProgress(c.first, () => assert.fail('already saved')), null)
+  },
+  async 'the first write fails and the pending reward is saved again'(c) {
+    c.peer.actions.push('potion')
+    c.peer.pendingCast = 1
+    c.pending.reject(Error('write failed'))
+    await c.first.savingProgress.done
+    assert.deepEqual(c.published, [])
+    assert.equal(c.first.blockedProgress, c.reward)
+    assert.equal(retryProgress(c.first, async () => true, c.settle), null)
+    assert.equal(retryProgress(c.first, () => assert.fail('parallel retry')), null)
+    await c.first.savingProgress.done
+  },
+  'no buffered command or duplicate reward survives the retry'(c) {
+    assert.deepEqual(c.peer.actions, [])
+    assert.equal(c.peer.pendingCast, undefined)
+    assert.deepEqual(c.published, [c.reward])
+    assert.equal(c.first.progressId, c.id)
+    assert.ok(!c.first.savingProgress && !c.first.blockedProgress)
+  },
   'a room whose next reward must reach disk'(c) {
     c.room = { nextSave: 0 }
     c.now = 5000

@@ -20,6 +20,7 @@ const actions = {
   'save-errors': 'Check recent save errors for all rooms.',
   'save-latency': 'Inspect synchronous inventory and reward commits.',
   'save-stall': 'Compare the slowest synchronous save and flush with the peak update interval.',
+  'progress-delay': 'Inspect the asynchronous reward checkpoint and affected room delivery times.',
   'tick-budget': 'Compare update work with the 50 ms budget.',
   clock: 'Inspect the simulation clock and host pressure.',
   'loop-delay': 'Check blocking work and host contention.',
@@ -30,7 +31,7 @@ const actions = {
 
 // Accept only the fixed aggregate shape. Do not echo arbitrary JSON or
 // filesystem errors to an operator terminal, even for malformed reports.
-const shape = {
+const { progress: progressShape, ...shape } = {
   ...realmMetrics('').sample({ available: true, online: 0, capacity: 0 }),
   cpuPct: 0, rssMiB: 0, loopP99Ms: 0, freeMiB: null,
 }
@@ -49,17 +50,24 @@ export function readDashboard(directory) {
   try {
     const file = fstatSync(fd)
     if (!file.isFile() || file.size > 8192 || file.mode & 0o077) throw Error()
-    const { worstStall, slowestSave, ...sample } = JSON.parse(readFileSync(fd, 'utf8'))
+    const { worstStall, slowestSave, progress, slowestProgress, ...sample } = JSON.parse(readFileSync(fd, 'utf8'))
     if (sample.schema !== 1 || !matches(sample, shape)) throw Error()
+    // Earlier hosts did not report separate asynchronous gameplay writes.
+    if (progress !== undefined) {
+      if (!matches(progress, progressShape) || !Number.isSafeInteger(progress.count)) throw Error()
+      sample.progress = progress
+    }
     if (worstStall !== undefined) {
       if (!matches(worstStall, stallShape) && !matches(worstStall, timedStall)) throw Error()
       if (worstStall.at > sample.at) throw Error()
       sample.worstStall = worstStall
     }
-    if (slowestSave !== undefined) {
-      if (!matches(slowestSave, saveShape) || !Number.isSafeInteger(slowestSave.bytes) ||
-        !Number.isSafeInteger(slowestSave.at) || slowestSave.at > sample.at) throw Error()
-      sample.slowestSave = slowestSave
+    for (const [key, save] of Object.entries({ slowestSave, slowestProgress })) {
+      if (save === undefined) continue
+      if (!matches(save, saveShape) || !Number.isSafeInteger(save.bytes) ||
+        !Number.isSafeInteger(save.at) || save.at > sample.at) throw Error()
+      if (key === 'slowestProgress' && (!progress || !save.gameplay)) throw Error()
+      sample[key] = save
     }
     return { ...sample, ...readiness(sample) }
   } finally {
@@ -71,7 +79,13 @@ export function dashboard(s) {
   const level = s.ready ? (s.warnings.length ? 'WARNING' : 'READY') : 'NOT READY'
   const times = v => [v.count, v.p95, v.p99, v.max].map(n => String(n).padStart(9)).join('')
   const peak = s.worstStall
-  const save = s.slowestSave
+  const phases = (save, type) => save ? [
+    'Slowest ' + type + ' checkpoint    ' + new Date(save.at).toISOString(),
+    '  ' + (save.gameplay ? 'Gameplay' : 'General') + ' save    ' + save.totalMs + ' ms    ' +
+      save.bytes + ' bytes    ' + (save.ok ? 'committed' : 'FAILED'),
+    '  Capture ' + save.captureMs + ' ms    write ' + save.writeMs + ' ms    flush ' +
+      save.flushMs + ' ms    publish ' + save.publishMs + ' ms',
+  ] : []
   return [
     'Velthrain    ' + level + '    ' + new Date(s.at).toISOString(),
     'Public realm    ' + s.online + '/' + s.capacity + ' players    window ' + s.elapsedMs + ' ms',
@@ -79,6 +93,7 @@ export function dashboard(s) {
     'Work (ms)           count      p95      p99      max',
     'Update          ' + times(s.tick),
     'Save barrier    ' + times(s.barrier),
+    ...(s.progress ? ['Progress save   ' + times(s.progress)] : []),
     'Background save ' + times(s.background),
     'Last realm save    ' + (s.saveAgeMs == null ? 'none this run' : s.saveAgeMs + ' ms ago') +
       '    failed attempts ' + s.failures,
@@ -87,13 +102,8 @@ export function dashboard(s) {
     'Process    ' + s.cpuPct + '% CPU    ' + s.rssMiB + ' MiB RSS    loop p99 ' + s.loopP99Ms + ' ms',
     'Disk free    ' + (s.freeMiB == null ? 'unknown' : s.freeMiB + ' MiB'),
     ...[...s.critical, ...s.warnings].map(name => '  ' + name + '    ' + actions[name]),
-    ...(save ? [
-      'Slowest synchronous checkpoint    ' + new Date(save.at).toISOString(),
-      '  ' + (save.gameplay ? 'Gameplay' : 'General') + ' save    ' + save.totalMs + ' ms    ' +
-        save.bytes + ' bytes    ' + (save.ok ? 'committed' : 'FAILED'),
-      '  Capture ' + save.captureMs + ' ms    write ' + save.writeMs + ' ms    flush ' +
-        save.flushMs + ' ms    publish ' + save.publishMs + ' ms',
-    ] : []),
+    ...phases(s.slowestSave, 'synchronous'),
+    ...phases(s.slowestProgress, 'asynchronous'),
     ...(peak ? [
       'Recent peak    ' + peak.gapMs + ' ms    ' + new Date(peak.at).toISOString() +
         '    steps ' + peak.steps + '    late ' + peak.lateMs + ' ms',

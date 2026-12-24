@@ -17,6 +17,7 @@ import {
   statSync,
   writeFileSync,
 } from 'node:fs'
+import { open, unlink } from 'node:fs/promises'
 import { homedir } from 'node:os'
 import { join as pathJoin, resolve, sep } from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -114,7 +115,7 @@ function archive(room, background = false, pages) {
     reports: room.reports?.length ? room.reports : undefined,
     snapshot,
   }
-  // Small synchronous rosters have no cached byte segments. Encode the
+  // Small immediate checkpoints have no cached byte segments. Encode the
   // document once, without an intermediate string per mage and a join.
   if (!background && !paged) return JSON.stringify({ ...header, roster: rows })
   const prefix = JSON.stringify(header).slice(0, -1) + ',"roster":['
@@ -255,8 +256,72 @@ export function partyStore(
   const validate = room => check(CODE.test(room.code) || (room.code === PUBLIC_CODE && room.world.publicRealm))
   const writer = checkpointWriter(room => archive(room, true), destination, committed, abandoned)
   const pages = rosterPages()
+  const gameplay = new Map()
+  function capture(room, trace) {
+    const json = archive(room, false, room.code === PUBLIC_CODE ? pages : undefined)
+    const bytes = Buffer.byteLength(json)
+    if (trace) {
+      trace.bytes = bytes
+      trace.captured = performance.now()
+    }
+    checkSaveSize(bytes, maxBytes(room.code))
+    return json
+  }
+
+  // Gameplay captures the exact frame now. Unlike a periodic movement
+  // snapshot, it cannot coalesce with a later request or wait for another
+  // room's flush. A transaction can supersede it even from a staged copy.
+  async function commitProgress(room, trace) {
+    validate(room)
+    const { code } = room
+    if (gameplay.has(code))
+      throw Object.assign(Error('Gameplay checkpoint already pending.'), { code: 'CHECKPOINT_IN_FLIGHT' })
+    writer.supersede(code)
+    const file = destination(code)
+    const stage = file + '.' + randomBytes(8).toString('hex') + '.pending'
+    const current = () => gameplay.get(code) === stage
+    gameplay.set(code, stage)
+    let owned = false
+    try {
+      if (code === PUBLIC_CODE && room.accounts.size < PAGE_THRESHOLD) pages.clear()
+      const json = capture(room, trace)
+      if (abandoned.length)
+        await Promise.all(abandoned.splice(0).map(path => unlink(path).catch(() => {})))
+      if (!current()) return false
+      const handle = await open(stage, 'wx', 0o600)
+      owned = true
+      try {
+        if (!current()) return false
+        await handle.writeFile(json)
+        if (trace) trace.written = performance.now()
+        if (!current()) return false
+        await handle.sync()
+        if (trace) trace.flushed = performance.now()
+      } finally {
+        await handle.close()
+      }
+      // Never yield between the ownership check and publication. Keep the
+      // original staging boundary, including refusal of a blocked .tmp path.
+      if (!current()) return false
+      const temp = file + '.tmp'
+      renameSync(stage, temp)
+      owned = false
+      renameSync(temp, file)
+      committed(code)
+      return true
+    } catch (error) {
+      if (!current()) return false
+      if (code === PUBLIC_CODE) pages.clear()
+      throw error
+    } finally {
+      if (owned) await unlink(stage).catch(() => {})
+      if (current()) gameplay.delete(code)
+    }
+  }
+
   function publish(room, gameplayOnly, trace) {
     validate(room)
+    gameplay.delete(room.code)
     writer.supersede(room.code)
     const file = destination(room.code)
     const temp = file + '.tmp'
@@ -265,13 +330,7 @@ export function partyStore(
     // present a staged copy. Invalidate before encoding and after rollback.
     if (shared && (!gameplayOnly || room.accounts.size < PAGE_THRESHOLD)) pages.clear()
     try {
-      const json = archive(room, false, shared ? pages : undefined)
-      const bytes = Buffer.byteLength(json)
-      if (trace) {
-        trace.bytes = bytes
-        trace.captured = performance.now()
-      }
-      checkSaveSize(bytes, maxBytes(room.code))
+      const json = capture(room, trace)
       // Separate the flush from the write without changing their order.
       // Never publish after a failed write, flush or close.
       const fd = openStage(temp)
@@ -292,11 +351,13 @@ export function partyStore(
   }
   return {
     directory: dir,
+    commitProgress,
     // Reserving a routine checkpoint may coalesce with a waiting request.
     // The returned promise resolves true after publication and false if
     // superseded by a transaction. Failures reject so the host can retry.
     schedule(room, { gameplayOnly = false } = {}) {
       validate(room)
+      if (gameplay.has(room.code)) return Promise.resolve(false)
       // The async writer always captures its own state and never populates
       // the synchronous cache. Only known movement saves may retain it.
       if (!gameplayOnly && room.code === PUBLIC_CODE) pages.clear()

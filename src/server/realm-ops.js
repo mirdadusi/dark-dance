@@ -1,5 +1,5 @@
 // Aggregate server measurements only. No account, room, message or socket
-// identifiers enter the snapshot. One current window and one recent peak.
+// identifiers enter the snapshot. One current window and bounded recent peaks.
 import { monitorEventLoopDelay } from 'node:perf_hooks'
 import { rename, rm, statfs, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
@@ -145,8 +145,8 @@ function timings() {
 }
 
 export function realmMetrics(publicCode, now = Date.now) {
-  const tick = timings(), barrier = timings(), background = timings()
-  const stalls = stallHistory(now), saves = saveHistory(now)
+  const tick = timings(), barrier = timings(), background = timings(), progress = timings()
+  const stalls = stallHistory(now), saves = saveHistory(now), rewards = saveHistory(now)
   let steps = 0, lateMs = 0, attempts = 0, skipped = 0, peakBytes = 0
   let disconnects = 0, abnormal = 0, reconnects = 0, failures = 0
   let previous, activeSince, lastSaved, failed = false
@@ -154,6 +154,7 @@ export function realmMetrics(publicCode, now = Date.now) {
     resetStalls() {
       stalls.reset()
       saves.reset()
+      rewards.reset()
     },
     beginTick: stalls.begin,
     simulation: stalls.simulation,
@@ -166,11 +167,14 @@ export function realmMetrics(publicCode, now = Date.now) {
     },
     save(code, kind, ms, ok, trace) {
       if (kind === 'barrier') {
+        barrier.add(ms)
         stalls.barrier(ms)
         if (trace) saves.add(ms, ok, trace)
-      }
-      const series = kind === 'background' ? background : barrier
-      series.add(ms)
+      } else if (kind === 'progress') {
+        // A single asynchronous save can overlap many unrelated ticks.
+        progress.add(ms)
+        if (trace) rewards.add(ms, ok, trace)
+      } else background.add(ms)
       if (!ok) failures++
       if (code !== publicCode) return
       failed = !ok
@@ -196,7 +200,7 @@ export function realmMetrics(publicCode, now = Date.now) {
         schema: 1, at, elapsedMs, stopped: false, available, online, capacity,
         steps, tick: tick.drain(), lateMs: round(lateMs),
         speedPct: elapsedMs ? round(100 * steps * STEP_MS / elapsedMs) : 0,
-        barrier: barrier.drain(), background: background.drain(), failed, failures,
+        barrier: barrier.drain(), background: background.drain(), progress: progress.drain(), failed, failures,
         saveAgeMs: lastSaved == null ? null : Math.max(0, at - lastSaved),
         unsavedMs: online ? Math.max(0, at - Math.max(activeSince, lastSaved ?? 0)) : 0,
         attempts, skipped, peakBytes, disconnects, abnormal, reconnects,
@@ -205,6 +209,8 @@ export function realmMetrics(publicCode, now = Date.now) {
       if (worst) report.worstStall = worst
       const slowest = saves.worst(at)
       if (slowest) report.slowestSave = slowest
+      const progressPeak = rewards.worst(at)
+      if (progressPeak) report.slowestProgress = progressPeak
       previous = at
       steps = lateMs = attempts = skipped = peakBytes = 0
       disconnects = abnormal = reconnects = failures = 0
@@ -228,6 +234,7 @@ export function readiness(s, now = Date.now()) {
   if (s.failures) warnings.push('save-errors')
   if (s.barrier.p95 >= STEP_MS) warnings.push('save-latency')
   if (s.barrier.max >= 1000) warnings.push('save-stall')
+  if (s.progress?.max >= 1000) warnings.push('progress-delay')
   if (s.tick.p95 >= .8 * STEP_MS || s.lateMs >= STEP_MS) warnings.push('tick-budget')
   if (s.elapsedMs >= 4000 && (s.speedPct < 99 || s.speedPct > 101)) warnings.push('clock')
   if (s.loopP99Ms >= 70) warnings.push('loop-delay')

@@ -99,6 +99,7 @@ function writeJobSummary(row, restored, issues) {
       number(row.clockPercent) + '% world speed · ' + number(row.unexpected) + ' unexpected disconnects',
     '', good + ' of ' + number(activity.expected) + ' activity windows passed · ' +
       siegeReport(row).seen.length + ' attacks observed · ' + number(restored?.matchingHeroes) + ' matching heroes after reload',
+    '', number(restored?.matchingProgress) + ' characters with matching progress',
     '', '| Update gaps (ms) | Worst player p95 | Worst player p99 | Longest gap |', '| --- | ---: | ---: | ---: |',
   ]
   for (const [label, phase] of [['Overall', row.delivery], ['Travel', row.distributed], ['Crowd', row.crowd]])
@@ -108,6 +109,12 @@ function writeJobSummary(row, restored, issues) {
   if (save)
     lines.push('', 'Longest synchronous save took ' + number(save.totalMs) +
       ' ms, including ' + number(save.flushMs) + ' ms in the disk flush.')
+  const progress = row.serverHealth?.slowestProgress
+  if (progress)
+    lines.push('', number(row.serverHealth.progressSaves) + ' asynchronous gameplay saves. Longest attempt took ' +
+      number(progress.totalMs) + ' ms, including capture ' + number(progress.captureMs) + ' ms, write ' +
+      number(progress.writeMs) + ' ms, flush ' + number(progress.flushMs) + ' ms and publish ' +
+      number(progress.publishMs) + ' ms.')
   if (issues.length) lines.push('', 'Failed checks — ' + issues.join(', '))
   appendFileSync(process.env.GITHUB_STEP_SUMMARY, lines.join('\n') + '\n')
 }
@@ -141,6 +148,7 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
       console.log('Worst server stall ended at ms', row.serverHealth.worstStall.at - Date.parse(row.startedAt))
     console.log('Final checkpoint saved', restored?.finalSave === true)
     console.log('Matching restored heroes', restored?.matchingHeroes)
+    console.log('Matching character progress', restored?.matchingProgress)
     if (summary) writeJobSummary(row, restored, issues)
     if (issues.length) {
       console.log('Missed', issues.join(', '))
@@ -159,7 +167,7 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
         console.log('Host', health.steps, 'steps,', health.saves, 'saves,', health.failures, 'failed,',
           health.skipped, 'skipped, warnings', health.warnings ?? [], 'critical', health.critical)
       console.log('Final checkpoint saved', data[i+1]?.finalSave === true,
-        'matching restored heroes', data[i+1]?.matchingHeroes)
+        'matching restored heroes', data[i+1]?.matchingHeroes, 'matching progress', data[i+1]?.matchingProgress)
       console.log(count, issues.length ? 'Missed ' + issues.join(', ') : 'Passed the independent stage')
       if (issues.length) process.exitCode = 1
     }

@@ -28,9 +28,16 @@ The independent encrypted test must verify one fresh population, one run ID, a s
 
 The [zero additional cost policy](../workflow.md#zero-additional-cost) applies to all trials. Use the existing machine by default. Hosted CI must skip jobs before runner allocation unless visibility is explicitly public. A two-machine benchmark requires verified coverage for its resource use. If coverage is unknown, record the missing evidence and continue locally.
 
+The final reload must also match each active character's persisted fields against the authoritative character just before shutdown, under the same account. Losing even a single balance or upgrade fails the run. Keep character data local to the disposable host and publish only the number of matches.
+
 ## Acceptance criteria
 
 ```gherkin
+Scenario: A rollback can keep every character ID
+  Given an independent encrypted run with 200 players and a matching restart
+  When one restored hero loses an upgrade but keeps the same ID
+  Then the independent trial fails recovery even if every player received all updates
+
 Scenario: Refuse a false positive based on socket count
   Given a one-minute 1000-player result
   When the world advances only 55 seconds

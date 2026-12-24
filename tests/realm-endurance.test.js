@@ -137,7 +137,7 @@ function result(count = 2, seconds = 60) {
 }
 
 function restore(count) {
-  return { runId: 'original', online: count, capacity: count, restored: count, matchingHeroes: count, finalSave: true }
+  return { runId: 'original', online: count, capacity: count, restored: count, matchingHeroes: count, matchingProgress: count, finalSave: true }
 }
 
 test('dispersed frames cannot cover a failed crowd, a missed travel or a degraded server', () => {
@@ -193,6 +193,8 @@ test('no full endurance claim on a smoke run, mismatched reload, or incomplete c
   const restored = restore(2)
   assert.deepEqual(soakReport(row, restored), { issues: [], endurance: false })
   assert.ok(soakReport(row, { ...restored, matchingHeroes: 1 }).issues.includes('restore'))
+  assert.ok(soakReport(row, { ...restored, matchingProgress: undefined }).issues.includes('restore'))
+  assert.ok(soakReport(row, { ...restored, matchingProgress: 1 }).issues.includes('restore'))
   assert.ok(soakReport(row, { ...restored, capacity: undefined }).issues.includes('restore'))
   assert.ok(soakReport(row, { ...restored, finalSave: false }).issues.includes('restore'))
   assert.ok(soakReport(row, { ...restored, runId: 'unrelated' }).issues.includes('restore'))
@@ -277,6 +279,10 @@ test('the Actions summary shows strict results without echoing private records',
   row.runId = end.runId = 'private-run'
   row.serverHealth.warnings = ['private-note']
   row.serverHealth.slowestSave = { totalMs: 4376.4, flushMs: 4373.5, notes: 'private' }
+  row.serverHealth.progressSaves = 85
+  row.serverHealth.slowestProgress = {
+    totalMs: 1200, captureMs: 2, writeMs: 3, flushMs: 1194, publishMs: 1, path: 'private',
+  }
   const inspect = (records, expected) => {
     writeFileSync(path, '')
     const run = spawnSync(process.execPath, [script, '--soak', '--require-endurance', '--job-summary'], {
@@ -293,6 +299,7 @@ test('the Actions summary shows strict results without echoing private records',
   assert.match(passed, /720 of 720/)
   assert.match(passed, /10 attacks/)
   assert.match(passed, /4376.4 ms.*4373.5 ms/)
+  assert.match(passed, /85 asynchronous gameplay saves.*1200 ms.*2 ms.*3 ms.*1194 ms.*1 ms/)
   assert.match(passed, /Crowd \| 100 \| 100 \| 100/)
   row.activity[3].cast = 189
   row.delivery.worstGapMs = 'private-value'
@@ -327,4 +334,15 @@ test('a transient save failure remains visible after a successful window', () =>
   assert.deepEqual(summary.worstStall, sample.worstStall)
   assert.deepEqual(summary.slowestSave, sample.slowestSave)
   assert.equal(summary.worstLoopP99Ms, 22.1)
+  const slowestProgress = { at: 12000, totalMs: 1800, flushMs: 1780 }
+  health.add({ ...sample, progress: { count: 5, max: 1800 }, slowestProgress }, [], [], 220)
+  health.add({ ...sample, progress: latency, slowestProgress: { totalMs: 14 } }, [], [], 220)
+  const latest = health.report()
+  assert.equal(latest.saves, 14)
+  assert.equal(latest.progressSaves, 6)
+  assert.equal(latest.longestProgressMs, 1800)
+  assert.deepEqual(latest.slowestProgress, slowestProgress)
+  assert.deepEqual(latest.slowestSave, sample.slowestSave)
+  assert.equal(latest.longestBarrierMs, 14)
+  assert.equal(latest.longestBackgroundMs, 14)
 })

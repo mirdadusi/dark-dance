@@ -5,7 +5,22 @@ import { controlChannel } from '../src/net/control-channel.js'
 import { acceptInput, inputForStep } from '../src/server/realm-input.js'
 import { WAYPOINTS } from '../src/world/places.js'
 import { approach, positionStatus } from '../tools/realm-endurance.mjs'
-import { defend, observeSiege, rallyStart, readDefender, routeFor } from './realm-route.mjs'
+import { captureProgress, defend, observeSiege, rallyStart, readDefender, routeFor } from './realm-route.mjs'
+
+test('shutdown comparison catches a lost nested upgrade, stale balances and a swapped account', () => {
+  const world = createWorld()
+  const a = join(world, 'a', 'Lara'), b = join(world, 'b', 'Mara')
+  const accounts = new Map([['one', { hero: a }], ['two', { hero: b }]])
+  const matches = captureProgress({ world, accounts })
+  const reloaded = { accounts: new Map(JSON.parse(JSON.stringify([...accounts]))) }
+  a.forged.armor[0]++
+  assert.equal(matches(reloaded), 2)
+  reloaded.accounts.get('one').hero.forged.armor[0]++
+  assert.equal(matches(reloaded), 1)
+  reloaded.accounts.get('two').hero.gold--
+  assert.equal(matches(reloaded), 0)
+  assert.equal(matches({ accounts: new Map([['two', { hero: a }], ['one', { hero: b }]]) }), 0)
+})
 
 test('a defender uses area spells on a real attack and leaves travel in control of departures', () => {
   const c = { index: 0, combat: 0, cd: [0, 0, 0], mp: 60, hp: 40, maxHp: 100, potions: 1, potionCd: 0 }

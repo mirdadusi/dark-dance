@@ -45,12 +45,19 @@ The [collector](../../src/server/realm-ops.js) samples five-second windows betwe
 | Clock | Number of fixed 50 ms steps divided by elapsed wall time, expressed as a percentage of the nominal 20 Hz. Catch-up steps count separately. |
 | Update | Duration of a host update, including any catch-up work, across active rooms. Maximum lateness measures overrun relative to the next deadline. |
 | Save barrier | Elapsed time at the [synchronous checkpoint](../../src/server/party-store.js) for operations such as trades. |
+| Progress save | Elapsed time to complete an asynchronous [gameplay checkpoint](progress-commit.md). Affected players may wait for publication while other rooms continue advancing. |
 | Background save | Elapsed time through completion of a [scheduled save](../../src/server/checkpoint-writer.js), including queued work. Superseded jobs do not count as errors. |
 | Save age | Time since the last successful public commit in this process. Idle periods can be long. Only active time without success counts toward overdue status. |
 | Delivery | Skipped sends out of attempted deliveries and the largest sampled WebSocket output queue in bytes. This cannot measure latency at the player’s screen. |
 | Departures | In-game closes, with codes 1006, 1011 and 1013 counted separately. Resumed sessions count successful ticket returns. |
 | Process | CPU time as a percentage of one core, resident memory and observed p99 event-loop delay at a 20 ms sampling period. |
 | Disk | MiB available to the process on the data volume. |
+
+### Compare reward latency with host work
+
+The collector counts a completed asynchronous gameplay checkpoint once in `progress`. Its elapsed time can overlap many updates. Exclude that duration from `barrier`, `background` and both synchronous subtotals of `worstStall`. CPU work actually performed inside an update still contributes to the measured update time. The longest asynchronous attempt has its own `slowestProgress` record with the [same phase fields](#find-the-cost-of-a-synchronous-save) and expiry as synchronous saves. In that record `flushMs` spans the wait for the file handle to finish syncing, including worker scheduling and the delay before the callback runs. A failure still increments the global failure count. Only a successful public write can clear a public failure. The dashboard reads older files that have neither progress field.
+
+The [endurance aggregate](../../tools/realm-endurance.mjs) includes completed progress attempts in the total save count and reports `progressSaves`, `longestProgressMs` and the slowest attempt separately. Compare the receiver gaps with the clock and the duration of a delayed save before assigning a cause. Summaries contain only fixed labels and numeric timings.
 
 ### Investigate a pause after recovery
 
@@ -65,7 +72,7 @@ The collector uses the same [monotonic timestamps as the room loop](../../src/ro
 | `outsideMs` | Time from the previous completion to this update's start. This includes the normal timer wait, incoming requests and any delay before the host ran the next update. |
 | `updateMs` | Elapsed time inside the host update across rooms. This and `outsideMs` add up to `gapMs` within rounding. |
 | `simulationMs` | Time consuming inputs and advancing combat, movement and world state. Includes all fixed steps executed in the measured callback across active public and private rooms. |
-| `broadcastMs` | Time gathering events, projecting the scene, encoding packets and submitting them to WebSockets across those rooms. Includes a broadcast after a successful retry. Delivery over the network, asynchronous compression and rendering happen separately. |
+| `broadcastMs` | Time gathering events, projecting the scene, encoding packets and submitting them to WebSockets inside this update. A broadcast in a later asynchronous save callback occurs between updates and can contribute to `outsideMs`. Delivery over the network, asynchronous compression and rendering happen separately. |
 | `outsideBarrierMs`, `updateBarrierMs` | Time already included in the respective part during synchronous checkpoint attempts, including failed attempts. A background save can run concurrently, so its completion time is excluded from both subtotals. |
 | `steps`, `lateMs` | Fixed simulation steps and overrun relative to the next deadline for that same callback. The [clock](../../src/server/realm-clock.js) can discard long backlogs. A recovered deadline can show zero overrun after a long pause. |
 
@@ -84,6 +91,7 @@ These are initial operator thresholds. They do not automatically restart the hos
 | Critical | Data volume unavailable or less than 128 MiB free | Restore headroom for the next checkpoint. Preserve worlds, recovery data and current backups. |
 | Warning | Less than 1 GiB free, a failed save of any kind or barrier p95 at least 50 ms | Inspect volume growth and synchronous commits. A private party save cannot clear a failed public commit. |
 | Warning | `save-stall` when the current synchronous maximum reaches 1,000 ms | Inspect [save phases](#find-the-cost-of-a-synchronous-save) and compare the latest completion time with the receiver peak. A lone long commit can leave p95 unchanged. Successful saves keep the host ready. The warning clears on rotation. |
+| Warning | `progress-delay` when the current asynchronous gameplay maximum reaches 1,000 ms | Compare the affected room's delivery timing with the slowest progress save. The warning clears on rotation. A completed slow write alone keeps the service ready. |
 | Warning | Update p95 at least 40 ms, overrun at least 50 ms, or clock outside 99–101% over at least four seconds | Compare update work, commits and delivery pressure before adjusting the player cap. |
 | Warning | CPU at least 85% of one core or raw loop p99 at least 70 ms | Compare with persistent load and process contention. |
 | Warning | Any skipped delivery or three abnormal departures in a window | Check queue size, bandwidth, session recovery and player-side measurements. |
@@ -92,7 +100,7 @@ These are initial operator thresholds. They do not automatically restart the hos
 
 The only output file is `realm-ops.json` in the private data directory. Each write stages a mode 0600 file beside it, then renames it. One write can be active at a time. Shutdown publishes a final stopped marker. A crashed process leaves its last sample, which the reader marks stale after 15 seconds. The collector logs a write failure and retries on a later interval. Existing samples can remain apparently healthy until the stale deadline.
 
-The collector never writes names, room codes, account keys, addresses, messages, uploaded diagnostics or individual packets. Only the current snapshot and its single recent peak go to disk. The reader rejects unexpected fields, non-private permissions, symlinks and oversized files. It opens no game checkpoint and requires no public route. Keep the report out of player exports and public assets.
+The collector never writes names, room codes, account keys, addresses, messages, uploaded diagnostics or individual packets. Only the current snapshot and its bounded recent peaks go to disk. The reader rejects unexpected fields, non-private permissions, symlinks and oversized files. It opens no game checkpoint and requires no public route. Keep the report out of player exports and public assets.
 
 ## Verification
 
@@ -103,6 +111,8 @@ The local 0.33 run passed six operator checks and two Vaultbench examples. A rea
 The local run with peak reporting passed ten operator checks and three Vaultbench examples. The loopback test counted a start for each measured host update. The deterministic checks exercise a long update, an overdue short update, suspension with a reset deadline, a gap spanning a sampling boundary, peak expiry and rejection of extra fields. These examples use synthetic timings. They do not measure the production host.
 
 The [isolated load harness](../../tests/realm-capacity.mjs) can call `resetStalls()` between callbacks after admission. This clears peaks, the previous completion and any unassigned checkpoint time. Drain the warm-up counters with `sample()` separately. Normal server sampling preserves peaks across windows.
+
+The asynchronous [operator example](../../tests/ops-steps.js) completes a four-second flush during a short interval between two recorded callbacks in a synthetic trace. The collector reports a 4,010 ms progress attempt and a 100 ms callback interval, with zero synchronous save time in either part of that interval. Its original failure showed the progress completion being counted as a blocking barrier. Seven DD-076 examples and 38 focused operator, endurance and survey tests passed after separating the measurements. The synthetic timing verifies attribution. Use [the workload procedure](../capacity.md#local-endurance) for actual player delivery.
 
 ### Find the cost of a synchronous save
 

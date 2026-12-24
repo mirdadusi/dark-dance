@@ -108,6 +108,10 @@ The [previous endurance test](../../vault/evidence/endurance-0332.md) identified
 
 We reduced the amount of data sent after rewards and the work the host does for unseen enemies. [Individual delivery checks](../../vault/evidence/delivery-0334.md) now detect a stalled player even if the group average looks healthy. This addresses server delivery. The Redmi Pad SE still needs a physical retest. No new Play bundle is required for these changes.
 
+### Saving progress · 0.33.5 candidate
+
+A slow reward save in one party previously delayed every room. [The new tests](../../vault/evidence/isolation-0335.md) hold one room's disk flush while another plays and saves. This is a server change. The public deployment and physical tablet retest remain separate checks.
+
 ### Tester follow-up for the hosted version
 
 1. Select **Low**, **100%** resolution, **Automatic** shadows and adaptive resolution. Leave the new controls on **Automatic**. Fully close Velthrain and reopen it online. Keep the existing installation and saved data. Check for game 0.33.3 and web revision `B-V8SN8I`. Turn past the trees and braziers near Sanctuary, then fight an enemy of your level. Note the in-game time and weather if spots appear.

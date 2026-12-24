@@ -12,6 +12,8 @@ An operator can check the running server over a private terminal, even when the 
 
 Flag one synchronous save of at least one second in the current window even when the p95 stays low. A successful slow write keeps the service ready. A background operation of the same duration must not trigger the synchronous stall warning. Clear the alert in the next healthy window, retaining the existing private peak history.
 
+Measure asynchronous [gameplay checkpoints](DD-075-progress.md) at completion separately from synchronous barriers and periodic background writes. Count each attempt once, including failures, and retain its slowest phase breakdown for the existing five-minute history. Warn after an asynchronous attempt of at least one second. Its elapsed wait must never be charged as time blocking an update. Older private reports without these fields remain readable.
+
 ## Acceptance criteria
 
 ```gherkin
@@ -34,6 +36,11 @@ Scenario: One long save among many quick ones
   Given a successful four-second reward save followed by a hundred fast commits
   When the operator checks that window and a later window with only a slow background write
   Then only the first window warns of a blocking save and the latest world stays available
+
+Scenario: A slow asynchronous reward save leaves the host free to update another room
+  Given an operator watching a party update while the Vale saves a reward
+  When the asynchronous reward flush completes after four seconds
+  Then the dashboard reports a delayed reward without charging that wait to the host update
 
 Scenario: A damaged save stays protected on startup
   Given an unreadable public world in a private game directory

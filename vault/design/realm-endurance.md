@@ -49,6 +49,8 @@ The percentile uses the sample at zero-based index `floor(sample count × percen
 
 ## What fails the run
 
+From 0.33.5 the disposable host compares the active roster immediately before shutdown with the reopened file. Match each account's complete persisted hero in its JSON representation, including level, XP, gold, inventory, talents, equipment and quest fields. Use the same arena rule as the save format. A matching roster size or hero ID cannot detect an earlier balance. Keep the comparison in memory on the fixture. The extra capture runs after measurement. Old reports without this count remain historical observations and cannot certify the stronger restore check.
+
 * Every receiver must average at least eight updates per second with p95 below 200 ms, both overall and in each workload. An interruption lasting a second or longer fails the run. A single slow receiver cannot pass on the pooled value.
 * Simulation speed must stay between 99% and 101% over the full run. Every account must receive world chat. All intended sockets must remain connected. At least 27 control samples and four transmitted input packets per player per second on average keep a slow generator from qualifying.
 * [Realm operations](../../src/server/realm-ops.js) supplies the five-second health samples. Preserve the union of critical alerts and warnings, active simulation steps, checkpoint attempts, skipped deliveries, queue peaks and the worst sampled latencies. A critical alert, failed checkpoint, skipped delivery or missing activity from the server fails the run. Report warnings separately so an operator can inspect headroom.

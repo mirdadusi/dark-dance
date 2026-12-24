@@ -22,7 +22,7 @@ import { readState } from '../src/net/stream.js'
 import { PUBLIC_CODE, REALM_SIZE } from '../src/server/citizens.js'
 import { intervalMs, readiness, realmMetrics } from '../src/server/realm-ops.js'
 import { partyStore } from '../src/server/party-store.js'
-import { defend, observeSiege, rallyStart, readDefender, routeFor } from './realm-route.mjs'
+import { captureProgress, defend, observeSiege, rallyStart, readDefender, routeFor } from './realm-route.mjs'
 
 const capacity = Number(process.env.VELTHRAIN_REALM_SIZE ?? process.env.DARK_DANCE_REALM_SIZE ?? REALM_SIZE)
 assert.ok(Number.isInteger(capacity) && capacity >= 2 && capacity <= REALM_SIZE)
@@ -35,8 +35,11 @@ async function serve(dataDir, tls) {
   const proxy = tls ? await (await import('./loopback-proxy.mjs')).loopbackProxy(dataDir, backend) : null
   const host = proxy?.host ?? backend
   const ops = process.argv.includes('--soak') ? realmMetrics(PUBLIC_CODE) : null
+  const store = partyStore(dataDir)
+  let liveRoom
   const stop = attachRooms(http, {
     ops,
+    store: { ...store, realm: () => (liveRoom = store.realm()) },
     dataDir,
     capacity,
     trustProxy: true,
@@ -98,6 +101,7 @@ async function serve(dataDir, tls) {
     }
     const report = { ...http.realmStatus(), peakMiB: Math.round(max / 1048576) }
     const pending = ops?.sample(report)
+    const matches = ops && captureProgress(liveRoom)
     stop()
     if (ops) {
       // An old but readable background save could contain every hero.
@@ -105,6 +109,7 @@ async function serve(dataDir, tls) {
       const final = ops.sample(http.realmStatus())
       report.finalSave = !pending.failed && !pending.failures && final.barrier.count === 1 && !final.failures
       report.finalSaveMs = final.barrier.max
+      report.matchingProgress = matches(partyStore(dataDir).realm())
     }
     http.close()
     await proxy?.close()
@@ -551,6 +556,7 @@ async function run(count, seconds, hz) {
     if (soak) {
       assert.equal(report.finalSave, true, 'Shutdown checkpoint failed')
       assert.equal(report.matchingHeroes, count)
+      assert.equal(report.matchingProgress, count, 'Restored hero progress differs from the final world')
     }
     assert.equal(report.online, count)
     assert.equal(restored.length, count)

@@ -40,6 +40,6 @@ export function independentStage(count) {
     mode: 'distributed', positioned: count, dead: 0, combat: 0, outOfRange: 0, awaitingTravel: 0,
     deaths: 0, revivals: 0, disengaged: 0, castRequests: count * 20, travelRequests: 0,
   })
-  const restart = { runId, capacity: count, online: count, restored: count, matchingHeroes: count, finalSave: true }
+  const restart = { runId, capacity: count, online: count, restored: count, matchingHeroes: count, matchingProgress: count, finalSave: true }
   return { measurement, restart }
 }

@@ -31,6 +31,9 @@ export const horizonSteps = {
   'the saved account count matches but one original hero is missing'(c) {
     c.restart.matchingHeroes--
   },
+  'one restored hero loses an upgrade but keeps the same ID'(c) {
+    c.restart.matchingProgress = 199
+  },
   'the independent trial fails recovery even if every player received all updates'(c) {
     assert.deepEqual(independentTrial(c.measurement, c.restart).issues, ['restore'])
   },
@@ -79,7 +82,7 @@ export const horizonSteps = {
   },
   'a measurement and a restored roster of 200 mages'(c) {
     c.measurement = { runId: 'first', count: 200 }
-    c.restored = { runId: 'first', online: 200, capacity: 200, restored: 200, matchingHeroes: 200, finalSave: true }
+    c.restored = { runId: 'first', online: 200, capacity: 200, restored: 200, matchingHeroes: 200, matchingProgress: 200, finalSave: true }
   },
   'the checkpoint belongs to a different measurement'(c) {
     c.restored.runId = 'second'

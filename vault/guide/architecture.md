@@ -92,9 +92,9 @@ Each client sees a limited number of other mages. The host groups viewers into s
 
 Consider a mage pressing the wrong wheel position twice, then solving the puzzle. The first two inputs can both produce a clue with no change to the puzzle. Those messages travel to the player without making everyone wait for a save. If a wrong answer resets an existing sequence, the room must save the reset. A talent selection can permanently change the mage without producing a message at all. The [simulation signals](../../src/core/progress.js) capture these distinctions. Keep the original objects when merging fixed steps. The [commit decision](../design/progress-commit.md#puzzle-clues-and-character-choices) happens before the next broadcast.
 
-During a save, the server can borrow the live world while it encodes the encounter. Once execution yields, combat can change that world. The [storage tests](../../tests/roster-progress.test.js) exercise that boundary. The [private dashboard](../design/realm-ops.md#find-the-cost-of-a-synchronous-save) separates preparation, writing, flushing and publication. A long flush can delay every player even when the network is healthy.
+During a save, the server can borrow the live world while it encodes the encounter. Once execution yields, combat can change that world. The [storage tests](../../tests/roster-progress.test.js) exercise that boundary. The [private dashboard](../design/realm-ops.md#find-the-cost-of-a-synchronous-save) separates preparation, writing, flushing and publication. A slow [gameplay save](../design/progress-commit.md#isolate-the-room-during-a-gameplay-write) delays the room that earned the reward. A long synchronous account transaction can still affect all rooms.
 
-## Repository review at 0.33.4
+## Repository review at 0.33.5
 
 [The generated map](source-map.md) inventories all application modules and styles, plus tests, tools, launchers and mobile sources. The generator parses JavaScript, checks literal local imports, lists exports and links directly importing tests. The following counts are reachability through imports in this revision. A dynamically loaded module counts once, regardless of how often the game uses it.
 

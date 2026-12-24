@@ -122,9 +122,9 @@ export function healthRollup() {
   const critical = new Set(), warnings = new Set()
   const summary = {
     elapsedMs: 0, longestWindowMs: 0,
-    windows: 0, steps: 0, saves: 0, failures: 0, deliveries: 0, skipped: 0, peakBytes: 0,
+    windows: 0, steps: 0, saves: 0, progressSaves: 0, failures: 0, deliveries: 0, skipped: 0, peakBytes: 0,
     worstLoopP99Ms: 0, loopPeakMs: 0, worstTickP95Ms: 0, worstLateMs: 0, longestBarrierMs: 0, longestBackgroundMs: 0,
-    longestUnsavedMs: 0, firstRssMiB: null, lastRssMiB: null,
+    longestProgressMs: 0, longestUnsavedMs: 0, firstRssMiB: null, lastRssMiB: null,
   }
   return {
     add(sample, errors, alerts, rssMiB) {
@@ -137,8 +137,12 @@ export function healthRollup() {
         summary.worstStall = sample.worstStall
       if (sample.slowestSave && (!summary.slowestSave || sample.slowestSave.totalMs > summary.slowestSave.totalMs))
         summary.slowestSave = sample.slowestSave
+      if (sample.slowestProgress && (!summary.slowestProgress || sample.slowestProgress.totalMs > summary.slowestProgress.totalMs))
+        summary.slowestProgress = sample.slowestProgress
       summary.steps += sample.steps
-      summary.saves += sample.background.count + sample.barrier.count
+      const progress = sample.progress?.count ?? 0
+      summary.progressSaves += progress
+      summary.saves += sample.background.count + sample.barrier.count + progress
       summary.failures += sample.failures
       summary.deliveries += sample.attempts
       summary.skipped += sample.skipped
@@ -148,6 +152,7 @@ export function healthRollup() {
       summary.worstTickP95Ms = Math.max(summary.worstTickP95Ms, sample.tick.p95)
       summary.worstLateMs = Math.max(summary.worstLateMs, sample.lateMs)
       summary.longestBarrierMs = Math.max(summary.longestBarrierMs, sample.barrier.max)
+      summary.longestProgressMs = Math.max(summary.longestProgressMs, sample.progress?.max ?? 0)
       summary.longestBackgroundMs = Math.max(summary.longestBackgroundMs, sample.background.max)
       summary.longestUnsavedMs = Math.max(summary.longestUnsavedMs, sample.unsavedMs)
       summary.firstRssMiB ??= rssMiB
@@ -289,6 +294,7 @@ export function enduranceShape(row, restored) {
 export function restoredRun(row, restored) {
   return typeof row.runId === 'string' && !!row.runId.trim() && row.runId === restored?.runId &&
     restored.finalSave === true && restored.matchingHeroes === row.count && restored.online === row.count &&
+    restored.matchingProgress === row.count &&
     restored.restored === row.count && tally(restored.capacity) && restored.capacity >= row.count && restored.capacity <= 1000
 }
 

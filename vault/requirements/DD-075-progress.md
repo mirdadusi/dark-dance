@@ -18,9 +18,21 @@ For online characters, a successful talent or mastery choice must survive the sa
 
 A synchronous write may take longer than the ordinary three-second save interval. Start the next routine save or failure retry interval only when the write finishes. A new reward, transaction, explicit shutdown or earlier departure deadline still takes priority. Never show uncommitted changes to hide the wait.
 
+Gameplay writes and disk flushes must leave the host free to advance other rooms, process sockets and monitor health. Hold the committing room's next simulation step and any publication until the captured result is durable. One operation per room may be in flight. Never accept a pending promise as proof of publication. A failed operation clears queued gameplay input, retains the exact batch and retries under the original ID. Shutdown must fence late callbacks. Explicit account and trade transactions retain their own commit boundary.
+
 ## Acceptance criteria
 
 ```gherkin
+Scenario: A reward is waiting for storage
+  Given two rooms and an unfinished reward write in the first
+  When another room earns gold before the first write finishes
+  Then the second room publishes independently and the first confirms its reward once after storage succeeds
+
+Scenario: Storage rejects an in-flight reward
+  Given two rooms and an unfinished reward write in the first
+  When the first write fails and the pending reward is saved again
+  Then no buffered command or duplicate reward survives the retry
+
 Scenario: Recover a blocked victory
   Given a rift victory and two unsuccessful saves
   When the host retries the frozen result and storage recovers
@@ -70,3 +82,11 @@ Scenario: Permanent character choices survive a failed save
 [Roster equivalence and failure checks](../../tests/roster-progress.test.js) · [Commit examples](../../tests/progress-steps.js) · [Puzzle feedback and character choices](../../tests/progress-signals.test.js) · [Two real clients](../../tests/rifts.test.js) · [Crash boundaries](../../tests/progress-crash.test.js) · [Resume attempts](../../tests/reconnect.test.js)
 
 [Two-hour Ubuntu run and blocking flush](../evidence/endurance-0333.md)
+
+[Separate rooms during an unfinished save](../../tests/progress-isolation.test.js) must prove another party can play and save while rewards remain private until publication. A retry, disconnect or shutdown must preserve a consumable change exactly once.
+
+## Gameplay checkpoint storage
+
+Capture the exact world and every character before returning control to play. A slow write for one room must allow a different room to save. Keep the prior file readable until the new bytes are written, flushed and closed successfully. A newer transaction or shutdown checkpoint wins even if an earlier write finishes later. Reject an overlapping gameplay commit for the same room and keep routine movement writes from replacing the unpublished result. Verify the [storage ordering and failure cases](../../tests/gameplay-storage.test.js).
+
+A [public reconnect](../../tests/progress-isolation.test.js) during an unfinished save must leave its return ticket usable exactly once after publication. A successful return shows the committed balance without replaying the old potion effect.
