@@ -102,3 +102,9 @@ The local release build used web revision `B-V8SN8I`. Run each check as `node te
 | 150 | 15.6 / 17.3 | 202.8 / 238.5 |
 
 The six expedition suites `othrys`, `dhoram`, `mireth`, `norrveil`, `avara` and `lethra` passed on desktop and simulated phone layouts. They covered quest progression, reloads, stations, dungeons and timed controls. Separate tests of the [server save decisions](../../tests/progress-signals.test.js) check the difference between unchanged feedback and a reset. All 16 browser suites passed. The release build also passed 1,066 automated checks including 177 Vaultbench examples. The [source map](../guide/source-map.md) covers 751 entries and the runtime scan found no unreachable modules or import cycles.
+
+## Hosted verification on 24 December 2026 at 10:59 UTC
+
+[Release source](https://github.com/mirdadusi/velthrain/commit/8fcfd1583c40f77cedc9a414aea2dd9903ca8b7b) was deployed with the realm idle. The protected backup verified before and after the change. The hosting build matched the tested index. Its 1,066 game tests, 21 Relax tests and 10 hosting checks passed. All 22 public files checked matched the local build byte for byte. Seven host modules matched their local checksums. The service reported ready with zero warnings, diagnostics available and a 200-player limit.
+
+A Czech touch browser using the Android 0.32.0 user agent loaded 0.33.2 (`CCR0Q1cN`) before deployment. Closing and reopening in the same profile loaded 0.33.3 (`B-V8SN8I`) with service worker control. Under the Android 0.31.0 user agent, a legacy solo save restored a level 10 mage with 11,458 of 22,973 XP and a wounded wraith with 133 of 266 HP on two successive entries. Diagnostic consent remained off and no report was submitted. No Play bundle changed. Physical tablet testing and a new two-hour observation on this version remain separate checks.

@@ -102,6 +102,8 @@ The server spends less time preparing nearby players for a crowded scene. [The p
 
 The [previous endurance test](../../vault/evidence/endurance-0332.md) identified a pause across all 200 clients. We reduced the work needed for online saves and removed redundant writes for repeated puzzle hints. Accepted talent and mastery choices now save immediately. The [test record](../../vault/evidence/checkpoints-0333.md) distinguishes server delays from tablet frame times. The Redmi Pad SE retest remains open.
 
+**Hosted verification on 24 December 2026 at 10:59 UTC.** A Czech tablet browser profile using the Android 0.32.0 user agent picked up `B-V8SN8I` on reopening. A second check with the 0.31.0 user agent preserved a level 10 solo save across two entries. See the [hosted checks](../../vault/evidence/checkpoints-0333.md#hosted-verification-on-24-december-2026-at-1059-utc). No new Google Play bundle was submitted.
+
 ### Tester follow-up for the hosted version
 
 1. Select **Low**, **100%** resolution, **Automatic** shadows and adaptive resolution. Leave the new controls on **Automatic**. Fully close Velthrain and reopen it online. Keep the existing installation and saved data. Check for game 0.33.3 and web revision `B-V8SN8I`. Turn past the trees and braziers near Sanctuary, then fight an enemy of your level. Note the in-game time and weather if spots appear.
