@@ -11,7 +11,7 @@ Use a development checkout with Node 22 or later. These tools listen only on loo
 
 ## Local endurance
 
-Compare new results with the [0.33.5 two-hour run](evidence/endurance-0335.md). From 0.33.5 the [restore check](design/realm-endurance.md#what-fails-the-run) requires matching account-bound character data and matching identities. Older report pairs lack this field. Check the original revision for their historical verdict. The [isolation tests](evidence/isolation-0335.md) also measure the asynchronous progress writer separately from blocking transactions.
+For 0.33.6 and later, use the [server memory series](design/realm-ops.md#read-the-endurance-memory-series). A 0.33.5 two-hour report cannot supply those observations. Exercise [one slow file](evidence/public-0336.md) separately and without real players. Compare delivery with the [0.33.5 two-hour run](evidence/endurance-0335.md). From 0.33.5 the [restore check](design/realm-endurance.md#what-fails-the-run) requires matching account-bound character data and matching identities. Older report pairs lack this field. Check the original revision for their historical verdict. The [isolation tests](evidence/isolation-0335.md) also measure the asynchronous progress writer separately from blocking transactions.
 
 Run these commands from the game checkout. Use a quiet computer with its normal Node and WebSocket dependencies. The fixture starts a new loopback listener and isolated temporary save directory. It requires no live accounts or server credentials. Choose one run at a time. For a short check of both workload transitions, use a full minute.
 

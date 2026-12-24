@@ -12,7 +12,8 @@ if (basename(process.argv[1] || '') === 'realm-capacity.mjs' && process.argv[2] 
   const original = prototype.sync
   const write = prototype.writeFile
   const copies = new WeakMap()
-  let armed = false, started = false, held, flushed = 0, same = false
+  const siege = process.env.VELTHRAIN_DELAY_AT_SIEGE === '1'
+  let armed = false, started = false, held, flushed = 0, same = false, origin
   prototype.writeFile = function (data, ...args) {
     if (armed && (typeof data === 'string' || Buffer.isBuffer(data))) copies.set(this, data)
     return write.call(this, data, ...args)
@@ -31,7 +32,7 @@ if (basename(process.argv[1] || '') === 'realm-capacity.mjs' && process.argv[2] 
     started = true
     held = data
     const start = performance.now()
-    console.error('Holding one public gameplay file')
+    console.error('Holding one public gameplay file at ms', Math.round(start - origin))
     await wait(4374)
     await original.call(this)
     held = undefined
@@ -40,7 +41,12 @@ if (basename(process.argv[1] || '') === 'realm-capacity.mjs' && process.argv[2] 
     }))
   }
   process.on('message', msg => {
-    if (msg === 'start') armed = true
+    if (msg === 'start') {
+      origin = performance.now()
+      // Both rehearsals begin 37.5 s before the scheduled siege.
+      if (siege) setTimeout(() => { armed = true }, 38000).unref()
+      else armed = true
+    }
     if (msg === 'sample' && (!started || held || !same))
       throw Error('Missing completed delay or independent flush of identical bytes')
   })

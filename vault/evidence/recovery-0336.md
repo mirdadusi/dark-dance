@@ -47,3 +47,22 @@ In the full exercise all 200 clients first register in groups of up to three. Ev
 As a negative check, a temporary local copy of the test used the pre-sale generation for the final post-sale restore. The backup was valid and the original IDs still matched. The test rejected the seller's 25 gold because the completed sale required 32. Both the synthetic data and that altered test were discarded.
 
 The tests exercise the server and JavaScript retry path over loopback. They cannot establish encrypted network capacity, mobile reconnection latency, the effect of many players behind one address, recovery from host loss, or a guaranteed time to restore a production world.
+
+## Do closed sessions stay in memory?
+
+The [opt-in server probe](../../tests/fixtures/recovery-host.mjs) and [drill](../../tests/recovery-drill.test.js) run in disposable processes. After the first successful return, two consecutive observations without a cut still saw all 800 tracked objects. The probe then repeated ten full disconnect and return waves of 200 mages. Each wave used the ordinary reconnect client, a fresh movement acknowledgement and a matching identity. The host tracked the session, WebSocket, private hero baseline and visible row map through four weak references per mage.
+
+On 24 December 2026 UTC none of the 800 tracked objects from the previous observation remained reachable after collection in any of the ten waves. Each observation saw 200 current players, 1,000 WebSocket listeners and zero queued bytes. The simulated clients and their state were in a separate process.
+
+| Wave after initial return | Used heap after collection | Resident memory | Array buffers |
+| --- | ---: | ---: | ---: |
+| 1 | 22.9 MiB | 247.0 MiB | 0.3 MiB |
+| 2 | 23.1 MiB | 273.7 MiB | 0.3 MiB |
+| 5 | 23.2 MiB | 277.7 MiB | 0.3 MiB |
+| 10 | 23.3 MiB | 278.5 MiB | 0.3 MiB |
+
+Run on an idle development machine. Only the disposable child enables explicit garbage collection. Treat the memory readings as a check for retained objects. They cannot establish latency or the size of the ordinary combat workload. Account records intentionally persist, and unobserved objects could still be retained. No heap dump or account information is written to the report.
+
+```bash
+VELTHRAIN_SESSION_DRILL=1 node --test --test-name-pattern=Simultaneous tests/recovery-drill.test.js
+```

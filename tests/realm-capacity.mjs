@@ -428,7 +428,7 @@ async function run(count, seconds, hz) {
           if (soak && c.hp > 0) {
             const target = destination(c.index, ms)
             const preparing = mixed && ms + 6500 < seconds * 1000 && destination(c.index, ms + 6500) !== target
-            approach(input, c, WAYPOINTS, target, preparing, (frame + c.index) % hz === 0)
+            approach(input, c, WAYPOINTS, target, preparing, (frame + c.index) % hz === 0, ms)
             if (mixed) defend(input, c, target)
             if (bucket && c.disengaging && c.waitBucket !== bucket) {
               c.waitBucket = bucket

@@ -71,6 +71,10 @@ The strict two-hour check requires twelve complete intervals, each with at least
 
 The [automated tests](../../tests/realm-endurance.test.js) include warm-up, a short spike, continued growth and incomplete evidence. On 24 December 2026 a twenty-second local trial with eight clients collected four observations and restored all eight characters. Its `serverHealth.memoryMiB` record contained one partial interval. This verifies collection and leaves the second-hour trend unmeasured.
 
+### Look for retained sessions
+
+Use the opt-in [recovery rehearsal](../../tests/recovery-drill.test.js) with a disposable child process. Observe live peers, sockets, the per-peer hero baseline and visible row map through weak references. A second observation without disconnecting must still see the same peers. After each full reconnection wave the next observation should find the replacement population and no reachable previous sessions. Compare total open listeners, sent data waiting in WebSocket buffers and heap use after explicit collection. This test does not measure frame timing. Never enable forced collection on a real host or the ordinary two-hour test.
+
 ### Investigate a pause after recovery
 
 The optional **Recent peak** section and JSON field `worstStall` show the longest qualifying interval between two host update completions. A five-second window can look healthy again by the time an operator opens the terminal. The peak survives across windows and has no effect on readiness, warnings, exit codes or log alerts. Read the file with the dashboard packaged with the running server. The new reader accepts earlier schema 1 files, while a 0.33.0 reader rejects the extra field.

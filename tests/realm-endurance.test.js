@@ -47,6 +47,22 @@ test('a busy mage can disengage without renewing the combat lock on every travel
   assert.ok(world.enemies[0].hp > 0)
 })
 
+test('a traveller requests the journey when combat clears between retries, without sending it twice', () => {
+  const c = { ...WAYPOINTS[1], hp: 80, combat: 1 }
+  const sample = (ms, retry = false) => {
+    const input = { cast: 0, x: 1, z: 0 }
+    approach(input, c, WAYPOINTS, 2, false, retry, ms)
+    assert.equal(input.cast, -1)
+    return input.action
+  }
+  assert.equal(sample(60000, true), undefined)
+  assert.equal(sample(64000, true), undefined)
+  c.combat = 0
+  assert.equal(sample(64500), 'travel:2')
+  assert.equal(sample(65000, true), undefined)
+  assert.equal(sample(66000, true), 'travel:2')
+})
+
 test('a stranded receiver approaches the closest waystone and reports deaths separately', () => {
   const hero = { hp: 80, x: 8, z: 0, combat: 0 }
   const input = { cast: 0, x: 0, z: 1 }

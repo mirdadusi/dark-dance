@@ -98,7 +98,7 @@ export function recordPosition(window, hero, places, target) {
   }
 }
 
-export function approach(input, client, places, target, preparing, retry) {
+export function approach(input, client, places, target, preparing, retry, now = 0) {
   const away = distance2(client, places[target]) > 25
   const place = away ? nearest(client, places) : places[target]
   // Damage resets the five-second combat timer. When already fighting,
@@ -106,8 +106,17 @@ export function approach(input, client, places, target, preparing, retry) {
   if (preparing && client.combat > 0) client.disengaging = true
   if (!preparing) client.disengaging = false
   if (away || client.disengaging) input.cast = -1
-  if (away && retry && !(client.combat > 0) && distance2(client, place) <= 25)
+  // An eligible journey can begin between a mage's staggered retry slots.
+  // Never send a request while locked, or repeat it on the next sample.
+  if (!away || distance2(client, place) > 25) {
+    client.waitingFor = undefined
+    client.retryAfter = 0
+  } else if (client.combat > 0) client.waitingFor = target
+  else if ((retry || client.waitingFor === target) && now >= (client.retryAfter ?? 0)) {
     input.action = 'travel:' + target
+    client.waitingFor = undefined
+    client.retryAfter = now + 1000
+  }
   // Approach the nearest stone when stranded, including after a revival.
   input.x = place.x + 1.8 * input.x - client.x
   input.z = place.z + 1.8 * input.z - client.z

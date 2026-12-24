@@ -18,6 +18,8 @@ For a [two-hour local rehearsal](DD-006-capacity.md), show server memory through
 
 When a delayed public file requires an extra copy, count one logical checkpoint and one extra write in its completion window. The dashboard must still open a snapshot without that count.
 
+A separate disposable reconnect rehearsal may inspect whether closed sockets, listeners and per-peer scene caches remain reachable after repeated returns. Keep that intrusive measurement outside ordinary gameplay, the production dashboard and the timed endurance run.
+
 ## Acceptance criteria
 
 ```gherkin
@@ -79,7 +81,7 @@ An operator can capture the last committed public world and all party checkpoint
 
 ## Verification
 
-[Fresh host restore, rollback and simultaneous reconnects](../evidence/recovery-0336.md)
+[Fresh host restore, rollback and simultaneous reconnects](../evidence/recovery-0336.md) · [Retained session checks](../evidence/recovery-0336.md#do-closed-sessions-stay-in-memory)
 
 [Operator scenarios](../../tests/ops-steps.js) · [Metrics, private files and dashboard checks](../../tests/realm-ops.test.js) · [Isolated recovery checks](../../tests/realm-backup.test.js)
 

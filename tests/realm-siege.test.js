@@ -109,7 +109,7 @@ test('a departing Rookhaven crowd still gets caught in combat if the siege start
         }
         const target = ms < 20000 ? 1 : c.i % 12
         const preparing = ms >= 13500 && ms < 20000 && c.i % 12 !== 1
-        if (c.hp > 0) approach(input, c, WAYPOINTS, target, preparing, (frame + c.i) % 30 === 0)
+        if (c.hp > 0) approach(input, c, WAYPOINTS, target, preparing, (frame + c.i) % 30 === 0, ms)
         if (c.channel(input, ms)) acceptInput(c, input, ms)
       }
       frame++

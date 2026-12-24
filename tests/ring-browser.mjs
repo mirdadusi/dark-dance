@@ -66,7 +66,7 @@ try {
   await quest(a, 'Jump')
   await a.keyboard.up('d')
   await a.keyboard.press('z')
-  await quest(a, 'Cast')
+  await quest(a, 'Arc Bolt')
   await shot('jump')
   await a.keyboard.press('1')
   await quest(a, 'Open map')

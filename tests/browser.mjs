@@ -26,6 +26,7 @@ async function stopServer() {
   }
 }
 const errors = []
+let offlinePage, refused = 0
 let browser
 mkdirSync('test-results', { recursive: true })
 const shot = (p, name) =>
@@ -37,6 +38,11 @@ async function visit(options = {}) {
   page.setDefaultTimeout(16000)
   page.on('pageerror', (err) => errors.push(String(err)))
   page.on('console', (msg) => {
+    if (page === offlinePage && msg.text().includes("WebSocket connection to 'ws://127.0.0.1:" + port + "/party'") &&
+        msg.text().includes('ERR_CONNECTION_REFUSED')) {
+      refused++
+      return
+    }
     if (msg.type() === 'error') errors.push(msg.text())
   })
   page.on('response', (resp) => {
@@ -247,8 +253,14 @@ async function testParty() {
   )
   assert.ok(level >= 2)
   assert.equal(await a.evaluate(() => localStorage.getItem('dd.solo')), null)
+  // Keep the host down through the automatic retry window (36 seconds).
+  // A short outage and an automatic return are covered in reconnect-browser.
+  offlinePage = b
   await stopServer()
-  await expectText(b, '.notice', 'disconnected')
+  await b.waitForSelector('#loading:not([hidden])')
+  await b.waitForSelector('.notice:has-text("disconnected")', { timeout: 42000 })
+  offlinePage = undefined
+  assert.ok(refused > 0 && refused <= 7, 'Expected bounded retries during the deliberate outage')
   await startServer()
   await a.reload()
   await click(a, 'coop')

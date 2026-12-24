@@ -13,6 +13,7 @@ import { partyStore } from '../src/server/party-store.js'
 
 const game = fileURLToPath(new URL('../', import.meta.url))
 const drill = process.env.VELTHRAIN_RECOVERY_DRILL === '1'
+const retention = process.env.VELTHRAIN_SESSION_DRILL === '1'
 const account = (name, action, password) =>
   ({ name, action, password, type: 'account', stream: 2, packed: 1, reconnect: 1, conduct: true })
 
@@ -67,7 +68,9 @@ function fixture(t) {
 }
 
 async function host(running, release, dataDir) {
-  const child = fork(new URL('fixtures/recovery-host.mjs', import.meta.url), [dataDir], { cwd: release })
+  const child = fork(new URL('fixtures/recovery-host.mjs', import.meta.url), [dataDir], {
+    cwd: release, ...(retention ? { execArgv: ['--expose-gc'] } : {}),
+  })
   running.add(child)
   child.once('exit', () => running.delete(child))
   const [addr] = await once(child, 'message', { signal: AbortSignal.timeout(8000) })
@@ -88,6 +91,11 @@ async function host(running, release, dataDir) {
     return { ws, reply: await exchange(ws, data, () => true) }
   }
   return {
+    async observe() {
+      const reply = once(child, 'message', { signal: AbortSignal.timeout(4000) })
+      child.send('sessions')
+      return (await reply)[0]
+    },
     async enter(data, i) {
       const { ws, reply } = await join(data, i)
       return character(ws, reply)
@@ -196,10 +204,10 @@ test('Recover a pre-sale backup, rehearse rollback and restore the settled marke
   })
 
 test('Simultaneous public socket loss rotates every ticket and preserves each character',
-  { timeout: drill ? 120000 : 30000 }, async t => {
+  { timeout: drill || retention ? 120000 : 30000 }, async t => {
     const { root, launch } = fixture(t)
     const dir = join(root, 'realm')
-    const count = drill ? 200 : 4
+    const count = drill || retention ? 200 : 4
     const server = await launch(game, dir)
     const active = []
     // The host accepts at most three simultaneous password derivations.
@@ -225,6 +233,31 @@ test('Simultaneous public socket loss rotates every ticket and preserves each ch
     assert.equal(new Set(resumed.map(p => p.ticket)).size, count)
     await server.reject({ type: 'resume', ticket: active[0].ticket })
     assert.ok(resumed.every(({ ws }) => ws.readyState === WebSocket.OPEN))
+    if (retention) {
+      // The control observes the same connected objects twice. Subsequent
+      // snapshots compare each generation with its immediate predecessor.
+      const baseline = await server.observe()
+      const control = await server.observe()
+      assert.equal(control.peers, count)
+      assert.equal(control.retained, count * 4)
+      let current = resumed
+      for (let wave = 1; wave <= 10; wave++) {
+        for (const p of current) p.ws.terminate()
+        current = await Promise.all(current.map(async (prior, i) => {
+          const peer = await server.returnOnce(prior.ticket, i)
+          assert.deepEqual(identity(peer), identity(prior))
+          const seq = wave * 1000 + i
+          await exchange(peer.ws, { type: 'input', seq, x: 0, z: 0 }, m => m.type === 'state' && m.ack === seq)
+          return peer
+        }))
+        const sample = await server.observe()
+        t.diagnostic(JSON.stringify({ wave, ...sample }))
+        assert.equal(sample.peers, count)
+        assert.equal(sample.tracked, count * 4)
+        assert.equal(sample.retained, 0)
+        assert.equal(sample.listeners, baseline.listeners)
+      }
+    }
     await server.stop()
     const saved = partyStore(dir).realm()
     assert.equal(saved.accounts.size, count)

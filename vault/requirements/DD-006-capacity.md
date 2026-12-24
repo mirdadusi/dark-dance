@@ -30,6 +30,8 @@ The [zero additional cost policy](../workflow.md#zero-additional-cost) applies t
 
 The final reload must also match each active character's persisted fields against the authoritative character just before shutdown, under the same account. Losing even a single balance or upgrade fails the run. Keep character data local to the disposable host and publish only the number of matches.
 
+A simulated traveller already at a waystone can observe combat ending between scheduled retries. On the first eligible sample after waiting for combat, request the pending journey. Respect the ordinary server refusal while in combat and suppress an immediate duplicate. Use the same movement, casting, arrival, time and coverage thresholds. Keep the result from the original client cadence.
+
 ## Acceptance criteria
 
 ```gherkin
