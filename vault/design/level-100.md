@@ -47,6 +47,8 @@ At level 1 two ordinary kills still unlock Tempest. The first voyage to Eirn is 
 
 ## Choices and saves
 
+The room saves a valid talent or mastery selection before sending the new stats, even when the selection has no animation or message. If storage fails, keep the same selection and retry the save. See [online progress](progress-commit.md) and the [abrupt restart tests](../../tests/progress-crash.test.js). Level gates, point budgets, the XP curve and local solo storage are unchanged in 0.33.3.
+
 One talent point per level after the first gives 99 points in all. Each of the three paths permits eight ranks through level 25. At 26, 28 and each subsequent even level the ceiling rises by one, reaching 46 per path. A mage can still specialize at 100. At 4, 8, 12, 16, 20, 25, 30 and every ten levels thereafter, choose one of two permanent mastery gifts.
 
 Solo saves, private parties and public slots all pass through the same restoration path. Each persisted mage without an `xpCurve` marker keeps their level and gets `floor(old bank × new step / old step)`, after validation. For example, 208 of 417 at level 10 becomes 11,458 of 22,973. A slot on the bench migrates when first selected. New saves and exports write marker 1 per mage, so subsequent loads retain that exact number. Existing masteries stay at their original indices. New choices default to unclaimed and future choices stay locked. The server validates talent budgets, mastery level and ownership. The private hero message carries all choices. Other players see only the level and visible equipment.

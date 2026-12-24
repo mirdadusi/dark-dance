@@ -11,7 +11,9 @@ Open the repository root in VS Code. In **Vaultbench → Projects → Velthrain*
 
 Earlier releases used **Dark Dance**. The [title decision](../evidence/names.md) explains the change. Keep the existing `DD-` requirement numbers and [save locations](../guide/platforms.md) when working from the [Velthrain repository](https://github.com/mirdadusi/velthrain).
 
-**Crowded cities · 0.33.2** has 173 examples across 76 requirements. [Private and shared frames](../requirements/DD-002-frames.md) covers nearby player selection and the [packet comparison](../evidence/nearby-0332.md). [Sustained population](../requirements/DD-006-capacity.md) covers the [two-hour results](../evidence/realm-0332.md) and [siege rehearsals](../capacity.md#reproduce-the-blood-moon-checks). Keep the 200-player limit.
+**Saving character progress · 0.33.3** has 177 examples across 76 requirements. Follow [choices and puzzle hints](../design/progress-commit.md#puzzle-clues-and-character-choices) from [DD-075](../requirements/DD-075-progress.md) to the [paired comparison and restart checks](../evidence/checkpoints-0333.md). Use [DD-076](../requirements/DD-076-realm-ops.md) to investigate [a slow save](../design/realm-ops.md#find-the-cost-of-a-synchronous-save). The public limit remains 200.
+
+**Crowded cities · 0.33.2** has 173 examples across 76 requirements. [Private and shared frames](../requirements/DD-002-frames.md) covers nearby player selection and the [packet comparison](../evidence/nearby-0332.md). [Sustained population](../requirements/DD-006-capacity.md) covers the [initial misses](../evidence/realm-0332.md), [successful two-hour run](../evidence/endurance-0332.md) and [siege rehearsals](../capacity.md#reproduce-the-blood-moon-checks).
 
 **Checkpoint performance · 0.33.1** has 171 examples across 76 requirements. Follow [the measurements](../evidence/checkpoints-0331.md), [offline data reuse](../design/progress-commit.md#reusing-offline-records), [startup and stall attribution](../design/realm-ops.md) and [the stricter endurance test](../design/realm-endurance.md). The same public save format and 200-player admission limit apply.
 

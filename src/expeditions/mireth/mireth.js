@@ -1,6 +1,6 @@
 import { sentries } from '../sentries.js'
 import { emptyFight } from '../timed-ward.js'
-import { isWardGate, tell, wardJourney } from '../ward-journey.js'
+import { hint, isWardGate, tell, wardJourney } from '../ward-journey.js'
 import { barge, roots, mirethCenters, mirethZone } from './mireth-plan.js'
 import {
   awakenMireth,
@@ -111,7 +111,7 @@ function light(p, i, events, gainXP) {
   )
 }
 function graft(p, i, events, gainXP) {
-  if (i !== 27) return tell(events, p, 'The seed slips', 'Find the scar with three straight sides.')
+  if (i !== 27) return hint(events, p, 'The seed slips', 'Find the scar with three straight sides.')
   p.mirethQuest = 5
   tell(
     events,
@@ -126,6 +126,7 @@ function practice(p, i, events) {
   const zone = roots[i].zone,
     score = drills[zone]
   const index = score[p.drill] === i ? p.drill + 1 : 0
+  const reply = index === p.drill ? hint : tell
   p.drill = index === score.length ? 0 : index
   const name = zone === 1 ? 'Practice pool' : 'Practice graft'
   if (index === score.length)
@@ -137,7 +138,7 @@ function practice(p, i, events) {
         ? 'Strike for four seconds. Shelter in the rooted pool.'
         : 'Strike for six seconds. Shelter on either raised bed.',
     )
-  tell(events, p, name, (index ? 'Good. Next · ' : 'Start with ') + roots[score[index]].name)
+  reply(events, p, name, (index ? 'Good. Next · ' : 'Start with ') + roots[score[index]].name)
 }
 
 export function visitMireth(w, p, i, events, api) {

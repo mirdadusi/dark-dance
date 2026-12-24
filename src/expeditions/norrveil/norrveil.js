@@ -1,5 +1,6 @@
 import { WAYPOINTS } from '../../world/places.js'
 import { questXP } from '../../core/ascent.js'
+import { hint, tell } from '../ward-journey.js'
 import { beacons, northZone, northCenters } from './norrveil-plan.js'
 import {
   emptyFight,
@@ -19,8 +20,6 @@ export const northRest = (p) => northZone(p.x) === 0 && (nearBeacon(p, 1) || nea
 export const starSafe = (w) => !w.enemies.some((e) => e.frostGuard && e.pack === 0 && e.hp > 0)
 export const GLYPHS = [6, 8, 7]
 const song = 'Moon → Sun → Star'
-const tell = (events, p, name, message) =>
-  events.push({ type: 'quest', id: p.id, x: p.x, z: p.z, name, message })
 const lampPoint = (i) => beacons[12 + i]
 
 export function createNorrveil(previous) {
@@ -119,10 +118,12 @@ function relay(w, p, i, events) {
 
 function playNote(w, p, i, events) {
   const n = w.norrveil
-  const correct = GLYPHS[n.organ] === i
-  n.organ = correct ? n.organ + 1 : 0
+  const previous = n.organ
+  const correct = GLYPHS[previous] === i
+  n.organ = correct ? previous + 1 : 0
+  const reply = previous === n.organ ? hint : tell
   events.push({ type: 'organ', id: p.id, x: p.x, z: p.z, glyph: i - 6 })
-  tell(
+  reply(
     events,
     p,
     beacons[i].name,

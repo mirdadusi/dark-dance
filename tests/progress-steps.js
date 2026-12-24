@@ -1,10 +1,57 @@
 import assert from 'node:assert/strict'
 import { commitProgress, retryProgress } from '../src/server/progress-commit.js'
-import { createWorld, join } from '../src/core/sim.js'
+import { createWorld, join, step } from '../src/core/sim.js'
+import { stations } from '../src/expeditions/othrys/othrys-plan.js'
 import { rifts, tickRifts } from '../src/expeditions/rifts/rifts.js'
 import { rosterPages } from '../src/server/roster-pages.js'
 
 export const progressSteps = {
+  'a mage aligning the wheel tracing in Othrys'(c) {
+    const world = createWorld()
+    world.publicRealm = true
+    c.room = { world, members: new Set() }
+    const { x, z } = stations[9]
+    c.mage = join(world, 'mage', 'Hale', { level: 61 })
+    Object.assign(c.mage, { x, z, othrysQuest: 4 })
+  },
+  'the mage tries three wrong positions then finds the missing tooth'(c) {
+    c.writes = []
+    c.messages = [27, 27, 29, 28].map(i => {
+      const events = step(c.room.world, { mage: { action: 'cog:' + i } }, .05)
+      assert.ok(commitProgress(c.room, events, () => Boolean(c.writes.push(c.mage.othrysQuest))))
+      return events.find(e => e.type === 'quest' && e.id === 'mage')?.name
+    })
+  },
+  'each clue reaches the mage and only the reward triggers a save'(c) {
+    assert.deepEqual(c.messages, ['A second shadow', 'A second shadow', 'A second shadow', 'The Missing Tooth · complete'])
+    assert.deepEqual(c.writes, [5])
+    assert.equal(c.mage.gold, 485)
+  },
+  'a mage with unspent talent and mastery choices'(c) {
+    c.room = { world: createWorld(), members: new Set() }
+    c.mage = join(c.room.world, 'mage', 'Hale', { level: 4, talents: [0, 2, 0] })
+    assert.equal(c.mage.points, 1)
+  },
+  'the host fails to save each valid choice once'(c) {
+    c.saved = []
+    for (const action of ['talent:0', 'mastery:0:1']) {
+      const events = step(c.room.world, { mage: { action } }, .05)
+      assert.equal(commitProgress(c.room, events, () => false), false)
+      const before = c.room.progressId
+      assert.equal(retryProgress(c.room, room => {
+        assert.equal(room.progressId, before)
+        c.saved.push([c.mage.talents[0], c.mage.points, c.mage.mastery[0]])
+        return true
+      }), events)
+    }
+  },
+  'each retry keeps the original selection and no rejected choice triggers a save'(c) {
+    assert.deepEqual(c.saved, [[1, 0, 0], [1, 0, 1]])
+    for (const action of ['talent:0', 'mastery:0:2']) {
+      const events = step(c.room.world, { mage: { action } }, .05)
+      assert.ok(commitProgress(c.room, events, () => assert.fail('rejected choice')))
+    }
+  },
   'a large Vale roster with a cached offline merchant'(c) {
     c.cache = rosterPages()
     c.seller = { hero: { gold: 10 }, cycle: 1 }

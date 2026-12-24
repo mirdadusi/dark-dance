@@ -18,6 +18,10 @@ The mixed run must send the crowd to defend the threatened town on both odd and 
 
 The full two-hour result must show all ten attacks during the corresponding crowd phases. Preserve the observed town, day, attack and defense state. A short evening rehearsal cannot qualify. Simulated defenders may use starter spells and potions only through the usual client commands, with the same inventory, mana and cooldown restrictions as players.
 
+The mixed exercise should represent ordinary fights on the journey as well as a coordinated defense. Keep all twelve destinations, the input rate and the same check five seconds after each move. Distribute defensive spell roles across every group. Never cast while holding fire for a departure. For a missed arrival during combat, keep an aggregate count by nearby waystone.
+
+The two-machine trial may wait up to five seconds before registration for its newly issued temporary certificate to become valid on the generator clock. Reject larger offsets, keep normal TLS validation and exclude setup from measured gameplay.
+
 ## Acceptance criteria
 
 ```gherkin
@@ -45,6 +49,11 @@ Scenario: Rally before the attack on both towns
   Given the same mixed journey on two consecutive days
   When the Blood Moon rises during the crowd phase
   Then the crowd is assigned to the threatened town before and after each attack
+
+Scenario: Defend travellers on the way to a rally
+  Given twelve groups of travelling mages fighting on the road
+  When each mage has a spell request before leaving and then holds fire
+  Then every group has frost and fire support and no departing mage restarts combat
 ```
 
 ## Decisions
@@ -61,4 +70,4 @@ Scenario: Rally before the attack on both towns
 
 [Per-player checks](../../tests/realm-endurance.test.js) · [Receiver example](../../tests/horizon-steps.js) · [Iron Vigil test record](../evidence/iron-vigil.md)
 
-[Rally schedule](../../tests/realm-route.mjs) · [Combat regression](../../tests/realm-siege.test.js) · [Two-hour results and siege rehearsals](../evidence/realm-0332.md)
+[Rally schedule](../../tests/realm-route.mjs) · [Combat regression](../../tests/realm-siege.test.js) · [Failed journey and siege rehearsals](../evidence/realm-0332.md) · [Completed two-hour run](../evidence/endurance-0332.md)

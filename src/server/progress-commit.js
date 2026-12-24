@@ -1,4 +1,5 @@
 import { randomUUID } from 'node:crypto'
+import { hasCharacterChoice, isPuzzleHint, recordCharacterChoice } from '../core/progress.js'
 
 // This boundary is shared by the public realm and private parties. A catch-up
 // batch can award more than one item. Save its final state in a single write.
@@ -9,6 +10,7 @@ const durableEvents = new Set([
 // Tideweave's healing animation shares the potion event without consuming one.
 // A rift can enter cooldown after its last contributor falls.
 function requiresSave(e) {
+  if (e.type === 'quest' && isPuzzleHint(e)) return false
   return durableEvents.has(e.type) ||
     (e.type === 'potion' && !e.relic) ||
     (e.type === 'travel' && e.scroll != null) ||
@@ -17,9 +19,18 @@ function requiresSave(e) {
 
 export const pauseNotice = 'Play is paused while the server saves progress. Please wait.'
 
+// Catch-up can include an otherwise silent talent or mastery choice in any
+// step. Keep its signal and the original event objects until commit.
+export function appendProgress(batch, changes) {
+  if (!batch) return changes
+  if (hasCharacterChoice(changes)) recordCharacterChoice(batch)
+  for (const event of changes) batch.push(event)
+  return batch
+}
+
 export function commitProgress(room, events, checkpoint) {
   if (room.blockedProgress) return false
-  if (!events.some(requiresSave)) return true
+  if (!hasCharacterChoice(events) && !events.some(requiresSave)) return true
   room.progressId = randomUUID()
   if (checkpoint(room)) return true
   // There is at most one unpublished result. Freeze the matching world too.

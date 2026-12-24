@@ -1,6 +1,6 @@
 import { sentries } from '../sentries.js'
 import { emptyFight } from '../timed-ward.js'
-import { isWardGate, tell, wardJourney } from '../ward-journey.js'
+import { hint, isWardGate, tell, wardJourney } from '../ward-journey.js'
 import { skiff, dials, lethraCenters, lethraZone } from './lethra-plan.js'
 import {
   awakenLethra,
@@ -101,7 +101,7 @@ export function iceSkiff(w, p, returning, events, { notice, spawn, relocate }) {
 // function during daylight, independently of other mages and the realm clock.
 function chooseHour(p, i, events, gainXP) {
   if (i !== 19)
-    return tell(
+    return hint(
       events,
       p,
       'The dial is reflected',
@@ -117,7 +117,7 @@ function alignRing(p, i, events, gainXP) {
     return
   }
   if (p.bearing !== 7)
-    return tell(events, p, 'The dome is still bright', 'Turn the meridian northwest, then lock it in place.')
+    return hint(events, p, 'The dome is still bright', 'Turn the meridian northwest, then lock it in place.')
   p.lethraQuest = 5
   p.bearing = 0
   tell(

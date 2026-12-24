@@ -10,6 +10,28 @@ import { threatened, trouble } from '../src/world/vigil.js'
 import * as journey from './realm-route.mjs'
 
 export const horizonSteps = {
+  'twelve groups of travelling mages fighting on the road'(c) {
+    c.groups = Array.from({ length: 12 }, () => [])
+    for (let index = 0; index < 200; index++) {
+      c.groups[index % 12].push({ index, combat: 1, cd: [0, 0, 0], mp: 60, hp: 100, maxHp: 100 })
+    }
+  },
+  'each mage has a spell request before leaving and then holds fire'(c) {
+    for (const [target, group] of c.groups.entries()) for (const mage of group) {
+      mage.active = { cast: 0 }
+      mage.leaving = { cast: -1 }
+      journey.defend(mage.active, mage, target)
+      journey.defend(mage.leaving, mage, target)
+    }
+  },
+  'every group has frost and fire support and no departing mage restarts combat'(c) {
+    for (const group of c.groups) {
+      const frost = group.filter(m => m.active.cast === 2).length
+      assert.ok(frost >= 4 && frost <= 5)
+      assert.equal(group.filter(m => m.active.cast === 1).length, group.length - frost)
+      assert.ok(group.every(m => m.leaving.cast === -1))
+    }
+  },
   'the same mixed journey on two consecutive days'(c) {
     c.beginnings = [360, 1080].map(second => journey.rallyStart(second + 14))
   },

@@ -88,19 +88,25 @@ Use the [two-socket test](../../tests/dhoram-network.test.js) when stepping thro
 
 Each client sees a limited number of other mages. The host groups viewers into six-metre squares. A crowded square considers nearby rings of squares in a fixed order. While scanning a ring, keep only the best twelve candidates so far. If a newcomer ties the last place, the earlier candidate keeps it. Finish the current ring before stopping. The next player in that ring could still be closer. Friends, trade and siege priorities are handled separately. Follow [the worked example](../design/ADR-001-realm.md#choosing-nearby-mages) and [packet comparison](../evidence/nearby-0332.md) before changing selection or ordering.
 
-## Repository review at 0.33.2
+## What makes a change durable
+
+Consider a mage pressing the wrong wheel position twice, then solving the puzzle. The first two inputs can both produce a clue with no change to the puzzle. Those messages travel to the player without making everyone wait for a save. If a wrong answer resets an existing sequence, the room must save the reset. A talent selection can permanently change the mage without producing a message at all. The [simulation signals](../../src/core/progress.js) capture these distinctions. Keep the original objects when merging fixed steps. The [commit decision](../design/progress-commit.md#puzzle-clues-and-character-choices) happens before the next broadcast.
+
+During a save, the server can borrow the live world while it encodes the encounter. Once execution yields, combat can change that world. The [storage tests](../../tests/roster-progress.test.js) exercise that boundary. The [private dashboard](../design/realm-ops.md#find-the-cost-of-a-synchronous-save) separates preparation, writing, flushing and publication. A long flush can delay every player even when the network is healthy.
+
+## Repository review at 0.33.3
 
 [The generated map](source-map.md) inventories all application modules and styles, plus tests, tools, launchers and mobile sources. The generator parses JavaScript, checks literal local imports, lists exports and links directly importing tests. The following counts are reachability through imports in this revision. A dynamically loaded module counts once, regardless of how often the game uses it.
 
 | Starting point | Files reached under src |
 | --- | ---: |
-| Browser entry | 412 |
-| HTTP host | 121 |
-| Shared by both paths | 94 |
-| Simulation alone | 89 |
+| Browser entry | 413 |
+| HTTP host | 122 |
+| Shared by both paths | 95 |
+| Simulation alone | 90 |
 | Independent operator commands | 4 additional |
 
-The browser, HTTP host, [moderation command](../../src/server/moderate.js), [diagnostic review command](../../src/server/diagnostic-review.js), [backup command](../../src/server/realm-backup.js) and [dashboard](../../src/server/realm-dashboard.js) account for all 443 runtime files. The latter two read private files from separate operator processes. [Health measurements](../../src/server/realm-ops.js) run in the server. [Saving a reward](../design/progress-commit.md) happens between the simulation step and replication, so a failed checkpoint can hold back that room’s outcome. The browser and the server import the same [report schema](../../src/net/diagnostics.js). Only an operator with private file access can read the inbox. See the [diagnostic workflow](diagnostic-reports.md). This scan found no import cycles. A structural audit cannot prove that a code path executes or determine what a computed URL will resolve to. Templates, native calls, CSS selectors, shader strings and gameplay still need focused reviews and runtime checks.
+The browser, HTTP host, [moderation command](../../src/server/moderate.js), [diagnostic review command](../../src/server/diagnostic-review.js), [backup command](../../src/server/realm-backup.js) and [dashboard](../../src/server/realm-dashboard.js) account for all 444 runtime files. The latter two read private files from separate operator processes. [Health measurements](../../src/server/realm-ops.js) run in the server. [Saving a reward](../design/progress-commit.md) happens between the simulation step and replication, so a failed checkpoint can hold back that room’s outcome. The browser and the server import the same [report schema](../../src/net/diagnostics.js). Only an operator with private file access can read the inbox. See the [diagnostic workflow](diagnostic-reports.md). This scan found no import cycles. A structural audit cannot prove that a code path executes or determine what a computed URL will resolve to. Templates, native calls, CSS selectors, shader strings and gameplay still need focused reviews and runtime checks.
 
 For [Othrys](othrys.md), the district geometry sits in its own cacheable bundle. It excludes transitive dependencies because collision, the map and the simulation also use the district coordinates. A shared import of the plan must never preload Three.js before the player starts. The [browser test](../../tests/mobile-safety-browser.mjs) checks the deletion page for every rendering bundle.
 

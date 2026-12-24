@@ -3,7 +3,7 @@ import { spawnSync } from 'node:child_process'
 import { test } from 'node:test'
 import { fileURLToPath } from 'node:url'
 import {
-  approach, deliveryMeter, positionStatus, workload, workloadIssues, healthRollup, soakReport,
+  approach, deliveryMeter, positionStatus, recordPosition, workload, workloadIssues, healthRollup, soakReport,
 } from '../tools/realm-endurance.mjs'
 import { createWorld, join, step } from '../src/core/sim.js'
 import { WAYPOINTS } from '../src/world/places.js'
@@ -55,6 +55,19 @@ test('a stranded receiver approaches the closest waystone and reports deaths sep
   assert.equal(positionStatus(hero, WAYPOINTS, 2), 'awaitingTravel')
   hero.hp = 0
   assert.equal(positionStatus(hero, WAYPOINTS, 2), 'dead')
+})
+
+test('record only nearby stones for live travellers still in combat at the sample', () => {
+  const window = { combat: 0, dead: 0, positioned: 0, awaitingTravel: 0 }
+  const mage = { ...WAYPOINTS[1], hp: 70, combat: 3, name: 'Private' }
+  recordPosition(window, mage, WAYPOINTS, 2)
+  recordPosition(window, mage, WAYPOINTS, 2)
+  recordPosition(window, mage, WAYPOINTS, 1)
+  recordPosition(window, { ...mage, hp: 0 }, WAYPOINTS, 2)
+  recordPosition(window, { ...mage, combat: 0 }, WAYPOINTS, 2)
+  assert.deepEqual(JSON.parse(JSON.stringify(window)), {
+    combat: 2, dead: 1, positioned: 1, awaitingTravel: 1, combatAt: { Rookhaven: 2 },
+  })
 })
 
 test('the 200 ms threshold, tails and a silent finish are measured for each client', () => {
@@ -258,9 +271,11 @@ test('a transient save failure remains visible after a successful window', () =>
     elapsedMs: 5010, steps: 100, loopP99Ms: 22.1, loopPeakMs: 28.7, tick: latency, lateMs: 2, background: latency, barrier: latency,
     failures: 1, skipped: 1, attempts: 200, peakBytes: 120, unsavedMs: 4000,
     worstStall: { at: 4020, gapMs: 208, updateMs: 160, updateBarrierMs: 145 },
+    slowestSave: { at: 4020, totalMs: 145, flushMs: 136 },
   }
   health.add(sample, ['save-failed'], ['save-errors'], 220)
-  health.add({ ...sample, failures: 0, skipped: 0, worstStall: { at: 7440, gapMs: 110 } }, [], [], 223)
+  health.add({ ...sample, failures: 0, skipped: 0, worstStall: { at: 7440, gapMs: 110 },
+    slowestSave: { at: 7430, totalMs: 71, flushMs: 42 } }, [], [], 223)
   const summary = health.report()
   assert.deepEqual(summary.critical, ['save-failed'])
   assert.equal(summary.failures, 1)
@@ -271,5 +286,6 @@ test('a transient save failure remains visible after a successful window', () =>
   assert.equal(summary.elapsedMs, 10020)
   assert.equal(summary.longestWindowMs, 5010)
   assert.deepEqual(summary.worstStall, sample.worstStall)
+  assert.deepEqual(summary.slowestSave, sample.slowestSave)
   assert.equal(summary.worstLoopP99Ms, 22.1)
 })

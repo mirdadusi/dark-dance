@@ -35,6 +35,8 @@ Record the tested revision, machine, operating system, Node version, competing w
 
 ## Reproduce the Blood Moon checks
 
+The [full run on 0.33.2](evidence/endurance-0332.md) covered ten attacks and 720 ten-second windows. Use these two short checks to exercise both towns before committing another two hours.
+
 The first [two-hour run](evidence/realm-0332.md) missed five travel checks. Run `node --test tests/realm-siege.test.js` to see why an immediate departure during an attack can fail. The following rehearsal uses a fresh, empty evening save for each town, prepared with the normal calendar. Neither clock nor characters are edited after the host starts. Run the two towns sequentially in a quiet environment. Check both exit codes for each town. A short rehearsal cannot establish endurance.
 
 ```bash

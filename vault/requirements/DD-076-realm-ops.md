@@ -32,6 +32,11 @@ Scenario: A damaged save stays protected on startup
   Given an unreadable public world in a private game directory
   When the host binds its port and reports readiness before any login
   Then public admission is closed and the original file survives shutdown
+
+Scenario: Identify a slow flush after a different update becomes the largest pause
+  Given a gameplay checkpoint that spends most of its time flushing the file
+  When a longer simulation and a slower background save follow
+  Then the operator can still see the gameplay save phases until the private history expires
 ```
 
 Load an existing public save only after a successful bind and before the first simulation interval. A duplicate launch must leave the running world alone. Hosts without a public save still create it on demand. A damaged public save must leave private parties usable.
@@ -39,6 +44,8 @@ Load an existing public save only after a successful bind and before the first s
 Keep one recent worst interval visible for up to five minutes, even after a healthy sampling window. Distinguish time spent inside the update from the time between callbacks. Show synchronous checkpoint time within each part. Leave the cause open and calculate alerts from current conditions only. Keep the existing private file and publication schedule.
 
 For a measured game update, total the time handling inputs and simulating active rooms separately from the time building and submitting broadcasts. Count synchronous commits separately. Keep the two optional timings together and preserve older snapshots that lack both. Disabled monitoring must need no extra clock reads.
+
+Keep the slowest measured synchronous save over the same five minutes independently of the worst update. Show duration, encoded bytes, success, gameplay or general checkpoint and the time preparing, writing, flushing and publishing it. Include a failed attempt up to its point of failure. Never include a path, player, action payload or room code. Preserve historical snapshots without the breakdown. A slow background save must not replace this measurement.
 
 ## Recoverability
 

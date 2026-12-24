@@ -1,6 +1,7 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { mkdirSync, mkdtempSync, readdirSync, rmdirSync, rmSync, statSync } from 'node:fs'
+import fs, { mkdirSync, mkdtempSync, readdirSync, rmdirSync, rmSync, statSync } from 'node:fs'
+import { syncBuiltinESMExports } from 'node:module'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { deleteAccount } from '../src/server/account-deletion.js'
@@ -28,6 +29,36 @@ function setup(t, shared = false) {
   store.save(room)
   return { dir, store, room, hero, hash, file, restore, balance }
 }
+
+test('a failed file flush closes its descriptor, keeps the last save and allows a clean retry', t => {
+  const { store, room, hero, balance, file } = setup(t, true)
+  const before = balance()
+  hero.gold++
+  const failed = {}
+  let descriptor
+  const flush = t.mock.method(fs, 'fsyncSync', fd => {
+    descriptor = fd
+    throw Error('simulated flush failure')
+  })
+  syncBuiltinESMExports()
+  try {
+    assert.throws(() => store.saveProgress(room, failed), /simulated flush failure/)
+  } finally {
+    flush.mock.restore()
+    syncBuiltinESMExports()
+  }
+  assert.throws(() => fs.fstatSync(descriptor), { code: 'EBADF' })
+  assert.equal(balance(), before)
+  assert.ok(failed.written >= failed.captured)
+  assert.equal(failed.flushed, undefined)
+  const retried = {}
+  store.saveProgress(room, retried)
+  assert.ok(retried.flushed >= retried.written)
+  assert.equal(retried.bytes, statSync(file).size)
+  assert.equal(balance(), before + 1)
+  assert.equal(fs.existsSync(file + '.tmp'), false)
+  if (process.platform !== 'win32') assert.equal(statSync(file).mode & 0o777, 0o600)
+})
 
 test('a live frame is stable while saving and repeated requests coalesce to the latest tick', async t => {
   const { store, room, hero, file, balance } = setup(t)

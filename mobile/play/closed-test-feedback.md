@@ -98,16 +98,21 @@ The server spends less time preparing nearby players for a crowded scene. [The p
 
 **Hosted verification on 24 December 2026 at 00:10 UTC.** The [browser checks](../../vault/evidence/realm-0332.md#hosted-verification-on-24-december-2026-at-0010-utc) covered the cached update to `CCR0Q1cN`, touch menus and spell input. The existing Android client loads the hosted game when reopened online. No new Play bundle was submitted. Keep the physical Redmi Pad SE check open.
 
+### Saving character progress · 0.33.3
+
+The [previous endurance test](../../vault/evidence/endurance-0332.md) identified a pause across all 200 clients. We reduced the work needed for online saves and removed redundant writes for repeated puzzle hints. Accepted talent and mastery choices now save immediately. The [test record](../../vault/evidence/checkpoints-0333.md) distinguishes server delays from tablet frame times. The Redmi Pad SE retest remains open.
+
 ### Tester follow-up for the hosted version
 
-1. Select **Low**, **100%** resolution, **Automatic** shadows and adaptive resolution. Leave the new controls on **Automatic**. Fully close Velthrain and reopen it online. Keep the existing installation and saved data. Check for game 0.33.2 and web revision `CCR0Q1cN`. Turn past the trees and braziers near Sanctuary, then fight an enemy of your level. Note the in-game time and weather if spots appear.
+1. Select **Low**, **100%** resolution, **Automatic** shadows and adaptive resolution. Leave the new controls on **Automatic**. Fully close Velthrain and reopen it online. Keep the existing installation and saved data. Check for game 0.33.3 and web revision `B-V8SN8I`. Turn past the trees and braziers near Sanctuary, then fight an enemy of your level. Note the in-game time and weather if spots appear.
 2. Repeat the original route for a minute. Before leaving the world, open **Menu → Settings → Game diagnostics**. Review the report and copy it if needed. If sending is available, choose whether to send one report and save its code. Record whether movement and image quality improved. If blurry, repeat with **Sharp image**. If still slow, try **Minimal** weather and **Reduced** terrain and character detail, keeping adaptive priority automatic. Start a fresh session to compare percentiles.
 3. Under **Touch controls**, try Compact and Tall. Swap a spell with the potion. Move and cast simultaneously, jump, rotate and relaunch. Check that the player can reach each control comfortably.
-4. Record the follow-up date, model, Android and WebView versions, mode, route, time played, measurements and the tester's assessment. Keep personal details and private messages out of this record. A failed retest keeps the issue open.
+4. If you have an unspent talent point or an unlocked mastery, choose one online. Wait for the changed stats, reconnect and check that the choice still appears and the point was spent only once. Report any delay when a clue repeats or a reward arrives.
+5. Record the follow-up date, model, Android and WebView versions, mode, route, time played, measurements and the tester's assessment. Keep personal details and private messages out of this record. A failed retest keeps the issue open.
 
 **Czech retest request**
 
-> Ahoj, díky za zpětnou vazbu. Zavři prosím Velthrain úplně, znovu ho otevři online a v nastavení ověř verzi 0.33.2 (CCR0Q1cN). Ve světě otevři Nastavení → Diagnostika hry a zvol Spustit měření. Po minutě hraní si tam můžeš prohlédnout výsledky. Měření se nikam neodesílá. Na nízké kvalitě zkus otočit kameru za stromem a u ohniště v Sanctuary. Jsou ještě vidět černé tečky nebo rozmazaný obraz? Pokud ano, napiš prosím, kde se to stalo, kolik bylo ve hře hodin a jaké bylo počasí. Pomůže i snímek bez jmen a chatu. Zkus také souboj s příšerou na stejné úrovni a napiš, jakou máš zbraň a kolik kouzel bylo potřeba. Diagnostiku můžeš poslat přímo z nastavení.
+> Ahoj, díky za zpětnou vazbu. Zavři prosím Velthrain úplně, znovu ho otevři online a v nastavení ověř verzi 0.33.3 (B-V8SN8I). Ve světě otevři Nastavení → Diagnostika hry a zvol Spustit měření. Po minutě hraní si tam můžeš prohlédnout výsledky. Měření se nikam neodesílá. Na nízké kvalitě zkus otočit kameru za stromem a u ohniště v Sanctuary. Jsou ještě vidět černé tečky nebo rozmazaný obraz? Pokud ano, napiš prosím, kde se to stalo, kolik bylo ve hře hodin a jaké bylo počasí. Pomůže i snímek bez jmen a chatu. Zkus také souboj s příšerou na stejné úrovni a napiš, jakou máš zbraň a kolik kouzel bylo potřeba. Pokud máš volný bod talentu, zkus ho ve hře online využít. Po dalším přihlášení ověř, že se volba uložila a bod se odečetl jen jednou. Diagnostiku můžeš poslat přímo z nastavení.
 
 ## Draft wording for the Google Play production access application
 

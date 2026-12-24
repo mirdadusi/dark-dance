@@ -12,13 +12,52 @@ export const stallShape = Object.freeze({
   at: 0, gapMs: 0, outsideMs: 0, updateMs: 0,
   outsideBarrierMs: 0, updateBarrierMs: 0, steps: 0, lateMs: 0,
 })
+export const saveShape = Object.freeze({
+  at: 0, totalMs: 0, ok: false, gameplay: false, bytes: 0,
+  captureMs: 0, writeMs: 0, flushMs: 0, publishMs: 0,
+})
+
+const bucket = at => Math.floor(at / intervalMs)
+const historySize = 60
+function recent(peaks, at, field) {
+  let best
+  const cutoff = bucket(at) - peaks.length
+  for (const peak of peaks) {
+    if (!peak || peak.at > at || bucket(peak.at) <= cutoff) continue
+    if (!best || peak[field] > best[field] || (peak[field] === best[field] && peak.at > best.at)) best = peak
+  }
+  return best
+}
+
+// An update can include several saves or none. Preserve a single measured
+// attempt separately, including failures that never reached the next phase.
+function saveHistory(now) {
+  const peaks = new Array(historySize)
+  return {
+    reset() { peaks.fill(undefined) },
+    add(ms, ok, trace) {
+      const at = now(), index = bucket(at), slot = index % historySize
+      const prior = peaks[slot]
+      if (prior && bucket(prior.at) === index && ms < prior.totalMs) return
+      const { start, gameplay, bytes = 0, captured = start + ms, written = start + ms, flushed = start + ms } = trace
+      peaks[slot] = {
+        at, totalMs: ms, ok, gameplay, bytes,
+        captureMs: round(captured - start), writeMs: round(written - captured),
+        flushMs: round(flushed - written), publishMs: round(start + ms - flushed),
+      }
+    },
+    worst(at) {
+      const best = recent(peaks, at, 'totalMs')
+      return best && { ...best, totalMs: round(best.totalMs) }
+    },
+  }
+}
 
 // Keep one candidate per five-second bucket. Measure gaps on the host's
 // monotonic clock, even when the simulation discards excessive backlog.
 // Wall time only dates the peak and expires old buckets. No per-tick objects.
 function stallHistory(now) {
-  const peaks = Array.from({ length: 60 }, () => ({ ...stallShape, simulationMs: 0, broadcastMs: 0, measured: false }))
-  const bucket = at => Math.floor(at / intervalMs)
+  const peaks = Array.from({ length: historySize }, () => ({ ...stallShape, simulationMs: 0, broadcastMs: 0, measured: false }))
   let start, previousEnd, outsideBarrierMs = 0, updateBarrierMs = 0
   let simulationMs = 0, broadcastMs = 0, measured = false
   return {
@@ -71,13 +110,8 @@ function stallHistory(now) {
       outsideBarrierMs = updateBarrierMs = 0
     },
     worst(at) {
-      let best
-      const cutoff = bucket(at) - peaks.length
-      for (const peak of peaks) {
-        if (!peak.steps || peak.at > at || bucket(peak.at) <= cutoff) continue
-        if (!best || peak.gapMs > best.gapMs || (peak.gapMs === best.gapMs && peak.at > best.at)) best = peak
-      }
-      if (!best) return
+      const best = recent(peaks, at, 'gapMs')
+      if (!best?.steps) return
       // Older hosts and idle updates have no measured room phases.
       const { measured, simulationMs, broadcastMs, ...result } = best
       result.gapMs = round(best.gapMs)
@@ -112,12 +146,15 @@ function timings() {
 
 export function realmMetrics(publicCode, now = Date.now) {
   const tick = timings(), barrier = timings(), background = timings()
-  const stalls = stallHistory(now)
+  const stalls = stallHistory(now), saves = saveHistory(now)
   let steps = 0, lateMs = 0, attempts = 0, skipped = 0, peakBytes = 0
   let disconnects = 0, abnormal = 0, reconnects = 0, failures = 0
   let previous, activeSince, lastSaved, failed = false
   return {
-    resetStalls: stalls.reset,
+    resetStalls() {
+      stalls.reset()
+      saves.reset()
+    },
     beginTick: stalls.begin,
     simulation: stalls.simulation,
     broadcast: stalls.broadcast,
@@ -127,8 +164,11 @@ export function realmMetrics(publicCode, now = Date.now) {
       tick.add(ms)
       lateMs = Math.max(lateMs, late)
     },
-    save(code, kind, ms, ok) {
-      if (kind === 'barrier') stalls.barrier(ms)
+    save(code, kind, ms, ok, trace) {
+      if (kind === 'barrier') {
+        stalls.barrier(ms)
+        if (trace) saves.add(ms, ok, trace)
+      }
       const series = kind === 'background' ? background : barrier
       series.add(ms)
       if (!ok) failures++
@@ -163,6 +203,8 @@ export function realmMetrics(publicCode, now = Date.now) {
       }
       const worst = stalls.worst(at)
       if (worst) report.worstStall = worst
+      const slowest = saves.worst(at)
+      if (slowest) report.slowestSave = slowest
       previous = at
       steps = lateMs = attempts = skipped = peakBytes = 0
       disconnects = abnormal = reconnects = failures = 0

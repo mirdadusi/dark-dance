@@ -59,6 +59,7 @@ import {
 
 import { scrolls, SCROLL_CAP, restoreRewards, improvement, rewardAction, rollLoot, spireWarden } from './rewards.js'
 import { questAction, questKill, questVisit } from './quests.js'
+import { recordCharacterChoice } from './progress.js'
 import { relicWeapons, relicArmors, relicCast } from './relics.js'
 import {
   validWarAction,
@@ -1484,6 +1485,7 @@ function interact(w, p, action, events) {
     if (p.level < milestones[i].level || p.mastery[i]) return
     const { maxHp, maxMp } = p
     p.mastery[i] = Number(option)
+    recordCharacterChoice(events)
     stats(p)
     p.hp += p.maxHp - maxHp
     p.mp += p.maxMp - maxMp
@@ -1575,6 +1577,7 @@ function interact(w, p, action, events) {
     if (p.points > 0 && p.talents[i] < talentCap(p.level)) {
       const { maxHp, maxMp } = p
       p.talents[i]++
+      recordCharacterChoice(events)
       stats(p)
       p.hp += p.maxHp - maxHp
       p.mp += p.maxMp - maxMp
@@ -2004,13 +2007,23 @@ export function step(w, inputs = {}, dt = 1 / 60) {
 
 // A checkpoint preserves active projectiles, attack timers and drops so that
 // loading in the middle of a fight resumes the same encounter.
+function saveProjection(world, hostileOnly) {
+  world.bolts = world.bolts.filter(b => b.duel == null && (!hostileOnly || b.hostile))
+  return { version: 2, world }
+}
+
 export function saveWorld(w) {
   const world = structuredClone(w)
   for (const p of Object.values(w.players)) {
     if (p.duel) world.players[p.id] = structuredClone(persistArena(p))
   }
-  world.bolts = world.bolts.filter((b) => b.duel == null)
-  return { version: 2, world }
+  return saveProjection(world, false)
+}
+
+// For immediate encoding only. A host keeps characters in its roster and
+// drops player shots on departure. Nested encounter data is still live.
+export function roomSaveView(w) {
+  return saveProjection({ ...w, players: {}, drops: w.drops.slice() }, true)
 }
 
 const position = (a) => Number.isFinite(a?.x) && Number.isFinite(a?.z)

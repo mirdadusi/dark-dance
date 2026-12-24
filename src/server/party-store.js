@@ -5,7 +5,10 @@ import { INTERIORS } from '../world/places.js'
 // empty map and its private hero records. Never attach a record to world.
 import { createHash, randomBytes, randomInt } from 'node:crypto'
 import {
+  closeSync,
+  fsyncSync,
   mkdirSync,
+  openSync,
   readFileSync,
   readdirSync,
   realpathSync,
@@ -26,7 +29,7 @@ import { persistArena } from '../core/arena.js'
 import { PUBLIC_CODE, validProfile, MAX_ACCOUNTS } from './citizens.js'
 import { acceptableContent, validReports } from './moderation.js'
 import { clanLocked } from '../core/siege.js'
-import { advanceTime, createWorld, join, leave, loadWorld, resumeHero, saveWorld } from '../core/sim.js'
+import { advanceTime, createWorld, join, leave, loadWorld, resumeHero, roomSaveView } from '../core/sim.js'
 
 const ALPHABET = 'ABCDEFGHJKMNPQRSTUVWXYZ'
 const CODE = /^[ABCDEFGHJKMNPQRSTUVWXYZ]{5}$/
@@ -61,12 +64,9 @@ const endRoster = Buffer.from(']}')
 
 function archive(room, background = false, pages) {
   const { world, accounts, code } = room
-  // Dormant mages cannot be attacked or receive rewards. Keep their unclaimed
-  // drops private until they return. Shots from absent mages expire on exit.
-  // Serialize the entire header before yielding to the event loop. Isolate
-  // the list for dormant append operations without cloning every live drop.
-  const snapshot = saveWorld({ ...world, players: {}, drops: [], bolts: world.bolts.filter(b => b.hostile) })
-  snapshot.world.drops = world.drops.slice()
+  // The drop list is private for dormant appends. Nested encounter records
+  // are borrowed until JSON.stringify below, before any asynchronous work.
+  const snapshot = roomSaveView(world)
   const paged = code === PUBLIC_CODE && accounts.size >= PAGE_THRESHOLD
   const rows = []
   let hasBench = false
@@ -100,11 +100,11 @@ function archive(room, background = false, pages) {
       const bytes = () => Buffer.from(encode(row))
       if (rows.length) rows.push(comma)
       rows.push(current ? bytes() : pages.row(entry, hash, world.cycle, bytes))
-    } else rows.push(background && !current ? row : encode(row))
+    } else rows.push(background && current ? encode(row) : row)
     if (entry.bench !== undefined) hasBench = true
     if (!paged && stored) snapshot.world.drops.push(...stored)
   }
-  const head = JSON.stringify({
+  const header = {
     schema: paged ? PAGE_SCHEMA : hasBench ? ROSTER_SCHEMA : SCHEMA,
     code,
     savedAt: Date.now(),
@@ -113,18 +113,18 @@ function archive(room, background = false, pages) {
     market: room.market,
     reports: room.reports?.length ? room.reports : undefined,
     snapshot,
-  })
-  const prefix = head.slice(0, -1) + ',"roster":['
-  if (background) return { prefix, rows, encode, limit: maxBytes(code) }
-  if (paged && pages) {
-    // Limit the encoded byte count before allocating the final block. A
-    // single non-ASCII name must not widen a multi-megabyte JSON string.
-    const parts = [Buffer.from(prefix), ...rows, endRoster]
-    const size = parts.reduce((sum, b) => sum + b.length, 0)
-    checkSaveSize(size, maxBytes(code))
-    return Buffer.concat(parts, size)
   }
-  return prefix + rows.join(',') + ']}'
+  // Small synchronous rosters have no cached byte segments. Encode the
+  // document once, without an intermediate string per mage and a join.
+  if (!background && !paged) return JSON.stringify({ ...header, roster: rows })
+  const prefix = JSON.stringify(header).slice(0, -1) + ',"roster":['
+  if (background) return { prefix, rows, encode, limit: maxBytes(code) }
+  // Limit the encoded byte count before allocating the final block. A
+  // single non-ASCII name must not widen a multi-megabyte JSON string.
+  const parts = [Buffer.from(prefix), ...rows, endRoster]
+  const size = parts.reduce((sum, b) => sum + b.length, 0)
+  checkSaveSize(size, maxBytes(code))
+  return Buffer.concat(parts, size)
 }
 
 function check(condition) {
@@ -211,6 +211,18 @@ function restore(code, file) {
   return { code, world, accounts, invite, market, reports, progressId }
 }
 
+// The common case has no stale stage. Only remove it after an interrupted
+// save, and still require an exclusive open before writing any private data.
+function openStage(path) {
+  try {
+    return openSync(path, 'wx', 0o600)
+  } catch (error) {
+    if (error.code !== 'EEXIST') throw error
+    rmSync(path, { force: true })
+    return openSync(path, 'wx', 0o600)
+  }
+}
+
 // A host runs one writer per data directory. At most MAX_WORLDS files can
 // be allocated, including archived parties. Full storage never evicts a save.
 export function partyStore(
@@ -243,7 +255,7 @@ export function partyStore(
   const validate = room => check(CODE.test(room.code) || (room.code === PUBLIC_CODE && room.world.publicRealm))
   const writer = checkpointWriter(room => archive(room, true), destination, committed, abandoned)
   const pages = rosterPages()
-  function publish(room, gameplayOnly) {
+  function publish(room, gameplayOnly, trace) {
     validate(room)
     writer.supersede(room.code)
     const file = destination(room.code)
@@ -254,10 +266,23 @@ export function partyStore(
     if (shared && (!gameplayOnly || room.accounts.size < PAGE_THRESHOLD)) pages.clear()
     try {
       const json = archive(room, false, shared ? pages : undefined)
-      checkSaveSize(Buffer.byteLength(json), maxBytes(room.code))
-      // Keep flush and rename as the publication boundary on both paths.
-      rmSync(temp, { force: true })
-      writeFileSync(temp, json, { mode: 0o600, flag: 'wx', flush: true })
+      const bytes = Buffer.byteLength(json)
+      if (trace) {
+        trace.bytes = bytes
+        trace.captured = performance.now()
+      }
+      checkSaveSize(bytes, maxBytes(room.code))
+      // Separate the flush from the write without changing their order.
+      // Never publish after a failed write, flush or close.
+      const fd = openStage(temp)
+      try {
+        writeFileSync(fd, json)
+        if (trace) trace.written = performance.now()
+        fsyncSync(fd)
+        if (trace) trace.flushed = performance.now()
+      } finally {
+        closeSync(fd)
+      }
       renameSync(temp, file)
       committed(room.code)
     } catch (error) {
@@ -303,8 +328,8 @@ export function partyStore(
       check(statSync(file).size <= maxBytes(code))
       return restore(code, readFileSync(file, 'utf8'))
     },
-    save(room) { publish(room, false) },
-    saveProgress(room) { publish(room, true) },
+    save(room, trace) { publish(room, false, trace) },
+    saveProgress(room, trace) { publish(room, true, trace) },
   }
 }
 

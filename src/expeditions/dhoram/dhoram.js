@@ -1,4 +1,4 @@
-import { isWardGate, tell, wardJourney } from '../ward-journey.js'
+import { hint, isWardGate, tell, wardJourney } from '../ward-journey.js'
 import { sentries } from '../sentries.js'
 import { emptyFight } from '../timed-ward.js'
 import { cage, bells, dhoramCenters, dhoramZone, STORM_SECONDS, flashTimes, exposed } from './dhoram-plan.js'
@@ -97,10 +97,14 @@ export function freightCage(w, p, returning, events, { notice, spawn, relocate }
 // only the performer's partial phrase, even in a shared world.
 export const pitches = [17, 18, 17]
 function tune(p, i, events, gainXP) {
-  const correct = pitches[p.tuning] === i
-  p.tuning = correct ? p.tuning + 1 : 0
+  const previous = p.tuning
+  const correct = pitches[previous] === i
+  p.tuning = correct ? previous + 1 : 0
   events.push({ type: 'toll', id: p.id, x: p.x, z: p.z })
-  if (!correct) return tell(events, p, 'The fork falls silent', 'Play low, high, then low again.')
+  if (!correct) {
+    const reply = previous ? tell : hint
+    return reply(events, p, 'The fork falls silent', 'Play low, high, then low again.')
+  }
   if (p.tuning < pitches.length) return
   p.tuning = 0
   p.dhoramQuest = 5

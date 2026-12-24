@@ -1,6 +1,6 @@
 import { sentries } from '../sentries.js'
 import { emptyFight } from '../timed-ward.js'
-import { isWardGate, tell, wardJourney } from '../ward-journey.js'
+import { hint, isWardGate, tell, wardJourney } from '../ward-journey.js'
 import { rail, stations, othrysCenters, othrysZone, landingsAt } from './othrys-plan.js'
 import {
   awakenOthrys,
@@ -106,7 +106,7 @@ function balance(p, i, events, gainXP) {
 }
 function trace(p, i, events, gainXP) {
   if (i !== 28)
-    return tell(
+    return hint(
       events,
       p,
       'A second shadow',
@@ -126,6 +126,7 @@ function practice(p, i, events) {
   const zone = stations[i].zone,
     score = drills[zone]
   const index = score[p.drill] === i ? p.drill + 1 : 0
+  const reply = index === p.drill ? hint : tell
   p.drill = index === score.length ? 0 : index
   const name = zone === 1 ? 'Practice die' : 'Practice chains'
   if (index === score.length)
@@ -137,7 +138,7 @@ function practice(p, i, events) {
         ? 'Strike for five seconds. Dodge under a stone rib.'
         : 'Strike for six seconds. Face the gap in the spoke.',
     )
-  tell(events, p, name, (index ? 'Good. Next · ' : 'Start with ') + stations[score[index]].name)
+  reply(events, p, name, (index ? 'Good. Next · ' : 'Start with ') + stations[score[index]].name)
 }
 
 export function visitOthrys(w, p, i, events, api) {

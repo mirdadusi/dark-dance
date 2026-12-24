@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import { mkdirSync, mkdtempSync, readFileSync, rmSync, rmdirSync, statSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join as pathJoin } from 'node:path'
-import { createWorld, join } from '../src/core/sim.js'
+import { createWorld, join, saveWorld } from '../src/core/sim.js'
 import { depart, partyStore } from '../src/server/party-store.js'
 import { indexCitizens, PUBLIC_CODE } from '../src/server/citizens.js'
 import { chooseCharacter } from '../src/server/characters.js'
@@ -50,6 +50,53 @@ function setup(t, count = PAGE_THRESHOLD) {
   const save = target => { store.save(target); return true }
   return { store, room, first, compare, save, path: pathJoin(store.directory, file) }
 }
+
+test('room checkpoints encode the same encounter before yielding without deep-copying the map', async t => {
+  const { room, store, save, path } = setup(t, 2)
+  const { id } = chooseCharacter(room, key(0), { action: 'enter', slot: 0 }, 200, save)
+  const w = room.world
+  const bolt = { id: 'enemy', owner: w.enemies[0].id, hostile: true, x: 1, z: 2, vx: 3, vz: 4, life: 1, power: 5 }
+  w.bolts.push(bolt, { ...bolt, id: 'player', owner: id, hostile: false }, { ...bolt, id: 'duel', duel: 1 })
+  const before = structuredClone(w)
+  // Reproduce the original detached projection independently of the store.
+  const old = saveWorld({ ...w, players: {}, bolts: w.bolts.filter(b => b.hostile), drops: [] })
+  old.world.drops.push(...w.drops, ...room.accounts.get(key(1)).drops)
+  const expected = JSON.parse(JSON.stringify(old))
+  const read = () => JSON.parse(readFileSync(path, 'utf8')).snapshot
+  const spy = t.mock.method(globalThis, 'structuredClone')
+  store.saveProgress(room)
+  assert.deepEqual(read(), expected)
+  const saving = store.schedule(room, { gameplayOnly: true })
+  spy.mock.restore()
+  assert.deepEqual(structuredClone(w), before)
+  w.enemies[0].home.x += 8
+  w.enemies[0].hp--
+  w.drops[0].x += 5
+  bolt.x += 10
+  w.bolts.length = 0
+  assert.equal(await saving, true)
+  assert.deepEqual(read(), expected)
+  const restored = store.realm()
+  assert.deepEqual(restored.world.bolts.map(b => b.id), ['enemy'])
+  assert.equal(restored.accounts.get(key(1)).drops.length, 1)
+  assert.equal(spy.mock.calls.filter(call => call.arguments[0]?.enemies === w.enemies).length, 0)
+})
+
+test('solo saves remain independent of live enemies, heroes, shots and ground loot', () => {
+  const w = createWorld()
+  const mage = join(w, 'me', 'Marra')
+  w.bolts.push({ id: 'player', owner: mage.id }, { id: 'duel', owner: mage.id, duel: 1 })
+  w.drops.push({ id: 'gem', owner: mage.id, x: 1 })
+  const snapshot = saveWorld(w)
+  const expected = structuredClone(snapshot)
+  mage.gold++
+  w.enemies[0].home.z++
+  w.drops[0].x++
+  w.bolts[0].id = 'changed'
+  assert.equal(snapshot.version, 2)
+  assert.deepEqual(snapshot.world.bolts.map(b => b.id), ['player'])
+  assert.deepEqual(snapshot, expected)
+})
 
 test('progress saves match full saves across login, delayed departure, slot switch, cycle and deletion', t => {
   const { room, store, first, compare, save, path } = setup(t)

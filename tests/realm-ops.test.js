@@ -53,6 +53,29 @@ test('Operator windows count every attempt, bound percentile storage and clear o
   assert.deepEqual([fresh.attempts, fresh.failures, fresh.barrier.count, fresh.tick.max], [0, 0, 0, 0])
 })
 
+test('Failed save phases include only the elapsed work and reset after admission', () => {
+  let at = 10000
+  const ops = realmMetrics('vale', () => at)
+  ops.save('private', 'barrier', 92.07, false, {
+    start: 50, bytes: 800, captured: 53.02, written: 54.07, gameplay: true, extra: 'private',
+  })
+  const peak = ops.sample(realm).slowestSave
+  assert.deepEqual(peak, {
+    at, ok: false, gameplay: true, bytes: 800, totalMs: 92.1,
+    captureMs: 3, writeMs: 1, flushMs: 88, publishMs: 0,
+  })
+  at += 1000
+  ops.save('vale', 'barrier', 3, true, { start: 500, gameplay: false })
+  assert.deepEqual(ops.sample(realm).slowestSave, peak)
+  ops.resetStalls()
+  assert.equal(ops.sample(realm).slowestSave, undefined)
+  ops.save('vale', 'barrier', 8, false, { start: 600, gameplay: false })
+  assert.deepEqual(ops.sample(realm).slowestSave, {
+    at, ok: false, gameplay: false, bytes: 0, totalMs: 8,
+    captureMs: 8, writeMs: 0, flushMs: 0, publishMs: 0,
+  })
+})
+
 test('Peak interval separates waits from update work across window boundaries and expires', () => {
   let at = 9000
   const ops = realmMetrics('vale', () => at)
@@ -182,6 +205,19 @@ test('Dashboard accepts earlier snapshots and restricts a retained interval to k
   const split = { ...raw.worstStall, simulationMs: 42, broadcastMs: 36.2 }
   await write({ ...raw, worstStall: split })
   assert.match(dashboard(readDashboard(dir)), /Input and simulation.*42 ms.*broadcast.*36.2 ms/)
+  const save = {
+    at: raw.at, totalMs: 59, bytes: 17292, gameplay: true, ok: true,
+    captureMs: 3, writeMs: 10, flushMs: 45, publishMs: 1,
+  }
+  await write({ ...raw, slowestSave: save })
+  assert.match(dashboard(readDashboard(dir)), /Gameplay save.*59 ms.*17292 bytes[\s\S]*flush 45 ms/)
+  for (const slowestSave of [
+    null, { ...save, path: 'private' }, { ...save, flushMs: -1 }, { ...save, at: raw.at + 1 },
+    { ...save, ok: 1 }, { ...save, bytes: 72.5 }, { ...save, gameplay: 'private' }, { ...save, writeMs: undefined },
+  ]) {
+    await write({ ...raw, slowestSave })
+    assert.throws(() => readDashboard(dir))
+  }
   for (const worstStall of [
     123, null, { ...raw.worstStall, secret: 'private' }, { ...raw.worstStall, steps: 'private' },
     { ...raw.worstStall, broadcastMs: 10 }, { ...raw.worstStall, simulationMs: 10 },
@@ -383,6 +419,10 @@ test('Real public room measures committed joins, delivery and disconnects withou
     const sample = metrics.sample(http.realmStatus())
     assert.equal(sample.online, 1)
     assert.ok(sample.attempts && sample.steps && sample.tick.count && sample.barrier.count)
+    const save = sample.slowestSave
+    assert.ok(save.ok && !save.gameplay && save.bytes > 0)
+    assert.equal(save.totalMs, sample.barrier.max)
+    assert.ok(Math.abs(save.captureMs + save.writeMs + save.flushMs + save.publishMs - save.totalMs) < .3)
     assert.equal(starts, sample.tick.count)
     assert.ok(simulations > 0)
     assert.equal(broadcasts, simulations)

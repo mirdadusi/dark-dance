@@ -88,6 +88,16 @@ export function positionStatus(hero, places, target) {
   return hero.combat > 0 ? 'combat' : 'awaitingTravel'
 }
 
+export function recordPosition(window, hero, places, target) {
+  const status = positionStatus(hero, places, target)
+  window[status]++
+  if (status === 'combat') {
+    const stone = nearest(hero, places).name
+    const counts = window.combatAt ??= Object.create(null)
+    counts[stone] = (counts[stone] ?? 0) + 1
+  }
+}
+
 export function approach(input, client, places, target, preparing, retry) {
   const away = distance2(client, places[target]) > 25
   const place = away ? nearest(client, places) : places[target]
@@ -125,6 +135,8 @@ export function healthRollup() {
       summary.longestWindowMs = Math.max(summary.longestWindowMs, sample.elapsedMs)
       if (sample.worstStall && sample.worstStall.gapMs > (summary.worstStall?.gapMs ?? 0))
         summary.worstStall = sample.worstStall
+      if (sample.slowestSave && (!summary.slowestSave || sample.slowestSave.totalMs > summary.slowestSave.totalMs))
+        summary.slowestSave = sample.slowestSave
       summary.steps += sample.steps
       summary.saves += sample.background.count + sample.barrier.count
       summary.failures += sample.failures

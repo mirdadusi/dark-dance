@@ -10,6 +10,8 @@ status: active
 
 Mages keep their level and fraction of the current bar after upgrading. The High Five cumulative thresholds guide levels 1–85. Each step from 86 to 100 costs 20% more than the last, rounded to the nearest point. Every successive level costs more experience. Combat uses a fourfold multiplier on an original base schedule. Experience stops at level 100. No character can spend more than 99 talent points or unlock a mastery ahead of its level.
 
+Online, a talent or mastery choice shown in the character panel must survive an immediate host restart. A failed save holds the choice until the host can commit it. An invalid attempt never spends another point. See [the commit scenarios](DD-075-progress.md).
+
 ## Acceptance criteria
 
 ```gherkin

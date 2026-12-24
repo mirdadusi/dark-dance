@@ -1,6 +1,6 @@
 // One process hosts persistent worlds. The simulation only sees online mages.
 // The invitation code identifies a world. A private key identifies one mage.
-import { commitProgress, retryProgress, pauseNotice } from './server/progress-commit.js'
+import { appendProgress, commitProgress, retryProgress, pauseNotice } from './server/progress-commit.js'
 import { deliveryDue, realmClock, STEP_MS } from './server/realm-clock.js'
 import { expeditionAt } from './expeditions/regions.js'
 import { publicScope } from './server/region-stream.js'
@@ -126,8 +126,7 @@ function tick(room, now, steps, deadline, checkpoint, ops) {
       inputs[peer.id] = input
     }
     const changes = step(room.world, inputs, STEP_MS / 1000)
-    if (!events) events = changes
-    else for (const event of changes) events.push(event)
+    events = appendProgress(events, changes)
   }
   // Keep the reward checkpoint out of both room timings.
   ops?.simulation?.(performance.now() - start)
@@ -247,14 +246,14 @@ export function attachRooms(
     // The last public account can be deleted. Replace the old checkpoint
     // with an empty roster so that restarting cannot resurrect it.
     if (!room.accounts.size && !room.world.publicRealm) return false
-    const start = performance.now()
+    const trace = ops ? { start: performance.now(), gameplay: save === store.saveProgress } : undefined
     try {
-      save(room)
+      save(room, trace)
     } catch (error) {
-      ops?.save(room.code, 'barrier', performance.now() - start, false)
+      ops?.save(room.code, 'barrier', performance.now() - trace.start, false, trace)
       return saveFailed(room, error)
     }
-    ops?.save(room.code, 'barrier', performance.now() - start, true)
+    ops?.save(room.code, 'barrier', performance.now() - trace.start, true, trace)
     return saved(room)
   }
 

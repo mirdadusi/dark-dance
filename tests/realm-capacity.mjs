@@ -6,13 +6,13 @@ import { fork } from 'node:child_process'
 import { mkdtempSync, rmSync, statfsSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { randomUUID } from 'node:crypto'
+import { randomUUID, X509Certificate } from 'node:crypto'
 import { createServer } from 'node:http'
 import { setTimeout as pause } from 'node:timers/promises'
 import { WebSocket } from 'ws'
 import { monitorEventLoopDelay } from 'node:perf_hooks'
 import { WAYPOINTS } from '../src/world/places.js'
-import { approach, deliveryMeter, healthRollup, positionStatus, workload, workloadIssues } from '../tools/realm-endurance.mjs'
+import { approach, deliveryMeter, healthRollup, recordPosition, workload, workloadIssues } from '../tools/realm-endurance.mjs'
 import { controlChannel } from '../src/net/control-channel.js'
 import { attachRooms } from '../src/rooms.js'
 import { decodeEffects } from '../src/net/packed.js'
@@ -189,6 +189,13 @@ async function run(count, seconds, hz) {
       once(child, 'message', { signal: stop.signal }), exits.then(() => [{}]),
     ])
     if (!host) throw Error('Local test server exited before listening.')
+    if (independent) {
+      // The remote fixture issues a new certificate at startup. A small
+      // clock difference can put its start in the generator's future.
+      const delay = Date.parse(new X509Certificate(ca).validFrom) - Date.now()
+      assert.ok(delay <= 5000, 'Check the fixture and generator clocks before registration')
+      if (delay > 0) await pause(delay, undefined, { signal: stop.signal })
+    }
     const origin = 'https://' + host
     async function seat(i) {
       const dest = tls ? 'wss://' + host + '/velthrain/party?stream=2' : 'ws://' + host + '/party?stream=2'
@@ -251,7 +258,7 @@ async function run(count, seconds, hz) {
                 if (c.hp <= 0 && m.hero.hp > 0) bucket.revivals++
                 if (c.whereBucket !== bucket && ms % 10000 >= 5000) {
                   c.whereBucket = bucket
-                  bucket[positionStatus(m.hero, WAYPOINTS, destination(c.index, ms))]++
+                  recordPosition(bucket, m.hero, WAYPOINTS, destination(c.index, ms))
                 }
               }
               if (

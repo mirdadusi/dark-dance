@@ -8,14 +8,17 @@ import { approach, positionStatus } from '../tools/realm-endurance.mjs'
 import { defend, observeSiege, rallyStart, readDefender, routeFor } from './realm-route.mjs'
 
 test('a defender uses area spells on a real attack and leaves travel in control of departures', () => {
-  const c = { index: 0, combat: 1, cd: [0, 0, 0], mp: 60, hp: 40, maxHp: 100, potions: 1, potionCd: 0 }
+  const c = { index: 0, combat: 0, cd: [0, 0, 0], mp: 60, hp: 40, maxHp: 100, potions: 1, potionCd: 0 }
   const sample = (cast = 0, action) => {
     const input = { cast, action }
     defend(input, c, 1)
     return input
   }
   assert.equal(sample().cast, 0)
+  assert.equal(sample().action, undefined)
   c.raid = 1
+  assert.equal(sample().cast, 1)
+  c.combat = 1
   assert.equal(sample().cast, 2)
   assert.equal(sample().action, 'potion')
   c.cd[2] = 3
@@ -26,6 +29,8 @@ test('a defender uses area spells on a real attack and leaves travel in control 
   assert.equal(sample(-1).cast, -1)
   assert.equal(sample(-1, 'travel:1').action, 'travel:1')
   c.raid = 2
+  assert.equal(sample().cast, 1)
+  c.combat = 0
   assert.equal(sample().cast, 0)
 })
 

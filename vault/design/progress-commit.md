@@ -21,6 +21,16 @@ Previously [the room loop](../../src/rooms.js) attempted a checkpoint for a rift
 4. Retry the save after three seconds, sooner if someone leaves. Reuse the ID. Never repeat the kill, purchase, drop roll or XP calculation. A departure moves the mage into the dormant roster. Recheck trades and notify friends after saving. A [reconnect](../../src/net/reconnect.js) can retry a temporary saving response without spending its single-use ticket or reissuing a command. The existing 36-second deadline remains.
 5. On success resume delivery, once, to remaining sockets. A disconnected mage gets the balance on the next welcome. A client with a full outgoing queue can miss the celebration and recover its state on a new baseline. A recently disconnected character's private events, level and travel notices cannot follow the account to another slot.
 
+## Puzzle clues and character choices
+
+A quest message can report a reward or just show a clue. Previously, three incorrect Othrys wheel placements followed by the correct answer caused four immediate saves. The [wheel example](../../tests/progress-steps.js) now shows all four messages and requests one immediate save for the completed chapter. The chapter still pays 460 gold. A different reward in the same step still requires a checkpoint.
+
+The [simulation](../../src/core/sim.js) identifies each unchanged clue when the puzzle resolves. This applies to the Lethra dial and lock, Avara lines and loom, Mireth graft, Othrys tracing, the three practice stations, the Dhoram fork and the Norrveil organ. A missed note that resets a partial sequence keeps its previous save. Repeating that mistake at zero gives the same clue without another immediate write. Every unmarked quest message still requires a save, even if it has exactly the same text.
+
+Talent and mastery selections used to wait for a later save because they change stats without producing messages. After the usual level, points and selection checks, the simulation now marks a successful choice on that step’s event list. The [room loop](../../src/rooms.js) carries the mark through a catch-up of up to four steps and saves the final state once. An empty list can represent a blocked choice. Keep it until the save succeeds, then resume with the new selection and any point deduction applied exactly once. Rejected choices are unchanged.
+
+The [signals](../../src/core/progress.js) use weak references to the original event objects and lists. Preserve these objects and use `appendProgress` when combining steps. The wire messages and checkpoint format are unchanged. The [focused tests](../../tests/progress-signals.test.js) exercise each puzzle family, mixed batches and a restored party before the next routine save. The checkpoint counts measure the cost of these interactions only.
+
 ## Reusing offline records
 
 From 0.33.1 a public roster at the existing 256-account threshold can reuse UTF-8 bytes between gameplay checkpoints. [The simulation](../../src/core/sim.js) owns active heroes. It has no reference to the offline roster. The [cache](../../src/server/roster-pages.js) lives in the store and never in a world or outgoing packet. Only the current generation is retained. A weak key lets removed entries be collected. Cached rows collectively fit within the public checkpoint limit after publication. The complete file is still assembled, flushed and replaced for every durable batch.
@@ -50,3 +60,13 @@ The whole-room write still occupies the server thread. The [timings](../evidence
 ## Reproduce
 
 Run `node --test tests/rifts.test.js tests/progress-crash.test.js tests/reconnect.test.js tests/checkpoint-writer.test.js`. The [rift case](../../tests/rifts.test.js) blocks the staging path while two sockets observe a killing blow. The [process case](../../tests/progress-crash.test.js) kills a separate loopback host at the two inventory boundaries without running shutdown hooks. The [examples](../../tests/progress-steps.js) cover repeated failure, outcome-only commits and ordinary rewards.
+
+## Capturing the world header
+
+The [simulation](../../src/core/sim.js) gives solo callers an independent version 2 snapshot. On the host, `roomSaveView` borrows nested encounter records only during synchronous [archive capture](../../src/server/party-store.js). Characters belong in roster rows. Only hostile shots outside duels survive. A separate drop array allows appending dormant loot without changing the map. Finish encoding the header before yielding, including on the background path. Never retain this view across an `await`.
+
+The [equivalence check](../../tests/roster-progress.test.js) compares both paths against the previous detached snapshot and alters live enemies, bolts and drops while a save is in flight. Two captures previously cloned the entire map twice. They now require zero full map clones and restore the same encounter. This reduces preparation work. File flushing and atomic replacement still apply.
+
+Small synchronous checkpoints now encode the header and roster together. This avoids assembling a second string from individual rows. Large public rosters still reuse cached UTF-8 bytes. Movement saves still encode active characters before yielding and stream the remaining rows in bounded chunks.
+
+The writer first opens a private stage exclusively. Only an existing stage requires cleanup and a second exclusive open. An interrupted writer can leave one of these files behind. Keep the original checkpoint until the new file is fully written, flushed with `fsyncSync`, closed and renamed. The [failure test](../../tests/checkpoint-writer.test.js) interrupts the flush and verifies that the descriptor closes, the old balance is readable and the next attempt succeeds. Compare [save timings](realm-ops.md#find-the-cost-of-a-synchronous-save) with the measurements from the [paired test](../evidence/checkpoints-0333.md).

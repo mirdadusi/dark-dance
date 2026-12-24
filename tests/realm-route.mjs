@@ -3,12 +3,17 @@ import { VILLAGES, WAYPOINTS } from '../src/world/places.js'
 import { workload } from '../tools/realm-endurance.mjs'
 import { SPELLS } from '../src/core/sim.js'
 
+const travelGroups = 12
+
 // The same two spell requests per second, using only the starter abilities
 // and inventory in the last received state. Never restart a departing attack.
 export function defend(input, c, target) {
-  if (c.raid !== target || input.cast !== 0 || input.action) return
+  if (input.cast !== 0 || input.action || (c.raid !== target && !(c.combat > 0))) return
   if (c.hp < .6 * c.maxHp && c.potions > 0 && c.potionCd === 0) input.action = 'potion'
-  if (c.index % 4 === 0 && c.combat > 0 && c.cd[2] === 0 && c.mp >= SPELLS[2].cost) input.cast = 2
+  // Every twelfth mage travels together. Rotate the frost role within each
+  // group so it doesn't go exclusively to three of the twelve destinations.
+  const frost = (c.index + Math.floor(c.index / travelGroups)) % 4 === 0
+  if (frost && c.combat > 0 && c.cd[2] === 0 && c.mp >= SPELLS[2].cost) input.cast = 2
   else if (c.cd[1] === 0 && c.mp >= SPELLS[1].cost) input.cast = 1
 }
 
@@ -34,7 +39,7 @@ export function rallyStart(time) {
 export function routeFor(mode, start) {
   let minute = -1, stone
   return (index, ms) => {
-    if (workload(mode, ms) !== 'crowd') return index % 12
+    if (workload(mode, ms) !== 'crowd') return index % travelGroups
     if (mode === 'crowd') return 1
     const cycle = Math.floor(ms / 60000)
     if (minute !== cycle) {

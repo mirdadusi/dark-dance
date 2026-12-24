@@ -12,6 +12,10 @@ Players must be able to sign back in and keep an awarded mark, purchase, gold or
 
 In large public worlds, keep gameplay checkpoints fast by reusing the encoded rows of mages who remain offline. The file must contain the same world, characters and balances as a fresh full save. An account change, rollback, disconnect or earlier background write must never make an old balance reappear.
 
+The host may serialize a view of the current world directly. Both immediate and background saves must capture the same encounter before control returns to play, without altering live shots, drops or actors. Solo callers still receive an independent snapshot.
+
+For online characters, a successful talent or mastery choice must survive the same interruption as an awarded item. Save it before showing the changed stats. Rejected selections need no write. A player can retry an unchanged puzzle answer and still receive the same clue without making everyone wait for a checkpoint. Preserve every existing save for an answer that changes the puzzle, including resets.
+
 ## Acceptance criteria
 
 ```gherkin
@@ -34,6 +38,16 @@ Scenario: An offline sale followed by a reward
   Given a large Vale roster with a cached offline merchant
   When an offline payout commits before a second gameplay save
   Then the seller keeps the payout and unchanged mages need no new encoding
+
+Scenario: A wrong tracing still gives direction
+  Given a mage aligning the wheel tracing in Othrys
+  When the mage tries three wrong positions then finds the missing tooth
+  Then each clue reaches the mage and only the reward triggers a save
+
+Scenario: Permanent character choices survive a failed save
+  Given a mage with unspent talent and mastery choices
+  When the host fails to save each valid choice once
+  Then each retry keeps the original selection and no rejected choice triggers a save
 ```
 
 ## Decisions
@@ -42,8 +56,8 @@ Scenario: An offline sale followed by a reward
 
 ## Implementation
 
-[Commit rules](../../src/server/progress-commit.js) · [Room loop](../../src/rooms.js) · [Storage](../../src/server/party-store.js) · [Offline row cache](../../src/server/roster-pages.js)
+[Commit rules](../../src/server/progress-commit.js) · [Choice and hint signals](../../src/core/progress.js) · [Room loop](../../src/rooms.js) · [Storage](../../src/server/party-store.js) · [Offline row cache](../../src/server/roster-pages.js)
 
 ## Verification
 
-[Roster equivalence and failure checks](../../tests/roster-progress.test.js) · [Commit examples](../../tests/progress-steps.js) · [Two real clients](../../tests/rifts.test.js) · [Crash boundaries](../../tests/progress-crash.test.js) · [Resume attempts](../../tests/reconnect.test.js)
+[Roster equivalence and failure checks](../../tests/roster-progress.test.js) · [Commit examples](../../tests/progress-steps.js) · [Puzzle feedback and character choices](../../tests/progress-signals.test.js) · [Two real clients](../../tests/rifts.test.js) · [Crash boundaries](../../tests/progress-crash.test.js) · [Resume attempts](../../tests/reconnect.test.js)

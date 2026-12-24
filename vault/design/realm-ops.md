@@ -103,6 +103,20 @@ The local run with peak reporting passed ten operator checks and three Vaultbenc
 
 The [isolated load harness](../../tests/realm-capacity.mjs) can call `resetStalls()` between callbacks after admission. This clears peaks, the previous completion and any unassigned checkpoint time. Drain the warm-up counters with `sample()` separately. Normal server sampling preserves peaks across windows.
 
+### Find the cost of a synchronous save
+
+In 0.33.3 the optional `slowestSave` records one attempt, independent of `worstStall`. Compare their completion times before connecting the two. A slow simulation can win the update peak even when another tick contained a long save. The host tracks one maximum per five-second bucket for the same 60 buckets and resets both histories together after benchmark admission. The [endurance report](../../tools/realm-endurance.mjs) retains the longest measured attempt from the run. Neither peak changes readiness.
+
+| Private measurement | Boundaries |
+| --- | --- |
+| `at`, `totalMs`, `ok`, `gameplay` | Wall time at completion, total monotonic elapsed time, success and whether the room used the gameplay checkpoint. General saves include account operations and shutdown. |
+| `captureMs`, `bytes` | Through encoding and byte counting, including validation and superseding older work. Zero bytes if encoding never completed. |
+| `writeMs` | Size check, staging file preparation, exclusive open and data write. |
+| `flushMs` | Time inside the synchronous file flush. |
+| `publishMs` | Closing the flushed file, rename and bookkeeping. |
+
+Elapsed times include any process scheduling delay. On failure, charge the remaining time including cleanup to the interrupted phase and show zero for phases never entered. Values round independently to tenths of a millisecond. The reader accepts older reports and validates the whole optional record before printing it. The public endpoints and wire protocol remain unchanged.
+
 ## Capture and rehearse a recovery point
 
 Run [the backup command](../../src/server/realm-backup.js) in a separate Node process. Choose a pre-existing, dedicated directory with mode 0700 owned by the operator running the command, outside both the checkout and live data. The operator needs read access to the private worlds. Keep the backup volume encrypted and outside the public file tree. The tool writes ordinary checkpoint files and its own private manifest. It performs no encryption or remote transfer.

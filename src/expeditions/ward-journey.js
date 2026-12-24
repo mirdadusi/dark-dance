@@ -1,14 +1,11 @@
 import { xpFor, xpUntil } from '../core/ascent.js'
+export { puzzleHint as hint, questMessage as tell } from '../core/progress.js'
 
 // The Far Shores all have a town, a trial, a second town and a final trial.
 // Each plan supplies coordinates and reward amounts. Gate and payment checks are shared.
 const gates = { 3: 4, 4: 3, 10: 11, 11: 10, 15: 16, 16: 15 }
 const budgets = [2, 5, 3, 8]
 const distance = (p, q) => Math.hypot(p.x - q.x, p.z - q.z)
-
-export function tell(events, p, name, message) {
-  events.push({ type: 'quest', id: p.id, x: p.x, z: p.z, name, message })
-}
 
 export function wardJourney({ departure, points, zoneAt, chapters, hallReach = 3.2 }) {
   const atPort = (p) => distance(p, departure) <= 4

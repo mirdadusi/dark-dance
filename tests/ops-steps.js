@@ -12,6 +12,32 @@ const status = { available: true, online: 1, capacity: 200 }
 const sample = (metrics, at, online = 1) => metrics.sample({ ...status, online }, at)
 
 export const opsSteps = {
+  'a gameplay checkpoint that spends most of its time flushing the file'(c) {
+    c.clock = 6000
+    c.metrics = realmMetrics('vale', () => c.clock)
+    c.metrics.beginTick(100)
+    c.metrics.save('vale', 'barrier', 310, true, {
+      gameplay: true, bytes: 420000, start: 100, captured: 106, written: 110, flushed: 409,
+    })
+    c.metrics.tick(1, 320, 270)
+    sample(c.metrics, c.clock)
+  },
+  'a longer simulation and a slower background save follow'(c) {
+    c.clock += 5000
+    c.metrics.beginTick(470)
+    c.metrics.simulation(500)
+    c.metrics.tick(1, 500, 450)
+    c.metrics.save('vale', 'background', 800, true)
+    c.latest = sample(c.metrics, c.clock)
+  },
+  'the operator can still see the gameplay save phases until the private history expires'(c) {
+    assert.equal(c.latest.worstStall.simulationMs, 500)
+    assert.deepEqual(c.latest.slowestSave, {
+      at: 6000, totalMs: 310, ok: true, gameplay: true, bytes: 420000,
+      captureMs: 6, writeMs: 4, flushMs: 299, publishMs: 1,
+    })
+    assert.equal(sample(c.metrics, 306000).slowestSave, undefined)
+  },
   async 'an unreadable public world in a private game directory'(c) {
     c.dir = await mkdtemp(join(tmpdir(), 'velthrain-unreadable-'))
     c.actor = { dispose: () => rm(c.dir, { recursive: true, force: true }) }

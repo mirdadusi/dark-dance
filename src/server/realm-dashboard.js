@@ -5,7 +5,7 @@ import { homedir } from 'node:os'
 import { join } from 'node:path'
 import { pathToFileURL } from 'node:url'
 import { parseArgs } from 'node:util'
-import { intervalMs, opsFile, readiness, realmMetrics, stallShape } from './realm-ops.js'
+import { intervalMs, opsFile, readiness, realmMetrics, saveShape, stallShape } from './realm-ops.js'
 
 const help = 'Usage: node src/server/realm-dashboard.js [--data-dir DIR] [--watch] [--json]'
 const actions = {
@@ -48,12 +48,17 @@ export function readDashboard(directory) {
   try {
     const file = fstatSync(fd)
     if (!file.isFile() || file.size > 8192 || file.mode & 0o077) throw Error()
-    const { worstStall, ...sample } = JSON.parse(readFileSync(fd, 'utf8'))
+    const { worstStall, slowestSave, ...sample } = JSON.parse(readFileSync(fd, 'utf8'))
     if (sample.schema !== 1 || !matches(sample, shape)) throw Error()
     if (worstStall !== undefined) {
       if (!matches(worstStall, stallShape) && !matches(worstStall, timedStall)) throw Error()
       if (worstStall.at > sample.at) throw Error()
       sample.worstStall = worstStall
+    }
+    if (slowestSave !== undefined) {
+      if (!matches(slowestSave, saveShape) || !Number.isSafeInteger(slowestSave.bytes) ||
+        !Number.isSafeInteger(slowestSave.at) || slowestSave.at > sample.at) throw Error()
+      sample.slowestSave = slowestSave
     }
     return { ...sample, ...readiness(sample) }
   } finally {
@@ -65,6 +70,7 @@ export function dashboard(s) {
   const level = s.ready ? (s.warnings.length ? 'WARNING' : 'READY') : 'NOT READY'
   const times = v => [v.count, v.p95, v.p99, v.max].map(n => String(n).padStart(9)).join('')
   const peak = s.worstStall
+  const save = s.slowestSave
   return [
     'Velthrain    ' + level + '    ' + new Date(s.at).toISOString(),
     'Public realm    ' + s.online + '/' + s.capacity + ' players    window ' + s.elapsedMs + ' ms',
@@ -80,6 +86,13 @@ export function dashboard(s) {
     'Process    ' + s.cpuPct + '% CPU    ' + s.rssMiB + ' MiB RSS    loop p99 ' + s.loopP99Ms + ' ms',
     'Disk free    ' + (s.freeMiB == null ? 'unknown' : s.freeMiB + ' MiB'),
     ...[...s.critical, ...s.warnings].map(name => '  ' + name + '    ' + actions[name]),
+    ...(save ? [
+      'Slowest synchronous checkpoint    ' + new Date(save.at).toISOString(),
+      '  ' + (save.gameplay ? 'Gameplay' : 'General') + ' save    ' + save.totalMs + ' ms    ' +
+        save.bytes + ' bytes    ' + (save.ok ? 'committed' : 'FAILED'),
+      '  Capture ' + save.captureMs + ' ms    write ' + save.writeMs + ' ms    flush ' +
+        save.flushMs + ' ms    publish ' + save.publishMs + ' ms',
+    ] : []),
     ...(peak ? [
       'Recent peak    ' + peak.gapMs + ' ms    ' + new Date(peak.at).toISOString() +
         '    steps ' + peak.steps + '    late ' + peak.lateMs + ' ms',

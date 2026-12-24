@@ -1,6 +1,6 @@
 import { sentries } from '../sentries.js'
 import { emptyFight } from '../timed-ward.js'
-import { isWardGate, tell, wardJourney } from '../ward-journey.js'
+import { hint, isWardGate, tell, wardJourney } from '../ward-journey.js'
 import { ferry, lines, avaraCenters, avaraZone, windAt } from './avara-plan.js'
 import { boardKite, validFlight } from './avara-flight.js'
 import {
@@ -96,7 +96,7 @@ export function kiteFerry(w, p, returning, events, { notice, spawn, relocate }) 
 // so resubmitting a completed answer never pays a second time.
 function tie(p, i, events, gainXP) {
   if (i !== 26)
-    return tell(events, p, 'The knot slips', 'Three lines lean east. Tie the one that pulls west.')
+    return hint(events, p, 'The knot slips', 'Three lines lean east. Tie the one that pulls west.')
   p.avaraQuest = 2
   tell(
     events,
@@ -107,8 +107,9 @@ function tie(p, i, events, gainXP) {
 }
 function pluck(p, i, events, gainXP) {
   if (i !== 28 + p.knots) {
+    const reply = p.knots ? tell : hint
     p.knots = 0
-    return tell(events, p, 'The loom falls silent', 'Start with one knot, then two, then three.')
+    return reply(events, p, 'The loom falls silent', 'Start with one knot, then two, then three.')
   }
   events.push({ type: 'toll', id: p.id, x: p.x, z: p.z })
   if (++p.knots < 3) return
@@ -129,6 +130,7 @@ function practice(p, i, events) {
   const z = lines[i].zone,
     score = drills[z]
   const index = score[p.drill] === i ? p.drill + 1 : 0
+  const reply = index === p.drill ? hint : tell
   p.drill = index === score.length ? 0 : index
   const name = z === 1 ? 'Practice cage' : 'Practice sails'
   if (index === score.length)
@@ -140,7 +142,7 @@ function practice(p, i, events) {
         ? 'Brake set. Strike for five seconds. Shelter beside a winch.'
         : 'Deck level. Strike for five seconds. Shelter on the centre keel.',
     )
-  tell(events, p, name, (index ? 'Good. Next · ' : 'Start with ') + lines[score[index]].name)
+  reply(events, p, name, (index ? 'Good. Next · ' : 'Start with ') + lines[score[index]].name)
 }
 
 export function visitAvara(w, p, i, events, api) {
