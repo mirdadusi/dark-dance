@@ -438,6 +438,7 @@ async function run(count, seconds, hz) {
           if (sampleControls && !c.channel(input, now)) continue
           if (bucket) {
             if (input.cast >= 0) bucket.castRequests++
+            if (input.jump) bucket.jumpRequests = (bucket.jumpRequests ?? 0) + 1
             if (input.action?.startsWith('travel:')) bucket.travelRequests++
           }
           packets++

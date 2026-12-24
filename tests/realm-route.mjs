@@ -26,6 +26,10 @@ const travelGroups = 12
 // The same two spell requests per second, using only the starter abilities
 // and inventory in the last received state. Never restart a departing attack.
 export function defend(input, c, target) {
+  if ((c.disengaging || c.waitingFor != null) && !input.action && c.time >= c.jumpAt) {
+    input.jump = true
+    c.jumpAt = undefined
+  }
   if (input.cast !== 0 || input.action || (c.raid !== target && !(c.combat > 0))) return
   if (c.hp < .6 * c.maxHp && c.potions > 0 && c.potionCd === 0) input.action = 'potion'
   // Every twelfth mage travels together. Rotate the frost role within each
@@ -36,7 +40,7 @@ export function defend(input, c, target) {
 }
 
 export function readDefender(c, message) {
-  const { vigil } = message.patch.world
+  const { vigil, time } = message.patch.world
   if (vigil !== undefined) c.raid = vigil?.type === 'moon' && vigil.outcome === 'active'
     ? WAYPOINTS.findIndex(w => vigil.name === w.name + ' under siege') : -1
   const hero = message.hero
@@ -45,6 +49,17 @@ export function readDefender(c, message) {
   c.potionCd = hero.potionCd
   c.maxHp = hero.maxHp ?? c.maxHp
   c.potions = hero.potions ?? c.potions
+  // Use only visible warnings. Aim for the airborne part of the jump
+  // at impact and discard stale cues if the next frame arrived late.
+  if (!Number.isFinite(time)) return
+  if (time > c.jumpAt + .4) c.jumpAt = undefined
+  for (const e of message.events ?? []) {
+    if (e.type === 'attack' && e.radius > 0 && Number.isFinite(e.delay) &&
+      Math.hypot(e.tx - hero.x, e.tz - hero.z) <= e.radius + .9) {
+      c.evadeUntil = time + e.delay + 5
+      c.jumpAt = Math.min(c.jumpAt ?? Infinity, time + e.delay - .42)
+    }
+  }
 }
 
 // Leave time for the initial journey. A realm day lasts 12 minutes and the

@@ -117,9 +117,12 @@ export function approach(input, client, places, target, preparing, retry, now = 
     client.waitingFor = undefined
     client.retryAfter = now + 1000
   }
-  // Approach the nearest stone when stranded, including after a revival.
-  input.x = place.x + 1.8 * input.x - client.x
-  input.z = place.z + 1.8 * input.z - client.z
+  // Give departing mages room to evade a second hit within the stone's
+  // five-metre range. Stranded mages still approach the nearest stone.
+  const evading = client.combat > 0 && client.time < client.evadeUntil
+  const radius = evading && (client.disengaging || client.waitingFor != null) ? 4.25 : 1.8
+  input.x = place.x + radius * input.x - client.x
+  input.z = place.z + radius * input.z - client.z
   const scale = Math.max(.25, Math.hypot(input.x, input.z))
   input.x /= scale
   input.z /= scale

@@ -34,6 +34,8 @@ Delivered the [input and responsiveness work](evidence/responsiveness-032.md), c
 
 ### 0.33.6 acceptance and limits
 
+Read the [two-hour trials and memory measurements](evidence/endurance-0336.md) before deciding whether the candidate qualifies for rollout.
+
 1. [DD-075](requirements/DD-075-progress.md) must keep progress private until publication. Test one slow file and a complete storage failure separately. Require one committed result, exact balances, no stale overwrite and no replayed purchase. A sustained inability to save must stop the affected room safely.
 2. With disposable accounts test a competing market purchase, staged trade, reward, full disk, process exit, recovery from a verified backup and rollback using a matching prior program and save. Check a synchronized return of disconnected players. Do not mix deliberate disconnects with the normal endurance tally.
 3. [DD-006](requirements/DD-006-capacity.md) requires two hours with 200 simulated mages, travel and crowds, ten scheduled attacks, at least 8 updates/s per player, per-player p95 below 200 ms, no gap of one second or more, no unexpected disconnects or failed saves, 99–101% clock speed and a matching restart. Refuse player 201. Run the delayed-file experiment separately with the same population.

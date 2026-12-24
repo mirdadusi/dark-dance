@@ -2,6 +2,8 @@ import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { advanceTime, createWorld, join, step } from '../src/core/sim.js'
 import { controlChannel } from '../src/net/control-channel.js'
+import { decodeEffects } from '../src/net/packed.js'
+import { realmBroadcast } from '../src/server/realm-stream.js'
 import { acceptInput, inputForStep } from '../src/server/realm-input.js'
 import { WAYPOINTS } from '../src/world/places.js'
 import { approach, positionStatus } from '../tools/realm-endurance.mjs'
@@ -127,4 +129,83 @@ test('a departing Rookhaven crowd still gets caught in combat if the siege start
     }
   }
   assert.ok(casts.size > 0 && casts.size < 190)
+})
+
+test('a traveller responds once to a nearby warning and discards late cues', () => {
+  const c = { waitingFor: 2, combat: 1 }
+  const warning = { type: 'attack', tx: 1, tz: 0, radius: 1, delay: .7 }
+  const sample = (time, events, action) => {
+    c.time = time
+    readDefender(c, { hero: { x: 0, z: 0 }, events, patch: { world: { time } } })
+    const input = { cast: -1, action }
+    defend(input, c, 2)
+    assert.equal(input.cast, -1)
+    return input.jump
+  }
+  assert.equal(sample(1, [{ ...warning, tx: 20 }]), undefined)
+  assert.equal(sample(1.3), undefined)
+  assert.equal(sample(2, [warning]), undefined)
+  assert.equal(sample(2.2), undefined)
+  assert.equal(sample(2.3), true)
+  assert.equal(sample(2.4), undefined)
+  assert.equal(sample(3, [warning]), undefined)
+  assert.equal(sample(3.3, [], 'travel:2'), undefined)
+  assert.equal(sample(4), undefined)
+})
+
+test('travellers under repeated strikes can leave Sanctuary through normal inputs', () => {
+  const world = createWorld()
+  world.publicRealm = true
+  advanceTime(world, 4853.5)
+  const group = Array.from({ length: 17 }, (_, i) => {
+    const hero = join(world, 'p' + i, 'Mage' + i, { level: 4 })
+    hero.safe = 0
+    hero.combat = 5
+    return { hero, peer: { id: hero.id, packed: true }, index: i * 12, channel: controlChannel(), input: {}, actions: [] }
+  })
+  // Reproduce sustained pressure, not an assertion about which enemies
+  // were present in the aggregate two-hour report.
+  world.enemies = world.enemies.filter(e => e.kind === 'wraith').slice(0, 2).map((e, i) => {
+    const home = { x: Math.cos(i * 2.39), z: Math.sin(i * 2.39) }
+    return { ...e, ...home, home, aggro: true, cd: .1 * i, safe: 0, rank: 0, site: -1 }
+  })
+  const room = { world }
+  let frame = 0, warnings = [], jumps = 0
+  const stuck = []
+  for (let t = 0; t <= 630; t++) {
+    const now = t * 50
+    const target = now < 6500 ? 0 : 2
+    if (t % 2 === 0) {
+      const send = realmBroadcast(room, warnings)
+      for (const c of group) {
+        const message = JSON.parse(send(c.peer))
+        decodeEffects(message)
+        const { x, z, hp, combat } = message.hero
+        Object.assign(c, { x, z, hp, combat, time: message.patch.world.time })
+        readDefender(c, message)
+      }
+      warnings = []
+    }
+    while (frame * 1000 / 30 <= now) {
+      const ms = frame * 1000 / 30
+      for (const c of group) {
+        const a = c.index * 2.39996323 + frame * .95 / 30
+        const input = { auto: true, cast: (frame + c.index) % 15 === 0 ? 0 : -1,
+          x: Math.cos(a), z: Math.sin(a) }
+        approach(input, c, WAYPOINTS, target, ms < 6500, (frame + c.index) % 30 === 0, ms)
+        defend(input, c, target)
+        if (input.jump) jumps++
+        if (c.combat > 0) assert.ok(!input.action?.startsWith('travel:'))
+        if (c.channel(input, ms)) acceptInput(c, input, ms)
+      }
+      frame++
+    }
+    const controls = Object.fromEntries(group.map(c => [c.hero.id, inputForStep(c, now)]))
+    const events = step(world, controls, .05)
+    warnings.push(...events)
+    if ([11500, 21500, 31500].includes(now))
+      stuck.push(group.filter(c => positionStatus(c.hero, WAYPOINTS, 2) !== 'positioned').length)
+  }
+  assert.ok(stuck[0] <= 10 && stuck[1] === 0 && stuck[2] === 0, 'Missing travellers: ' + stuck)
+  assert.ok(jumps > 0)
 })

@@ -32,6 +32,8 @@ The final reload must also match each active character's persisted fields agains
 
 A simulated traveller already at a waystone can observe combat ending between scheduled retries. On the first eligible sample after waiting for combat, request the pending journey. Respect the ordinary server refusal while in combat and suppress an immediate duplicate. Use the same movement, casting, arrival, time and coverage thresholds. Keep the result from the original client cadence.
 
+A departing simulated group must try to evade repeated attacks using ordinary directional and jump inputs while holding fire. Base the dodge on the last received attack warning, keep the same waystone targets and five-second observation, and never shorten combat or ignore a failed interval.
+
 ## Acceptance criteria
 
 ```gherkin
@@ -91,7 +93,7 @@ Scenario: An older checkpoint has enough accounts but the wrong heroes
 
 ## Verification
 
-[Controlled public delay at 200 players](../evidence/public-0336.md) · [Return after simultaneous cuts](../evidence/recovery-0336.md)
+[Two-hour trials and memory measurements](../evidence/endurance-0336.md) · [Controlled public delay at 200 players](../evidence/public-0336.md) · [Return after simultaneous cuts](../evidence/recovery-0336.md)
 
 [Independent delivery and recovery](../evidence/delivery-0334.md) · [Encrypted trial checks](../../tests/survey.test.js) · [Cost safeguards](../../tests/cost-policy.test.js)
 
