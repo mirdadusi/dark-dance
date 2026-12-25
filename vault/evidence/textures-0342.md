@@ -54,6 +54,14 @@ All 19 selected browser scripts passed on the first candidate. They covered imag
 
 The first deployment check stopped before upload because a newly added developer command had changed the production JavaScript. The browser was importing the whole package manifest to read one version number. The [build](../../vite.config.js) now injects the version directly. The [startup check](../../tests/mobile-startup-browser.mjs) caught the extra script before the fix. We repeated it along with diagnostics, all three production profiles, the 14 visual comparisons and both allocation probes after the change. The release retained the same artwork, geometry and texture budgets.
 
+## Live rollout
+
+The [source revision](https://github.com/mirdadusi/velthrain/commit/b34cde84c07402701c6e0938de4abd6bf886c4d6) went live at [Relax → Velthrain](https://relax.inspaired.tech/velthrain/) on 25 December 2026 at 15:43 UTC. The hosting copy rebuilt the identical client and passed 1,158 game tests, 21 Relax tests and 10 integration and retention tests. The script checked for an idle service twice, verified the private backup and retained the previous release for rollback. All 100 web files matched the local build by SHA-256. A second backup verification passed after restart. The roster, marketplace and progress identifier matched the pre-switch checkpoint.
+
+The public health endpoint reported 0.34.2. Three fresh readiness samples showed zero failures, warnings or critical alerts and a capacity of 200. A fresh Czech touch session reached the account form twice without HTTP errors or page exceptions. The start screen transferred 1,693,968 bytes cold and 2,463 bytes on reload. These measurements stop before login. The mobile forest texture and its original matched their local digests over HTTPS. Both received the origin texture header. The service worker stored the 397,502-byte WebP behind the shared proxy.
+
+No player login, public load test, native release, paid runner or additional capacity was required. The existing hosting allowance covered the rollout. Reopen the [installed game](../../mobile/README.md) online to load 0.34.2. The native version remains separate.
+
 ## Reproduce
 
 Use the installed dependencies and an isolated checkout of 0.34.1 as `$REFERENCE`. The two browser comparison tools accept a checkout without a build. Build each release separately for the production profiles. Run timing checks in isolation on the same machine and give each profile a new label.
