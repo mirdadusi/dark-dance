@@ -81,6 +81,14 @@ The first street example failed with visibility forced on. The tests then caught
 
 All 18 focused browser suites passed locally. Coverage included tablet menus, profiling, diagnostics, startup, controls, caching, Ultra clarity, trees, landscape, monsters, doors, weather, sky lighting, multiplayer, arena, mobile safety, responsiveness and reconnects. The tablet menu test reported 11–16 ms to the next animation frame. The city route exercised street conversation, the cathedral, the observatory and solo and online saves.
 
+## Live rollout
+
+On 25 December 2026 UTC, [build e5c9e01](https://github.com/mirdadusi/velthrain/commit/e5c9e0198ea878739e612f9d7fdcc78a814fafe5) replaced 0.34.0 on [the public realm](https://relax.inspaired.tech/velthrain/). The hosting checkout repeated all 1,150 tests and passed 31 Relax and integration checks. All 92 live web files matched the locally tested build by SHA-256. A fresh tablet-sized Chromium session reached the Czech sign-in screen and live population on both initial load and reload, with the service worker active and no script exceptions or failed HTTP requests.
+
+The switch occurred while the server was idle. Both loaders verified the private backup. The complete roster, marketplace and progress records matched after the restart. Three consecutive dashboard samples reported ready, with no warnings or failed saves. The operator retained 0.34.0 for rollback. The two installed runtimes occupied 56 MiB combined.
+
+The existing hosting allowance covered the rollout. There was no paid runner, public load test, native release or capacity increase. The limit remains 200 simultaneous players. Reopen the mobile app online for the hosted update. Physical Android performance remains the next verification step.
+
 ## Reproduction
 
 Use an idle machine with the existing dependencies. Keep a temporary checkout of `2ba1a10` in `$REFERENCE`, with the same package installation. Run these commands separately from other tests. Give every production profile a fresh label. Compare both builds with the same new scripts. Keep summaries under the ignored `test-results/` directory and never commit a player trace.
