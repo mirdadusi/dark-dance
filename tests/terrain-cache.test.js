@@ -6,8 +6,10 @@ import { prepareWorldJob } from '../src/client/world-preparation.js'
 import { terrainData } from '../src/render/terrain-data.js'
 import { terrainCache } from '../src/render/terrain-cache.js'
 import { finishNow, runSlices } from '../src/render/slices.js'
+import { VILLAGES, WAYPOINTS } from '../src/world/places.js'
+import { FALLS } from '../src/world/caverns.js'
 
-function terrain(prepare) {
+function terrain(prepare, waystones = []) {
   const started = [], live = new Map(), closed = []
   function* build(i, j, data) {
     const key = i + ',' + j
@@ -26,7 +28,7 @@ function terrain(prepare) {
       closed.push(key)
     }
   }
-  const patch = terrainCache(build, ({ i, j }) => assert.ok(live.delete(i + ',' + j)), [], prepare)
+  const patch = terrainCache(build, ({ i, j }) => assert.ok(live.delete(i + ',' + j)), waystones, prepare)
   return { patch, live, started, closed }
 }
 
@@ -244,4 +246,117 @@ test('After arrival a previous exit no longer crowds out popular waystones on a 
     for (let j = 19; j <= 21; j++) assert.ok(tiles.has(i + ',' + j))
   }
   assert.ok(tiles.size <= 42)
+})
+
+test('Veilfall uses spare slots for the next four urgent tiles while Sanctuary stays intact', async () => {
+  const jobs = []
+  const { patch, live, started } = terrain(pending(jobs))
+  for (let frame = 0; frame < 250; frame++) patch(0, 0)
+  const local = [...live].map(([key, tile]) => ({ key, tile, visible: tile.visible }))
+  assert.equal(local.length, 32)
+  finishNow(patch.prime(26, -139))
+  const extra = jobs.filter(j => j.current())
+  assert.deepEqual(extra.map(({ job }) => [job.i, job.j]), [[-1, -6], [-1, -7], [1, -8], [0, -8]])
+  for (const { key, tile, visible } of local) {
+    assert.equal(live.get(key), tile)
+    assert.equal(tile.visible, visible)
+  }
+  assert.equal(live.size, 40)
+  const before = started.length
+  for (const { resolve, job } of extra) resolve(job)
+  await Promise.resolve()
+  assert.equal(started.length, before, 'a reply alone cannot build a mesh')
+  for (const { current, job } of extra) {
+    const next = started.length
+    patch(26, -139)
+    assert.equal(started.length, next + 1)
+    assert.equal(started[next].data, job)
+    assert.ok(live.get(job.i + ',' + job.j).visible)
+    assert.equal(current(), false)
+  }
+})
+
+test('Unfinished local ground takes priority over optional travel work', () => {
+  const jobs = []
+  const { patch } = terrain(pending(jobs))
+  patch(0, 0)
+  finishNow(patch.prime(26, -139))
+  const live = jobs.filter(j => j.current())
+  assert.equal(live.length, 4)
+  assert.ok(live.every(({ job }) => job.j >= -3), 'all slots still serve the local patch')
+})
+
+test('Retargeting and cancellation reject late outer-ring replies even at a popular tile', async () => {
+  const jobs = []
+  // The next Veilfall tile is also on the list of ordinary speculative destinations.
+  const { patch, live } = terrain(pending(jobs), [{ x: -12, z: -132 }])
+  const next = () => jobs.find(j => j.current() && j.job.i === -1 && j.job.j === -6)
+  finishNow(patch.prime(26, -139))
+  const first = next()
+  assert.ok(first)
+  finishNow(patch.prime(27, 123))
+  assert.equal(first.current(), false)
+  finishNow(patch.prime(26, -139))
+  const second = next()
+  assert.ok(second)
+  patch.cancelPreview()
+  assert.equal(second.current(), false)
+  finishNow(patch.prime(26, -139))
+  const fresh = next()
+  assert.ok(fresh)
+  fresh.resolve(fresh.job)
+  first.resolve({ stale: true })
+  second.resolve({ stale: true })
+  await Promise.resolve()
+  patch(26, -139)
+  assert.equal(live.get('-1,-6').data, fresh.job)
+})
+
+test('An absent or silent worker never delays the first extra tile or increases the preview mesh count', () => {
+  for (const prepare of [undefined, pending([])]) {
+    const { patch, live, started } = terrain(prepare)
+    finishNow(patch.prime(26, -139))
+    assert.equal(live.size, 8)
+    assert.equal(started.length, 8)
+    patch(26, -139)
+    assert.equal(started.length, 9)
+    assert.deepEqual(started[8], { key: '-1,-6', data: undefined })
+    assert.ok(live.get('-1,-6').visible)
+  }
+})
+
+test('Both waterfall previews keep the first four terrain frames identical to the local path', async t => {
+  t.mock.method(performance, 'now', () => 1)
+  const popular = WAYPOINTS.slice(0, 1 + VILLAGES.length)
+  const site = WAYPOINTS[0]
+  async function route(prepare) {
+    const { patch, live, started } = terrain(prepare, popular)
+    const snapshots = [], local = []
+    const capture = () => snapshots.push([...live].map(([key, tile]) => [key, tile.visible]))
+    async function settle({ x, z }) {
+      for (let frame = 0; frame < 80; frame++) {
+        patch(x, z)
+        await Promise.resolve()
+      }
+    }
+    await settle(site)
+    for (const target of [FALLS[0], site, FALLS[1], site]) {
+      await runSlices(patch.prime(target.x, target.z))
+      capture()
+      const before = started.length
+      for (let frame = 0; frame < 4; frame++) {
+        patch(target.x, target.z)
+        capture()
+        await Promise.resolve()
+      }
+      local.push(started.slice(before).filter(s => !s.data).length)
+      await settle(target)
+    }
+    return { snapshots, local }
+  }
+  const offline = await route()
+  const ready = await route(job => Promise.resolve(job))
+  assert.deepEqual(ready.snapshots, offline.snapshots)
+  assert.deepEqual(offline.local, [4, 4, 4, 4])
+  assert.deepEqual(ready.local, [0, 0, 0, 0])
 })

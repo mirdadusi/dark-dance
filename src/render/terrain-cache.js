@@ -26,12 +26,12 @@ export function terrainCache(makeTile, dispose, waystones = [], prepareTile) {
   const staged = new Map()
   // Four raw tiles take ~347 KiB plus at most 166 KiB of compact indices.
   // Only an entry still owned by this plan can supply a future mesh.
-  function prefetch(tickets = queue) {
+  function prefetch(tickets = queue, lookahead = false) {
     if (!prepareTile) return
     for (const { key, i, j } of tickets) {
       if (staged.size >= 4) break
       if (tiles.has(key) || staged.has(key) || work?.key === key) continue
-      const entry = { frames: 4 }
+      const entry = { frames: 4, lookahead }
       staged.set(key, entry)
       const job = prepareTile({ kind: 'tile', i, j }, () => staged.get(key) === entry)
       if (!job) {
@@ -93,7 +93,10 @@ export function terrainCache(makeTile, dispose, waystones = [], prepareTile) {
       work.iterator.return()
       work = undefined
     }
-    for (const key of staged.keys()) if (retired(key)) staged.delete(key)
+    // A speculative outer tile belongs to the live catchment on arrival.
+    // Retargeting must not leave it pinned merely because a town shares it.
+    for (const [key, entry] of staged)
+      if (retired(key) || (entry.lookahead && desired.get(key).distance === Infinity)) staged.delete(key)
   }
 
   function advance(index, urgent) {
@@ -142,7 +145,7 @@ export function terrainCache(makeTile, dispose, waystones = [], prepareTile) {
 
   // Share one wait budget across the landing, even when the worker never
   // answers. A synchronous drain ignores each wait and takes the fallback.
-  function* warm(tickets, current) {
+  function* warm(tickets, current, landing) {
     let deadline
     for (const { key } of tickets) {
       if (!current()) return
@@ -168,7 +171,15 @@ export function terrainCache(makeTile, dispose, waystones = [], prepareTile) {
         yield
       }
     }
-    if (current()) prefetch()
+    if (!current() || !prepareTile) return
+    if (landing && tickets.some(q => !tiles.get(q.key)?.visible)) {
+      // The first live frame also drains one tile past the 23 m landing.
+      // Keep local jobs first, then spend free slots on raw buffers only.
+      // No extra waiting, mesh reservations or changes to the draw order.
+      prefetch(queue.filter(q => q.distance < Infinity))
+      prefetch(landing, true)
+    }
+    prefetch()
   }
 
   movePatch.prefetch = (x, z) => {
@@ -187,13 +198,14 @@ export function terrainCache(makeTile, dispose, waystones = [], prepareTile) {
     plan(previousX, previousZ, true)
   }
   movePatch.prime = function* (x, z) {
-    const tickets = patch(x, z, 23)
+    const landing = patch(x, z, 38)
+    const tickets = landing.filter(q => q.distance < 23)
     travel = tickets
     // Replan even for a cached target so a previous preview loses ownership.
     plan(previousX, previousZ)
     let complete = false
     try {
-      yield* warm(tickets, () => travel === tickets)
+      yield* warm(tickets, () => travel === tickets, landing)
       complete = true
     } finally {
       if (!complete && travel === tickets) movePatch.cancelPreview()

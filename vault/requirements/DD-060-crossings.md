@@ -32,9 +32,16 @@ Scenario: Preview a dungeon descent
   Given a player considering the first Abyss stair
   When the same descent is highlighted twice
   Then preview only its landing without moving the player or spending a scroll
+
+Scenario: Meet an elder on the first frame
+  Given a mage still at Sanctuary and two unvisited waterfall terraces
+  When the map highlights Veilfall twice before the mage arrives
+  Then finish only the Veilfall elder before arrival and reuse that actor on return
 ```
 
 ## Decisions
+
+For 0.34.6, prepare the existing river elder while a player considers a waterfall or approaches on foot. Keep the actor detached until the mage actually arrives. A sudden arrival may finish pending work. A cancelled preview must release incomplete work unless the approach still needs it. See [river elders](../design/travel-preparation.md#preparing-river-elders).
 
 On first entry and return keep 23 moving sheets at Veilfall and 25 at Wyrmwater. Share one water grid within a site while retaining independent masks, flat rock normals and the original bank and vegetation detail. See the [0.34.4 comparisons](../evidence/combat-0344.md).
 

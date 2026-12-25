@@ -916,6 +916,7 @@ export function cataracts(scene, surface, glyph, halo, wind, age, warm, camera) 
       } else warm(step.value)
     }
   }
+  update.lightingSamples = () => prepareWaterfall(kit(0))
   update.prepare = function* (x, z) {
     for (const [i, p] of basins.entries()) {
       if (distance(p, x, z) >= 53 ** 2) continue

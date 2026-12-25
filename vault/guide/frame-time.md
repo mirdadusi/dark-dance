@@ -72,10 +72,13 @@ To separate slow-frame recovery from page zoom, run `node tests/adaptive-browser
 
 ## Measure crossings and returns
 
+For a longer route with six nearby mages, repeated combat and a single connection, follow [sustained exploration](../design/sustained-play.md). Keep a launch on Low separate from a switch to Low in Settings. Compare both the Settings interval and the first visit to each site. See [0.34.6 measurements](../evidence/exploration-0346.md).
+
 Build the production client, then run `ROUNDS=3 npm run profile:travel -- mac` followed by `ROUNDS=3 npm run profile:travel -- redmi`. To measure an old build pass its dist directory after the profile. These are isolated loopback runs. A synthetic mage receives one packed state per stop. Each crossing must reach the right zone and, at doors and exits, the right action prompt. Inspect the first visit and each return separately.
 
 * **firstDrawMs** measures packet arrival to the first realm draw submission. The GPU can still be working at that point.
 * **frameMs** measures animation callback intervals. **drawMs** measures intervals between submitted pictures, so a skipped draw is visible even if callbacks continue.
+* **byPhase** separates draw gaps with two active endpoints, two covered endpoints or one of each. On mobile Low a covered online view intentionally runs at 10 fps. A 100 ms map gap can coexist with responsive input. Keep the full series and the callback times so a slow panel transition remains visible. **linksAfterReceipt** counts shader links between the first state and the end of the observation, including background work for the next room.
 * **links** counts submitted WebGL program links. Include the starting count when judging work moved earlier. **liveBuffers** counts creations less explicit deletions. Compare the same stop every lap. A stable count does not measure bytes, leaks in JavaScript or the driver's private cache.
 * Follow the same doors by walking in the real client. An abrupt packet bypasses map selection and normal approach time. See the [travel design](../design/travel-preparation.md) and [0.34.3 results](../evidence/travel-0343.md).
 
@@ -126,6 +129,19 @@ Keep the file private and remove it after analysis. The rows cover recent Androi
 Run `node --test tests/local-profile.test.js`, `node --test --test-name-pattern=DD-050 tests/behaviour.test.js` and `node tests/local-profile-browser.mjs`. The [browser check](../../tests/local-profile-browser.mjs) serves the game locally through Vite. It plays solo, intercepts report availability and rejects any POST. It checks the report preview before and after toggling the test, verifies consent stays off and rotates the viewport to 320 px wide.
 
 During a 1.7 s Chromium walk at 1097 × 659 the English run with the timer disabled captured 104 intervals, a 16.7 ms frame p95 and the unavailable GPU message. The Czech run captured 103 intervals and five valid GPU samples averaging 2.7 ms. Neither issued a POST. This exercises the screen and sampling paths. A physical Redmi run and host capture remain separate measurements.
+
+## Extend the test to twenty minutes
+
+For a one-minute desktop rehearsal, run `TABLET_MINUTE=1 node tests/local-profile-browser.mjs` against the local production build. It starts the in-game stopwatch in solo play and uses browser touch events for the turn, stick and six spell presses. The solo mage takes short strides in alternating directions near Sanctuary to avoid dying while unattended. The separate multiplayer circuit covers city and dungeon entry.
+
+After the one-minute check, do three separate passes on the same hardware. First launch with fixed Low, then launch with Balanced and select fixed Low while playing. Finally try Low with automatic quality. Keep the same device orientation, weather route and brightness where practical. Note whether the tablet is charging, and start each pass at a comparable temperature.
+
+1. Start a local one-minute capture at the beginning, halfway through and near the end. Write down or privately retain each result before starting the next. The instrument stops at one minute. Leave the client open between captures.
+2. Visit Rookhaven, a busy street and the Crypt. Use several spells and return via the map to Veilfall and Sanctuary. Repeat the same circuit. Note any delay in Settings separately from a delayed first view of the street.
+3. During one return, rotate twice, switch apps while steering and come back. In solo mode check that releasing the old contact leaves the game paused. In an online session confirm movement stops and a fresh press works. Try a new cast.
+4. Record screen dimensions, callback p95 and p99, worst gap, count at or above 250 ms, touch responsiveness and any visible heat warning, dimming or fall in sustained performance. Keep personal information out of captures. If the device asks you to cool it down, stop the test.
+
+Compare with the [automated browser circuit](../design/sustained-play.md). It can check repeated travel on a single renderer. Only the device can demonstrate how its touch stack and thermals behave.
 
 ## Reuse work without reducing detail
 

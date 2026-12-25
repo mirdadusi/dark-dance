@@ -5,7 +5,7 @@ area: Engineering
 status: active
 ---
 
-# Keeping the stick reachable on a magnified page · 0.34.5
+# Keeping the stick reachable on a magnified page · 0.34.6
 
 [DD-003](../requirements/DD-003-controls.md) protects movement and spell input. [DD-050](../requirements/DD-050-displays.md) keeps the chosen drawing resolution independent from the controls. Both matter when the browser shows only part of the layout.
 
@@ -25,6 +25,17 @@ For example, a 1366 × 1024 page at 2× may show only 683 × 512 layout pixels. 
 
 The [controls](../../src/client/controls.js) read the transformed rectangle once on demand after a change. Subtract the client-space origin and multiply by the ratio of the original size to the displayed size. Apply that conversion to aim, orbit and pinch. The stick already measures against its own client rectangle and must avoid a second conversion. With no transform the original pointer event passes through unchanged.
 
+## Returning from a suspended tab
+
+The browser can restore a different visible area without reporting a resize or focus change. The 0.34.5 adapter kept the old transform and aim rectangle in a replay where the only signal was a return to visibility. At 2× magnification, the first aim after a 300 by 196 pixel pan was off by 600 by 392 layout pixels.
+
+* On `pagehide`, the controls release movement, held spells and the camera even if no blur or pointer release arrived. While the document is hidden, gameplay ignores new presses. A late release cannot restart an old gesture.
+* The [game loop](../../src/main.js) still saves the game on hide and pauses solo play on loss of visibility. The online world continues. The existing [control channel](../../src/net/control-channel.js) coalesces duplicate neutral movement samples if blur and hide both arrive.
+* When the document becomes visible, the adapter immediately refits the play surface and clears the cached rectangle. This also applies to the pause menu. The next aim reads the updated rectangle. No polling runs while hidden. A solo player can press Resume and move again with a fresh touch.
+* In the Chromium history test, lifting the original thumb delivered `pointerup` and `touchend` to the stick, then a browser-generated click to the menu backdrop. The click dismissed the pause menu. The controls now cancel the default action of a touch ending on the covered play surface while a panel is open. The menu sits outside that surface, so a fresh tap can still activate a button. Chat remains usable during play.
+
+The [tablet test](../../tests/viewport-browser.mjs) holds the stick during a page restoration replay and checks the pause menu before and after releasing the stick in a separate suspension test. Chromium changes focus across two tabs. Headless Chromium can keep both visible, so the test also enables the browser's back/forward cache, navigates away and checks that the original document reports hidden, freeze, resume and visible on return. Desktop WebKit replays a hidden document, a silent pan and a return to visibility. Both paths verify fresh movement, rotation and casting. A physical app switch on iPadOS still needs the [device procedure](../guide/frame-time.md#reproduce-the-ipad-movement-report).
+
 ## Recovery and exceptions
 
 * While playing, reserve Safari gesture events and multi-contact touch movement on the play surface for the game. Keep single-finger scrolling and text entry available in panels. Never set a global maximum scale or disable zoom across the site.
@@ -33,4 +44,4 @@ The [controls](../../src/client/controls.js) read the transformed rectangle once
 * **Menu → Restore camera and controls** closes the panel, clears stale input, refits the display and resets heading, pitch, obstruction history and camera distance. The [view](../../src/render/view.js) remembers its original zoom even if the automatic quality tier changed. Keep the current landscape or overhead mode, custom spell layout, save and session. The compass keeps its existing narrower function.
 * The game cannot observe magnification applied by the operating system outside the page. A physical iPad check is still needed for browser chrome, split-screen changes, keyboard dismissal and switching apps.
 
-Use the [geometry and event tests](../../tests/play-viewport.test.js), [input tests](../../tests/controls-input.test.js) and [browser reproduction](../../tests/viewport-browser.mjs). See the [paired results](../evidence/viewport-0345.md).
+Use the [geometry and event tests](../../tests/play-viewport.test.js), [input tests](../../tests/controls-input.test.js) and [browser reproduction](../../tests/viewport-browser.mjs). See the [original zoom results](../evidence/viewport-0345.md).

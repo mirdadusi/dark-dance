@@ -48,6 +48,20 @@ The first outdoor frames prioritize the visible world. If neither waterfall is r
 
 An [optional preview](../../src/render/loading.js) yields before compilation. The [film pass](../../src/render/motion/film.js) supplies the live light set, colour target and tone mapping. Three submits links before the readiness promise resolves. Capture only the new program objects during submission, wait for the driver, then query ready bindings in 1 ms slices. A retired hall, departed player or destroyed program must not trigger those queries. A speculative failure leaves the normal draw path available. Recheck these assumptions on Three upgrades.
 
+## Preparing river elders
+
+The [elder preview](../../src/render/actors/elder-preview.js) uses the existing resident builder for Neris and Thane. The map can request one site while the mage approaches another. A walker starts work within 38 m and retains it until 44 m. This margin prevents repeated starts at the boundary. Both owners share the same staged job. If the map changes or the player turns away, discard an unfinished job when its last owner leaves. Clear queued work on session change.
+
+The two completed actors can persist for the lifetime of the view. Their roots stay detached until [riverSigns](../../src/render/view.js) encounters the matching location within 23 m. Only then add the shade, position the actor, animate and draw the quest label. An unannounced arrival can drain the existing builder immediately. A preview never changes a quest, an interaction radius or a travel command.
+
+For the adjacent ground, read [terrain streaming](terrain-streaming.md). A free worker slot can supply raw data for the first tile beyond the landing. The current patch, the 42-mesh limit and the fallback if the worker is late all remain in force.
+
+## Switching graphics in Settings
+
+Crossing between Low and Balanced changes the [reflection probe](../../src/render/motion/film.js). Switching shadow casting on or off changes the lighting program. The [view](../../src/render/view.js) checks those two transitions after a deliberate choice in Settings. It schedules shader preparation for the scene, including hidden city geometry, and the ten detached waterfall materials. A new lighting revision or session invalidates unsent work. The driver can still complete links it has already accepted.
+
+The trade-off is more shader submissions during a setting change. Do not wait for them before accepting input or sending commands. Leave resolution-only changes, shadow dimensions alone, ordinary rotation and automatic quality changes out of this pass. Switching to Low retains the starting light count and already loaded textures. This makes a quality switch a different workload from a fresh Low start. Use the [paired browser route](sustained-play.md) to check both the menu and the first visits. Compare [shader links, draw gaps and callback times](../evidence/exploration-0346.md) separately.
+
 ## Verify and roll back
 
 Run the [crossing examples](../../tests/crossing-steps.js), [preview tests](../../tests/travel-preparation.test.js), [bank tests](../../tests/world-cover.test.js) and the [paired route](../evidence/travel-0343.md). Compare new links, frame gaps, first draw, buffers at each return and appearance. Driver caches may survive a browser restart. A steady buffer count cannot prove a GPU or heap memory bound. Revert the web bundle to the previous verified release if a crossing exposes incomplete meshes or stale rooms. No save or protocol migration is needed.

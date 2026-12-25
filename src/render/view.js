@@ -22,7 +22,7 @@ import { yieldTurn, textureJobs, finishUploads, stagePrograms, previewPrograms, 
 import { prepareVisages, uploadVisages } from './actors/visages.js'
 import { present } from './presentation.js'
 import { actorDestination } from './ground-sampling.js'
-import { shadowClock, shadowSize, labelScale, lightBudget, reducedActors, compactActors, initialZoom } from './frame-budget.js'
+import { shadowClock, shadowSize, labelScale, lightBudget, lightingChanged, reducedActors, compactActors, initialZoom } from './frame-budget.js'
 import { renderScale } from '../client/mobile-runtime.js'
 import { vaultSigns } from '../expeditions/vaults/vault-signs.js'
 import { floors, floorAt } from '../expeditions/abyss/abyss-plan.js'
@@ -58,6 +58,7 @@ import { film } from './motion/film.js'
 import { atmosphere } from './weather.js'
 import { prepareActor, dungeonColor, stageResident, fadedActorSample } from './actors/actors.js'
 import { approachingActor } from './actors/approach.js'
+import { elderPreview } from './actors/elder-preview.js'
 import { VILLAGES, INTERIORS, entrance, interiorAt, buildingAt, bossPoint } from '../world/places.js'
 import { hueColors, gearColors, castLight, spellColors } from './palette.js'
 import { height, clearShot } from '../world/land.js'
@@ -260,11 +261,14 @@ export async function createView(canvas, labels, settings) {
     aimPos = new T.Vector3()
   let portrait
   let lastWidth, lastHeight, lastDPR, lastQuality, lastShadow, lastScale, lastBuffer
-  function resize() {
+  let lightingRevision = 0
+  function resize(inSettings = false) {
     if (!innerWidth || !innerHeight) return
     if (lastWidth === innerWidth && lastHeight === innerHeight &&
         lastDPR === devicePixelRatio && lastQuality === settings.quality &&
         lastShadow === settings.shadow && lastScale === settings.resolution && lastBuffer === settings.bufferQuality) return
+    const side = shadowSize(settings.quality, settings.mobile, settings.shadow)
+    const relight = lightingChanged(lastQuality, renderer.shadowMap.enabled, settings.quality, !!side)
     lastWidth = innerWidth
     lastHeight = innerHeight
     lastDPR = devicePixelRatio
@@ -277,7 +281,6 @@ export async function createView(canvas, labels, settings) {
     const ratio = renderScale(lastBuffer ?? settings.quality, innerWidth, innerHeight, devicePixelRatio, settings.mobile, lastScale)
     if (canvas.width !== Math.floor(innerWidth * ratio) || canvas.height !== Math.floor(innerHeight * ratio) ||
         renderer.getPixelRatio() !== ratio) renderer.setDrawingBufferSize(innerWidth, innerHeight, ratio)
-    const side = shadowSize(settings.quality, settings.mobile, lastShadow)
     configureShadows(renderer, moon, side)
     portrait?.resizeShadows()
     if (!side && characterDepth.size) {
@@ -286,6 +289,17 @@ export async function createView(canvas, labels, settings) {
     }
     shadowDirty = true
     lens.resize()
+    if (relight) {
+      const revision = ++lightingRevision, session = arrival
+      if (inSettings) {
+        // The current scene includes hidden city sectors. The waterfall
+        // materials can still be detached. Never hold the menu or a draw
+        // waiting for an optional driver task.
+        const current = () => revision === lightingRevision && session === arrival
+        warmPrograms(scene, current)
+        for (const group of terrain.lightingSamples()) warmPrograms(group, current)
+      }
+    }
     const textScale = labelScale(innerWidth, innerHeight, devicePixelRatio, reduced())
     if (
       labels.width !== Math.floor(innerWidth * textScale) ||
@@ -800,12 +814,14 @@ export async function createView(canvas, labels, settings) {
   goal.add(magic, rim)
   scene.add(goal)
   const mentors = new Map()
+  const riverElders = elderPreview(resident, warm)
   const oathSigns = vaultSigns(scene, glyph, halo)
   const collection = glyph(0xacffff, 2.1, 0.85)
   scene.add(collection)
   function riverSigns(hero, dt, world) {
     const i = fallAt(hero),
       c = caveAt(hero.x)
+    riverElders.approach(hero)
     collection.visible = false
     for (const [j, a] of mentors) a.root.visible = j === i
     if (i >= 0) {
@@ -815,7 +831,7 @@ export async function createView(canvas, labels, settings) {
         q = hero.pilgrimage[i]
       let actor = mentors.get(i)
       if (!actor) {
-        actor = finishNow(resident(n.kind))
+        actor = riverElders.arrive(i)
         actor.root.position.copy(at(n.x, n.z))
         const shade = new T.Mesh(shadeGeo, shadowMat)
         shade.position.y = 0.065
@@ -1237,6 +1253,7 @@ export async function createView(canvas, labels, settings) {
   function clearActors() {
     prismCharm.update(null)
     approaching.clear()
+    riverElders.clear()
     grotto.cancel()
     terrain.cancelPreview()
     arrival++
@@ -1637,8 +1654,9 @@ export async function createView(canvas, labels, settings) {
     localPose = localCast = undefined
     drawWorld(sample)
   }
-  function prime({ x, z }) {
-    return Promise.all([grotto.prime(x, z), terrain.prime(x, z)])
+  function prime(point) {
+    const { x, z } = point
+    return Promise.all([grotto.prime(x, z), terrain.prime(x, z), riverElders.prime(point)])
   }
   portrait = conversation(settings)
   return {

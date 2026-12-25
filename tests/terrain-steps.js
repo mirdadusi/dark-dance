@@ -49,4 +49,33 @@ export const terrainSteps = {
     }
     assert.ok(c.startup.next().done)
   },
+  'settled ground in Sanctuary and an off-site Veilfall preview'(c) {
+    c.jobs = []
+    c.tiles = new Map()
+    c.patch = terrainCache(
+      function* (i, j, data) {
+        const tile = { key: i + ',' + j, data }
+        c.tiles.set(tile.key, tile)
+        return tile
+      },
+      tile => c.tiles.delete(tile.key),
+      [],
+      (job, current) => new Promise(resolve => c.jobs.push({ job, current, resolve })),
+    )
+    for (let frame = 0; frame < 250; frame++) c.patch(0, 0)
+    assert.equal(c.tiles.size, 32)
+    finishNow(c.patch.prime(26, -139))
+  },
+  async 'the worker finishes the next terrain samples before the crossing'(c) {
+    for (const { resolve, job, current } of c.jobs) if (current()) resolve(job)
+    await Promise.resolve()
+    c.before = c.tiles.size
+    c.patch(26, -139)
+  },
+  'the first outer tile uses those samples without an extra preview mesh'(c) {
+    assert.equal(c.before, 32 + 8)
+    const outer = c.tiles.get('-1,-6')
+    assert.ok(outer.visible)
+    assert.deepEqual(outer.data, { kind: 'tile', i: -1, j: -6 })
+  },
 }

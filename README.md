@@ -4,13 +4,19 @@ Velthrain is a dark fantasy action RPG for the browser, Android and iOS. Explore
 
 **[Play online](https://relax.inspaired.tech/velthrain/)** · [Download version 0.31.0](https://github.com/mirdadusi/velthrain/releases/tag/v0.31.0) · [Privacy policy](https://relax.inspaired.tech/velthrain/privacy.html) · [Controls](#controls) · [Hosting](#host-online) · [Licenses and credits](#licenses-and-credits)
 
+## Returning to the game and exploring · 0.34.6
+
+When you return to a magnified tab, the game checks where the controls belong before your first touch. Lift your fingers and press the stick again. Solo play pauses while the tab is hidden. In an online game, the world continues.
+
+Changing the lighting in Settings prepares shaders for the road ahead. Highlighting a waterfall on the map prepares the elder and nearby ground without spending a scroll. See the [exploration tests and device limitations](vault/evidence/exploration-0346.md).
+
+Reopen the game online and check for **0.34.6** in Settings.
+
 ## Tablet controls and graphics recovery · 0.34.5
 
 If the browser zooms while you move, the game now keeps the joystick and action buttons inside the visible area. Lift your fingers and press the stick again. For a fresh camera view, choose **Menu → Restore camera and controls**. In Czech, choose **Obnovit kameru a ovládání**. Your mage, spell layout and view mode stay in place.
 
 Winter Crown is more transparent near water. Automatic graphics can recover from a sustained slowdown on a steady 30 Hz display. The update also reduces work on water surfaces, mist and shadows in darkness. See the [browser results and device checks](vault/evidence/viewport-0345.md).
-
-Reopen the game online and check for **0.34.5** in Settings.
 
 ## Crowds and combat · 0.34.4
 

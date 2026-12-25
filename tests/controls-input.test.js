@@ -26,13 +26,13 @@ function setup(t, viewport) {
     querySelector: (id) => (id === '#walk' ? walk : canvas),
     querySelectorAll: (id) => (id === '.skill' ? [button] : []),
   })
+  canvas.ownerDocument = doc
   if (viewport) {
     win.visualViewport = viewport
     win.innerWidth = 844
     win.innerHeight = 390
     win.requestAnimationFrame = callback => callback()
     doc.body = { style: { setProperty() {}, removeProperty() {} } }
-    canvas.ownerDocument = doc
     canvas.getBoundingClientRect = () => ({
       left: viewport.pageLeft, top: viewport.pageTop, width: viewport.width, height: viewport.height,
     })
@@ -82,7 +82,7 @@ function setup(t, viewport) {
   function finger(el, phase, id, x, y = 50) {
     send(el, phase, { pointerId: id, clientX: x, clientY: y, pointerType: 'touch', button: 0 })
   }
-  return { canvas, walk, win, button, seen, send, finger, ...pad }
+  return { canvas, walk, win, doc, state, button, seen, send, finger, ...pad }
 }
 
 test('Moving the cursor and walking do not trace the terrain until aiming a spell', (t) => {
@@ -148,6 +148,41 @@ test('Thumb drift stays neutral, a second thumb cannot steal movement, and a los
   assert.equal(seen.layouts, 1)
   finger(walk, 'lostpointercapture', 2, 100)
   assert.equal(input().x, 0)
+})
+
+test('pagehide without blur releases the stick, pending spell and camera until a fresh press', t => {
+  const { win, input, walk, button, canvas, finger, send, seen } = setup(t)
+  finger(walk, 'pointerdown', 1, 100)
+  finger(button, 'pointerdown', 2, 100)
+  finger(canvas, 'pointerdown', 3, 300)
+  send(win, 'pagehide', { persisted: true })
+  assert.equal(walk.firstElementChild.style.transform, '')
+  for (let id = 1; id <= 3; id++) finger(win, 'pointerup', id, 100)
+  const stopped = input()
+  assert.deepEqual([stopped.x, stopped.z, stopped.cast, seen.rays], [0, 0, -1, 0])
+  finger(walk, 'pointerdown', 4, 100)
+  assert.equal(input().x, 1)
+})
+
+test('a late press delivered while the tab is hidden cannot restart movement or casting', t => {
+  const { doc, input, walk, button, finger } = setup(t)
+  doc.hidden = true
+  finger(walk, 'pointerdown', 1, 100)
+  finger(button, 'pointerdown', 2, 100)
+  doc.hidden = false
+  const next = input()
+  assert.deepEqual([next.x, next.z, next.cast], [0, 0, -1])
+})
+
+test('a stale touch cannot click through the pause overlay after a tab returns', t => {
+  const { doc, state } = setup(t)
+  const release = () => doc.querySelector('#play').dispatchEvent(new Event('touchend', { cancelable: true }))
+  assert.equal(release(), true)
+  state.panel = 'pause'
+  assert.equal(release(), false)
+  state.panel = ''
+  state.chat = true
+  assert.equal(release(), true)
 })
 
 test('Trackpad movement is proportional, a full mouse notch is bounded and line steps are supported', (t) => {

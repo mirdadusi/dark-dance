@@ -35,6 +35,7 @@ export function controls(state, open, back, onCast, onStop, onCancelCast) {
     held = new Map()
   const canvas = document.querySelector('#realm')
   const stick = document.querySelector('#walk')
+  const play = document.querySelector('#play')
   const pad = gamepad(state, back)
   const padKeys = spells.map(() => Symbol())
   let padX = 0,
@@ -52,8 +53,8 @@ export function controls(state, open, back, onCast, onStop, onCancelCast) {
     pending = null,
     action,
     hover
-  const playing = () => state.world && !state.panel && !state.loading && !state.chat
-  const screen = playViewport(window, document.querySelector('#play'), playing, () => {
+  const playing = () => state.world && !state.panel && !state.loading && !state.chat && !document.hidden
+  const screen = playViewport(window, play, playing, () => {
     // A changed surface invalidates pointer captures and any unsent tap.
     // Leave keyboard travel and guided movement alone on a normal resize.
     if (stickId != null || gesture || [...held.keys()].some(id => typeof id === 'number')) reset()
@@ -273,6 +274,13 @@ export function controls(state, open, back, onCast, onStop, onCancelCast) {
     held.delete(e.code)
   })
   window.addEventListener('blur', reset)
+  // A page put into the back/forward cache may resume the same handlers.
+  window.addEventListener('pagehide', reset)
+  // An old stick release can synthesize a click on the newly opened pause
+  // menu. Touches that started on the menu itself never pass through #play.
+  play.addEventListener('touchend', e => {
+    if (state.panel && e.cancelable) e.preventDefault()
+  }, { passive: false, capture: true })
   canvas.addEventListener('contextmenu', (e) => e.preventDefault())
   canvas.addEventListener(
     'wheel',

@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import { fitViewport, playViewport } from '../src/client/play-viewport.js'
 import { viewportSteps } from './viewport-steps.js'
 
-test('both edges of a zoomed iPad stay usable', () => {
+test('both edges of a zoomed iPad stay usable through a tab switch', () => {
   const c = {}
   for (const step of Object.values(viewportSteps)) step(c)
 })
@@ -21,10 +21,10 @@ test('zoom, pan and restore release stale contacts once per changed layout, neve
   const win = Object.assign(new EventTarget(), { innerWidth: 1000, innerHeight: 800, visualViewport: visible,
     requestAnimationFrame: cb => { pending = cb } })
   const root = Object.assign(new EventTarget(), {
-    ownerDocument: { body: { style: {
+    ownerDocument: Object.assign(new EventTarget(), { body: { style: {
       setProperty: (_, v) => { transform = v },
       removeProperty: () => { transform = '' },
-    } } },
+    } } }),
     getBoundingClientRect: () => ({ left: 100, top: 50, width: 500, height: 400 }),
   })
   const screen = playViewport(win, root, () => active, () => stops++)

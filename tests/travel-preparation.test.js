@@ -1,13 +1,63 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import * as T from 'three'
-import { CAVES } from '../src/world/caverns.js'
+import { CAVES, elders, FALLS } from '../src/world/caverns.js'
+import { elderPreview } from '../src/render/actors/elder-preview.js'
 import { BUILDINGS } from '../src/world/houses.js'
 import { entrance, INTERIORS, ROOMS, WAYPOINTS } from '../src/world/places.js'
 import { floors } from '../src/expeditions/abyss/abyss-plan.js'
 import { travelTarget, previewTravel } from '../src/client/travel-preview.js'
 import { previewPrograms } from '../src/render/loading.js'
 import { stagedScene } from '../src/render/slices.js'
+import { lightingChanged } from '../src/render/frame-budget.js'
+
+test('only changing shadow presence or crossing the reflection threshold needs new lighting', () => {
+  assert.equal(lightingChanged(undefined, false, 1, true), false)
+  assert.equal(lightingChanged(1, true, 2, true), false)
+  assert.equal(lightingChanged(1, true, 1, false), true)
+  assert.equal(lightingChanged(.6, false, .75, false), false)
+  assert.equal(lightingChanged(.75, false, 1, false), true)
+  assert.equal(lightingChanged(1, false, .75, false), true)
+})
+
+test('the approach owns the unfinished elder until 44 m and releases it on retreat', async () => {
+  const built = [], warmed = []
+  const preview = elderPreview(function* (kind) {
+    built.push(kind)
+    yield
+    return { root: { kind } }
+  }, root => warmed.push(root.kind))
+  const at = distance => ({ x: FALLS[0].x + distance, z: FALLS[0].z })
+  preview.approach(at(37))
+  const abandoned = preview.prime(FALLS[0])
+  const other = preview.prime(FALLS[1])
+  preview.approach(at(44))
+  await Promise.all([abandoned, other])
+  assert.deepEqual(built, [elders[1].kind])
+  preview.approach(at(37))
+  const kept = preview.prime(FALLS[0])
+  preview.approach(at(43))
+  preview.prime({ x: 0, z: 0 })
+  await kept
+  assert.deepEqual(warmed, [elders[1].kind, elders[0].kind])
+  assert.equal(preview.arrive(0).root.kind, elders[0].kind)
+  assert.equal(built.length, 2)
+})
+
+test('a surprise crossing or a session change wins over queued elder preparation', async () => {
+  let built = 0
+  const preview = elderPreview(function* () {
+    yield
+    return { root: { number: ++built } }
+  }, () => assert.fail('obsolete preview published'))
+  const queued = preview.prime(FALLS[0])
+  const actor = preview.arrive(0)
+  const abandoned = preview.prime(FALLS[1])
+  preview.clear()
+  await Promise.all([queued, abandoned])
+  assert.equal(preview.arrive(0), actor)
+  assert.equal(built, 1)
+})
 
 test('door, descent, waterfall, scroll and return hints use the real landing points', () => {
   for (const [verb, locations] of [['door', BUILDINGS], ['enter', INTERIORS], ['grotto', CAVES]]) {

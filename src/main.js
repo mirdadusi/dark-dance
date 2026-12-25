@@ -302,7 +302,7 @@ function updateGraphics(quality) {
     quality, preset: prefs.quality, adaptive: prefs.adaptive, shadow: prefs.shadow, resolution: prefs.resolution,
   })
   graphics.bufferQuality = buffer.quality(graphics)
-  state.view?.resize()
+  state.view?.resize(state.panel === 'settings')
 }
 function volume(n, sync = true) {
   prefs.volume = n

@@ -1,5 +1,5 @@
 // Run on a local production build. Chromium supplies real page zoom. The
-// WebKit run replays visual viewport notifications and uses real touch taps.
+// WebKit run replays viewport and visibility changes and uses real touch taps.
 import assert from 'node:assert/strict'
 import { once } from 'node:events'
 import { existsSync, mkdirSync } from 'node:fs'
@@ -19,26 +19,33 @@ try {
   http.listen(0, '127.0.0.1')
   await once(http, 'listening')
   browser = safari ? await webkit.launch({ executablePath: safari }) :
-    await chromium.launch(existsSync(chromium.executablePath()) ? {} : { channel: 'chrome' })
-  const page = await browser.newPage({
+    await chromium.launch({
+      channel: existsSync(chromium.executablePath()) ? undefined : 'chrome',
+      ignoreDefaultArgs: ['--disable-back-forward-cache'],
+    })
+  const context = await browser.newContext({
     locale: safari ? 'cs-CZ' : 'en-US',
     viewport: { width: 1366, height: 1024 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true,
   })
+  const page = await context.newPage()
   const errors = []
   page.on('pageerror', e => errors.push(e.message))
   page.setDefaultTimeout(25000)
   await page.addInitScript(mock => {
+    if (location.protocol === 'about:') return
     localStorage.setItem('dd.settings', JSON.stringify({ quality: 1, adaptive: false }))
     if (mock) {
       // Desktop WebKit automation lacks a page-scale command.
       const viewport = window.visualViewport
-      window.replayZoom = (scale, x, y) => {
+      window.replayZoom = (scale, x, y, notify = true) => {
         for (const [k, value] of Object.entries({
           scale, width: innerWidth / scale, height: innerHeight / scale,
           pageLeft: x, pageTop: y, offsetLeft: x, offsetTop: y,
         })) Object.defineProperty(viewport, k, { value, configurable: true })
-        viewport.dispatchEvent(new Event('resize'))
-        viewport.dispatchEvent(new Event('scroll'))
+        if (notify) {
+          viewport.dispatchEvent(new Event('resize'))
+          viewport.dispatchEvent(new Event('scroll'))
+        }
       }
     }
   }, !!safari)
@@ -127,6 +134,67 @@ try {
     mkdirSync('test-results', { recursive: true })
     await page.screenshot({ path: 'test-results/tablet-zoom-recovered.png', scale: 'css' })
   }
+  // A page put into the back/forward cache need not deliver a pointerup.
+  await dragStick()
+  await page.evaluate(() => {
+    for (const type of ['pagehide', 'pageshow'])
+      window.dispatchEvent(new PageTransitionEvent(type, { persisted: true }))
+  })
+  assert.equal((await check('page restoration replay')).stick, '')
+  await lift()
+  if (cdp) {
+    // Headless Chromium changes focus across tabs but can keep both visible.
+    await cdp.send('Emulation.setFocusEmulationEnabled', { enabled: false })
+    await dragStick()
+    const other = await context.newPage()
+    await other.bringToFront()
+    assert.equal(await page.evaluate(() => document.hasFocus()), false)
+    await page.bringToFront()
+    await other.close()
+    assert.equal((await check('tab focus returned')).stick, '')
+    await lift()
+    await cdp.send('Emulation.setFocusEmulationEnabled', { enabled: true })
+  }
+  // Check a separate suspension with the same page restored from history.
+  // Verify the pause before lifting the contact, then move with a fresh press.
+  await dragStick()
+  if (cdp) {
+    await page.evaluate(() => {
+      window.lifecycle = []
+      for (const event of ['freeze', 'resume', 'visibilitychange'])
+        document.addEventListener(event, e => lifecycle.push(e.type === 'visibilitychange' ? document.visibilityState : e.type))
+    })
+    await page.goto('about:blank')
+    await page.goBack({ waitUntil: 'commit' })
+    const events = await page.evaluate(() => window.lifecycle)
+    console.log('Chromium history restoration', events)
+    assert.deepEqual(events, ['hidden', 'freeze', 'resume', 'visible'])
+  } else {
+    // Desktop WebKit has no CDP lifecycle command. Move the visible area
+    // silently while hidden so only visibilitychange can recover the layout.
+    await page.evaluate(() => {
+      Object.defineProperty(document, 'hidden', { configurable: true, value: true })
+      document.dispatchEvent(new Event('visibilitychange'))
+      window.replayZoom(2, 410, 304, false)
+      delete document.hidden
+      document.dispatchEvent(new Event('visibilitychange'))
+    })
+    console.log('WebKit tab visibility and pan replay')
+  }
+  await page.waitForSelector('#panel [data-do=restoreView]')
+  assert.equal((await check('paused on tab return')).stick, '')
+  await lift()
+  await check('released after tab return')
+  assert.ok(await restore.isVisible(), 'lifting the old contact dismissed the pause menu')
+  await page.tap('#panel [data-do=done]')
+  await page.waitForSelector('#veil', { state: 'hidden' })
+  assert.deepEqual((await check('tab resumed')).buffer, first.buffer)
+  const resumed = await position()
+  await dragStick()
+  await page.waitForTimeout(380)
+  await lift()
+  const walked = await position()
+  assert.ok(Math.hypot(walked[0] - resumed[0], walked[1] - resumed[1]) > .3, 'movement did not resume after tab return')
   await page.setViewportSize({ width: 1024, height: 1366 })
   await scalePage(1.6)
   await check('portrait')
@@ -138,7 +206,7 @@ try {
   await page.tap('#actions .skill:nth-child(2)')
   await page.waitForFunction(() => !document.querySelector('#mp').textContent.startsWith('100/'))
   assert.deepEqual(errors, [])
-  console.log('Passed movement, cancellation, page zoom, reset, rotation and casting in', safari ? 'WebKit' : 'Chromium')
+  console.log('Passed movement, cancellation, page zoom, reset, tab return, rotation and casting in', safari ? 'WebKit' : 'Chromium')
 } finally {
   await browser?.close()
   http.close()

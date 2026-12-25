@@ -98,6 +98,11 @@ test('Waterfalls prepare real materials without allocating ledges or drawing dur
   assert.equal(scene.children.length, 0)
   const prepared = batches.flat()
   assert.equal(new Set(prepared).size, 10)
+  // A changed lighting setup needs the same ten materials with new shader
+  // bindings, even while the actual banks are detached.
+  const again = [...update.lightingSamples()].flatMap(root => root.children.map(m => m.material))
+  assert.deepEqual(again, prepared)
+  assert.equal(scene.children.length, 0)
   const { x, z } = basins[0]
   update(x, z, 3)
   const live = new Set()

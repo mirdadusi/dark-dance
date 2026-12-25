@@ -26,6 +26,12 @@ export function shadowSize(quality, mobile, override) {
   return quality < 1 ? 0 : quality >= 2 ? 2048 : quality >= 1.25 && !mobile ? 1536 : 1024
 }
 
+// Film adds reflections at Balanced. Shadow resolution only changes the
+// depth target, but enabling the light's shadow changes the shader itself.
+export function lightingChanged(previous, hadShadows, quality, shadows) {
+  return previous !== undefined && ((previous < 1) !== (quality < 1) || hadShadows !== shadows)
+}
+
 // Choose once at startup. Changing the number of point lights during
 // combat would recompile every lit surface, even those with no light nearby.
 export function lightBudget(settings) {

@@ -27,9 +27,16 @@ Scenario: Changing the shadow budget
   Given a WebGL renderer using directional PCF shadows
   When the player selects Ultra then disables and restores shadows
   Then keep full depth and linear comparison with one byte of scratch colour per pixel
+
+Scenario: Return to the road after changing graphics
+  Given a tablet displaying Balanced with shadows
+  When the player chooses Low and then changes resolution alone
+  Then prepare the new lighting once without repeating work for a pixel change
 ```
 
 ## Shadow preparation
+
+On a manual lighting change in Settings, start preparing the world and waterfall shaders in the new lighting while the menu can still cover the scene. Do not block movement, delay a network update or change the light count. Ignore resolution-only changes and leave the automatic controller independent. See [shader changes](../design/travel-preparation.md#switching-graphics-in-settings).
 
 On the world camera, reuse completed depth when the key light contributes exactly zero. A first draw, a jump or changed shadow settings still need a valid depth target. Refresh as soon as the key returns even at very low intensity. Keep the existing cadence while lit and leave the portrait camera independent.
 

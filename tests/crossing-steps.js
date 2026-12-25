@@ -3,8 +3,33 @@ import { stagedScene } from '../src/render/slices.js'
 import { floors } from '../src/expeditions/abyss/abyss-plan.js'
 import * as loading from '../src/render/loading.js'
 import { previewTravel } from '../src/client/travel-preview.js'
+import { elders, FALLS } from '../src/world/caverns.js'
+import { elderPreview } from '../src/render/actors/elder-preview.js'
 
 export const crossingSteps = {
+  'a mage still at Sanctuary and two unvisited waterfall terraces'(c) {
+    c.built = []
+    c.warmed = []
+    c.elders = elderPreview(function* (kind) {
+      yield
+      c.built.push(kind)
+      return { root: { kind } }
+    }, root => c.warmed.push(root))
+  },
+  async 'the map highlights Veilfall twice before the mage arrives'(c) {
+    const first = c.elders.prime(FALLS[0])
+    c.elders.approach({ x: 0, z: 0 })
+    assert.equal(first, c.elders.prime(FALLS[0]))
+    await first
+  },
+  'finish only the Veilfall elder before arrival and reuse that actor on return'(c) {
+    assert.deepEqual(c.built, [elders[0].kind])
+    const actor = c.elders.arrive(0)
+    assert.deepEqual(c.warmed, [actor.root])
+    c.elders.clear()
+    assert.equal(c.elders.arrive(0), actor)
+    assert.equal(c.built.length, 1)
+  },
   'a cavern with a partly built floor'(c) {
     c.builds = c.closed = c.published = 0
     c.cave = stagedScene(function* () {

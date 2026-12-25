@@ -1,6 +1,7 @@
 // ROUNDS=3 node tests/travel-profile.mjs redmi [path/to/reference/dist]
 // ROUNDS=3 node tests/travel-profile.mjs mac
 // MAP_HOLD_MS=350 ROUNDS=1 node tests/travel-profile.mjs mac
+// SOAK_SECONDS=1200 node tests/travel-profile.mjs redmi|switched|adaptive|mac [dist]
 // Keep one renderer and one synthetic mage across all stops. Only the site
 // and production packets travel over loopback. No saved world or account.
 import assert from 'node:assert/strict'
@@ -9,6 +10,7 @@ import { once } from 'node:events'
 import { existsSync } from 'node:fs'
 import { createServer } from 'node:http'
 import { join, resolve } from 'node:path'
+import { runSustained, watchPresses } from './sustained-profile.mjs'
 import { chromium, webkit } from 'playwright'
 import { WebSocketServer } from 'ws'
 import { createWorld, join as addMage } from '../src/core/sim.js'
@@ -19,6 +21,13 @@ import { BUILDINGS } from '../src/world/houses.js'
 import { DUNGEONS, entrance, ROOMS, WAYPOINTS } from '../src/world/places.js'
 
 const device = process.argv[2] || 'mac'
+const seconds = Number(process.env.SOAK_SECONDS ?? 0)
+if (process.env.SOAK_SECONDS !== undefined) {
+  assert.ok(Number.isInteger(seconds) && seconds >= 10, 'Use at least 10 whole SOAK_SECONDS')
+  assert.ok(['redmi', 'switched', 'adaptive', 'mac'].includes(device))
+  for (const option of ['ROUNDS', 'FIXED_QUALITY', 'MAP_HOLD_MS', 'WEBKIT_BIN'])
+    assert.equal(process.env[option], undefined, 'Unset ' + option + ' for the Chromium sustained run')
+}
 const directory = resolve(process.argv[3] || 'dist')
 const rounds = Number(process.env.ROUNDS ?? 2)
 const hold = process.env.MAP_HOLD_MS === undefined ? undefined : Number(process.env.MAP_HOLD_MS)
@@ -30,6 +39,10 @@ const devices = {
   tablet: [1194, 834, 2],
   landscape: [1280, 800, 1.5],
   phone: [390, 844, 3],
+}
+if (seconds) {
+  devices.switched = [1097, 659, 1.75, 1]
+  devices.adaptive = devices.redmi
 }
 assert.ok(Object.hasOwn(devices, device), 'Choose ' + Object.keys(devices).join(', '))
 assert.ok(Number.isInteger(rounds) && rounds > 0, 'ROUNDS must be a positive integer')
@@ -100,13 +113,13 @@ async function selectRoute(page, socket, x, z) {
 // Observe the first WebGL submission on the realm canvas in each animation
 // callback. Keep the preceding draw and callback across the cut, including
 // any skipped draws. No GPU readback, forced completion or retained handles.
-function observe(quality) {
-  if (quality) localStorage.setItem('dd.settings', JSON.stringify({ quality, adaptive: false, resolution: 100, shadow: -1 }))
+function observe({ quality, sustained, adaptive }) {
+  if (quality) localStorage.setItem('dd.settings', JSON.stringify({ quality, adaptive, resolution: 100, shadow: -1 }))
   // Live means created less explicitly deleted. WeakSet guards against a
   // second delete without keeping any driver object alive for this test.
   const counts = { links: 0, createdBuffers: 0, deletedBuffers: 0, liveBuffers: 0, peakLiveBuffers: 0 }
   const buffers = new WeakSet()
-  let lastFrame, lastDraw, drawn, sample
+  let lastFrame, lastDraw, lastCovered, drawn, sample
   const gl = WebGL2RenderingContext.prototype
   function watch(method, record) {
     const original = gl[method]
@@ -135,10 +148,17 @@ function observe(quality) {
       if (!drawn && this.canvas.id === 'realm') {
         drawn = true
         const now = performance.now()
+        // The covered renderer intentionally skips draws. Distinguish an
+        // interval across the panel boundary from two visible gameplay draws.
+        const covered = !document.getElementById('veil').hidden
         if (sample) {
           if (sample.start !== undefined) sample.firstDrawMs ??= now - sample.start
-          sample.draws.push(now - lastDraw)
+          const gap = now - lastDraw
+          sample.draws.push(gap)
+          const phase = lastCovered !== covered ? 'transition' : covered ? 'covered' : 'active'
+          ;(sample.phases[phase] ??= []).push(gap)
         }
+        lastCovered = covered
         lastDraw = now
       }
       return draw.apply(this, arguments)
@@ -163,14 +183,16 @@ function observe(quality) {
           joined = true
           return
         }
+        if (sustained && sample?.start !== undefined) return
         if (sample?.start !== undefined) throw Error('Overlapping travel states')
-        sample ??= { frames: [], draws: [] }
+        sample ??= { frames: [], draws: [], phases: {} }
+        sample.linksAtReceipt = counts.links
         sample.start = performance.now()
       })
     }
   }
   window.travel = {
-    aim: () => { sample = { frames: [], draws: [] } },
+    aim: () => { sample = { frames: [], draws: [], phases: {} } },
     ready: () => sample && performance.now() - sample.start >= 1150 && sample.draws.length >= 4,
     read() {
       const canvas = document.querySelector('#realm')
@@ -238,7 +260,8 @@ try {
   })
   const errors = []
   page.on('pageerror', e => errors.push(e.message))
-  await page.addInitScript(observe, quality)
+  await page.addInitScript(observe, { quality, sustained: !!seconds, adaptive: device === 'adaptive' })
+  if (seconds) await page.addInitScript(watchPresses)
   await page.goto('http://127.0.0.1:' + http.address().port + '/')
   await page.waitForSelector('.census.ready')
   await page.fill('#accountName', mage.name)
@@ -266,7 +289,10 @@ try {
   if (device === 'redmi' && quality === .75) assert.deepEqual(baseline.buffer, [822, 494])
   console.log(JSON.stringify({ device, width, height, deviceScaleFactor, quality, hold, browser: browser.version(), entryMs, ...baseline }))
   let last = baseline
-  for (let round = 1; round <= rounds; round++) {
+  if (seconds) {
+    await runSustained({ page, device, socket, room, mage, peer, seconds, baseline, errors,
+      stops: stops.filter(([name]) => ['Rookhaven', 'Crypt', 'Veilfall', 'Sanctuary'].includes(name)) })
+  } else for (let round = 1; round <= rounds; round++) {
     const before = last, frames = [], draws = [], arrivals = []
     let peakLiveBuffers = before.liveBuffers
     for (const [name, { x, z }, zone, prompt] of stops) {
@@ -283,7 +309,11 @@ try {
       assert.ok(row.frames.length > 3 && row.frames.every(Number.isFinite) && row.draws.every(Number.isFinite), name)
       peakLiveBuffers = Math.max(peakLiveBuffers, row.peakLiveBuffers)
       const slow = row.frames.filter(t => t > 50.5)
+      const byPhase = Object.fromEntries(Object.entries(row.phases).map(([key, gaps]) => [key, intervals(gaps)]))
+      assert.equal(Object.values(byPhase).reduce((n, r) => n + r.count, 0), row.draws.length)
+      assert.ok(byPhase.active?.count, name + ' missing visible draw intervals')
       console.log(JSON.stringify({ round, name, zone, firstDrawMs: rounded(row.firstDrawMs),
+        byPhase, linksAfterReceipt: row.links - row.linksAtReceipt,
         frameMs: intervals(row.frames), drawMs: intervals(row.draws), ...changes(last, row), peakLiveBuffers: row.peakLiveBuffers,
         peak: Math.round(Math.max(...row.frames)), stalls: slow.length,
         over: Math.round(slow.reduce((sum, t) => sum + t - 50, 0)) }))

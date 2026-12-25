@@ -286,6 +286,7 @@ function* landscape(scene, sky, warm, settings, camera) {
     flowing.disturb(x, z, t, groundY)
   }
   update.prefetch = movePatch.prefetch
+  update.lightingSamples = falls.lightingSamples
   update.leave = falls.cancel
   update.cancelPreview = () => {
     movePatch.cancelPreview()
@@ -791,6 +792,7 @@ function* realmSteps(scene, camera, sky, warm, settings) {
     }
   }
   update.cover = buildings.cover
+  update.lightingSamples = land.lightingSamples
   update.cancelPreview = () => {
     const active = preview
     preview = null

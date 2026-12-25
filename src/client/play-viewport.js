@@ -57,6 +57,11 @@ export function playViewport(win, root, playing, stop) {
   for (const type of ['resize', 'scroll']) visible?.addEventListener(type, schedule)
   for (const type of ['resize', 'scroll', 'orientationchange', 'pageshow', 'focus'])
     win.addEventListener(type, schedule)
+  // A returning tab can expose a different area without a resize or focus
+  // event. Refresh the transform and cached aim rectangle before input.
+  root.ownerDocument.addEventListener('visibilitychange', () => {
+    if (!root.ownerDocument.hidden) sync()
+  })
 
   // Safari gesture events are separate from the pointer stream used by
   // the camera. Leave forms, panel scrolling and zoom outside play alone.

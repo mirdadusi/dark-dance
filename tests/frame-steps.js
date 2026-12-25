@@ -7,9 +7,20 @@ import { wheelZoom } from '../src/client/controls.js'
 import { frameReport } from '../src/client/frame-report.js'
 import { localProfile } from '../src/client/local-profile.js'
 import { present } from '../src/render/presentation.js'
-import { adaptiveBuffer, shadowClock } from '../src/render/frame-budget.js'
+import { adaptiveBuffer, lightingChanged, shadowClock } from '../src/render/frame-budget.js'
 import { adaptiveGraphics, renderScale } from '../src/client/mobile-runtime.js'
 export const frameSteps = {
+  'a tablet displaying Balanced with shadows'(c) {
+    c.balanced = { quality: 1, shadows: true }
+  },
+  'the player chooses Low and then changes resolution alone'(c) {
+    const low = { quality: .75, shadows: false }
+    c.requests = [lightingChanged(c.balanced.quality, c.balanced.shadows, low.quality, low.shadows),
+      lightingChanged(low.quality, low.shadows, low.quality, low.shadows)]
+  },
+  'prepare the new lighting once without repeating work for a pixel change'(c) {
+    assert.deepEqual(c.requests, [true, false])
+  },
   'a solid house between the camera and a street performer'(c) {
     c.camera = new PerspectiveCamera(65, 1, 0.25, 100)
     c.camera.position.y = 2

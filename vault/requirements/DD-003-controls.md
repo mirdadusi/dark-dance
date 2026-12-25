@@ -22,9 +22,16 @@ Scenario: An iPad browser magnifies the page during movement
   Given a tablet using a 1366 by 1024 game surface
   When the browser zooms to twice the size and pans away from the stick
   Then both thumb areas fit and a tap in the middle still aims at the middle
+
+Scenario: A suspended tablet tab returns to a different visible area
+  Given a tablet tab zoomed to twice its normal size
+  When the browser pans while hidden and announces visibility alone
+  Then the controls and the first aim use the returned area before the next frame
 ```
 
 A browser scale change during play must release obsolete movement and held spells. Restore the complete play surface within the visible area without reducing the 3D drawing buffer. Game pinches still change camera distance. Changing orientation, returning to the tab or restoring the camera from the game menu must keep the touch layout, camera mode, character and session. Leave normal text entry and panel scrolling available.
+
+On page hide, clear held input even if focus loss never arrives. Ignore gameplay presses while hidden. When the document becomes visible, use its current measurements immediately, including when a solo pause menu is open. Lifting a finger left on the stick must not dismiss the pause menu or activate a menu button. A fresh tap can resume play.
 
 ## Decisions
 
