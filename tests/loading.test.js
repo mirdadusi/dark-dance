@@ -191,6 +191,52 @@ test('warm ready program bindings in slices and skip pending or released program
   assert.deepEqual(Array.from(stagePrograms({})), [])
 })
 
+test('a late caster reuses its warmed depth shader without retaining a model or a texture', async () => {
+  const scene = new T.Scene(), light = new T.DirectionalLight()
+  light.castShadow = true
+  const geometry = new T.BoxGeometry()
+  for (const material of [
+    new T.MeshStandardMaterial(), new T.MeshStandardMaterial({ side: T.DoubleSide }),
+    new T.MeshStandardMaterial({ map: new T.Texture(), alphaTest: .5 }),
+  ]) {
+    const caster = new T.SkinnedMesh(geometry, material)
+    caster.castShadow = true
+    scene.add(caster)
+  }
+  const released = []
+  const renderer = {
+    shadowMap: { enabled: true },
+    getRenderTarget() { return null },
+    setRenderTarget() {},
+    async compileAsync(group) {
+      for (const { material } of group.children)
+        material.addEventListener('dispose', () => released.push(material))
+    },
+  }
+  const held = new Map()
+  async function load(keep) {
+    const batch = prepareShadows(renderer, scene, light)
+    await batch.ready
+    batch.release(keep)
+  }
+  await load(held)
+  assert.equal(held.size, 2)
+  assert.equal(released.length, 1)
+  for (const material of held.values()) {
+    assert.ok(material.isMeshDepthMaterial)
+    assert.equal(material.map, null)
+    assert.equal(material.alphaMap, null)
+  }
+  const initial = [...held.values()]
+  await load(held)
+  assert.equal(held.size, 2)
+  assert.equal(released.length, 4)
+  assert.ok(initial.every(material => released.includes(material)))
+  await load() // cancelled before drawing
+  assert.equal(released.length, 7)
+  assert.ok([...held.values()].every(material => !released.includes(material)))
+})
+
 test('warm each visible depth variant once, restore state before awaiting and release only samples', async () => {
   const scene = new T.Scene()
   const fog = scene.fog = new T.Fog(0)

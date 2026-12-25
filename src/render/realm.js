@@ -751,7 +751,7 @@ function* realmSteps(scene, camera, sky, warm, settings) {
   yield
   const buildings = createArchitecture(scene, surface, halo, glyph, camera, warm, settings)
   let started = false
-  function update(x, z, t, world, hunt, hero, air, coastLamps, groundY = height(x, z)) {
+  function update(x, z, t, world, hunt, hero, air, coastLamps, groundY = height(x, z), shadowFrustum) {
     started = true
     const frustum = view()
     outdoors.visible = interiorAt(x) === -1
@@ -760,7 +760,7 @@ function* realmSteps(scene, camera, sky, warm, settings) {
       // The forest samples mainland terrain even between distant room ranges.
       forest(x, z, t, hunt, air, x <= LIMIT ? groundY : undefined)
     }
-    const lamps = buildings(x, z, t, world, hero, groundY)
+    const lamps = buildings(x, z, t, world, hero, groundY, shadowFrustum)
     fort(x, z, t, world, coastLamps ?? lamps, frustum, groundY)
   }
   function* arrival(x, z) {
@@ -792,6 +792,7 @@ function* realmSteps(scene, camera, sky, warm, settings) {
       for (const task of tasks) task.return()
     }
   }
+  update.cover = buildings.cover
   update.prime = (x, z) => {
     if (!Number.isFinite(x) || !Number.isFinite(z)) return Promise.resolve()
     if (preview?.x === x && preview.z === z) return preview.promise

@@ -26,8 +26,17 @@ export function prepareShadows(renderer, scene, light) {
     samples.add(mesh)
   })
   if (!samples.children.length) return
-  const release = () => {
-    for (const mesh of samples.children) mesh.material.dispose()
+  const release = held => {
+    for (const mesh of samples.children) {
+      const depth = mesh.material
+      // The first real shadow draw may miss a character variant entirely.
+      // Keep just its texture-free program owner until another replaces it.
+      // No temporary mesh, geometry or skeleton enters the renderer cache.
+      if (held && mesh.isSkinnedMesh && !depth.map && !depth.alphaMap && !depth.alphaTest) {
+        held.get(depth.side)?.dispose()
+        held.set(depth.side, depth)
+      } else depth.dispose()
+    }
   }
   // Match Three's linear depth pass with the live lights and without
   // world fog. Restore all render state before the first asynchronous wait.

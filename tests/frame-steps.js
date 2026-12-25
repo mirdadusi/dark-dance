@@ -1,4 +1,7 @@
 import assert from 'node:assert/strict'
+import { Box3, Group, PerspectiveCamera, Vector3 } from 'three'
+import { actorVisibility } from '../src/render/actor-visibility.js'
+import { buildingFrustum } from '../src/render/world/visibility.js'
 import { cacheableAsset } from '../src/server/static-site.js'
 import { wheelZoom } from '../src/client/controls.js'
 import { frameReport } from '../src/client/frame-report.js'
@@ -7,6 +10,46 @@ import { present } from '../src/render/presentation.js'
 import { adaptiveBuffer, shadowClock } from '../src/render/frame-budget.js'
 import { adaptiveGraphics, renderScale } from '../src/client/mobile-runtime.js'
 export const frameSteps = {
+  'a solid house between the camera and a street performer'(c) {
+    c.camera = new PerspectiveCamera(65, 1, 0.25, 100)
+    c.camera.position.y = 2
+    c.camera.updateMatrixWorld()
+    c.opacity = new Float32Array([0, 1])
+    c.view = actorVisibility(c.opacity)
+    const house = new Group()
+    new Group().add(house)
+    c.view.block(house, 1, 0, 2, -7, 7, 7, 4)
+    c.performer = new Vector3(0, 1, -18)
+  },
+  'the wall fades and the camera turns away under a moving light'(c) {
+    const draw = (shadow) => {
+      c.view.update(c.camera, true, shadow)
+      return c.view.draw(c.performer, 3.2)
+    }
+    const hidden = draw()
+    c.opacity[1] = 0.99
+    const revealed = draw()
+    c.camera.rotation.y = Math.PI
+    c.camera.updateMatrixWorld()
+    c.draws = [hidden, revealed, draw(), draw({ intersectsSphere: () => true })]
+  },
+  'skip only the fully concealed or offscreen rig and keep its shadow when needed'(c) {
+    assert.deepEqual(c.draws, [false, true, false, true])
+  },
+  'the moon and the player look in different directions'(c) {
+    c.sample = buildingFrustum(new PerspectiveCamera(60, 1, .2, 60), { quality: 2, shadow: 2048 })
+    c.moon = { intersectsBox: box => box.min.x > 10 }
+  },
+  'the city checks masonry against both views'(c) {
+    const view = c.sample(c.moon)
+    c.boxes = [0, 20, -20].map(x =>
+      view.intersectsBox(new Box3(new Vector3(x, 0, -6), new Vector3(x + 1, 1, -5))))
+    c.fallback = c.sample(null)
+  },
+  'include each visible or shadow casting section and keep all sections if the shadow view is missing'(c) {
+    assert.deepEqual(c.boxes, [true, true, false])
+    assert.equal(c.fallback, null)
+  },
   'a rare hitch interrupts a hundred intervals with the same graphics settings'(c) {
     let t = 0
     for (let i = 0; i <= 100; i++) {

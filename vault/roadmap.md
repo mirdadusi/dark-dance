@@ -51,7 +51,7 @@ Keep a fixed scene, camera path, device, game mode, screen resolution and weathe
 | Revision | Work | Evidence before adopting it |
 | --- | --- | --- |
 | 0.34.0 | [Profile CPU, GPU, network, loading, allocations and draw cost](evidence/rendering-0340.md) | MacBook and emulated tablet baselines recorded. Check physical Redmi hardware before claiming a device result. Keep cold, cached, exploration, combat and menu traces separate |
-| 0.34.1 | Distance-based actor detail, frustum and occlusion culling | Compare identical city and battle paths. Count triangles, visible actors and calls. Check camera cuts, silhouettes and hidden hazards |
+| 0.34.1 | [City and actor visibility](evidence/visibility-0341.md) with existing distance-based detail | Compare city and combat views, shadow passes, actor transforms, camera reversals, silhouettes and hidden attack cues. Repeat on the physical Redmi Pad SE |
 | 0.34.2 | Evaluate KTX2/Basis textures, streaming and explicit texture and geometry budgets | Measure transfer, decoding, GPU allocation and fallback on unsupported devices. Check asset licenses, skin and armor quality |
 | 0.34.3 | Stream terrain, prepare assets asynchronously and warm shaders | Compare cold and warm travel, dungeon transitions and return trips. Track hitches and disposal of abandoned work |
 | 0.34.4 | Budget rig creation, skinning, spell effects and animation updates | Check first pose, hit timing, crowds, rejected casts and visual continuity at several frame rates |

@@ -3,6 +3,7 @@ import { weathering } from '../patina.js'
 import { flameAt } from './fire.js'
 import { finishNow } from '../slices.js'
 import { compactDrum } from './visibility.js'
+import { actorVisibility } from '../actor-visibility.js'
 
 // Primitive templates are shared by all regions. Vertices are written straight
 // into the final per-material batches when a region first comes into view.
@@ -126,6 +127,7 @@ export function masonryKit(surface, halo, compact) {
   // Index zero retains the normal overhead cutaway in dungeons and castles.
   const plots = [null]
   const opacities = { value: new Float32Array(maxPlots).fill(-1) }
+  const cover = actorVisibility(opacities.value)
   const blends = new WeakMap()
   const crossing = []
   function facade(mesh, ids) {
@@ -240,6 +242,7 @@ export function masonryKit(surface, halo, compact) {
     inHouse,
     sightline,
     opacities,
+    cover,
     region(ox, oz, interior = false, jobs = null) {
       const group = new T.Group()
       group.position.set(ox, 0, oz)
@@ -270,6 +273,14 @@ export function masonryKit(surface, halo, compact) {
           bucket.saved += g.index.count - compactDrum(g).length
         const base = typeof interior === 'function' ? interior(z) - 0.1 : 0
         const code = interior && y + h * 0.5 <= base + 0.205 ? maxPlots : plot
+        // Use the solid boxes that actually fill house walls. Ignore doors,
+        // roof slopes, open arches, temporary rooms and unplotted cutaways.
+        if (!interior && plot && g === cube && !rotation && !roll && !pitch &&
+            (type === 'plaster' || type === 'stone') && w >= 4 && d >= 4 && h >= 2.4 &&
+            Number.isInteger(yaw / (Math.PI / 2))) {
+          const across = yaw % Math.PI !== 0
+          cover.block(group, plot, ox + x, y, oz + z, across ? d : w, h, across ? w : d)
+        }
         const rot = rotation ? rotation.clone()
           : yaw || roll || pitch ? new T.Quaternion().setFromEuler(angles.set(pitch, yaw, roll, 'YZX'))
           : identity

@@ -578,7 +578,7 @@ export function streetLife(scene, settings) {
       break
     }
   }
-  function update(x, z, t, world, eye, frustum) {
+  function update(x, z, t, world, eye, frustum, cover) {
     started = true
     const dt = Math.max(0, Math.min(0.1, t - last))
     last = t
@@ -648,7 +648,7 @@ export function streetLife(scene, settings) {
       }
       const actor = actors[i]
       actor.lastNear = t
-      if (!actor.root.parent) residents.add(actor.root)
+      if (!cover && !actor.root.parent) residents.add(actor.root)
       const turn = p.angle - actor.root.rotation.y
       actor.root.rotation.y = actor.root.visible
         ? actor.root.rotation.y + Math.atan2(sin(turn), cos(turn)) * Math.min(1, dt * 9)
@@ -663,6 +663,7 @@ export function streetLife(scene, settings) {
       const flinch = startle ? Math.max(0, 1 - startle.age / 1.7) ** 2 : 0
       actor.animate(t, dt, { moving: velocity > 0, velocity, fade, gaze, talking: p.talking && !flinch })
       actor.pose(time + i * 2.7, p.work, flinch, distance < 12)
+      actor.casts = distance < 12
     }
     retire(t)
     // A visible resident gets a bounded slice even when the browser is
@@ -687,6 +688,17 @@ export function streetLife(scene, settings) {
       }
     }
     inTown = true
+  }
+  // Keep the schedule and pose advancing across a camera cut. Detaching
+  // avoids traversing every bone of an invisible child of the street group.
+  update.draw = (cover) => {
+    if (!residents.visible) return
+    for (const actor of actors) {
+      if (!actor?.root.visible) continue
+      if (cover.draw(actor.root.position, 3.2, actor.casts)) {
+        if (!actor.root.parent) residents.add(actor.root)
+      } else if (actor.root.parent) actor.root.removeFromParent()
+    }
   }
   // Prepare the nearest rig at the current shift. The live update owns
   // visibility and may finish the same job if the player arrives early.

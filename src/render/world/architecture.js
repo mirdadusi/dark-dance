@@ -5,7 +5,7 @@ import { floors, abyssHeight } from '../../expeditions/abyss/abyss-plan.js'
 import { buildAbyss } from '../../expeditions/abyss/abyss-art.js'
 import { courtStandards, gatePiers, gateFires, blueprint, depthFloors, depthEdges } from '../../world/plan.js'
 import { masonryKit, stageMasonry } from './masonry.js'
-import { lightScenery, sceneryFrustum, stageVisibility } from './visibility.js'
+import { buildingFrustum, lightScenery, sceneryFrustum, stageVisibility } from './visibility.js'
 import { finishNow } from '../slices.js'
 import { buildVillage, barrel } from './village.js'
 import { cityZones, streetLife } from './city.js'
@@ -957,9 +957,10 @@ function* buildInside(b, i) {
 
 export function createArchitecture(scene, surface, halo, glyph, camera, warm, settings) {
   const compact = settings ? new WeakMap() : null
-  const { focus, region, sightline, opacities, inHouse } = masonryKit(surface, halo, compact)
+  const { focus, region, sightline, opacities, inHouse, cover } = masonryKit(surface, halo, compact)
   const pedestrians = streetLife(scene, settings)
   const view = sceneryFrustum(camera, settings)
+  const structures = buildingFrustum(camera, settings)
   const zones = [
     ...floors.map((f) => ({
       x: f.cx,
@@ -1013,9 +1014,10 @@ export function createArchitecture(scene, surface, halo, glyph, camera, warm, se
       // Only the root's baked stonework is static. Nested assemblies such
       // as the observatory mechanism, sigils and doors move independently.
       data.batches = []
-      for (const { geometry } of data.group.children) {
+      for (const mesh of data.group.children) {
+        const { geometry } = mesh
         if (geometry?.attributes.plot && geometry.index.count >= 3072)
-          data.batches.push(yield* stageVisibility(geometry, data.group.position, compact.get(geometry)))
+          data.batches.push(yield* stageVisibility(geometry, data.group.position, compact.get(geometry), mesh))
       }
     }
     return data
@@ -1056,7 +1058,7 @@ export function createArchitecture(scene, surface, halo, glyph, camera, warm, se
       : zone === -1 && (p.x - x) ** 2 + (p.z - z) ** 2 < radiusOf(p) ** 2
   }
   let started = false
-  function update(x, z, t, world, hero, groundY = height(x, z)) {
+  function update(x, z, t, world, hero, groundY = height(x, z), shadowFrustum) {
     started = true
     let upcoming, distance = 18, arrived = false
     const lamps = []
@@ -1064,8 +1066,9 @@ export function createArchitecture(scene, surface, halo, glyph, camera, warm, se
     const zone = interiorAt(x)
     inHouse.value = Number(zone >= INTERIORS.length || (zone >= 0 && zone < 2))
     const frustum = view()
+    const buildings = structures(shadowFrustum)
     const reduced = lightScenery(settings)
-    pedestrians(x, z, t, world, camera.position, frustum)
+    pedestrians(x, z, t, world, camera.position, frustum, cover)
     for (const p of zones) {
       if (!visibleAt(p, zone, x, z)) {
         if (p.data) {
@@ -1092,7 +1095,7 @@ export function createArchitecture(scene, surface, halo, glyph, camera, warm, se
         arrived = true
       }
       p.data.update?.(t, hero, camera, world)
-      if (p.data.batches) for (const cull of p.data.batches) cull(frustum, reduced)
+      if (p.data.batches) for (const cull of p.data.batches) cull(buildings, reduced)
       if (p.data.instrument) p.data.instrument.rotation.y = t * 0.39
       if (p.data.sigils) {
         const d = p.crown - 2
@@ -1126,6 +1129,8 @@ export function createArchitecture(scene, surface, halo, glyph, camera, warm, se
       if (upcoming && !upcoming.priming) prepare(upcoming, false)
     }
     sightline(camera.position)
+    if (camera.isPerspectiveCamera) cover.update(camera, !inHouse.value && zone === -1, shadowFrustum)
+    pedestrians.draw(cover)
     for (const lamp of lamps)
       if (lamp.plot) {
         const opacity = opacities.value[lamp.plot]
@@ -1137,6 +1142,7 @@ export function createArchitecture(scene, surface, halo, glyph, camera, warm, se
       }
     return lamps
   }
+  update.cover = cover
   update.prepare = function* (x, z, attach = false) {
     const zone = interiorAt(x)
     for (const p of zones) {

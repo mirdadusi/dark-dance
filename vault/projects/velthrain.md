@@ -7,6 +7,8 @@ tags: [velthrain, sdd, bdd, tdd]
 
 # Velthrain
 
+**City and combat visibility · 0.34.1** connects [DD-050](../requirements/DD-050-displays.md) and [DD-051](../requirements/DD-051-lights.md) to [actor visibility](../design/actor-visibility.md), [building geometry](../design/scenery-visibility.md) and the [paired visual and timing checks](../evidence/visibility-0341.md). The tablet profile uses a desktop GPU. Physical Redmi verification remains open.
+
 [Release roadmap from 0.32 through 0.37](../roadmap.md) · [0.34.0 rendering evidence](../evidence/rendering-0340.md) · [0.33.6 acceptance and limits](../roadmap.md#0336-acceptance-and-limits)
 
 **Rendering at fixed detail · 0.34.0** connects [DD-050](../requirements/DD-050-displays.md) to [ground sampling](../design/ground-sampling.md), [frame costs](../guide/frame-time.md) and [DD-070](../requirements/DD-070-responsiveness.md) to [school portraits](../design/school-portrait.md). Reproduce the [browser profiles](../../tests/render-profile.mjs) and [forest replay](../../tests/forest-transfer.mjs). Physical Android measurements remain open.

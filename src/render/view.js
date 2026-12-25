@@ -175,6 +175,7 @@ export async function createView(canvas, labels, settings) {
   const staff = new T.PointLight(0x5dcdff, 6, 5)
   moon.castShadow = true
   const refreshShadow = shadowClock()
+  const characterDepth = new Map()
   renderer.shadowMap.autoUpdate = false
   let shadowDirty = true
   Object.assign(moon.shadow.camera, { left: -22, right: 22, bottom: -22, top: 22, near: 0.5, far: 88 })
@@ -269,6 +270,10 @@ export async function createView(canvas, labels, settings) {
         renderer.getPixelRatio() !== ratio) renderer.setDrawingBufferSize(innerWidth, innerHeight, ratio)
     const side = shadowSize(settings.quality, settings.mobile, lastShadow)
     renderer.shadowMap.enabled = !!side
+    if (!side && characterDepth.size) {
+      for (const material of characterDepth.values()) material.dispose()
+      characterDepth.clear()
+    }
     if (side !== moon.shadow.mapSize.x) {
       moon.shadow.map?.dispose()
       moon.shadow.map = null
@@ -346,7 +351,7 @@ export async function createView(canvas, labels, settings) {
   // Reserve each line before drawing. Stacks can share an exact world point,
   // and a boss may be standing on its minions' loot.
   function nameplate(str, x, y, color, size = 15) {
-    if (x < 0 || x > innerWidth || y < 0 || y > innerHeight) return
+    if (x < 0 || x > innerWidth || y < 20 || y > innerHeight) return
     ctx.font = '600 ' + size + 'px "Alegreya Sans", sans-serif'
     const half = ctx.measureText(str).width / 2 + 6
     x = Math.max(half, Math.min(innerWidth - half, x))
@@ -367,9 +372,14 @@ export async function createView(canvas, labels, settings) {
   const companions = []
   function companionLabels(marker, player) {
     if (!companions.length) return
-    const dense = companions.filter(({ p }) => hypot(p.x - player.x, p.z - player.z) < 5.5).length > 3
+    let nearby = 0
+    for (const { p } of companions) {
+      if (hypot(p.x - player.x, p.z - player.z) < 5.5 && ++nearby > 3) break
+    }
+    const dense = nearby > 3
     if (dense && marker && player.hp > 0) {
-      const [x, y] = project(marker.root.position.clone().add(new T.Vector3(0, 2.77, 0)))
+      aimPos.copy(marker.root.position).y += 2.77
+      const [x, y] = project(aimPos)
       plates.push({ x, y, half: 16 })
       ctx.save()
       ctx.shadowColor = '#080c11'
@@ -390,6 +400,8 @@ export async function createView(canvas, labels, settings) {
     companions.sort((a, b) => a.priority - b.priority)
     for (const { p, x, y, clan, rival, aimed } of companions) {
       const down = p.hp <= 0
+      const baseline = down ? y : y - 7
+      if (x < 0 || x > innerWidth || baseline < 20 || baseline > innerHeight) continue
       const color = rival ? '#ff8a7d' : '#ffefcc'
       if (down) {
         const status =
@@ -402,16 +414,12 @@ export async function createView(canvas, labels, settings) {
         continue
       }
       const label = p.name + ' · ' + p.level
-      ctx.font = '600 14px "Alegreya Sans", sans-serif'
-      const half = Math.max(36, ctx.measureText(label).width * 0.5 + 6)
-      if (
-        dense &&
-        !aimed &&
-        !rival &&
-        p.hp >= p.maxHp &&
-        plates.some((q) => Math.abs(q.x - x) < q.half + half && Math.abs(q.y - y + 8) < 26)
-      )
-        continue
+      if (dense && !aimed && !rival && p.hp >= p.maxHp) {
+        ctx.font = '600 14px "Alegreya Sans", sans-serif'
+        const half = Math.max(36, ctx.measureText(label).width * 0.5 + 6)
+        if (plates.some((q) => Math.abs(q.x - x) < q.half + half && Math.abs(q.y - y + 8) < 26))
+          continue
+      }
       const before = plates.length
       nameplate(label, x, y - 7, color, 14)
       if (plates.length === before) continue
@@ -886,7 +894,7 @@ export async function createView(canvas, labels, settings) {
         return
       }
       const a = merchants[i] ??= merchant(v, i)
-      a.root.visible = true
+      a.root.visible = terrain.cover.draw(a.root.position, 3.2)
       const fade = residentFade(cx, cz, camera.position, a.root.position)
       a.animate(t, dt, { fade })
       a.root.rotation.y = T.MathUtils.clamp(
@@ -1177,10 +1185,16 @@ export async function createView(canvas, labels, settings) {
       a.warning.scale.setScalar(p.radius * 2.08)
       a.warning.rotation.y = t * 1.61
     }
+    // Keep simulation, cloth, stance, sockets, aim, HUD and warnings live.
+    // Only the visual root skips the final hierarchy and draw traversal.
+    // Large encounters and extended effects have independent reach.
+    if (p.id !== me && !rival && p.id !== hover && p.hp > 0 && !hunt && !regent &&
+        p.kind !== 'warden' && !p.gust && !lift && !a.charging && !glow && !a.frozen.visible) {
+      a.root.visible = terrain.cover.draw(here, p.kind ? 4.5 : 5.5, renderer.shadowMap.needsUpdate)
+    }
     if (p.id === me || fade >= 3) return
-    const [sx, sy] = project(
-      here.clone().add(new T.Vector3(0, hunt || regent ? 4.92 : p.kind === 'warden' ? 4.3 : 2.55, 0)),
-    )
+    aimPos.copy(here).y += hunt || regent ? 4.92 : p.kind === 'warden' ? 4.3 : 2.55
+    const [sx, sy] = project(aimPos)
     if (cinematic && p.kind && p.aggro && (sx < 0 || sx > innerWidth || sy > innerHeight || sy < -30)) {
       // Show the bearing of a pursuing enemy, including threats behind you.
       const angle = Math.atan2(p.x - cx, cz - p.z) - rig.yaw
@@ -1227,6 +1241,7 @@ export async function createView(canvas, labels, settings) {
       return
     }
     const w = p.kind === 'warden' ? 125 : 43
+    if (sx < -w / 2 - 2 || sx > innerWidth + w / 2 + 2 || sy < -5 || sy > innerHeight + 7) return
     if (p.aggro || p.hp < p.maxHp || aimed || (accent && (!cinematic || clearShot({ x: cx, z: cz }, p)))) {
       ctx.fillStyle = '#080604e6'
       ctx.fillRect(sx - w / 2 - 2, sy - 2, w + 4, 7)
@@ -1416,7 +1431,19 @@ export async function createView(canvas, labels, settings) {
     let lamps
     for (const draw of landscapes) lamps = draw(hero, world, camera, t, dt, localName) ?? lamps
     if (loading) yield
-    terrain(cx, cz, t, world, hunt, hero, air, lamps, groundY)
+    // Weather has placed the key light. Only update its transform on
+    // frames that will refresh depth, or cached shadows would slide.
+    if (renderer.shadowMap.enabled) {
+      renderer.shadowMap.needsUpdate = refreshShadow(t, jumped || shadowDirty, settings.quality >= 2)
+      shadowDirty = false
+      if (renderer.shadowMap.needsUpdate) {
+        moon.updateMatrixWorld()
+        moon.target.updateMatrixWorld()
+        moon.shadow.updateMatrices(moon)
+      }
+    }
+    terrain(cx, cz, t, world, hunt, hero, air, lamps, groundY,
+      renderer.shadowMap.enabled ? moon.shadow.getFrustum() : null)
     targetRing.visible = false
     breaches(hero, world, t, dt, (site) =>
       nameplate(site.name, ...project(at(site.x, site.z, 5.32)), site.color, 16),
@@ -1492,6 +1519,7 @@ export async function createView(canvas, labels, settings) {
       if (a.seen) continue
       a.warning.visible = false
       if (a.died != null && t - a.died < 1.6) {
+        a.root.visible = true
         if (a.crest) a.crest.visible = false
         if (a.aura) a.aura.visible = false
         a.animate(t, dt, { dead: true, hitAngle: a.hitAngle })
@@ -1623,10 +1651,6 @@ export async function createView(canvas, labels, settings) {
       dustPos.needsUpdate = true
     }
     if (entranceShot) titleCard(ctx, floor, lord, innerWidth, innerHeight)
-    if (renderer.shadowMap.enabled) {
-      renderer.shadowMap.needsUpdate = refreshShadow(t, jumped || shadowDirty, settings.quality >= 2)
-      shadowDirty = false
-    }
   }
   function render(world, me, dt, events, hover, network = false, pose, preview, sample) {
     localPose = pose
@@ -1685,6 +1709,7 @@ export async function createView(canvas, labels, settings) {
       if (!current()) return
       uploads.stage(scene)
       const shadows = prepareShadows(renderer, scene, moon)
+      let drawn = false
       try {
         await Promise.all([uploads.drain({ retry: true }), lens.prepare(scene, camera), shadows?.ready])
         await runSlices(stagePrograms(renderer), 2, current)
@@ -1693,9 +1718,9 @@ export async function createView(canvas, labels, settings) {
         await yieldTurn()
         if (!current()) return
         drawWorld()
+        drawn = true
       } finally {
-        // Keep the compiled variants alive until the real materials bind.
-        shadows?.release()
+        shadows?.release(drawn && renderer.shadowMap.enabled ? characterDepth : undefined)
       }
       await finishUploads(renderer.getContext())
     },

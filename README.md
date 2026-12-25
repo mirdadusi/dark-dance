@@ -4,6 +4,12 @@ Velthrain is a dark fantasy action RPG for the browser, Android and iOS. Explore
 
 **[Play online](https://relax.inspaired.tech/velthrain/)** · [Download version 0.31.0](https://github.com/mirdadusi/velthrain/releases/tag/v0.31.0) · [Privacy policy](https://relax.inspaired.tech/velthrain/privacy.html) · [Controls](#controls) · [Hosting](#host-online) · [Licenses and credits](#licenses-and-credits)
 
+## City streets and combat visibility · 0.34.1
+
+The renderer skips hidden character transforms and trims offscreen sections of buildings. A quick turn brings the current pose back immediately. The game keeps prepared character shadows ready for the first turn towards a new caster. The local mage, attack indicators, selected graphics settings and shadow quality stay intact.
+
+To try the update, reopen the game online and check the downloaded version in Settings. Walk through Rookhaven, turn towards the market, then turn away from an enemy during an attack. Check the warning at your feet and turn back to see the attack. See the [0.34.1 comparisons and limitations](vault/evidence/visibility-0341.md).
+
 ## Smooth movement and school previews · 0.34.0
 
 The renderer reuses terrain heights, bird paths and unchanged forest transforms while keeping your chosen image quality. Changing schools during the first portrait load can reuse the same mage. The game spaces full-resolution face uploads across frames so you can keep using the controls.

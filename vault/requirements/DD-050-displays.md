@@ -37,11 +37,23 @@ Scenario: Identify a slow frame without changing its detail
   Given a player starts the local profiler
   When a rare hitch interrupts a hundred intervals with the same graphics settings
   Then distinguish the longest interval from p99 and measure each scene stage without counting a draw twice
+
+Scenario: A street performer passes behind a building
+  Given a solid house between the camera and a street performer
+  When the wall fades and the camera turns away under a moving light
+  Then skip only the fully concealed or offscreen rig and keep its shadow when needed
+
+Scenario: A tower casts a shadow from outside the screen
+  Given the moon and the player look in different directions
+  When the city checks masonry against both views
+  Then include each visible or shadow casting section and keep all sections if the shadow view is missing
 ```
 
 In Settings → Diagnostics, offer a one-minute sample of active gameplay. Keep it in memory, stop on request and forget it when the session ends. Show frame hitches, observed world-update gaps and their variation, and separate client, scene and submission times. GPU timing is optional. Skip unavailable samples without waiting for the GPU. Never include these measurements in the copyable or sendable report. The issue selector and one-time consent continue to apply only to that report.
 
 ## Detail overrides
+
+For 0.34.1 keep the existing near and distant costumes, face geometry, animation clock and shadow settings. Skip a rig's matrix traversal only if its whole padded body is hidden from the camera and no current shadow needs it. Never skip the local mage. Keep attacks, target selection, bearings, nameplate priority and warning circles independent of rig visibility. A cut, newly visible wall edge or fading house must restore the current pose in that frame. Keep the original material order and triangle detail in every submitted building section.
 
 For 0.34.0 preserve the selected drawing buffer, character detail, scenery, lighting, shadow cadence, effects and controls. Compare the same camera and journey on both tablet Low and desktop Ultra. Reuse an [exact ground sample](../design/ground-sampling.md) within its frame. For flying wildlife reuse only a matching grid and realm timestamp, then evaluate visibility, wing motion and the current camera on each display frame.
 
@@ -53,15 +65,21 @@ Full character detail applies at creation to monsters and residents as well as t
 
 ## Decisions
 
+[Actor visibility](../design/actor-visibility.md) · [Building sections and shadow passes](../design/scenery-visibility.md)
+
 [How a frame reaches the screen](../guide/frame-time.md)
 
 [Exact terrain and actor heights](../design/ground-sampling.md) · [Magic Schools portraits](../design/school-portrait.md)
 
 ## Implementation
 
+[Actor bounds](../../src/render/actor-visibility.js) · [Masonry](../../src/render/world/masonry.js) · [Static batches](../../src/render/world/visibility.js) · [Street schedules](../../src/render/world/city.js) · [Architecture](../../src/render/world/architecture.js) · [Realm](../../src/render/realm.js)
+
 [Runtime](../../src/client/mobile-runtime.js) · [Resolution policy](../../src/render/frame-budget.js) · [Scene](../../src/render/view.js) · [Local profiler](../../src/client/local-profile.js) · [GPU timer](../../src/render/gpu-profile.js) · [Diagnostics screen](../../src/client/diagnostic-ui.js)
 
 ## Verification
+
+[0.34.1 results](../evidence/visibility-0341.md) · [Camera and walls](../../tests/actor-visibility.test.js) · [Shadow and index tests](../../tests/scenery-visibility.test.js) · [City replay](../../tests/scenery-replay.mjs) · [Pixel and timing comparison](../../tests/visibility-browser.mjs)
 
 [0.34.0 results](../evidence/rendering-0340.md) · [Cold and warm routes](../../tests/render-profile.mjs) · [Forest replay](../../tests/forest-transfer.mjs) · [Instance updates](../../tests/scenery.test.js) · [Actor placement](../../tests/ground-sampling.test.js)
 
