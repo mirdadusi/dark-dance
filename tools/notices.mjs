@@ -59,7 +59,7 @@ assert.equal(rows.length, bundled.size, 'Review the bundled dependency list')
 sections.push(
   ['| Package | Version | License | Use |', '| --- | --- | --- | --- |', ...rows].join('\n'),
   '## Textures and illustrations',
-  'Poly Haven provides these 1K color and normal maps under [CC0 1.0](https://polyhaven.com/license).',
+  'Poly Haven provides the original 1K color and normal maps under [CC0 1.0](https://polyhaven.com/license). Velthrain also ships prefiltered 512 × 512 WebP versions of eight maps for mobile Low.',
 )
 const textures = new Map([
   ['clay_plaster', 'Clay Plaster'], ['cobblestone_floor_08', 'Cobblestone Floor 08'],
@@ -75,7 +75,14 @@ const illustrations = names(source => source === 'illustration')
 const images = names(source => textures.has(source))
 assert.equal(images.length + captures.length + illustrations.length, names(() => true).length,
   'Review the credit text for the new asset source')
-assert.deepEqual([...new Set(images.map(name => name.replace(/_(diff|nor_gl)_1k.jpg$/, '')))], [...textures.keys()])
+assert.deepEqual([...new Set(images.map(name => name.replace(/_(diff|nor_gl)_(1k\.jpg|512\.webp)$/, '')))], [...textures.keys()])
+for (const name of images.filter(name => name.endsWith('_512.webp'))) {
+  const path = 'public/assets/' + name
+  const source = inventory.assets[path.replace('_512.webp', '_1k.jpg')]
+  const variant = inventory.assets[path]
+  assert.ok(source && source.source === variant.source && variant.originalSha256 === source.sha256,
+    'Rebuild and review the mobile variant for ' + name)
+}
 sections.push(
   [...textures].map(([slug, name]) =>
     '- [' + name + '](https://polyhaven.com/a/' + slug + ') — ' + images.filter(f => f.startsWith(slug + '_')).join(', ')
@@ -90,6 +97,7 @@ sections.push(
   'The table lists the rest of package-lock.json, including build tools, Playwright tests and optional binaries for other platforms. These packages are installed separately for development. They are excluded from the runtime archive. The links point to the exact versions, including their upstream license and notice files.',
   ['| Package | Version | License |', '| --- | --- | --- |', ...devRows].join('\n'),
   '- Node.js and npm run the server and build scripts. Browser testing uses Chromium, Chrome or WebKit.\n' +
+  '- [cwebp](https://developers.google.com/speed/webp/docs/cwebp) encodes the lossless mobile textures offline. The optional KTX2 experiment uses [Basis Universal](https://github.com/BinomialLLC/basis_universal) and the Three.js example transcoder. These tools are separate from the game runtime.\n' +
   '- Android uses the platform WebView and Android APIs. Its build uses JDK 17, Android SDK 36, AAPT2, D8, zipalign, apksigner, Python and ZIP. Android App Bundle builds also use [bundletool](https://github.com/google/bundletool) (Apache-2.0) and the JDK jarsigner tool. Xamarin.Android tools are an optional alternative.\n' +
   '- The Apple client uses UIKit and WebKit. Xcode, the iOS SDK, Swift, Apple command-line tools and AppKit for icon generation run separately on the build Mac.\n' +
   '- Optional hosting uses Docker Compose, the Node Alpine image, Caddy or Cloudflare Tunnel (cloudflared). The macOS launchers use zsh and can offer installation through Homebrew. These tools, system libraries and SDKs are supplied separately by their providers.',

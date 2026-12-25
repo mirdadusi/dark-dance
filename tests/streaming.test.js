@@ -278,7 +278,7 @@ test('A preview of two dungeons never disposes the currently occupied hall', () 
 
 test('Async realm startup attaches the initial view, travel previews leave it in place until the cut', async (t) => {
   canvasStub(t)
-  t.mock.method(T.TextureLoader.prototype, 'load', () => new T.Texture())
+  t.mock.method(T.ImageLoader.prototype, 'load', () => undefined)
   const { createRealmAsync } = await import('../src/render/realm.js')
   const scene = new T.Scene()
   const camera = new T.PerspectiveCamera(44, 1, 0.1, 92)
@@ -317,7 +317,7 @@ test('Async realm startup attaches the initial view, travel previews leave it in
 
 test('A waterfall approach prepares the original full-density cavern off scene and reuses it on return', async (t) => {
   canvasStub(t)
-  t.mock.method(T.TextureLoader.prototype, 'load', () => new T.Texture())
+  t.mock.method(T.ImageLoader.prototype, 'load', () => undefined)
   const { createGrotto } = await import('../src/render/world/grotto.js')
   const scene = new T.Scene()
   const camera = new T.PerspectiveCamera()

@@ -17,11 +17,22 @@ Scenario: Shadows between frames
   Given a balanced renderer with a moving sky
   When one second passes at sixty frames per second
   Then thirty shadow passes suffice and a jump refreshes immediately
+
+Scenario: Changing the shadow budget
+  Given a WebGL renderer using directional PCF shadows
+  When the player selects Ultra then disables and restores shadows
+  Then keep full depth and linear comparison with one byte of scratch colour per pixel
 ```
 
 ## Shadow preparation
 
+Switching shadows off and back on at fixed quality must release the old target and restore the shadow shader without a restart. The world and portrait must each follow their own setting.
+
 On a successful first draw with shadows enabled, keep the already compiled, untextured character depth variants available for a later camera turn. A hidden caster may enter the light well after the first frame. Bound ownership to one depth material per face orientation in the current renderer. Release temporary samples on failure or cancellation and retain no costume, character, texture or scene for this purpose.
+
+## Shadow memory
+
+Keep the same shadow edges, contrast and update timing in the world and portraits. On the game's WebGL 2 directional PCF path, request one byte per pixel for the unused colour attachment. Preserve the selected shadow size, depth precision, comparison and filtering. Release the target on a size change or when shadows turn off. Other shadow algorithms, reversed depth and unsupported layouts keep Three's allocation.
 
 ## Low lighting
 
@@ -31,14 +42,18 @@ Keep a backlit monster's silhouette and clothing distinguishable without a refle
 
 When a building crosses the edge of the screen, keep any shadow it casts into view. The camera and light can see different parts of the street. Use the weather-adjusted light for the current depth pass. Keep the existing light matrix between refreshes. An attack aimed at the player must retain its warning even when the attacker is behind the camera. See [building shadows](../design/scenery-visibility.md) and [actor bounds](../design/actor-visibility.md).
 
-[How a frame reaches the screen](../guide/frame-time.md)
+[Shadow target and memory budget](../design/shadow-target.md) · [How a frame reaches the screen](../guide/frame-time.md)
 
 ## Implementation
 
 [Runtime](../../src/render/frame-budget.js) · [Scene](../../src/render/view.js) · [Shadow preparation](../../src/render/shadow-programs.js)
+
+[Shadow target](../../src/render/shadow-target.js) · [Portrait lighting](../../src/render/conversation.js)
 
 ## Verification
 
 [DD-050 camera and moon examples](DD-050-displays.md) · [Shadow pass tests](../../tests/scenery-visibility.test.js) · [Late shadow caster](../../tests/loading.test.js) · [Wind-up from behind](../../tests/visibility-browser.mjs) · [0.34.1 measurements](../evidence/visibility-0341.md)
 
 [Steps](../../tests/frame-steps.js) · [Measurement](../../tests/frame-profile.mjs) · [Results and limits](../evidence/steady-stride.md)
+
+[Shadow memory steps](../../tests/asset-steps.js) · [Target format, reuse and release](../../tests/shadow-target.test.js) · [WebGL storage comparison](../../tests/asset-budget-browser.mjs)

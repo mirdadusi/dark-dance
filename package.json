@@ -1,7 +1,7 @@
 {
   "name": "velthrain",
   "private": true,
-  "version": "0.34.1",
+  "version": "0.34.2",
   "license": "MIT",
   "repository": "github:mirdadusi/velthrain",
   "homepage": "https://relax.inspaired.tech/velthrain/",
@@ -24,6 +24,7 @@
     "diagnostics": "node src/server/diagnostic-review.js",
     "profile:frames": "node tests/frame-profile.mjs",
     "profile:render": "node tests/render-profile.mjs",
+    "test:assets": "node tests/ground-tiles-browser.mjs && node tests/cache-browser.mjs && node tests/shadow-target-browser.mjs && node tests/asset-budget-browser.mjs && node tests/visibility-browser.mjs",
     "guide:lab": "node tests/learning-lab.mjs",
     "guide:write": "node tools/code-atlas.mjs --write",
     "guide:check": "node tools/code-atlas.mjs",

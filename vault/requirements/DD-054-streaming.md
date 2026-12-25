@@ -22,16 +22,32 @@ Scenario: Turn away mid-build
   Given a partially built patch at the origin
   When the mage moves eight terrain cells east
   Then the old job stops and only the new region remains
+
+Scenario: Stream the existing Low ground detail directly
+  Given the same forest material on a Low tablet and an Ultra desktop
+  When each renderer asks twice for the forest normal
+  Then each fetches one revision and only the tablet asks for the prefiltered map
+
+Scenario: Recover a missing prefiltered tile
+  Given a Low startup where the small forest colour map cannot be decoded
+  When the original image finishes loading
+  Then the same material receives the original with its colour and orientation intact
 ```
 
 ## Decisions
+
+[Texture delivery and GPU budgets](../design/texture-delivery.md) preserve full-size faces, armor detail, foliage and geometry. Limit mobile substitutions to the eight ground maps already reduced before first draw. Keep the existing 1K originals for other settings and recover a missing file before the loading batch finishes.
 
 [Implementation guide](../guide/cinder-ring.md)
 
 ## Implementation
 
+[Surface library](../../src/render/ground-tiles.js) · [Upload queue](../../src/render/loading.js) · [Asset revision checks](../../src/server/static-site.js)
+
 [render/slices.js](../../src/render/slices.js) · [render/terrain-cache.js](../../src/render/terrain-cache.js) · [render/world/architecture.js](../../src/render/world/architecture.js) · [server/static-site.js](../../src/server/static-site.js)
 
 ## Verification
+
+[Streaming steps](../../tests/asset-steps.js) · [Lossless encoding check](../../tools/mobile-tiles.mjs) · [Allocation budget](../../tests/asset-budget-browser.mjs) · [Release measurements](../evidence/textures-0342.md)
 
 [Steps](../../tests/ring-steps.js) · [streaming.test.js](../../tests/streaming.test.js) · [travel-profile.mjs](../../tests/travel-profile.mjs) · [cache-browser.mjs](../../tests/cache-browser.mjs) · [Measurements](../evidence/cinder-ring.md)

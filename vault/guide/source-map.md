@@ -11,7 +11,7 @@ status: active
 
 Generated with `npm run guide:write`. Run `npm run guide:check` after moving a file or changing an export.
 
-772 source, configuration and test files. The 447 files in src contain 99423 lines. Local imports include re-exports, literal dynamic imports, worker entry URLs and relative stylesheet references. Counts exclude third-party packages. A dash in the checks column means no test imports the file directly. Browser tests also exercise modules through the game.
+781 source, configuration and test files. The 449 files in src contain 99497 lines. Local imports include re-exports, literal dynamic imports, worker entry URLs and relative stylesheet references. Counts exclude third-party packages. A dash in the checks column means no test imports the file directly. Browser tests also exercise modules through the game.
 
 ## Where to start
 
@@ -43,9 +43,9 @@ Start the browser with index.html, serve it through server.js, then inspect buil
 | [Play Velthrain.command](../../Play%20Velthrain.command) | 5 | 0 / 0 | — | — |
 | [compose.yaml](../../compose.yaml) | 21 | 0 / 0 | — | — |
 | [index.html](../../index.html) | 136 | 0 / 0 | — | — |
-| [package.json](../../package.json) | 52 | 0 / 4 | — | [client-build.test.js](../../tests/client-build.test.js) +1 |
+| [package.json](../../package.json) | 53 | 0 / 4 | — | [client-build.test.js](../../tests/client-build.test.js) +1 |
 | [server.js](../../server.js) | 185 | 7 / 0 | — | — |
-| [vite.config.js](../../vite.config.js) | 68 | 0 / 0 | `default` | — |
+| [vite.config.js](../../vite.config.js) | 67 | 0 / 0 | `default` | — |
 
 <a id="group-2"></a>
 
@@ -633,11 +633,12 @@ Follow view.js into the camera, lighting, scene construction and frame updates.
 | [actor-visibility.js](../../src/render/actor-visibility.js) | 73 | 0 / 1 | `actorVisibility` | [actor-visibility.test.js](../../tests/actor-visibility.test.js) +1 |
 | [camera.js](../../src/render/camera.js) | 166 | 0 / 6 | `relative`, `cameraRig`, `companionFade`, `residentFade`, `terrainAim` | [camera.test.js](../../tests/camera.test.js) +3 |
 | [cinder-ring.js](../../src/render/cinder-ring.js) | 191 | 3 / 1 | `cinderRing` | — |
-| [conversation.js](../../src/render/conversation.js) | 300 | 8 / 1 | `conversation` | [school-portrait.test.js](../../tests/school-portrait.test.js) |
+| [conversation.js](../../src/render/conversation.js) | 305 | 9 / 1 | `conversation` | [school-portrait.test.js](../../tests/school-portrait.test.js) |
 | [daylight.js](../../src/render/daylight.js) | 201 | 1 / 2 | `windowLight`, `nightDome` | — |
 | [frame-budget.js](../../src/render/frame-budget.js) | 142 | 0 / 10 | `shadowClock`, `shadowSize`, `lightBudget`, `labelScale`, `weatherQuality`, `sceneryQuality`, `reducedActors`, `compactActors`, `initialZoom`, `menuClock`, `portraitBudget`, `adaptiveBuffer` | [frame-steps.js](../../tests/frame-steps.js) +6 |
 | [gpu-profile.js](../../src/render/gpu-profile.js) | 48 | 0 / 1 | `gpuProfile` | [local-profile.test.js](../../tests/local-profile.test.js) |
 | [ground-sampling.js](../../src/render/ground-sampling.js) | 12 | 3 / 1 | `actorDestination` | [ground-sampling.test.js](../../tests/ground-sampling.test.js) |
+| [ground-tiles.js](../../src/render/ground-tiles.js) | 54 | 0 / 2 | `commonTiles`, `groundTiles` | [asset-steps.js](../../tests/asset-steps.js) +1 |
 | [inspection.js](../../src/render/inspection.js) | 18 | 0 / 1 | `inspectionGeometry` | [behaviour.test.js](../../tests/behaviour.test.js) +1 |
 | [lens-clearance.js](../../src/render/lens-clearance.js) | 80 | 11 / 1 | `lensClearance` | [avara-terrain.test.js](../../tests/avara-terrain.test.js) +4 |
 | [lightshafts.js](../../src/render/lightshafts.js) | 121 | 1 / 1 | `lightshafts` | [heavens-light.test.js](../../tests/heavens-light.test.js) |
@@ -647,15 +648,16 @@ Follow view.js into the camera, lighting, scene construction and frame updates.
 | [portrait-uploads.js](../../src/render/portrait-uploads.js) | 39 | 2 / 1 | `uploadPortrait` | [school-portrait.test.js](../../tests/school-portrait.test.js) |
 | [presentation.js](../../src/render/presentation.js) | 50 | 0 / 1 | `present` | [frame-steps.js](../../tests/frame-steps.js) +2 |
 | [probe.js](../../src/render/probe.js) | 34 | 0 / 2 | `reflectionProbe` | [heavens-light.test.js](../../tests/heavens-light.test.js) |
-| [realm.js](../../src/render/realm.js) | 807 | 15 / 14 | `glowMap`, `halo`, `glyph`, `surface`, `warmGround`, `createRealm`, `createRealmAsync` | [streaming-profile.mjs](../../tests/streaming-profile.mjs) +2 |
+| [realm.js](../../src/render/realm.js) | 785 | 16 / 14 | `glowMap`, `halo`, `glyph`, `surface`, `warmGround`, `startGround`, `createRealm`, `createRealmAsync` | [streaming-profile.mjs](../../tests/streaming-profile.mjs) +2 |
 | [shadow-programs.js](../../src/render/shadow-programs.js) | 58 | 0 / 1 | `prepareShadows` | [loading.test.js](../../tests/loading.test.js) |
+| [shadow-target.js](../../src/render/shadow-target.js) | 36 | 0 / 2 | `configureShadows`, `ensureShadowTarget` | [asset-steps.js](../../tests/asset-steps.js) +1 |
 | [sky-clouds.js](../../src/render/sky-clouds.js) | 105 | 1 / 5 | `cloudGLSL`, `windOffsets`, `cloudAlong` | — |
 | [sky-cycle.js](../../src/render/sky-cycle.js) | 25 | 2 / 3 | `skyCycle` | [heavens-light.test.js](../../tests/heavens-light.test.js) +1 |
 | [sky-shader.js](../../src/render/sky-shader.js) | 133 | 1 / 1 | `skyFragment` | — |
 | [slices.js](../../src/render/slices.js) | 68 | 0 / 17 | `finishNow`, `runSlices`, `stagedScene` | [actor-pressure.test.js](../../tests/actor-pressure.test.js) +14 |
 | [terrain-cache.js](../../src/render/terrain-cache.js) | 154 | 0 / 1 | `terrainCache` | [camera.test.js](../../tests/camera.test.js) +4 |
 | [terrain-data.js](../../src/render/terrain-data.js) | 146 | 2 / 2 | `terrainIndices`, `terrainDetail`, `terrainData` | [puddles-steps.js](../../tests/puddles-steps.js) +2 |
-| [view.js](../../src/render/view.js) | 1758 | 66 / 1 | `assets`, `observeImages`, `createView` | — |
+| [view.js](../../src/render/view.js) | 1759 | 67 / 1 | `assets`, `observeImages`, `createView` | — |
 | [vista.js](../../src/render/vista.js) | 108 | 6 / 1 | `panorama` | [weather-quality.test.js](../../tests/weather-quality.test.js) |
 | [weather.js](../../src/render/weather.js) | 345 | 18 / 1 | `orientKey`, `atmosphere` | [heavens-light.test.js](../../tests/heavens-light.test.js) +1 |
 
@@ -867,7 +869,9 @@ Node checks, executable specification steps, socket clients, load tools and brow
 | [art-lab.mjs](../../tests/art-lab.mjs) | 125 | 0 / 0 | — | — |
 | [ascent-browser.mjs](../../tests/ascent-browser.mjs) | 109 | 2 / 0 | [sim.js](../../src/core/sim.js), [rifts.js](../../src/expeditions/rifts/rifts.js) | — |
 | [ascent.test.js](../../tests/ascent.test.js) | 169 | 3 / 0 | [sim.js](../../src/core/sim.js), [ascent.js](../../src/core/ascent.js), [rifts.js](../../src/expeditions/rifts/rifts.js) | — |
+| [asset-budget-browser.mjs](../../tests/asset-budget-browser.mjs) | 289 | 0 / 0 | — | — |
 | [asset-rights.test.js](../../tests/asset-rights.test.js) | 73 | 2 / 0 | — | — |
+| [asset-steps.js](../../tests/asset-steps.js) | 84 | 2 / 0 | `assetSteps` | [behaviour.test.js](../../tests/behaviour.test.js) |
 | [atlas-browser.mjs](../../tests/atlas-browser.mjs) | 110 | 1 / 0 | [horizon.js](../../src/client/atlas/horizon.js) | — |
 | [atlas-steps.js](../../tests/atlas-steps.js) | 35 | 3 / 0 | `atlasSteps` | [behaviour.test.js](../../tests/behaviour.test.js) |
 | [atlas.test.js](../../tests/atlas.test.js) | 45 | 3 / 0 | [ascent.js](../../src/core/ascent.js), [places.js](../../src/world/places.js), [horizon.js](../../src/client/atlas/horizon.js) | — |
@@ -879,12 +883,12 @@ Node checks, executable specification steps, socket clients, load tools and brow
 | [avara-steps.js](../../tests/avara-steps.js) | 158 | 7 / 0 | `avaraSteps` | [behaviour.test.js](../../tests/behaviour.test.js) |
 | [avara-terrain.test.js](../../tests/avara-terrain.test.js) | 196 | 11 / 0 | [land.js](../../src/world/land.js), [lens-clearance.js](../../src/render/lens-clearance.js), [masonry.js](../../src/render/world/masonry.js) | — |
 | [avara.test.js](../../tests/avara.test.js) | 659 | 10 / 0 | [realm-stream.js](../../src/server/realm-stream.js), [packed.js](../../src/net/packed.js), [stream.js](../../src/net/stream.js) | — |
-| [behaviour.test.js](../../tests/behaviour.test.js) | 249 | 35 / 0 | [actors.js](../../src/render/actors/actors.js), [inspection.js](../../src/render/inspection.js), [control-channel.js](../../src/net/control-channel.js) | — |
+| [behaviour.test.js](../../tests/behaviour.test.js) | 251 | 36 / 0 | [actors.js](../../src/render/actors/actors.js), [inspection.js](../../src/render/inspection.js), [control-channel.js](../../src/net/control-channel.js) | — |
 | [bestiary.test.js](../../tests/bestiary.test.js) | 122 | 1 / 0 | [actors.js](../../src/render/actors/actors.js) | — |
 | [bride.test.js](../../tests/bride.test.js) | 105 | 1 / 0 | [actors.js](../../src/render/actors/actors.js) | — |
 | [brine-steps.js](../../tests/brine-steps.js) | 114 | 5 / 0 | `brineSteps` | [behaviour.test.js](../../tests/behaviour.test.js) |
 | [browser.mjs](../../tests/browser.mjs) | 334 | 1 / 0 | [sim.js](../../src/core/sim.js) | — |
-| [cache-browser.mjs](../../tests/cache-browser.mjs) | 94 | 1 / 0 | [static-site.js](../../src/server/static-site.js) | — |
+| [cache-browser.mjs](../../tests/cache-browser.mjs) | 95 | 1 / 0 | [static-site.js](../../src/server/static-site.js) | — |
 | [cache-worker.test.js](../../tests/cache-worker.test.js) | 116 | 0 / 0 | — | — |
 | [cache.test.js](../../tests/cache.test.js) | 107 | 1 / 0 | [static-site.js](../../src/server/static-site.js) | — |
 | [camera.test.js](../../tests/camera.test.js) | 178 | 7 / 0 | [camera.js](../../src/render/camera.js), [lens-clearance.js](../../src/render/lens-clearance.js), [masonry.js](../../src/render/world/masonry.js) | — |
@@ -950,6 +954,7 @@ Node checks, executable specification steps, socket clients, load tools and brow
 | [gesture.test.js](../../tests/gesture.test.js) | 40 | 1 / 0 | [actors.js](../../src/render/actors/actors.js) | — |
 | [graphics-preferences.test.js](../../tests/graphics-preferences.test.js) | 120 | 4 / 0 | [frame-budget.js](../../src/render/frame-budget.js), [graphics-settings.js](../../src/client/graphics-settings.js), [frame-report.js](../../src/client/frame-report.js) | — |
 | [ground-sampling.test.js](../../tests/ground-sampling.test.js) | 86 | 5 / 0 | [ground-sampling.js](../../src/render/ground-sampling.js), [cascade.js](../../src/render/world/cascade.js), [terrain.js](../../src/world/terrain.js) | — |
+| [ground-tiles-browser.mjs](../../tests/ground-tiles-browser.mjs) | 69 | 0 / 0 | — | — |
 | [guard.test.js](../../tests/guard.test.js) | 34 | 1 / 0 | [actors.js](../../src/render/actors/actors.js) | — |
 | [heavens-browser.mjs](../../tests/heavens-browser.mjs) | 59 | 2 / 0 | [new-horizons.js](../../src/client/atlas/new-horizons.js) | — |
 | [heavens-cast.test.js](../../tests/heavens-cast.test.js) | 128 | 2 / 0 | [actors.js](../../src/render/actors/actors.js), [expression.js](../../src/render/motion/expression.js) | — |
@@ -977,7 +982,7 @@ Node checks, executable specification steps, socket clients, load tools and brow
 | [lethra.test.js](../../tests/lethra.test.js) | 525 | 10 / 0 | [realm-stream.js](../../src/server/realm-stream.js), [packed.js](../../src/net/packed.js), [stream.js](../../src/net/stream.js) | — |
 | [lifelike.test.js](../../tests/lifelike.test.js) | 72 | 2 / 0 | [actors.js](../../src/render/actors/actors.js), [inspection.js](../../src/render/inspection.js) | — |
 | [likeness.test.js](../../tests/likeness.test.js) | 72 | 1 / 0 | [actors.js](../../src/render/actors/actors.js) | — |
-| [loading.test.js](../../tests/loading.test.js) | 290 | 3 / 0 | [shadow-programs.js](../../src/render/shadow-programs.js), [loading.js](../../src/render/loading.js), [slices.js](../../src/render/slices.js) | — |
+| [loading.test.js](../../tests/loading.test.js) | 307 | 4 / 0 | [shadow-programs.js](../../src/render/shadow-programs.js), [ground-tiles.js](../../src/render/ground-tiles.js), [loading.js](../../src/render/loading.js) | — |
 | [local-profile-browser.mjs](../../tests/local-profile-browser.mjs) | 93 | 1 / 0 | [diagnostics.js](../../src/net/diagnostics.js) | — |
 | [local-profile.test.js](../../tests/local-profile.test.js) | 126 | 2 / 0 | [local-profile.js](../../src/client/local-profile.js), [gpu-profile.js](../../src/render/gpu-profile.js) | — |
 | [long-roads-browser.mjs](../../tests/long-roads-browser.mjs) | 154 | 2 / 0 | [places.js](../../src/world/places.js), [sim.js](../../src/core/sim.js) | — |
@@ -1088,6 +1093,8 @@ Node checks, executable specification steps, socket clients, load tools and brow
 | [selka-resume.test.js](../../tests/selka-resume.test.js) | 68 | 4 / 0 | [sim.js](../../src/core/sim.js), [selka-plan.js](../../src/expeditions/selka/selka-plan.js), [land.js](../../src/world/land.js) | — |
 | [selka-steps.js](../../tests/selka-steps.js) | 159 | 8 / 0 | `selkaSteps` | [behaviour.test.js](../../tests/behaviour.test.js) |
 | [selka.test.js](../../tests/selka.test.js) | 366 | 10 / 0 | [realm-stream.js](../../src/server/realm-stream.js), [packed.js](../../src/net/packed.js), [stream.js](../../src/net/stream.js) | — |
+| [shadow-target-browser.mjs](../../tests/shadow-target-browser.mjs) | 73 | 0 / 0 | — | — |
+| [shadow-target.test.js](../../tests/shadow-target.test.js) | 137 | 1 / 0 | [shadow-target.js](../../src/render/shadow-target.js) | — |
 | [shore-light.test.js](../../tests/shore-light.test.js) | 65 | 4 / 0 | [actors.js](../../src/render/actors/actors.js), [palette.js](../../src/render/palette.js), [rehearsal.js](../../src/client/atlas/rehearsal.js) | — |
 | [shores-browser.mjs](../../tests/shores-browser.mjs) | 154 | 1 / 0 | [far-shores.js](../../src/client/atlas/far-shores.js) | — |
 | [shores-steps.js](../../tests/shores-steps.js) | 157 | 9 / 0 | `shoreSteps` | [behaviour.test.js](../../tests/behaviour.test.js) |
@@ -1122,7 +1129,7 @@ Node checks, executable specification steps, socket clients, load tools and brow
 | [under-court.test.js](../../tests/under-court.test.js) | 146 | 1 / 0 | [actors.js](../../src/render/actors/actors.js) | — |
 | [underking-browser.mjs](../../tests/underking-browser.mjs) | 174 | 1 / 0 | [sim.js](../../src/core/sim.js) | — |
 | [vault.test.js](../../tests/vault.test.js) | 84 | 3 / 0 | [ascent.js](../../src/core/ascent.js), [rifts.js](../../src/expeditions/rifts/rifts.js) | — |
-| [visibility-browser.mjs](../../tests/visibility-browser.mjs) | 284 | 0 / 0 | — | — |
+| [visibility-browser.mjs](../../tests/visibility-browser.mjs) | 291 | 0 / 0 | — | — |
 | [warbands.test.js](../../tests/warbands.test.js) | 114 | 2 / 0 | [actors.js](../../src/render/actors/actors.js), [motion.js](../../src/render/motion/motion.js) | — |
 | [wardrobe.test.js](../../tests/wardrobe.test.js) | 102 | 4 / 0 | [actors.js](../../src/render/actors/actors.js), [heraldry.js](../../src/render/actors/heraldry.js), [motion.js](../../src/render/motion/motion.js) | — |
 | [weather-browser.mjs](../../tests/weather-browser.mjs) | 102 | 1 / 0 | [caverns.js](../../src/world/caverns.js) | — |
@@ -1154,6 +1161,7 @@ Build and maintenance commands plus the interactive learning lab. Run through pa
 |---|---:|---:|---|---|
 | [art-lab.html](../../tools/art-lab.html) | 85 | 0 / 0 | — | — |
 | [art-lab.js](../../tools/art-lab.js) | 276 | 2 / 0 | — | — |
+| [basis-evaluation.mjs](../../tools/basis-evaluation.mjs) | 187 | 0 / 0 | — | — |
 | [capacity-report.mjs](../../tools/capacity-report.mjs) | 224 | 1 / 0 | `capacityIssues`, `independentTrial`, `stageSurvey` | [behaviour.test.js](../../tests/behaviour.test.js) +2 |
 | [code-atlas.mjs](../../tools/code-atlas.mjs) | 300 | 0 / 0 | `sourceGraph`, `reachable`, `runtimeAudit`, `documentGraph` | [asset-rights.test.js](../../tests/asset-rights.test.js) +1 |
 | [housekeeping.mjs](../../tools/housekeeping.mjs) | 123 | 0 / 0 | `captures`, `viteResidue`, `pruneResidue` | [housekeeping.test.js](../../tests/housekeeping.test.js) |
@@ -1161,7 +1169,8 @@ Build and maintenance commands plus the interactive learning lab. Run through pa
 | [learning-lab.html](../../tools/learning-lab.html) | 67 | 0 / 0 | — | — |
 | [learning-lab.js](../../tools/learning-lab.js) | 190 | 6 / 0 | — | — |
 | [mage-portraits.mjs](../../tools/mage-portraits.mjs) | 58 | 0 / 0 | — | — |
-| [notices.mjs](../../tools/notices.mjs) | 111 | 1 / 0 | — | — |
+| [mobile-tiles.mjs](../../tools/mobile-tiles.mjs) | 86 | 1 / 0 | — | — |
+| [notices.mjs](../../tools/notices.mjs) | 119 | 1 / 0 | — | — |
 | [package.mjs](../../tools/package.mjs) | 61 | 1 / 0 | — | — |
 | [prism-collar.py](../../tools/prism-collar.py) | 94 | 0 / 0 | — | — |
 | [realm-endurance.mjs](../../tools/realm-endurance.mjs) | 383 | 0 / 1 | `deliveryMeter`, `workload`, `positionStatus`, `recordPosition`, `approach`, `memoryFields`, `memoryTrend`, `healthRollup`, `activityReport`, `delivered`, `siegeReport`, `independentTransport`, `workloadIssues`, `enduranceShape`, `restoredRun`, `soakReport` | [horizon-steps.js](../../tests/horizon-steps.js) +4 |

@@ -1,5 +1,9 @@
 # Velthrain artwork
 
+## Ground texture variants · 0.34.2
+
+The eight `_512.webp` files in `public/assets` derive from the existing 1K color and OpenGL normal maps for Poly Haven's Forest Ground 04, Cobblestone Floor 08, Rock Wall 08 and Wood Planks. See the [CC0 source credits](THIRD_PARTY_NOTICES.md#textures-and-illustrations) and [paired digests](tools/asset-rights.json). The [offline tool](tools/mobile-tiles.mjs) reproduced the previous Chromium 159 resize and vertical flip, then used cwebp 1.6.0 in lossless mode. The original JPEGs remain intact. The [KTX2 experiment](vault/evidence/basis-0342.md) distributed no additional art or codec.
+
 ## Safe Return to the Vale
 
 The [Velthrain title landscape](public/assets/velthrain.webp) is an original OpenAI-generated illustration of a cathedral above a rain-swept lake, converted to WebP. The game draws the title separately with Cinzel. The illustration is title artwork, separate from gameplay captures.

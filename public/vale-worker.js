@@ -45,7 +45,7 @@ self.addEventListener('fetch', (event) => {
   if (request.method !== 'GET' || new URL(request.url).origin !== self.location.origin) return
   if (request.mode !== 'navigate') {
     const name = request.url.slice(assets.length)
-    const tile = /^\w+_1k\.jpg\?tile=[\w-]{43}$/.test(name)
+    const tile = /^\w+_(?:1k\.jpg|512\.webp)\?tile=[\w-]{43}$/.test(name)
     if (
       request.cache !== 'default' ||
       request.headers.has('Authorization') ||

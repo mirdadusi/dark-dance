@@ -26,6 +26,8 @@ Scenario: One bad upload
 
 ## Decisions
 
+If a mobile terrain variant is unavailable, keep the same material and queue the canonical map within the current loading batch. The original upload retry policy remains in effect. See [texture delivery](../design/texture-delivery.md) and [the recovery example](DD-054-streaming.md).
+
 [Implementation and operational limits](../guide/safe-return.md) · [Earlier review](../guide/review-030.md)
 
 ## Implementation

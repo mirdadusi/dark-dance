@@ -78,7 +78,7 @@ export function staticSite(root) {
       // Only a matching build digest can opt in a material. Never turn
       // arbitrary query strings (including invitations) into cache keys.
       const tile =
-        /^\/assets\/\w+_1k\.jpg$/.test(path) &&
+        /^\/assets\/\w+_(?:1k\.jpg|512\.webp)$/.test(path) &&
         /^\?tile=[\w-]{43}$/.test(url.search) &&
         info.size > 0n &&
         info.size <= 1572864n

@@ -92,7 +92,7 @@ test('A live light scenery override cuts world geometry independently of screen 
     delete globalThis.document
     delete globalThis.matchMedia
   })
-  t.mock.method(T.TextureLoader.prototype, 'load', () => new T.Texture())
+  t.mock.method(T.ImageLoader.prototype, 'load', () => undefined)
   const { createRealm } = await import('../src/render/realm.js')
   const scene = new T.Scene()
   const camera = new T.PerspectiveCamera(57, 1.66, 0.25, 92)

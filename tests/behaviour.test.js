@@ -8,6 +8,7 @@ import { responseSteps } from './response-steps.js'
 import { returnSteps } from './return-steps.js'
 import { wordsSteps } from './words-steps.js'
 import { ringSteps } from './ring-steps.js'
+import { assetSteps } from './asset-steps.js'
 import { frameSteps } from './frame-steps.js'
 import { othrysSteps } from './othrys-steps.js'
 import { mirethSteps } from './mireth-steps.js'
@@ -59,6 +60,7 @@ const steps = {
   ...returnSteps,
   ...wordsSteps,
   ...ringSteps,
+  ...assetSteps,
   ...frameSteps,
   ...shoreSteps,
   ...selkaSteps,

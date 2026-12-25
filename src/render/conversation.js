@@ -5,6 +5,7 @@ import { runSlices } from './slices.js'
 import { stagePrograms, yieldTurn } from './loading.js'
 import { uploadPortrait } from './portrait-uploads.js'
 import { portraitBudget } from './frame-budget.js'
+import { configureShadows, ensureShadowTarget } from './shadow-target.js'
 import { reflectionProbe } from './probe.js'
 import { inspectionGeometry } from './inspection.js'
 
@@ -52,7 +53,6 @@ export function conversation(settings = {}) {
   const candle = new T.PointLight(0xff9d55, 1.4, 4)
   candle.position.set(-1.3, 1.35, 1.15)
   key.castShadow = true
-  key.shadow.mapSize.set(1024, 1024)
   key.shadow.bias = -0.00023
   key.shadow.normalBias = 0.0026
   key.shadow.radius = 3
@@ -157,6 +157,10 @@ export function conversation(settings = {}) {
     }, 0))
   }
 
+  // Settings can turn off shadows while this canvas is detached.
+  function resizeShadows(next = portraitBudget(settings, display?.framing, window.devicePixelRatio || 1)) {
+    if (renderer) configureShadows(renderer, key, next.shadows ? 1024 : 0)
+  }
   function displayActor(id, gear, next) {
     const rig = gear?.rig
     if (next.scale !== budget?.scale) renderer.setDrawingBufferSize(456, 512, next.scale)
@@ -165,7 +169,7 @@ export function conversation(settings = {}) {
       probe = scene.environment
     }
     scene.environment = next.probe ? probe ?? null : null
-    renderer.shadowMap.enabled = next.shadows
+    resizeShadows(next)
     budget = next
     flare.intensity = 0
     if (!display?.school || !gear?.school || id !== 'mage') started = performance.now()
@@ -241,6 +245,7 @@ export function conversation(settings = {}) {
   function update(ms) {
     if (pending || warming || !budget || !renderer.domElement.isConnected || ms - now < budget.interval - 0.5) return
     if (!warmed) return void warmStudio()
+    ensureShadowTarget(renderer, key)
     const dt = now ? Math.min(0.08, (ms - now) / 1000) : 1 / 30
     now = ms
     const t = ms * 0.001
@@ -296,5 +301,5 @@ export function conversation(settings = {}) {
       actor.tip.visible = true
     }
   }
-  return { show, update }
+  return { show, update, resizeShadows }
 }

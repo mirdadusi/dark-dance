@@ -5,7 +5,7 @@
 // Both paths need the same installed dependencies. Use current Chromium
 // for CompressionStream, Response.bytes and the Uint8Array base64 methods.
 import assert from 'node:assert/strict'
-import { existsSync } from 'node:fs'
+import { existsSync, readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { chromium } from 'playwright'
 import { createServer } from 'vite'
@@ -23,7 +23,7 @@ const inspect = {
   name: 'inspect-visibility',
   transform(code, id) {
     if (id.endsWith('/src/render/view.js')) {
-      const field = 'portrait: conversation(settings)'
+      const field = 'async prepare(spawn, imageBatches)'
       assert.ok(code.includes(field), 'Update test accessor alongside the view')
       return code.replace(field, 'testActors: actors, ' + field)
     }
@@ -40,6 +40,10 @@ const inspect = {
 }
 
 async function route({ mobile, save, reference, timing }) {
+  // The synthetic HTML bypasses Vite's normal injection. Load the real
+  // revision table so both views request their release texture variants.
+  await import('/@vite/env')
+  if (!globalThis.__TILE_REVISIONS__?.['forest_ground_04_diff_1k.jpg']) throw Error('Missing tile revisions')
   if (!timing) window.requestIdleCallback = undefined
   let seed = 937
   Math.random = () => ((seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0) / 4294967296)
@@ -279,6 +283,9 @@ try {
         profile + ' ' + name + ' pixel drift ' + JSON.stringify(row.difference))
       assert.ok(row.triangles <= old.triangles && row.calls <= old.calls, profile + ' ' + name)
     }
-    if (profile === 'low') assert.ok(saved > 0, 'Low should skip at least one hidden actor matrix walk')
+    // The visibility optimization shipped in 0.34.1. Later references
+    // already skip hidden rigs and must retain that gain on every view.
+    if (profile === 'low' && JSON.parse(readFileSync(resolve(process.argv[2], 'package.json'))).version === '0.34.0')
+      assert.ok(saved > 0, 'Low should skip at least one hidden actor matrix walk')
   }
 } finally { await browser.close() }

@@ -2,7 +2,24 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import * as T from 'three'
 import { prepareShadows } from '../src/render/shadow-programs.js'
+import { groundTiles } from '../src/render/ground-tiles.js'
 import { watchAssets, textureJobs, finishUploads, stagePrograms } from '../src/render/loading.js'
+test('a fresh renderer after failed initialization must select its own ground tier', () => {
+  const requests = []
+  const loader = { load(url, accept) { requests.push({ url, accept }) } }
+  const library = groundTiles(loader, { 'wood_planks_diff_512.webp': 'small' })
+  library.start({ mobile: true, quality: .75 }, true)
+  const low = library.surface('wood_planks')
+  library.start({ mobile: true, quality: 1 }, true)
+  const high = library.surface('wood_planks')
+  assert.notEqual(low, high)
+  assert.deepEqual(requests.map(r => r.url), ['./assets/wood_planks_diff_512.webp?tile=small', './assets/wood_planks_diff_1k.jpg'])
+  requests[1].accept({ width: 1024, height: 1024 })
+  requests[0].accept({ width: 512, height: 512 })
+  assert.equal(library.surface('wood_planks').image.width, 1024)
+  assert.equal(low.image.width, 512)
+})
+
 test('mobile Low preloads small ground tiles and preserves faces, unsupported decoders and live textures', async t => {
   const original = globalThis.createImageBitmap
   t.after(() => {

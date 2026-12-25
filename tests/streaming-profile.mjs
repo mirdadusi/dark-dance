@@ -12,7 +12,7 @@ const cold = process.argv.includes('--cold')
 const ctx = new Proxy({}, { get: () => () => ctx })
 globalThis.document = { createElement: () => ({ getContext: () => ctx }) }
 globalThis.matchMedia = () => ({ matches: false })
-T.TextureLoader.prototype.load = () => new T.Texture()
+T.ImageLoader.prototype.load = () => undefined
 const { createRealm } = await import('../src/render/realm.js')
 const camera = new T.PerspectiveCamera(39, 1, 0.25, 92)
 const world = createWorld()

@@ -1,4 +1,4 @@
-# Velthrain 0.34.1 · Third-party notices
+# Velthrain 0.34.2 · Third-party notices
 
 The project MIT license covers original Velthrain software. The components below retain their own licenses and copyright notices. Keep these notices with redistributed copies.
 
@@ -18,16 +18,16 @@ The browser downloads the renderer, icons, fonts, textures and preload helpers. 
 
 ## Textures and illustrations
 
-Poly Haven provides these 1K color and normal maps under [CC0 1.0](https://polyhaven.com/license).
+Poly Haven provides the original 1K color and normal maps under [CC0 1.0](https://polyhaven.com/license). Velthrain also ships prefiltered 512 × 512 WebP versions of eight maps for mobile Low.
 
 - [Clay Plaster](https://polyhaven.com/a/clay_plaster) — clay_plaster_diff_1k.jpg, clay_plaster_nor_gl_1k.jpg
-- [Cobblestone Floor 08](https://polyhaven.com/a/cobblestone_floor_08) — cobblestone_floor_08_diff_1k.jpg, cobblestone_floor_08_nor_gl_1k.jpg
+- [Cobblestone Floor 08](https://polyhaven.com/a/cobblestone_floor_08) — cobblestone_floor_08_diff_1k.jpg, cobblestone_floor_08_diff_512.webp, cobblestone_floor_08_nor_gl_1k.jpg, cobblestone_floor_08_nor_gl_512.webp
 - [Fabric Pattern 05](https://polyhaven.com/a/fabric_pattern_05) — fabric_pattern_05_nor_gl_1k.jpg
-- [Forest Ground 04](https://polyhaven.com/a/forest_ground_04) — forest_ground_04_diff_1k.jpg, forest_ground_04_nor_gl_1k.jpg
+- [Forest Ground 04](https://polyhaven.com/a/forest_ground_04) — forest_ground_04_diff_1k.jpg, forest_ground_04_diff_512.webp, forest_ground_04_nor_gl_1k.jpg, forest_ground_04_nor_gl_512.webp
 - [Grey Roof Tiles](https://polyhaven.com/a/grey_roof_tiles) — grey_roof_tiles_diff_1k.jpg, grey_roof_tiles_nor_gl_1k.jpg
 - [Marble Tiles](https://polyhaven.com/a/marble_tiles) — marble_tiles_diff_1k.jpg, marble_tiles_nor_gl_1k.jpg
-- [Rock Wall 08](https://polyhaven.com/a/rock_wall_08) — rock_wall_08_diff_1k.jpg, rock_wall_08_nor_gl_1k.jpg
-- [Wood Planks](https://polyhaven.com/a/wood_planks) — wood_planks_diff_1k.jpg, wood_planks_nor_gl_1k.jpg
+- [Rock Wall 08](https://polyhaven.com/a/rock_wall_08) — rock_wall_08_diff_1k.jpg, rock_wall_08_diff_512.webp, rock_wall_08_nor_gl_1k.jpg, rock_wall_08_nor_gl_512.webp
+- [Wood Planks](https://polyhaven.com/a/wood_planks) — wood_planks_diff_1k.jpg, wood_planks_diff_512.webp, wood_planks_nor_gl_1k.jpg, wood_planks_nor_gl_512.webp
 
 The following illustrations were generated for Velthrain using OpenAI image generation. ARTWORK.md records their provenance. The game synthesizes music and effects using Web Audio.
 
@@ -92,6 +92,7 @@ The table lists the rest of package-lock.json, including build tools, Playwright
 | [tinyglobby](https://www.npmjs.com/package/tinyglobby/v/0.2.17) | 0.2.17 | MIT |
 
 - Node.js and npm run the server and build scripts. Browser testing uses Chromium, Chrome or WebKit.
+- [cwebp](https://developers.google.com/speed/webp/docs/cwebp) encodes the lossless mobile textures offline. The optional KTX2 experiment uses [Basis Universal](https://github.com/BinomialLLC/basis_universal) and the Three.js example transcoder. These tools are separate from the game runtime.
 - Android uses the platform WebView and Android APIs. Its build uses JDK 17, Android SDK 36, AAPT2, D8, zipalign, apksigner, Python and ZIP. Android App Bundle builds also use [bundletool](https://github.com/google/bundletool) (Apache-2.0) and the JDK jarsigner tool. Xamarin.Android tools are an optional alternative.
 - The Apple client uses UIKit and WebKit. Xcode, the iOS SDK, Swift, Apple command-line tools and AppKit for icon generation run separately on the build Mac.
 - Optional hosting uses Docker Compose, the Node Alpine image, Caddy or Cloudflare Tunnel (cloudflared). The macOS launchers use zsh and can offer installation through Homebrew. These tools, system libraries and SDKs are supplied separately by their providers.

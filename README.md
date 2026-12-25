@@ -4,6 +4,12 @@ Velthrain is a dark fantasy action RPG for the browser, Android and iOS. Explore
 
 **[Play online](https://relax.inspaired.tech/velthrain/)** · [Download version 0.31.0](https://github.com/mirdadusi/velthrain/releases/tag/v0.31.0) · [Privacy policy](https://relax.inspaired.tech/velthrain/privacy.html) · [Controls](#controls) · [Hosting](#host-online) · [Licenses and credits](#licenses-and-credits)
 
+## Smaller terrain downloads and shadow memory · 0.34.2
+
+On mobile Low, eight ground and masonry maps arrive at the resolution the game already used. Face sheets, equipment, foliage and the quality controls keep their existing detail. On Ultra, the world shadow uses 12 MiB less requested texture storage at the same resolution.
+
+Reopen the game online and check for **0.34.2** in Settings. To compare presets, select the preset and restart before entering. Try a walk from Rookhaven's street to the market, rotate the camera and change the shadow setting. Check the pavement, the mage and the shadow under the same lighting. See the [measurements and remaining device checks](vault/evidence/textures-0342.md).
+
 ## City streets and combat visibility · 0.34.1
 
 The renderer skips hidden character transforms and trims offscreen sections of buildings. A quick turn brings the current pose back immediately. The game keeps prepared character shadows ready for the first turn towards a new caster. The local mage, attack indicators, selected graphics settings and shadow quality stay intact.
@@ -734,6 +740,7 @@ This project uses ES modules, Three.js, Vite, Web Audio, a Node server and WebSo
 - Run `npm run build` after changing client sources. Then `npm start` serves the build in `dist/`.
 - Run `npm test` for simulation and room tests. These cover every seal order, castle and dungeon battles, replay, collision, migration, customized spells, trading, co-op revival, clan ownership and world persistence.
 - Run `npm run test:browser` for a production build and Playwright checks. Install Chromium through Playwright or have Chrome installed. The tests check the production build and the expanded development client on separate loopback ports. They use disposable browser profiles and worlds, with screenshots under `test-results/`.
+- Run `npm run test:assets` to check mobile texture fallback, cache reuse, shadow changes, WebGL allocation limits and character visibility on loopback. For paired pixel checks, use [the release comparison commands](vault/evidence/textures-0342.md#reproduce).
 - Run `node tests/city-party.mjs` to check simultaneous cathedral entry, co-presence and individual quest progress over two WebSocket connections.
 - Run `node tests/account-scale.mjs` for 512 isolated account registrations, restored balances and sign-ins.
 - Run `npm run test:capacity` to register 1,000 WebSocket clients on a temporary loopback host, check the full-realm response, travel, cast spells, exchange world chat and reload the saved roster. For a sustained run use `node tests/realm-capacity.mjs 1000 60 30` for 60 seconds at a target of 30 input packets per player per second. This CPU-intensive test never contacts the live deployment. By default it measures the application without TLS, proxy load, mobile rendering or internet latency.

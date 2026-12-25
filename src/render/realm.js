@@ -3,6 +3,7 @@ import { mergeGeometries, mergeVertices } from 'three/addons/utils/BufferGeometr
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js'
 import { height, SITES } from '../world/land.js'
 import { patina } from './patina.js'
+import { groundTiles } from './ground-tiles.js'
 import { flameAt, fireTime } from './world/fire.js'
 import { wildsSteps } from './world/wilds.js'
 import { coverRuins, ruinSections } from './world/ruin-sightlines.js'
@@ -119,32 +120,9 @@ export function glyph(color, size, opacity = 1) {
   p.scale.setScalar(size)
   return p
 }
-const loader = new T.TextureLoader()
-const maps = new Map()
-export function surface(name, normal = false) {
-  const key = name + normal
-  if (maps.has(key)) return maps.get(key)
-  const file = name + (normal ? '_nor_gl' : '_diff') + '_1k.jpg'
-  const hash = typeof __TILE_REVISIONS__ === 'undefined' ? null : __TILE_REVISIONS__[file]
-  const t = loader.load('./assets/' + file + (hash ? '?tile=' + hash : ''))
-  t.userData.landscapeTile = true
-  t.wrapS = t.wrapT = T.RepeatWrapping
-  t.anisotropy = 4
-  if (!normal) t.colorSpace = T.SRGBColorSpace
-  maps.set(key, t)
-  return t
-}
-
-// Upload the ground layers and common masonry before play. The full catalog
-// includes cave interiors and later expeditions, so never upload it all.
-export function warmGround(renderer) {
-  for (const tile of ['forest_ground_04','cobblestone_floor_08','rock_wall_08','wood_planks']) {
-    for (const normal of [false,true]) {
-      const tex=surface(tile,normal)
-      if (tex.image?.complete && tex.image.naturalWidth) renderer.initTexture(tex)
-    }
-  }
-}
+export const { surface, warmGround, start: startGround } = groundTiles(
+  new T.ImageLoader(), typeof __TILE_REVISIONS__ === 'undefined' ? {} : __TILE_REVISIONS__,
+)
 function* landscape(scene, sky, warm, settings, camera) {
   const guide = yield* waystones(scene, surface, glyph, halo, camera)
   yield

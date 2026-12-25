@@ -17,6 +17,7 @@ import { breakableArt } from './world/breakable-art.js'
 import { rifts } from '../expeditions/rifts/rifts.js'
 import { riftArt, riftEffects } from '../expeditions/rifts/rift-art.js'
 import { prepareShadows } from './shadow-programs.js'
+import { configureShadows, ensureShadowTarget } from './shadow-target.js'
 import { yieldTurn, textureJobs, finishUploads, stagePrograms, watchAssets } from './loading.js'
 import { prepareVisages, uploadVisages } from './actors/visages.js'
 import { present } from './presentation.js'
@@ -64,7 +65,7 @@ import { riverPose } from './motion/river-motion.js'
 import { riverLight } from './actors/river-finish.js'
 import { cameraRig, terrainAim, companionFade, residentFade } from './camera.js'
 import { lensClearance } from './lens-clearance.js'
-import { createRealmAsync, halo, glowMap, glyph, surface, warmGround } from './realm.js'
+import { createRealmAsync, halo, glowMap, glyph, surface, warmGround, startGround } from './realm.js'
 export const assets = T.DefaultLoadingManager
 export const observeImages = () => watchAssets(assets)
 const { cos, sin, PI, random, hypot } = Math
@@ -147,6 +148,7 @@ export async function createView(canvas, labels, settings) {
   // Three's development diagnostics synchronize each program with the driver.
   if (import.meta.env?.PROD) renderer.debug.checkShaderErrors = false
   const uploads = textureJobs(renderer, reduced())
+  startGround(settings)
   await yieldTurn()
   renderer.toneMapping = T.ACESFilmicToneMapping
   renderer.toneMappingExposure = 1.13
@@ -160,6 +162,7 @@ export async function createView(canvas, labels, settings) {
   function drawWorld(sample) {
     sample?.transforms()
     for (const root of scene.children) if (root.visible) root.updateMatrixWorld()
+    ensureShadowTarget(renderer, moon)
     renderer.info.reset()
     if (!sample) return lens.render(scene, camera)
     sample.beginDraw(renderer.getContext())
@@ -250,6 +253,7 @@ export async function createView(canvas, labels, settings) {
     effects = []
   const ray = new T.Raycaster(),
     aimPos = new T.Vector3()
+  let portrait
   let lastWidth, lastHeight, lastDPR, lastQuality, lastShadow, lastScale, lastBuffer
   function resize() {
     if (!innerWidth || !innerHeight) return
@@ -269,15 +273,11 @@ export async function createView(canvas, labels, settings) {
     if (canvas.width !== Math.floor(innerWidth * ratio) || canvas.height !== Math.floor(innerHeight * ratio) ||
         renderer.getPixelRatio() !== ratio) renderer.setDrawingBufferSize(innerWidth, innerHeight, ratio)
     const side = shadowSize(settings.quality, settings.mobile, lastShadow)
-    renderer.shadowMap.enabled = !!side
+    configureShadows(renderer, moon, side)
+    portrait?.resizeShadows()
     if (!side && characterDepth.size) {
       for (const material of characterDepth.values()) material.dispose()
       characterDepth.clear()
-    }
-    if (side !== moon.shadow.mapSize.x) {
-      moon.shadow.map?.dispose()
-      moon.shadow.map = null
-      moon.shadow.mapSize.set(side, side)
     }
     shadowDirty = true
     lens.resize()
@@ -1662,8 +1662,9 @@ export async function createView(canvas, labels, settings) {
   function prime({ x, z }) {
     return Promise.all([grotto.prime(x, z), terrain.prime(x, z)])
   }
+  portrait = conversation(settings)
   return {
-    portrait: conversation(settings),
+    portrait,
     prime,
     async prepare(spawn, imageBatches) {
       const tiles = terrain.prepare(spawn?.x, spawn?.z)

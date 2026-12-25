@@ -2,12 +2,11 @@ import { defineConfig } from 'vite'
 import { createHash } from 'node:crypto'
 import { readFileSync, readdirSync } from 'node:fs'
 
-// The same unmodified JPGs ship in web and native builds. Give the web
-// renderer a stable revision per file, independent of the app release.
+// Each original and prefiltered variant has its own stable cache key.
 const art = new URL('./public/assets/', import.meta.url)
 const revisions = Object.fromEntries(
   readdirSync(art)
-    .filter((name) => name.endsWith('_1k.jpg'))
+    .filter((name) => name.endsWith('_1k.jpg') || name.endsWith('_512.webp'))
     .map((name) => [
       name,
       createHash('sha256')

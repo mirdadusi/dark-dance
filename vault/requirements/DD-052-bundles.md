@@ -21,6 +21,8 @@ Scenario: Choose what stays on the device
 
 ## Decisions
 
+The separate terrain cache may reuse a 1K JPEG or 512 × 512 WebP only with the exact build digest and origin confirmation. Limit this cache to 16 entries across both tiers. Mismatched revisions, invitations and other query strings bypass it. See [texture delivery](../design/texture-delivery.md) and [browser storage](../guide/platforms.md).
+
 [How a frame reaches the screen](../guide/frame-time.md)
 
 ## Implementation

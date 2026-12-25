@@ -7,7 +7,7 @@ import { height } from '../src/world/land.js'
 const ctx = new Proxy({}, { get: () => () => ctx })
 globalThis.document = { createElement: () => ({ getContext: () => ctx }) }
 globalThis.matchMedia = () => ({ matches: true })
-T.TextureLoader.prototype.load = () => new T.Texture()
+T.ImageLoader.prototype.load = () => undefined
 const scene = new T.Scene()
 const camera = new T.PerspectiveCamera(54, 1.66, 0.25, 92)
 const settings = { mobile: true, quality: .75 }
