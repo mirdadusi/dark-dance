@@ -1,11 +1,11 @@
 import {
-  BufferAttribute,
   BufferGeometry,
   Float32BufferAttribute,
   Uint8BufferAttribute,
   Uint16BufferAttribute,
   Uint32BufferAttribute,
 } from 'three'
+import { stageNormals } from '../vertex-normals.js'
 import { shelterSteps } from './contact-shadow.js'
 import { finishNow } from '../slices.js'
 
@@ -31,38 +31,6 @@ function allocate(capacity, previous) {
     weights: grow(Float32Array, 4, 'weights'),
     indices: grow(Uint32Array, 6, 'indices'),
   }
-}
-
-// The suits are always indexed triangles with separate Float32 positions.
-// Sum area-weighted normals directly, without accessor and vector calls
-// per corner. Keep Three's cross-product order for the fine face seams.
-function computeNormals(g) {
-  const pos = g.attributes.position.array
-  const indices = g.index.array
-  const normals = new Float32Array(pos.length)
-  for (let i = 0; i < indices.length; i += 3) {
-    const a = indices[i] * 3, b = indices[i + 1] * 3, c = indices[i + 2] * 3
-    const x = pos[c] - pos[b], y = pos[c + 1] - pos[b + 1], z = pos[c + 2] - pos[b + 2]
-    const u = pos[a] - pos[b], v = pos[a + 1] - pos[b + 1], w = pos[a + 2] - pos[b + 2]
-    const nx = y * w - z * v, ny = z * u - x * w, nz = x * v - y * u
-    normals[a] += nx
-    normals[a + 1] += ny
-    normals[a + 2] += nz
-    normals[b] += nx
-    normals[b + 1] += ny
-    normals[b + 2] += nz
-    normals[c] += nx
-    normals[c + 1] += ny
-    normals[c + 2] += nz
-  }
-  for (let i = 0; i < normals.length; i += 3) {
-    const x = normals[i], y = normals[i + 1], z = normals[i + 2]
-    const scale = 1 / (Math.sqrt(x * x + y * y + z * z) || 1)
-    normals[i] *= scale
-    normals[i + 1] *= scale
-    normals[i + 2] *= scale
-  }
-  g.setAttribute('normal', new BufferAttribute(normals, 3))
 }
 
 export class MeshBuffer {
@@ -105,7 +73,7 @@ export class MeshBuffer {
     // Every GPU attribute now owns its bytes. Another rig may safely reuse
     // the scratch arrays while this job is calculating normals and shelter.
     yield
-    computeNormals(g)
+    finishNow(stageNormals(g))
     yield
     yield* shelterSteps(g, this.reduced)
     return g

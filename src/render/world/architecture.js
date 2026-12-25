@@ -2,7 +2,7 @@ import { BUILDINGS } from '../../world/houses.js'
 import { furnishSteps } from './interiors.js'
 import { VILLAGES, INTERIORS, DUNGEONS, interiorAt, bossPoint, wingPoint } from '../../world/places.js'
 import { floors, abyssHeight } from '../../expeditions/abyss/abyss-plan.js'
-import { buildAbyss } from '../../expeditions/abyss/abyss-art.js'
+import { buildAbyssSteps } from '../../expeditions/abyss/abyss-art.js'
 import { courtStandards, gatePiers, gateFires, blueprint, depthFloors, depthEdges } from '../../world/plan.js'
 import { masonryKit, stageMasonry } from './masonry.js'
 import { buildingFrustum, lightScenery, sceneryFrustum, stageVisibility } from './visibility.js'
@@ -13,7 +13,7 @@ import { stream } from '../../world/grove.js'
 import { height } from '../../world/land.js'
 import { upperKeep } from './skyline.js'
 import { palaceHeight } from '../../world/palace-plan.js'
-import { palace } from './palace.js'
+import { palaceSteps } from './palace.js'
 
 const { PI, sin, cos } = Math,
   TAU = 2 * PI
@@ -313,12 +313,13 @@ function door(b, t, i) {
   box('stone', t.edge, 0, 0.135, -0.73, r * 2, 0.141, 1.25)
 }
 
-function buildGate(b, i) {
+function* buildGate(b, i) {
   const t = themes[i],
     castle = i < 2
   const { box, drum, sphere, beam } = b
   if (castle) {
     upperKeep(b, t, i)
+    yield
     for (const [x, z] of courtStandards) {
       b.footprint(x, z, 1.26, 1.26)
       if (z === 20) {
@@ -342,6 +343,7 @@ function buildGate(b, i) {
       box('stone', t.wall, k * 1.1, 7.45, -1.17, 0.54, 1.2, 0.7)
     }
     for (const s of signs) {
+      yield
       tower(b, t, 8 * s, -3.24, 2.82, 13.82, i)
       tower(b, t, 12.3 * s, -12.8, 2.98, 17.76, i)
       banner(b, 8 * s, 8.62, -0.23, 1.99, 4.88)
@@ -388,6 +390,7 @@ function buildGate(b, i) {
       drum('stone', t.edge, s * 3.66, 7.46, -3.47, 0.077, 0.79, 3.43, 6)
     }
   }
+  yield
   door(b, t, i)
   for (const [x, z, r] of gatePiers) column(b, t, x, z, r, castle ? 8.51 : 6.58)
   b.footprint()
@@ -567,6 +570,7 @@ function* crypt(b, t, i, plan) {
   }
   for (const s of signs) {
     for (let j = -4; j <= 4; j++) {
+      if (j % 4 === 0) yield
       const z = j * 5.49
       if (j === -3) continue
       box('stone', t.edge, 12.15 * s, 2.2, z, 0.86, 4.56, 0.68)
@@ -601,6 +605,7 @@ function* crypt(b, t, i, plan) {
     }
   }
   // Old summoning circle cut into the boss arena.
+  yield
   const cz = -18
   for (let j = 0; j < 48; j++) {
     const a = (TAU * j) / 48
@@ -776,6 +781,7 @@ function* catacombs(b, t, i) {
         box('glow', t.glass, s * 0.37, 0.14, z - j * 0.9, 0.95, 0.031, 0.1, -s * 0.65)
     }
     // Glazing, hanging cloth and iron chains along the high back walls.
+    yield
     const chapel = { ...t, glass: ink }
     gallery(b, chapel, s * 26, -27, 3)
     roseWindow(b, chapel, s * 26, 4.7, -26.45, 2.9)
@@ -820,6 +826,7 @@ function* catacombs(b, t, i) {
       banner(b, s * 13.4, 3.96, z - 5.1, 1.33, 2.77, false, t.cloth)
     }
   }
+  yield
   gallery(b, t, 0, -76, 5)
   roseWindow(b, t, 0, 4.75, -75.43, 3.43)
   for (const [x, z, r] of [
@@ -827,6 +834,7 @@ function* catacombs(b, t, i) {
     [26, -17, 4.56],
     [0, -62, 7.59],
   ]) {
+    yield
     const accent = x ? wardColors[Number(x > 0)] : t.glass
     // Stone marquetry and a compass rose, inlaid in concentric brass rings.
     for (const [size, c] of [
@@ -874,7 +882,7 @@ function* catacombs(b, t, i) {
   }
 }
 
-function* buildInside(b, i) {
+function* buildInside(b, i, glyph) {
   const t = themes[i],
     plan = blueprint(i),
     hall = i < 2
@@ -931,26 +939,30 @@ function* buildInside(b, i) {
     if (j % 4 === 0) yield
     column(b, t, x, z, r, hall ? 8.19 : Math.abs(z) < 9 ? 4.38 : 5.74)
   }
-  for (const [x, z] of plan.braziers)
+  for (const [j, [x, z]] of plan.braziers.entries()) {
+    if (j % 4 === 0) yield
     brazier(b, x, z, hall && z < 0 ? 0.67 : 0.1, 1.32, i === 2 ? 0xe8833c : 0xff6b23)
+  }
   yield
   if (hall) {
     throne(b, t, i)
     yield
-    palace(b, t)
+    yield* palaceSteps(b, t)
   } else yield* crypt(b, t, i, plan)
+  yield
   const data = b.finish()
-  data.dispose = () => {
-    // Keep template planes, textures and the kit's shared materials alive.
-    for (const mesh of data.group.children) {
-      if (mesh.geometry?.attributes.plot) mesh.geometry.dispose()
-    }
-    data.banner?.dispose()
-    for (const { glow, flame } of data.lamps) {
-      glow.material?.dispose()
-      flame?.material.dispose()
-    }
-    for (const { ring } of data.sigils || []) ring.material.dispose()
+  data.dispose = b.dispose
+  if (!hall) {
+    const d = i - 2
+    data.sigils = [0, 1, null].map((wing) => {
+      const point = wing == null ? bossPoint(d) : wingPoint(d, wing)
+      const tint = wardColors[wing] || t.glass
+      const ring = glyph(tint, wing == null ? 13 : 7.8)
+      b.own(ring.material)
+      ring.position.set(point.x - INTERIORS[i].cx, 0.195, point.z)
+      data.group.add(ring)
+      return { ring, wing, tint }
+    })
   }
   return data
 }
@@ -966,9 +978,10 @@ export function createArchitecture(scene, surface, halo, glyph, camera, warm, se
       x: f.cx,
       z: 0,
       inside: true,
+      hall: true,
       crown: interiorAt(f.cx),
       approach: f.depth ? floors[f.i - 1].points[3] : { x: DUNGEONS[Number(f.fire)].cx, z: -70 },
-      build: (make) => buildAbyss(make(f.cx, 0, abyssHeight), f, glyph),
+      build: (make) => buildAbyssSteps(make(f.cx, 0, abyssHeight), f, glyph),
     })),
     ...cityZones(region),
     ...BUILDINGS.map((house, i) => ({
@@ -985,9 +998,10 @@ export function createArchitecture(scene, surface, halo, glyph, camera, warm, se
       x: p.cx,
       z: 0,
       inside: true,
+      hall: true,
       crown: i,
       approach: p,
-      build: (make) => buildInside(make(p.cx, 0, i < 2 && palaceHeight), i),
+      build: (make) => buildInside(make(p.cx, 0, i < 2 && palaceHeight), i, glyph),
     })),
   ]
   // Keep the current large hall and one adjacent floor. City exteriors own
@@ -997,7 +1011,7 @@ export function createArchitecture(scene, surface, halo, glyph, camera, warm, se
   // after town facades finish, never evict a visited room for this shortcut.
   const firstCrypt = zones.find((p) => p.inside && p.x === DUNGEONS[0].cx)
   function retain(p) {
-    if (!p.data.dispose) return
+    if (!p.hall) return
     halls.delete(p)
     halls.add(p)
     if (halls.size <= 2) return
@@ -1005,51 +1019,64 @@ export function createArchitecture(scene, surface, halo, glyph, camera, warm, se
     const oldest = [...halls].find((hall) => hall !== p && !hall.data.group.parent)
     if (!oldest) return
     halls.delete(oldest)
-    oldest.data.dispose()
+    const retired = oldest.data
     oldest.data = null
+    retired.dispose()
   }
-  function* buildZone(p) {
-    const data = yield* stageMasonry(region, p.build)
-    if (settings) {
-      // Only the root's baked stonework is static. Nested assemblies such
-      // as the observatory mechanism, sigils and doors move independently.
-      data.batches = []
-      for (const mesh of data.group.children) {
-        const { geometry } = mesh
-        if (geometry?.attributes.plot && geometry.index.count >= 3072)
-          data.batches.push(yield* stageVisibility(geometry, data.group.position, compact.get(geometry), mesh))
-      }
+  function mount(p) {
+    // Startup can change rooms before the normal visibility walk runs.
+    if (p.hall) {
+      retain(p)
+      for (const other of halls)
+        if (other !== p && other.data.group.parent === scene) scene.remove(other.data.group)
     }
-    return data
+    scene.add(p.data.group)
+  }
+  function* batches(data) {
+    // Only the root's baked stonework is static. Nested assemblies such
+    // as the observatory mechanism, sigils and doors move independently.
+    data.batches = []
+    for (const mesh of data.group.children) {
+      const { geometry } = mesh
+      if (geometry?.attributes.plot && geometry.index.count >= 3072)
+        data.batches.push(yield* stageVisibility(geometry, data.group.position, compact.get(geometry), mesh))
+    }
+  }
+  // An unfinished hall has one staging slot. A canceled hover cannot evict
+  // a complete room, and a crossing can drain its own job in this frame.
+  let partial, preview, approach, startup, generation = 0
+  function* buildZone(p) {
+    try {
+      return yield* stageMasonry(region, p.build, settings && batches)
+    } finally {
+      if (partial === p) partial = null
+      p.work = null
+    }
   }
   function prepare(p, immediate) {
     p.work ??= buildZone(p)
-    if (immediate) p.data = finishNow(p.work)
-    else {
-      const end = performance.now() + 1.25
-      do {
-        const step = p.work.next()
-        if (step.done) {
-          p.data = step.value
-          break
-        }
-      } while (performance.now() < end)
-      if (!p.data) return
+    if (immediate) {
+      p.data = finishNow(p.work)
+      return
     }
-    p.work = null
-    if (p.inside && p.crown >= 2 && p.crown < INTERIORS.length) {
-      const d = p.crown - 2
-      p.data.sigils = [0, 1, null].map((wing) => {
-        const point = wing == null ? bossPoint(d) : wingPoint(d, wing)
-        const tint = wardColors[wing] || themes[p.crown].glass
-        const ring = glyph(tint, wing == null ? 13 : 7.8)
-        ring.position.set(point.x - p.x, 0.195, point.z)
-        p.data.group.add(ring)
-        return { ring, wing, tint }
-      })
+    if (p.hall && partial !== p) {
+      partial?.work.return()
+      partial = p
     }
+    const end = performance.now() + 1.25
+    do {
+      const step = p.work.next()
+      if (step.done) {
+        p.data = step.value
+        break
+      }
+    } while (performance.now() < end)
+    if (!p.data) return
     retain(p)
-    if (!immediate) warm?.(p.data.group)
+    if (warm) {
+      const id = p.data.group.id
+      warm(p.data.group, () => p.data?.group.id === id)
+    }
   }
   const radiusOf = (p) => p.crown < 2 || p.skyline ? 86 : 51
   function visibleAt(p, zone, x, z) {
@@ -1073,7 +1100,11 @@ export function createArchitecture(scene, surface, halo, glyph, camera, warm, se
       if (!visibleAt(p, zone, x, z)) {
         if (p.data) {
           // Invisible groups still cost a matrix walk in Three.js.
-          if (p.data.group.parent) scene.remove(p.data.group)
+          if (p.data.group.parent) {
+            // A real visit takes precedence over an unused detour.
+            retain(p)
+            scene.remove(p.data.group)
+          }
           continue
         }
         const a = p.approach || p
@@ -1081,8 +1112,11 @@ export function createArchitecture(scene, surface, halo, glyph, camera, warm, se
         if (remaining < distance) {
           upcoming = p
           distance = remaining
-        } else if (p.inside && remaining > 21 && !p.priming && (p !== firstCrypt || halls.size)) {
-          p.work = null
+        } else if (
+          p.work && p.inside && remaining > 21 && !preview?.(p) &&
+          (p !== firstCrypt || halls.size || reduced || zone !== -1)
+        ) {
+          p.work.return()
         }
         continue
       }
@@ -1090,8 +1124,7 @@ export function createArchitecture(scene, surface, halo, glyph, camera, warm, se
       // the zone so collisions, scenery and light positions agree on arrival.
       if (!p.data) prepare(p, true)
       if (!p.data.group.parent) {
-        retain(p)
-        scene.add(p.data.group)
+        mount(p)
         arrived = true
       }
       p.data.update?.(t, hero, camera, world)
@@ -1121,12 +1154,15 @@ export function createArchitecture(scene, surface, halo, glyph, camera, warm, se
     }
     // If the road ahead is ready, use the same one-slice budget for
     // permanent town facades. Waystone travel can bypass the approach.
+    approach = upcoming
     if (!arrived) {
       if (zone === -1 && !lightScenery(settings)) {
         upcoming ??= zones.find((p) => p.district && !p.data)
         if (!upcoming && !halls.size) upcoming = firstCrypt
       }
-      if (upcoming && !upcoming.priming) prepare(upcoming, false)
+      const busy = partial && preview?.(partial)
+      if (upcoming && !preview?.(upcoming) && !(upcoming.hall && busy))
+        prepare(upcoming, false)
     }
     sightline(camera.position)
     if (camera.isPerspectiveCamera) cover.update(camera, !inHouse.value && zone === -1, shadowFrustum)
@@ -1147,33 +1183,57 @@ export function createArchitecture(scene, surface, halo, glyph, camera, warm, se
     const zone = interiorAt(x)
     for (const p of zones) {
       if (!visibleAt(p, zone, x, z)) continue
-      while (!started && !p.data) {
-        prepare(p, false)
-        yield
-      }
-      if (!started && attach) scene.add(p.data.group)
-    }
-    if (!started) yield* pedestrians.prepare(x, z)
-  }
-  update.prime = function* (x, z) {
-    const zone = interiorAt(x)
-    for (const p of zones) {
-      // Dungeon and castle waystones land just outside the door. A player
-      // can cross it on the next input, before a normal approach has run.
-      const gate = p.approach
-      const atDoor = gate && (gate.x - x) ** 2 + (gate.z - z) ** 2 < 6 ** 2
-      if (p.data || (!atDoor && !visibleAt(p, zone, x, z))) continue
-      p.priming = true
+      startup = p
       try {
-        while (!p.data) {
+        while (!started && !p.data) {
           prepare(p, false)
           yield
         }
       } finally {
-        p.priming = false
+        startup = null
+        if (p.inside && !preview?.(p) && p !== approach) p.work?.return()
+      }
+      if (!started && attach) mount(p)
+    }
+    if (!started) yield* pedestrians.prepare(x, z)
+  }
+  // The door and the room behind it belong to one request. A replacement
+  // may want the same room while it is still preparing the exterior.
+  function selectPreview(next) {
+    if (preview) {
+      for (const p of zones) {
+        if (p.inside && p.work && p !== approach && p !== startup && preview(p) && !next?.(p))
+          p.work.return()
       }
     }
-    yield* pedestrians.prime(x, z)
+    preview = next
+  }
+  update.prime = (x, z) => prime(x, z, ++generation)
+  function* prime(x, z, owner) {
+    if (owner !== generation) return
+    const zone = interiorAt(x)
+    function requested(p) {
+      // Dungeon and castle waystones land just outside the door. A player
+      // can cross it on the next input, before a normal approach has run.
+      const gate = p.approach
+      const atDoor = gate && (gate.x - x) ** 2 + (gate.z - z) ** 2 < 6 ** 2
+      return atDoor || visibleAt(p, zone, x, z)
+    }
+    selectPreview(requested)
+    try {
+      for (const p of zones) {
+        if (p.data || !requested(p)) continue
+        if (p.hall && startup?.hall && startup !== p) return
+        do {
+          prepare(p, false)
+          yield
+          if (preview !== requested) return
+        } while (p.work)
+      }
+      yield* pedestrians.prime(x, z)
+    } finally {
+      if (preview === requested) selectPreview(null)
+    }
   }
   return update
 }

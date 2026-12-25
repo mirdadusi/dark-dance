@@ -1,136 +1,303 @@
-import { createWorld, join as addMage } from '../src/core/sim.js'
-import { BUILDINGS } from '../src/world/houses.js'
-import { DUNGEONS } from '../src/world/places.js'
-import { chromium, webkit } from 'playwright'
-import { spawn } from 'node:child_process'
-import { once } from 'node:events'
-import { mkdtempSync, rmSync, existsSync } from 'node:fs'
-import { randomBytes } from 'node:crypto'
-import { tmpdir } from 'node:os'
-import { join } from 'node:path'
+// ROUNDS=3 node tests/travel-profile.mjs redmi [path/to/reference/dist]
+// ROUNDS=3 node tests/travel-profile.mjs mac
+// MAP_HOLD_MS=350 ROUNDS=1 node tests/travel-profile.mjs mac
+// Keep one renderer and one synthetic mage across all stops. Only the site
+// and production packets travel over loopback. No saved world or account.
 import assert from 'node:assert/strict'
-const data = mkdtempSync(join(tmpdir(), 'velthrain-frames-'))
-const port = 5041
-const server = spawn(process.execPath, ['server.js'], {
-  env: {
-    ...process.env,
-    PORT: String(port),
-    HOST: '127.0.0.1',
-    VELTHRAIN_DATA_DIR: data,
-    VELTHRAIN_HOST_KEY: '',
-    VELTHRAIN_PUBLIC_URL: '',
-    VELTHRAIN_TRUST_PROXY: '0',
-  },
-  stdio: ['ignore', 'pipe', 'inherit'],
+import { randomUUID } from 'node:crypto'
+import { once } from 'node:events'
+import { existsSync } from 'node:fs'
+import { createServer } from 'node:http'
+import { join, resolve } from 'node:path'
+import { chromium, webkit } from 'playwright'
+import { WebSocketServer } from 'ws'
+import { createWorld, join as addMage } from '../src/core/sim.js'
+import { realmBroadcast } from '../src/server/realm-stream.js'
+import { staticSite } from '../src/server/static-site.js'
+import { CAVES, elders, FALLS } from '../src/world/caverns.js'
+import { BUILDINGS } from '../src/world/houses.js'
+import { DUNGEONS, entrance, ROOMS, WAYPOINTS } from '../src/world/places.js'
+
+const device = process.argv[2] || 'mac'
+const directory = resolve(process.argv[3] || 'dist')
+const rounds = Number(process.env.ROUNDS ?? 2)
+const hold = process.env.MAP_HOLD_MS === undefined ? undefined : Number(process.env.MAP_HOLD_MS)
+assert.ok(hold === undefined || (Number.isFinite(hold) && hold >= 0))
+const devices = {
+  mac: [1440, 900, 2, 2],
+  redmi: [1097, 659, 1.75, .75],
+  compact: [1097, 659, 1.75, .6],
+  tablet: [1194, 834, 2],
+  landscape: [1280, 800, 1.5],
+  phone: [390, 844, 3],
+}
+assert.ok(Object.hasOwn(devices, device), 'Choose ' + Object.keys(devices).join(', '))
+assert.ok(Number.isInteger(rounds) && rounds > 0, 'ROUNDS must be a positive integer')
+assert.ok(existsSync(join(directory, 'index.html')), 'Provide the production dist directory')
+const [width, height, deviceScaleFactor, preset] = devices[device]
+const quality = process.env.FIXED_QUALITY ? Number(process.env.FIXED_QUALITY) : preset
+assert.ok(quality == null || [.6, .75, 1, 1.25, 2].includes(quality), 'Unknown FIXED_QUALITY tier')
+const [cathedral, observatory] = BUILDINGS
+const [crypt, vault] = DUNGEONS
+const [cave] = CAVES
+const inside = room => entrance(ROOMS.indexOf(room))
+const exit = 'Return to the Vale'
+// Several gates and their interiors share the same zone label. Check the
+// interaction as well, so an ignored entry/exit can never pass as a visit.
+const stops = hold === undefined ? [
+  ['Rookhaven', { x: -29, z: 9 }, 'Rookhaven'],
+  ['Cathedral door', cathedral, 'Cathedral Close', 'Enter ' + cathedral.name],
+  ['Cathedral', inside(cathedral), cathedral.name, 'Leave ' + cathedral.name],
+  ['Rookhaven return', cathedral, 'Cathedral Close', 'Enter ' + cathedral.name],
+  ['Alderwick', { x: 74, z: 24 }, 'Alderwick'],
+  ['Observatory', inside(observatory), observatory.name, 'Leave ' + observatory.name],
+  ['Alderwick return', observatory, 'Star Court', 'Enter ' + observatory.name],
+  ['Crypt door', crypt, crypt.name, 'Enter ' + crypt.name],
+  ['Crypt', inside(crypt), crypt.name, exit],
+  ['Crypt return', crypt, crypt.name, 'Enter ' + crypt.name],
+  ['Embervault', inside(vault), vault.name, exit],
+  ['Embervault return', vault, vault.name, 'Enter ' + vault.name],
+  ['Veilfall', cave, FALLS[0].name, 'Enter ' + cave.name],
+  ['Glass Hollow', inside(cave), cave.name, exit],
+  ['Veilfall return', cave, FALLS[0].name, 'Enter ' + cave.name],
+  ['Sanctuary', { x: 0, z: 0 }, 'Sanctuary'],
+] : FALLS.flatMap((fall, i) => [
+  [fall.name, fall, fall.name, 'Talk to ' + elders[i].name],
+  ['Sanctuary', WAYPOINTS[0], 'Sanctuary'],
+])
+
+// Use the real map and require the expected input on the socket. Include
+// the focus interval in the frame series so a pause cannot hide in a menu.
+async function selectRoute(page, socket, x, z) {
+  const index = WAYPOINTS.findIndex(w => w.x === x && w.z === z)
+  assert.ok(index >= 0)
+  const action = 'travel:' + index
+  await page.keyboard.press('m')
+  // The local river map opens first beside either waterfall.
+  if (index === 0) await page.locator('#panel [data-do="atlas:-1"]').click({ timeout: 5000 })
+  const target = page.locator('#panel [data-do="' + action + '"]').first()
+  await target.waitFor({ timeout: 5000 })
+  await page.evaluate(() => window.travel.aim())
+  await target.focus()
+  await page.waitForTimeout(hold)
+  const submitted = new Promise((resolve, reject) => {
+    const timer = setTimeout(() => {
+      socket.off('message', check)
+      reject(Error('Missing map command ' + action))
+    }, 5000)
+    function check(bytes) {
+      const input = JSON.parse(bytes)
+      if (input.type !== 'input' || input.action !== action) return
+      socket.off('message', check)
+      clearTimeout(timer)
+      resolve()
+    }
+    socket.on('message', check)
+  })
+  await Promise.all([submitted, page.keyboard.press('Enter')])
+}
+
+// Observe the first WebGL submission on the realm canvas in each animation
+// callback. Keep the preceding draw and callback across the cut, including
+// any skipped draws. No GPU readback, forced completion or retained handles.
+function observe(quality) {
+  if (quality) localStorage.setItem('dd.settings', JSON.stringify({ quality, adaptive: false, resolution: 100, shadow: -1 }))
+  // Live means created less explicitly deleted. WeakSet guards against a
+  // second delete without keeping any driver object alive for this test.
+  const counts = { links: 0, createdBuffers: 0, deletedBuffers: 0, liveBuffers: 0, peakLiveBuffers: 0 }
+  const buffers = new WeakSet()
+  let lastFrame, lastDraw, drawn, sample
+  const gl = WebGL2RenderingContext.prototype
+  function watch(method, record) {
+    const original = gl[method]
+    gl[method] = function () {
+      const result = original.apply(this, arguments)
+      if (this.canvas.id === 'realm') record(result, arguments[0])
+      return result
+    }
+  }
+  watch('linkProgram', () => counts.links++)
+  watch('createBuffer', handle => {
+    if (!handle) return
+    buffers.add(handle)
+    counts.createdBuffers++
+    counts.liveBuffers++
+    counts.peakLiveBuffers = Math.max(counts.peakLiveBuffers, counts.liveBuffers)
+  })
+  watch('deleteBuffer', (_, handle) => {
+    if (!buffers.delete(handle)) return
+    counts.deletedBuffers++
+    counts.liveBuffers--
+  })
+  for (const key of ['drawArrays', 'drawElements', 'drawArraysInstanced', 'drawElementsInstanced']) {
+    const draw = gl[key]
+    gl[key] = function () {
+      if (!drawn && this.canvas.id === 'realm') {
+        drawn = true
+        const now = performance.now()
+        if (sample) {
+          if (sample.start !== undefined) sample.firstDrawMs ??= now - sample.start
+          sample.draws.push(now - lastDraw)
+        }
+        lastDraw = now
+      }
+      return draw.apply(this, arguments)
+    }
+  }
+  function tick(time) {
+    if (sample) sample.frames.push(time - lastFrame)
+    lastFrame = time
+    drawn = false
+    requestAnimationFrame(tick)
+  }
+  requestAnimationFrame(tick)
+  // Start before the client decodes each state. The fixture sends exactly
+  // one packet per cut, with no background simulation or input responses.
+  window.WebSocket = class extends WebSocket {
+    constructor(...args) {
+      super(...args)
+      let joined = false
+      this.addEventListener('message', () => {
+        // Skip the welcome without decoding any packets twice.
+        if (!joined) {
+          joined = true
+          return
+        }
+        if (sample?.start !== undefined) throw Error('Overlapping travel states')
+        sample ??= { frames: [], draws: [] }
+        sample.start = performance.now()
+      })
+    }
+  }
+  window.travel = {
+    aim: () => { sample = { frames: [], draws: [] } },
+    ready: () => sample && performance.now() - sample.start >= 1150 && sample.draws.length >= 4,
+    read() {
+      const canvas = document.querySelector('#realm')
+      const gl = canvas.getContext('webgl2')
+      if (document.hidden || !document.querySelector('#loading').hidden || gl.isContextLost())
+        throw Error('Travel was interrupted')
+      const row = { ...sample, ...counts, buffer: [canvas.width, canvas.height],
+        zone: document.querySelector('#zone').textContent,
+        prompt: document.querySelector('#interact:not([hidden]) span')?.textContent }
+      counts.peakLiveBuffers = counts.liveBuffers
+      sample = undefined
+      return row
+    },
+  }
+}
+
+const rounded = n => +n.toFixed(1)
+function intervals(ms) {
+  const sorted = ms.slice().sort((a, b) => a - b)
+  return {
+    count: ms.length, p95: rounded(sorted[Math.ceil(ms.length * .95) - 1]), max: rounded(sorted.at(-1)),
+    hitches50: ms.filter(t => t >= 50).length, freezes250: ms.filter(t => t >= 250).length,
+  }
+}
+function changes(last, current) {
+  return { links: current.links - last.links, createdBuffers: current.createdBuffers - last.createdBuffers,
+    deletedBuffers: current.deletedBuffers - last.deletedBuffers, liveBuffers: current.liveBuffers,
+    netBuffers: current.liveBuffers - last.liveBuffers }
+}
+
+const serve = staticSite(directory)
+const http = createServer((req, res) => {
+  if (req.url === '/realm-status') return res.end(JSON.stringify({ available: true, online: 0, capacity: 1 }))
+  return serve(req, res)
 })
+const sockets = new WebSocketServer({ server: http, path: '/party' })
+const room = { world: createWorld() }
+room.world.publicRealm = true
+const mage = addMage(room.world, 'test', 'Rowan')
+const peer = { id: mage.id, packed: true }
+async function welcome() {
+  const signal = AbortSignal.timeout(30000)
+  const [socket] = await once(sockets, 'connection', { signal })
+  const [message] = await once(socket, 'message', { signal })
+  const { type, stream, packed } = JSON.parse(message)
+  assert.deepEqual({ type, stream, packed }, { type: 'account', stream: 2, packed: 1 })
+  const { world } = JSON.parse(realmBroadcast(room, [])(peer, true))
+  world.players[mage.id] = mage
+  socket.send(JSON.stringify({ type: 'welcome', code: 'ashen-vale', id: mage.id, world, capacity: 1 }))
+  return socket
+}
+
 let browser
 try {
-  await once(server.stdout, 'data')
-  const isWebKit = !!process.env.WEBKIT_BIN
-  browser = isWebKit
+  http.listen(0, '127.0.0.1')
+  await once(http, 'listening')
+  browser = process.env.WEBKIT_BIN
     ? await webkit.launch({ executablePath: process.env.WEBKIT_BIN })
-    : await chromium.launch(existsSync(chromium.executablePath()) ? {} : { channel: 'chrome' })
-  const device = process.argv[2] || 'mac'
-  const [width, height, deviceScaleFactor] = {
-    mac: [1440, 900, 2],
-    tablet: [1194, 834, 2],
-    landscape: [1280, 800, 1.5],
-    phone: [390, 844, 3],
-  }[device]
+    : await chromium.launch({
+        ...(existsSync(chromium.executablePath()) ? {} : { channel: 'chrome' }),
+        args: ['--host-resolver-rules=MAP * ~NOTFOUND, EXCLUDE 127.0.0.1'],
+      })
   const page = await browser.newPage({
-    viewport: { width, height },
-    deviceScaleFactor,
-    hasTouch: device !== 'mac',
-    isMobile: device !== 'mac',
+    viewport: { width, height }, deviceScaleFactor, hasTouch: device !== 'mac', isMobile: device !== 'mac', locale: 'en-US',
   })
   const errors = []
-  page.on('pageerror', (e) => {
-    errors.push(e.message)
-    console.error(e.message)
-  })
-  // The loopback shell is real. Only its socket is replaced, to replay
-  // exactly the same hard cuts while retaining the same renderer and caches.
-  const w = createWorld()
-  const p = addMage(w, 'test', 'Rowan')
-  let socket
-  await page.routeWebSocket('**/party*', (ws) => {
-    socket = ws
-    ws.onMessage(() => {
-      if (!w.online) {
-        w.online = 1
-        ws.send(JSON.stringify({ type: 'welcome', code: 'ashen-vale', id: p.id, world: w }))
-      }
-    })
-  })
-  await page.addInitScript((quality) => {
-    if (quality) localStorage.setItem('dd.settings', JSON.stringify({ quality, adaptive: false }))
-    window.samples = []
-    let last = 0
-    function tick(now) {
-      if (last) samples.push(now - last)
-      last = now
-      requestAnimationFrame(tick)
-    }
-    requestAnimationFrame(tick)
-  }, Number(process.env.FIXED_QUALITY))
-  await page.goto('http://127.0.0.1:' + port + '/')
+  page.on('pageerror', e => errors.push(e.message))
+  await page.addInitScript(observe, quality)
+  await page.goto('http://127.0.0.1:' + http.address().port + '/')
   await page.waitForSelector('.census.ready')
-  await page.fill('#accountName', 'Rowan')
-  const pw = randomBytes(16).toString('hex')
-  await page.fill('#pass', pw)
-  await page.fill('#passAgain', pw)
+  await page.fill('#accountName', mage.name)
+  const password = randomUUID()
+  await page.fill('#pass', password)
+  await page.fill('#passAgain', password)
   await page.check('#conduct')
   const started = Date.now()
-  await page.click('#accountForm button')
-  await page.waitForSelector('#heroName:has-text("Rowan")')
-  console.log('First HUD', Date.now() - started)
+  const [socket] = await Promise.all([welcome(), page.click('#accountForm .primary')])
+  await page.waitForSelector('.scenic #heroName:has-text("Rowan")')
+  await page.waitForSelector('#loading', { state: 'hidden' })
+  const entryMs = Date.now() - started
   await page.waitForTimeout(1400)
-  const [cathedral, observatory] = BUILDINGS
-  const stops = [
-    ['Rookhaven', -29, 9],
-    ['Cathedral door', cathedral.x, cathedral.z],
-    ['Cathedral', cathedral.cx, cathedral.entryZ],
-    ['Rookhaven return', cathedral.x, cathedral.z],
-    ['Alderwick', 74, 24],
-    ['Observatory', observatory.cx, observatory.entryZ],
-    ['Crypt door', DUNGEONS[0].x, DUNGEONS[0].z],
-    ['Crypt', DUNGEONS[0].cx, 18],
-    ['Embervault', DUNGEONS[1].cx, 18],
-    ['Sanctuary', 0, 0],
-  ]
-  const rounds = Number(process.env.ROUNDS) || 2
+  const baseline = await page.evaluate(() => {
+    const gl = document.querySelector('#realm').getContext('webgl2')
+    const ext = gl.getExtension('WEBGL_debug_renderer_info')
+    return { ...window.travel.read(), gpu: ext && gl.getParameter(ext.UNMASKED_RENDERER_WEBGL),
+      viewport: [innerWidth, innerHeight, devicePixelRatio],
+      msaa: gl.getContextAttributes().antialias, bundle: document.querySelector('script[type=module]').src.split('/').pop() }
+  })
+  assert.equal(baseline.zone, 'Sanctuary')
+  assert.deepEqual(baseline.viewport, [width, height, deviceScaleFactor])
+  assert.ok(baseline.links && baseline.liveBuffers, 'Missing WebGL instrumentation')
+  if (device === 'mac' && quality === 2) assert.deepEqual(baseline.buffer, [2880, 1800])
+  if (device === 'redmi' && quality === .75) assert.deepEqual(baseline.buffer, [822, 494])
+  console.log(JSON.stringify({ device, width, height, deviceScaleFactor, quality, hold, browser: browser.version(), entryMs, ...baseline }))
+  let last = baseline
   for (let round = 1; round <= rounds; round++) {
-    for (const [name, x, z] of stops) {
-      await page.evaluate(() => (samples.length = 0))
-      Object.assign(p, { x, z })
-      w.time += 1
-      socket.send(JSON.stringify({ type: 'state', world: w, events: [] }))
-      await page.waitForTimeout(1150)
-      const result = await page.evaluate(() => ({
-        samples: samples.slice(),
-        zone: document.querySelector('#zone').textContent,
-      }))
-      assert.ok(result.samples.length > 3, name)
-      const slow = result.samples.filter((t) => t > 50.5)
-      console.log(
-        JSON.stringify({
-          round,
-          name,
-          zone: result.zone,
-          peak: Math.round(Math.max(...result.samples)),
-          stalls: slow.length,
-          over: Math.round(slow.reduce((sum, t) => sum + t - 50, 0)),
-        }),
-      )
+    const before = last, frames = [], draws = [], arrivals = []
+    let peakLiveBuffers = before.liveBuffers
+    for (const [name, { x, z }, zone, prompt] of stops) {
+      if (hold !== undefined) await selectRoute(page, socket, x, z)
+      Object.assign(mage, { x, z })
+      room.world.time += 1
+      socket.send(realmBroadcast(room, [])(peer))
+      await page.waitForFunction(() => window.travel.ready(), null, { timeout: 10000 })
+      const row = await page.evaluate(() => window.travel.read())
+      assert.deepEqual(errors, [])
+      assert.equal(row.zone, zone, name + ' zone')
+      if (prompt) assert.equal(row.prompt, prompt, name + ' interaction')
+      if (quality) assert.deepEqual(row.buffer, baseline.buffer, name + ' fixed resolution')
+      assert.ok(row.frames.length > 3 && row.frames.every(Number.isFinite) && row.draws.every(Number.isFinite), name)
+      peakLiveBuffers = Math.max(peakLiveBuffers, row.peakLiveBuffers)
+      const slow = row.frames.filter(t => t > 50.5)
+      console.log(JSON.stringify({ round, name, zone, firstDrawMs: rounded(row.firstDrawMs),
+        frameMs: intervals(row.frames), drawMs: intervals(row.draws), ...changes(last, row), peakLiveBuffers: row.peakLiveBuffers,
+        peak: Math.round(Math.max(...row.frames)), stalls: slow.length,
+        over: Math.round(slow.reduce((sum, t) => sum + t - 50, 0)) }))
+      frames.push(...row.frames)
+      draws.push(...row.draws)
+      arrivals.push(row.firstDrawMs)
+      last = row
     }
+    console.log(JSON.stringify({ round, summary: true, frameMs: intervals(frames), drawMs: intervals(draws),
+      firstDrawMs: intervals(arrivals), ...changes(before, last), peakLiveBuffers }))
   }
-  assert.deepEqual(errors, [])
 } finally {
   await browser?.close()
-  if (server.exitCode === null) {
-    const exited = once(server, 'exit')
-    server.kill()
-    await exited
-  }
-  rmSync(data, { recursive: true, force: true })
+  for (const socket of sockets.clients) socket.terminate()
+  sockets.close()
+  http.close()
 }

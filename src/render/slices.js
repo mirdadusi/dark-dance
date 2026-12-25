@@ -22,8 +22,23 @@ export function runSlices(work, milliseconds = 4, current) {
         } else {
           const end = performance.now() + milliseconds
           let step
-          do step = work.next()
-          while (!step.done && performance.now() < end)
+          do {
+            step = work.next()
+            // An optional worker result needs a turn off the render thread.
+            // Resume once, through the cancellation check, even on failure.
+            if (!step.done && step.value?.wait) {
+              const { wait, deadline } = step.value
+              let timer = setTimeout(resume, Math.max(0, deadline - performance.now()))
+              function resume() {
+                if (timer === undefined) return
+                clearTimeout(timer)
+                timer = undefined
+                target.postMessage(null)
+              }
+              wait.then(resume, resume)
+              return
+            }
+          } while (!step.done && performance.now() < end)
           if (!step.done) return target.postMessage(null)
           resolve(step.value)
         }
@@ -42,6 +57,7 @@ export function runSlices(work, milliseconds = 4, current) {
 // player crosses the threshold while an asynchronous slice is queued.
 export function stagedScene(build, onReady) {
   let work, value, pending
+  let generation = 0
   function step() {
     work ??= build()
     const result = work.next()
@@ -50,16 +66,25 @@ export function stagedScene(build, onReady) {
       work = undefined
     }
   }
-  function* prepare() {
-    while (!value) {
+  function* prepare(owner) {
+    while (owner === generation && !value) {
       step()
       if (value) onReady?.(value)
       else yield
     }
   }
   return {
-    prepare,
-    prime: () => (pending ??= runSlices(prepare(), 2)),
+    prepare: () => prepare(generation),
+    prime: () => (pending ??= runSlices(prepare(generation), 2)),
+    cancel() {
+      // Capture ownership when a task is requested, even if its first
+      // message hasn't run yet. A completed scene remains reusable.
+      if (value) return
+      generation++
+      const abandoned = work
+      pending = work = undefined
+      abandoned?.return()
+    },
     finish() {
       while (!value) step()
       return value

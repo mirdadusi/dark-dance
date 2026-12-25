@@ -26,12 +26,12 @@ export function terrainCache(makeTile, dispose, waystones = [], prepareTile) {
   const staged = new Map()
   // Four raw tiles take ~347 KiB plus at most 166 KiB of compact indices.
   // Only an entry still owned by this plan can supply a future mesh.
-  function prefetch() {
+  function prefetch(tickets = queue) {
     if (!prepareTile) return
-    for (const { key, i, j } of queue) {
+    for (const { key, i, j } of tickets) {
       if (staged.size >= 4) break
-      if (staged.has(key) || work?.key === key) continue
-      const entry = { pending: true }
+      if (tiles.has(key) || staged.has(key) || work?.key === key) continue
+      const entry = { frames: 4 }
       staged.set(key, entry)
       const job = prepareTile({ kind: 'tile', i, j }, () => staged.get(key) === entry)
       if (!job) {
@@ -39,14 +39,14 @@ export function terrainCache(makeTile, dispose, waystones = [], prepareTile) {
         prepareTile = undefined
         break
       }
-      job.then(data => {
-        entry.pending = false
-        entry.data = data
-      })
+      entry.pending = job.then(data => {
+        entry.pending = undefined
+        if (staged.get(key) === entry) entry.data = data
+      }, () => { entry.pending = undefined })
     }
   }
 
-  function plan(x, z) {
+  function plan(x, z, cancelPreview = false) {
     previousX = x
     previousZ = z
     const desired = new Map()
@@ -86,68 +86,117 @@ export function terrainCache(makeTile, dispose, waystones = [], prepareTile) {
       dispose(tiles.get(key))
       tiles.delete(key)
     }
-    if (work && !desired.has(work.key)) work = undefined
-    for (const key of staged.keys()) if (!desired.has(key)) staged.delete(key)
-    prefetch()
+    // A cancelled waystone may still appear among popular destinations.
+    // Keep its reservation but stop computing it until there is a new frame.
+    const retired = key => !desired.has(key) || (cancelPreview && desired.get(key).distance === Infinity)
+    if (work && retired(work.key)) {
+      work.iterator.return()
+      work = undefined
+    }
+    for (const key of staged.keys()) if (retired(key)) staged.delete(key)
   }
 
-  function advance(index, urgent, canWait = false) {
+  function advance(index, urgent) {
     const next = queue[index]
-    if (work?.key !== next.key) {
-      const stagedTile = staged.get(next.key)
-      // Only a distant live preload may wait. Startup and previews use
-      // local slices on a miss. A teleport must never expose an empty floor.
-      if (canWait && stagedTile?.pending) return false
+    let build = work
+    if (build?.key !== next.key) {
+      const prepared = staged.get(next.key)?.data
       staged.delete(next.key)
-      work = { key: next.key, iterator: makeTile(next.i, next.j, stagedTile?.data) }
-      prefetch()
+      build = { key: next.key, iterator: makeTile(next.i, next.j, prepared) }
     }
-    let part = work.iterator.next()
-    if (urgent) while (!part.done) part = work.iterator.next()
-    if (!part.done) return false
+    let part = build.iterator.next()
+    // A live arrival can overtake a different sliced tile. Keep its iterator
+    // intact, including when both tiles are needed in this same frame.
+    if (urgent) while (!part.done) part = build.iterator.next()
+    if (!part.done) {
+      work = build
+      return false
+    }
     part.value.visible = next.distance < 46
     tiles.set(next.key, part.value)
     queue.splice(index, 1)
-    work = undefined
+    if (build === work) work = undefined
     return true
   }
 
-  function movePatch(x, z, staging = false) {
+  function movePatch(x, z) {
+    // Once the live patch owns the whole landing, its old preview must
+    // stop reserving slots at the next town. This also covers a return
+    // hint for the doorway the player just walked through.
+    if (travel.length && travel.every(ticket => tiles.get(ticket.key)?.visible)) travel = []
     if (Math.abs(x - previousX) > 2 || Math.abs(z - previousZ) > 2) plan(x, z)
     while (queue.length) {
-      // Always cover what's underfoot after a teleport. Otherwise spend at
-      // most one tile per frame, or a third of a tile for distant preloads.
+      // Cover every tile underfoot, then one more tile or distant slice.
+      // Only a hidden preload can defer a frame for the worker.
       const close = queue[0].distance < 23
-      const index = work && !close ? queue.findIndex((q) => q.key === work.key) : 0
-      const urgent = !staging && queue[index].distance < 38
-      if (!advance(index, urgent, !staging && queue[index].distance >= 46)) break
-      if (staging || !close) break
+      const index = work && queue[0].distance >= 38 ? queue.findIndex(q => q.key === work.key) : 0
+      const next = queue[index]
+      const entry = staged.get(next.key)
+      if (next.distance >= 46 && entry?.pending && entry.frames-- > 0) break
+      if (!advance(index, next.distance < 38) || !close) break
     }
+    // A cold cut may need several immediate builds. Submit only the jobs
+    // left over once the foreground has taken all its required tiles.
+    prefetch()
   }
+
+  // Share one wait budget across the landing, even when the worker never
+  // answers. A synchronous drain ignores each wait and takes the fallback.
+  function* warm(tickets, current) {
+    let deadline
+    for (const { key } of tickets) {
+      if (!current()) return
+      if (tiles.has(key)) continue
+      // Give a new destination one slot even when all four were occupied by
+      // earlier preloads. Preserve the nearest local jobs for the live view.
+      if (staged.size === 4 && !staged.has(key) && work?.key !== key) {
+        const spare = queue.findLast(q => q.distance >= 23 && staged.has(q.key))
+        if (spare) staged.delete(spare.key)
+      }
+      prefetch(tickets)
+      const entry = staged.get(key)
+      if (entry?.pending) {
+        deadline ??= performance.now() + 32
+        const pending = () => entry.pending && performance.now() < deadline
+        if (pending()) yield { wait: entry.pending, deadline, pending }
+      }
+      while (current() && !tiles.has(key)) {
+        const index = queue.findIndex(q => q.key === (work?.key ?? key))
+        if (index < 0) break
+        advance(index, false)
+        prefetch(tickets)
+        yield
+      }
+    }
+    if (current()) prefetch()
+  }
+
   movePatch.prefetch = (x, z) => {
-    if (prepareTile && previousX === Infinity) plan(x, z)
+    if (prepareTile && previousX === Infinity) {
+      plan(x, z)
+      prefetch()
+    }
   }
   movePatch.prepare = function* (x, z) {
     if (previousX === Infinity) plan(x, z)
-    while (previousX === x && previousZ === z && queue[0]?.distance < 23) {
-      movePatch(x, z, true)
-      yield
-    }
+    yield* warm(patch(x, z, 23), () => previousX === x && previousZ === z)
+  }
+  movePatch.cancelPreview = () => {
+    if (!travel.length) return
+    travel = []
+    plan(previousX, previousZ, true)
   }
   movePatch.prime = function* (x, z) {
     const tickets = patch(x, z, 23)
     travel = tickets
-    if (tickets.every(({ key }) => tiles.has(key))) return
+    // Replan even for a cached target so a previous preview loses ownership.
     plan(previousX, previousZ)
-    for (const ticket of tickets) {
-      while (tickets === travel && !tiles.has(ticket.key)) {
-        const index = queue.findIndex((q) => q.key === ticket.key)
-        if (index < 0) break
-        // Complete already-started tiles rather than spinning up a second
-        // generator while a foreground frame is filling the visible patch.
-        advance(work ? queue.findIndex((q) => q.key === work.key) : index, false)
-        yield
-      }
+    let complete = false
+    try {
+      yield* warm(tickets, () => travel === tickets)
+      complete = true
+    } finally {
+      if (!complete && travel === tickets) movePatch.cancelPreview()
     }
   }
   return movePatch

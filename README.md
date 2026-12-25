@@ -4,11 +4,17 @@ Velthrain is a dark fantasy action RPG for the browser, Android and iOS. Explore
 
 **[Play online](https://relax.inspaired.tech/velthrain/)** · [Download version 0.31.0](https://github.com/mirdadusi/velthrain/releases/tag/v0.31.0) · [Privacy policy](https://relax.inspaired.tech/velthrain/privacy.html) · [Controls](#controls) · [Hosting](#host-online) · [Licenses and credits](#licenses-and-credits)
 
+## City gates, dungeons and waterfalls · 0.34.3
+
+The game prepares more of the next scene as you approach a door or choose a route. Turning back releases unfinished work. Caves and waterfall banks keep their existing shapes, and your graphics preset stays in place. Sudden jumps to an unvisited location can still pause.
+
+Reopen online and check for **0.34.3** in Settings. Try the cathedral in Rookhaven, a trip into the Ashen Crypt and a return through Veilfall. Compare the first crossing with the second using **Settings → Game diagnostics → Local performance test**. See the [travel measurements and device checks](vault/evidence/travel-0343.md).
+
 ## Smaller terrain downloads and shadow memory · 0.34.2
 
 On mobile Low, eight ground and masonry maps arrive at the resolution the game already used. Face sheets, equipment, foliage and the quality controls keep their existing detail. On Ultra, the world shadow uses 12 MiB less requested texture storage at the same resolution.
 
-Reopen the game online and check for **0.34.2** in Settings. To compare presets, select the preset and restart before entering. Try a walk from Rookhaven's street to the market, rotate the camera and change the shadow setting. Check the pavement, the mage and the shadow under the same lighting. See the [measurements and remaining device checks](vault/evidence/textures-0342.md).
+To compare presets, select the preset and restart before entering. Try a walk from Rookhaven's street to the market, rotate the camera and change the shadow setting. Check the pavement, the mage and the shadow under the same lighting. See the [measurements and remaining device checks](vault/evidence/textures-0342.md).
 
 ## City streets and combat visibility · 0.34.1
 

@@ -43,6 +43,17 @@ Build once. Run `npm run profile:render -- redmi baseline` and `npm run profile:
 
 For a separate JavaScript allocation experiment, prefix the command with `VELTHRAIN_SAMPLE_ALLOCATIONS=1`. Chromium samples allocations at a nominal 32 KiB interval. The summary retains the sample count and estimated allocation size, including objects already collected. Stack frames are discarded. Keep this extra overhead out of the ordinary timing comparison. The [measurement notes](../evidence/rendering-0340.md) explain the scope and limits.
 
+## Measure crossings and returns
+
+Build the production client, then run `ROUNDS=3 npm run profile:travel -- mac` followed by `ROUNDS=3 npm run profile:travel -- redmi`. To measure an old build pass its dist directory after the profile. These are isolated loopback runs. A synthetic mage receives one packed state per stop. Each crossing must reach the right zone and, at doors and exits, the right action prompt. Inspect the first visit and each return separately.
+
+* **firstDrawMs** measures packet arrival to the first realm draw submission. The GPU can still be working at that point.
+* **frameMs** measures animation callback intervals. **drawMs** measures intervals between submitted pictures, so a skipped draw is visible even if callbacks continue.
+* **links** counts submitted WebGL program links. Include the starting count when judging work moved earlier. **liveBuffers** counts creations less explicit deletions. Compare the same stop every lap. A stable count does not measure bytes, leaks in JavaScript or the driver's private cache.
+* Follow the same doors by walking in the real client. An abrupt packet bypasses map selection and normal approach time. See the [travel design](../design/travel-preparation.md) and [0.34.3 results](../evidence/travel-0343.md).
+
+For a second route, use `MAP_HOLD_MS=350 ROUNDS=1 npm run profile:travel -- mac` or change the device to `redmi`. This opens the real world map and focuses a waystone for 350 ms. The local fixture waits for the correct travel input before returning a synthetic destination. Focus and confirmation use a keyboard in both profiles. The frame series includes the menu while the first draw timer begins at packet receipt. [The menu clock](../../src/render/frame-budget.js) deliberately limits covered world draws to 20 Hz on desktop and 10 Hz on mobile Low. Keep those draw intervals separate from active play.
+
 ## Measure one minute on a tablet
 
 [DD-050](../requirements/DD-050-displays.md) adds an optional test in **Settings → Game diagnostics → Local performance test**. In Czech, open **Nastavení → Diagnostika hry → Měření výkonu na zařízení**. You must already be in the world. The result stays in memory. It is excluded from both **Copy report** and **Send to developer**. Leaving the session, rejoining or starting another test clears it. Collect the numbers before doing any of those.

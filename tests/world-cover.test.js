@@ -81,3 +81,28 @@ test('Both waterfall banks limit soft transitions to the affected parts and reus
     assert.ok(!fade.visible && mask.array.every(n => n === 255))
   }
 })
+
+test('Waterfalls prepare real materials without allocating ledges or drawing during normal travel', () => {
+  const scene = new T.Scene(), batches = []
+  const update = cataracts(scene, surface, sprite, sprite, { value: 0 }, { value: null }, root => {
+    assert.ok(root.children.length <= 2)
+    for (const mesh of root.children) {
+      assert.equal(mesh.geometry.getAttribute('position').count, 0)
+      assert.equal(mesh.geometry.hasAttribute('normal'), !!mesh.isMesh)
+    }
+    batches.push(root.children.map(m => m.material))
+  })
+  for (let frame = 0; frame < 24; frame++) update(0, 0, frame / 60)
+  assert.equal(batches.length, 0)
+  for (let frame = 24; frame < 160; frame++) update(0, 0, frame / 60)
+  assert.equal(scene.children.length, 0)
+  const prepared = batches.flat()
+  assert.equal(new Set(prepared).size, 10)
+  const { x, z } = basins[0]
+  update(x, z, 3)
+  const live = new Set()
+  scene.traverse(node => live.add(node.material))
+  for (const material of prepared) assert.ok(live.has(material))
+  for (let frame = 0; frame < 160; frame++) update(0, 0, 4 + frame / 60)
+  assert.equal(batches.flat().length, prepared.length)
+})

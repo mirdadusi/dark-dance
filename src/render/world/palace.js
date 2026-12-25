@@ -1,4 +1,5 @@
 import { frontage, lancet } from './city.js'
+import { finishNow } from '../slices.js'
 import {
   palaceFloors,
   cathedralFloors,
@@ -110,10 +111,11 @@ function medallion(b, x, y, z, r, color) {
   }
 }
 
-function boundaries(b, t, cathedral) {
+function* boundaries(b, t, cathedral) {
   const floors = cathedral ? cathedralFloors : palaceFloors
   for (const [x, z, w, d] of floors.slice(cathedral ? 2 : 1)) {
     if (z === -48) continue
+    yield
     const down = z < -40,
       y = palaceHeight(z)
     b.box(down ? 'cobble' : 'tile', down ? ash : 0xc6bebb, x, y - 0.33, z, w, 0.66, d)
@@ -125,6 +127,7 @@ function boundaries(b, t, cathedral) {
     medallion(b, x, y, z, x === 0 ? 6.21 : 3.64, down ? t.vault : t.glass)
   }
   for (const [x, z, X, Z, nx, nz] of cathedral ? cathedralEdges : palaceEdges) {
+    yield
     // The existing nave already has a detailed enclosure and front door.
     if (cathedral && Math.max(Math.abs(x), Math.abs(X)) <= 19 && z >= -19) continue
     if (z === -56 && Z === -40) continue
@@ -166,7 +169,7 @@ function boundaries(b, t, cathedral) {
   }
 }
 
-function gallery(b, t, cathedral) {
+function* gallery(b, t, cathedral) {
   const { box, drum, beam } = b
   const sideZ = cathedral ? -4 : 0
   if (!cathedral) {
@@ -184,6 +187,7 @@ function gallery(b, t, cathedral) {
   }
   for (const s of sides) {
     // Ribs, mullions and twin processional aisles behind the old throne.
+    yield
     if (!cathedral) {
       vault(frontage(b, 7 * s, -12, 0), t, 0.1, 2.5, 3.4, 2.5, 15.9)
       vault(frontage(b, 11 * s, 0, (-s * PI) / 2), t, 0.1, 3.5, 3.5, 3.6, 15.9)
@@ -200,6 +204,7 @@ function gallery(b, t, cathedral) {
       vault(frontage(b, 7 * s, -19.41, 0), t, 0.1, 2.5, 3.35, 2.13, 15.9)
       vault(frontage(b, 19.2 * s, -4, (-s * PI) / 2), t, 0.1, 4.97, 3.13, 4.38, 12.02)
     }
+    yield
     vault(frontage(b, 26 * s, -20.0, 0), t, 0.1, 3.5, 3.3, 3.02, 15.9)
     vault(frontage(b, 14 * s, -30, (-s * PI) / 2), t, 0.1, 3.5, 3.6, 3.51, 15.9)
     vault(frontage(b, 16 * s, -70, (-s * PI) / 2), { ...t, glass: t.vault }, -7.9, 3.5, 3.01, 2.81, 11)
@@ -233,6 +238,7 @@ function gallery(b, t, cathedral) {
       b.light(s * 10.8, -5.3, z, t.vault, 57, 4.39)
     }
   }
+  yield
   for (const [x, z, r] of palacePillars) {
     const down = z < -50
     const y = palaceHeight(z)
@@ -272,6 +278,7 @@ function gallery(b, t, cathedral) {
   for (const z of [-60, -80]) vault(frontage(b, 0, z, 0), t, -7.9, 12, 6.39, 4.1)
   box('stone', iron, 0, 3.12, -70, 32.23, 0.45, 28.23)
   // High glass catches torchlight over the central stair.
+  yield
   vault(frontage(b, 0, -40, 0), t, 0.1, 5, 3.8, 3.78, 15.9)
   rose(frontage(b, 0, -39.55, 0), t, 11.6, 3.53)
   for (const sign of sides) {
@@ -438,9 +445,16 @@ function undercroft(b, t) {
 }
 
 export function palace(b, theme, cathedral = false) {
+  return finishNow(palaceSteps(b, theme, cathedral))
+}
+
+export function* palaceSteps(b, theme, cathedral = false) {
   const t = theme.vault ? theme : { ...theme, vault: theme.glass === 0xff9f30 ? 0xfc5737 : 0x8e66ff }
-  boundaries(b, t, cathedral)
-  gallery(b, t, cathedral)
+  yield* boundaries(b, t, cathedral)
+  yield
+  yield* gallery(b, t, cathedral)
+  yield
   chambers(b, t, cathedral)
+  yield
   undercroft(b, t)
 }

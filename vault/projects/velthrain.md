@@ -7,6 +7,8 @@ tags: [velthrain, sdd, bdd, tdd]
 
 # Velthrain
 
+**City and dungeon travel · 0.34.3** connects [DD-054](../requirements/DD-054-streaming.md), [DD-059](../requirements/DD-059-arrival.md) and [DD-060](../requirements/DD-060-crossings.md) to [worker fallback](../design/terrain-streaming.md), [hall ownership](../design/hall-lifetime.md), [travel preparation](../design/travel-preparation.md) and [first visits and returns](../evidence/travel-0343.md).
+
 **Texture delivery and GPU memory · 0.34.2** connects [DD-054](../requirements/DD-054-streaming.md), [DD-052](../requirements/DD-052-bundles.md) and [DD-067](../requirements/DD-067-return-loading.md) to [ground maps](../design/texture-delivery.md), [DD-051](../requirements/DD-051-lights.md) to [shadow storage](../design/shadow-target.md), and both to the [measurements](../evidence/textures-0342.md) and [KTX2 decision](../evidence/basis-0342.md).
 
 **City and combat visibility · 0.34.1** connects [DD-050](../requirements/DD-050-displays.md) and [DD-051](../requirements/DD-051-lights.md) to [actor visibility](../design/actor-visibility.md), [building geometry](../design/scenery-visibility.md) and the [paired visual and timing checks](../evidence/visibility-0341.md). The tablet profile uses a desktop GPU. Physical Redmi verification remains open.

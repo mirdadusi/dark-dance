@@ -1,3 +1,5 @@
+import { runSlices } from './slices.js'
+
 // Asset decode, WebGL submissions and shader completion are separate kinds
 // of work. Never spin in a render callback waiting for a GPU command.
 export function yieldTurn() {
@@ -126,10 +128,31 @@ export function textureJobs(renderer, reduced = false) {
 // Three can defer uniform and attribute discovery until the first draw.
 // Warm the driver's bindings in slices when this renderer exposes them.
 // A pending or retired program must never be forced through the driver.
-export function* stagePrograms(renderer) {
-  for (const entry of [...(renderer.info?.programs ?? [])]) {
+export function* stagePrograms(renderer, programs = [...(renderer.info?.programs ?? [])]) {
+  for (const entry of programs) {
     if (entry.program && entry.isReady?.()) entry.getUniforms?.()
     yield
+  }
+}
+
+// Three submits links synchronously inside compileAsync, then polls the
+// driver. Capture just that submission before another room can add links.
+// The first getUniforms also caches attributes. Do this between frames.
+export function previewPrograms(renderer, compile, warn = error => console.warn('Scene preview', error)) {
+  return async (root, current = () => true) => {
+    try {
+      await yieldTurn()
+      if (!current()) return
+      const known = new Set(renderer.info?.programs)
+      const ready = compile(root)
+      const fresh = renderer.info?.programs?.filter(program => !known.has(program))
+      await ready
+      if (fresh?.length && current()) await runSlices(stagePrograms(renderer, fresh), 1, current)
+    } catch (error) {
+      // Optional preparation must never reject a live game action. Three
+      // will prepare the material normally when the object comes into view.
+      if (current()) warn(error)
+    }
   }
 }
 

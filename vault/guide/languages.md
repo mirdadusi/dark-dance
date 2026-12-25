@@ -38,7 +38,7 @@ An animation frame on a 60 Hz display has about 16.7 ms. Geometry creation, shad
 * [The loading helpers](../../src/render/loading.js) track loader batches and use weak references to deduplicate uploads. Decoding can overlap other work. Each GPU upload gets its own turn. An incomplete texture can be retried. Fences use zero-timeout polling between tasks and release their sync handles even on failure. Never block a frame waiting for a GPU.
 * [The renderer](../../src/render/view.js) uses the real arrival snapshot for nearby actors, gear and camera. Material preparation uses the same lighting and render targets as the [film passes](../../src/render/motion/film.js). Loading yields between stages. Departure invalidates outstanding work. Resolution, models, shadows and the player's adaptive-quality choice keep their usual settings.
 
-Compare `node tests/travel-profile.mjs` with the ordinary walking sequence in `node tests/doors-browser.mjs`. The first injects abrupt world snapshots, bypassing normal route previews. The second follows the playable streets, cathedral and observatory. A route that passes one can still stutter in the other. See [the frame-time guide](frame-time.md) for additional diagnostics.
+Compare `ROUNDS=3 npm run profile:travel -- mac` with the ordinary walking sequence in `node tests/doors-browser.mjs`. The first delivers abrupt packed states, bypassing ordinary route selection. [Travel previews](../design/travel-preparation.md) can still begin at the destination prompt. The second follows the playable streets, cathedral and observatory. A route that passes one can still stutter in the other. See [the frame-time guide](frame-time.md) for additional diagnostics.
 
 ## Follow one parry
 

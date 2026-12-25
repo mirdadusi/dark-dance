@@ -20,13 +20,62 @@ const maxPlots = 128
 
 // Each preparation has its own queue so a teleport can finish a different
 // zone immediately. Geometry is private until the last material is complete.
-export function* stageMasonry(region, build) {
-  const jobs = []
-  const plan = build((x, z, interior) => region(x, z, interior, jobs))
-  const data = plan.next ? yield* plan : plan
-  yield
-  for (const job of jobs) yield* job
-  return data
+export function* stageMasonry(region, build, finalize) {
+  const jobs = [], pending = []
+  function make(x, z, interior) {
+    const builder = region(x, z, interior, jobs)
+    if (builder.dispose) pending.push(builder.dispose)
+    return builder
+  }
+  try {
+    const plan = build(make)
+    const data = plan.next ? yield* plan : plan
+    yield
+    for (const job of jobs) yield* job
+    if (finalize) yield* finalize(data)
+    pending.length = 0
+    return data
+  } finally {
+    // Closing a preview can interrupt planning, packing or the visibility pass.
+    for (const dispose of pending) dispose()
+  }
+}
+
+// Keep ownership separate from the builder so a retained hall only holds
+// its private resources. Textures, template planes and kit materials survive.
+function privateResources() {
+  const assets = []
+  return {
+    own(asset) {
+      if (asset) assets.push(asset)
+      return asset
+    },
+    dispose() {
+      for (const asset of assets) asset.dispose()
+      assets.length = 0
+    },
+  }
+}
+
+// Same two passes as Three's computeBoundingSphere for static Float32
+// positions. A single crypt batch can contain over 110,000 vertices.
+function* stageBounds(geometry, position) {
+  const box = new T.Box3(), point = new T.Vector3()
+  const stride = 4096 * 3
+  for (let start = 0; start < position.length; start += stride) {
+    yield
+    const end = Math.min(start + stride, position.length)
+    for (let i = start; i < end; i += 3) box.expandByPoint(point.fromArray(position, i))
+  }
+  const center = box.getCenter(new T.Vector3())
+  let radiusSq = 0
+  for (let start = 0; start < position.length; start += stride) {
+    yield
+    const end = Math.min(start + stride, position.length)
+    for (let i = start; i < end; i += 3)
+      radiusSq = Math.max(radiusSq, center.distanceToSquared(point.fromArray(position, i)))
+  }
+  geometry.boundingSphere = new T.Sphere(center, Math.sqrt(radiusSq))
 }
 
 const coverAt = `
@@ -244,6 +293,7 @@ export function masonryKit(surface, halo, compact) {
     opacities,
     cover,
     region(ox, oz, interior = false, jobs = null) {
+      const { own, dispose } = privateResources()
       const group = new T.Group()
       group.position.set(ox, 0, oz)
       const lamps = [],
@@ -382,8 +432,7 @@ export function masonryKit(surface, halo, compact) {
         if (low) compact.set(geometry, low)
         // Compute bounds before the first camera sees the mesh.
         if (jobs) {
-          yield
-          geometry.computeBoundingSphere()
+          yield* stageBounds(geometry, position)
           yield
         }
       }
@@ -433,24 +482,28 @@ export function masonryKit(surface, halo, compact) {
       }
       function light(x, y, z, color = 0xff952d, power = 20, size = 2.1, fire = false) {
         const glow = halo(color, size, fire ? 0.53 : 0.42)
+        own(glow.material)
         if (glow.isSprite) shelterHalo(glow, focus, inHouse, plot)
         glow.position.set(x, y + 0.14, z)
         group.add(glow)
         let flame
-        if (fire) flame = flameAt(group, x, y - 0.22, z)
+        if (fire) {
+          flame = flameAt(group, x, y - 0.22, z)
+          own(flame.material)
+        }
         lamps.push({ x: ox + x, y, z: oz + z, color, power, glow, flame, plot })
       }
       function finish() {
         let banner = null
         for (const [type, b] of buckets) {
-          const geometry = new T.BufferGeometry()
+          const geometry = own(new T.BufferGeometry())
           const work = batch(geometry, type, b)
           if (jobs) jobs.push(work)
           else finishNow(work)
           let m = material(type)
           if (type === 'banner') {
             const source = m
-            m = banner = m.clone()
+            m = banner = own(m.clone())
             m.onBeforeCompile = source.onBeforeCompile
             m.customProgramCacheKey = source.customProgramCacheKey
           }
@@ -463,7 +516,7 @@ export function masonryKit(surface, halo, compact) {
         buckets.clear()
         return { group, lamps, banner }
       }
-      return { box, sphere, drum, beam, pipe, face, light, footprint, finish }
+      return { box, sphere, drum, beam, pipe, face, light, footprint, finish, own, dispose }
     },
   }
 }

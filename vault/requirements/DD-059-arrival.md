@@ -22,9 +22,16 @@ Scenario: Late image
   Given a scene manager that became idle once
   When a second batch starts and the view requests readiness
   Then the view waits for the second batch to finish
+
+Scenario: A preview expires before the shader is ready
+  Given a newly linked room program awaiting the driver
+  When the room is retired before compilation returns
+  Then skip the abandoned program and prepare the next live room
 ```
 
 ## Decisions
+
+[Travel preparation](../design/travel-preparation.md) separates preview work from the first draw. Keep driver work out of the construction slice, discover bindings for new programs only after they are ready and avoid retaining evicted rooms. Keep ordinary first-draw fallback if speculative preparation fails.
 
 [Implementation guide](../guide/languages.md)
 
@@ -33,5 +40,7 @@ Scenario: Late image
 [render/loading.js](../../src/render/loading.js) · [render/view.js](../../src/render/view.js) · [render/motion/film.js](../../src/render/motion/film.js)
 
 ## Verification
+
+[Crossing steps](../../tests/crossing-steps.js) · [Preview checks](../../tests/travel-preparation.test.js) · [Release measurements](../evidence/travel-0343.md)
 
 [Steps](../../tests/words-steps.js) · [loading.test.js](../../tests/loading.test.js) · [frame-profile.mjs](../../tests/frame-profile.mjs) · [Measurements](../evidence/words.md)

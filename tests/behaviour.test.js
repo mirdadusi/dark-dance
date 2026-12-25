@@ -9,6 +9,8 @@ import { returnSteps } from './return-steps.js'
 import { wordsSteps } from './words-steps.js'
 import { ringSteps } from './ring-steps.js'
 import { assetSteps } from './asset-steps.js'
+import { terrainSteps } from './terrain-steps.js'
+import { crossingSteps } from './crossing-steps.js'
 import { frameSteps } from './frame-steps.js'
 import { othrysSteps } from './othrys-steps.js'
 import { mirethSteps } from './mireth-steps.js'
@@ -61,6 +63,8 @@ const steps = {
   ...wordsSteps,
   ...ringSteps,
   ...assetSteps,
+  ...terrainSteps,
+  ...crossingSteps,
   ...frameSteps,
   ...shoreSteps,
   ...selkaSteps,

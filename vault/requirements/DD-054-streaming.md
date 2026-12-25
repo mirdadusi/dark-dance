@@ -23,6 +23,16 @@ Scenario: Turn away mid-build
   When the mage moves eight terrain cells east
   Then the old job stops and only the new region remains
 
+Scenario: Use the terrain already being prepared
+  Given four pending terrain requests under the starting mage
+  When the worker replies between two startup slices
+  Then all four visible tiles use their worker data without a second build
+
+Scenario: Arrive before the worker
+  Given four pending terrain requests under the starting mage
+  When the first live frame arrives before any terrain reply
+  Then the floor is complete immediately and the four late replies lose ownership
+
 Scenario: Stream the existing Low ground detail directly
   Given the same forest material on a Low tablet and an Ultra desktop
   When each renderer asks twice for the forest normal
@@ -36,17 +46,23 @@ Scenario: Recover a missing prefiltered tile
 
 ## Decisions
 
+[Terrain streaming](../design/terrain-streaming.md) keeps the 42-tile limit and the full local catchment. During startup and travel previews, give pending worker replies a bounded opportunity to supply the original vertex and detail buffers. A live arrival must complete the ground underfoot in that frame. Retire obsolete work when the player changes destinations or leaves the realm.
+
 [Texture delivery and GPU budgets](../design/texture-delivery.md) preserve full-size faces, armor detail, foliage and geometry. Limit mobile substitutions to the eight ground maps already reduced before first draw. Keep the existing 1K originals for other settings and recover a missing file before the loading batch finishes.
 
 [Implementation guide](../guide/cinder-ring.md)
 
 ## Implementation
 
+[Realm previews](../../src/render/realm.js) · [Device jobs](../../src/client/world-jobs.js) · [Vertex and index buffers](../../src/render/terrain-data.js)
+
 [Surface library](../../src/render/ground-tiles.js) · [Upload queue](../../src/render/loading.js) · [Asset revision checks](../../src/server/static-site.js)
 
 [render/slices.js](../../src/render/slices.js) · [render/terrain-cache.js](../../src/render/terrain-cache.js) · [render/world/architecture.js](../../src/render/world/architecture.js) · [server/static-site.js](../../src/server/static-site.js)
 
 ## Verification
+
+[Terrain steps](../../tests/terrain-steps.js) · [Terrain scheduling](../../tests/terrain-cache.test.js) · [Worker transfers](../../tests/world-worker.test.js)
 
 [Streaming steps](../../tests/asset-steps.js) · [Lossless encoding check](../../tools/mobile-tiles.mjs) · [Allocation budget](../../tests/asset-budget-browser.mjs) · [Release measurements](../evidence/textures-0342.md)
 

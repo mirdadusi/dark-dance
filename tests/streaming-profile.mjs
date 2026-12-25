@@ -1,12 +1,16 @@
 // Run once with --cold and again without it, each in a fresh Node process:
 // node --expose-gc tests/streaming-profile.mjs [--cold]
+// HALL_LAPS=50 node --expose-gc tests/streaming-profile.mjs --halls
 // Measures JavaScript only. No WebGL, canvas rasterization or image decoding.
+import assert from 'node:assert/strict'
 import * as T from 'three'
 import { createWorld, join } from '../src/core/sim.js'
 import { createWilds } from '../src/render/world/wilds.js'
 import { createArchitecture } from '../src/render/world/architecture.js'
 import { BUILDINGS } from '../src/world/houses.js'
-import { DUNGEONS } from '../src/world/places.js'
+import { CASTLES, DUNGEONS } from '../src/world/places.js'
+import { floors } from '../src/expeditions/abyss/abyss-plan.js'
+import { finishNow } from '../src/render/slices.js'
 
 const cold = process.argv.includes('--cold')
 const ctx = new Proxy({}, { get: () => () => ctx })
@@ -89,4 +93,47 @@ function forest() {
   return { p50Ms: frames[500], p99Ms: frames[990], retainedMiB, counts }
 }
 
-console.log(JSON.stringify({ cold, arrival: await arrival(), doors: doors(), forest: forest() }, null, 2))
+// Keep the renderer-side cache alive across all laps. Check displacement
+// using the first private batch in each room without retaining evicted rooms.
+async function halls() {
+  assert.ok(global.gc, 'Use node --expose-gc for the room memory comparison')
+  const laps = Number(process.env.HALL_LAPS ?? 10)
+  assert.ok(Number.isSafeInteger(laps) && laps > 0, 'Choose a positive number of HALL_LAPS')
+  const scene = new T.Scene(), plane = new T.PlaneGeometry()
+  const route = [...CASTLES, ...DUNGEONS, ...floors]
+  const update = createArchitecture(scene, () => null, () => new T.Sprite(),
+    () => new T.Mesh(plane, new T.MeshBasicMaterial()), camera, undefined, { quality: 2 })
+  const visits = [], centres = new Set(route.map(hall => hall.cx))
+  let evictions = 0, arrivals = 0
+  for (let lap = 1; lap <= laps; lap++) {
+    for (const [i, hall] of route.entries()) {
+      const abandoned = update.prime(route[(i + 2) % route.length].cx, 0)
+      abandoned.next()
+      abandoned.return()
+      const { cx: x } = hall
+      const prepare = update.prime(x, 0)
+      if (lap % 2) finishNow(prepare)
+      else prepare.next()
+      update(x, 0, 0, world, { x, z: 0 })
+      prepare.return()
+      const visible = scene.children.filter(g => centres.has(g.position.x))
+      assert.equal(visible.length, 1)
+      assert.equal(visible[0].position.x, x)
+      const mesh = visible[0].children.find(m => m.geometry?.attributes.plot)
+      assert.ok(mesh?.geometry.index.count)
+      mesh.geometry.addEventListener('dispose', () => evictions++)
+      arrivals++
+      assert.equal(evictions, Math.max(0, arrivals - 2))
+    }
+    global.gc()
+    await new Promise(resolve => setImmediate(resolve))
+    const retainedMiB = +(memory() / 2 ** 20).toFixed(2)
+    visits.push({ lap, arrivals, evictions, retainedMiB })
+  }
+  assert.equal(scene.children.filter(g => centres.has(g.position.x)).length, 1)
+  return visits
+}
+
+console.log(JSON.stringify(process.argv.includes('--halls')
+  ? await halls()
+  : { cold, arrival: await arrival(), doors: doors(), forest: forest() }, null, 2))

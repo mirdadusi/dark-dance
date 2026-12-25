@@ -75,7 +75,8 @@ import { hunts } from './core/almanac.js'
 import { SCROLL_CAP, scrolls } from './core/rewards.js'
 import { esc, interaction, objective, equipment, trader, book, refreshBook, atlas, dominion } from './client/expansion.js'
 import { districtAt } from './world/plan.js'
-import { LIMIT, WAYPOINTS, VILLAGES, INTERIORS, ROOMS, buildingAt, interiorAt, regionAt } from './world/places.js'
+import { LIMIT, VILLAGES, INTERIORS, ROOMS, buildingAt, interiorAt, regionAt } from './world/places.js'
+import { previewTravel } from './client/travel-preview.js'
 import { hueColors } from './render/palette.js'
 import {
   createElement,
@@ -1312,6 +1313,8 @@ async function solo() {
   play(w, 'me', '')
 }
 async function play(w, me, code) {
+  lastPrompt = undefined
+  stageTravel()
   state.loading = true
   show('#loading', true)
   state.world = w
@@ -1687,19 +1690,16 @@ function guide(id) {
     state.departure = { ...goal, until: performance.now() + 8000 }
   } else startWalk(goal)
 }
-function previewTravel(action) {
-  const route = /^(?:travel|scroll:1):(\d+)$/.exec(action)
-  const dest = action === 'scroll:0' ? WAYPOINTS[0] : route && WAYPOINTS[Number(route[1])]
-  if (dest) state.view?.prime(dest).catch(error => console.warn('Travel preview', error))
-}
+const stageTravel = previewTravel(dest => state.view?.prime(dest).catch(error => console.warn('Travel preview', error)))
+let lastPrompt
 for (const event of ['pointerover','focusin','pointerdown']) {
   $('#panel').addEventListener(event, e => {
     const button = e.target.closest('[data-do]')
-    if (button && !button.contains(e.relatedTarget)) previewTravel(button.dataset.do)
+    if (button && !button.contains(e.relatedTarget)) stageTravel(button.dataset.do, self())
   })
 }
 function act(action) {
-  previewTravel(action)
+  stageTravel(action, self())
   const tuning = state.panel === 'resonance' && (action === 'bell:17' || action === 'bell:18')
   const turning = state.panel === 'orrery' && (action === 'dial:21' || action === 'dial:22')
   const weaving = state.panel === 'spindle' && /^line:(28|29|30)$/.test(action)
@@ -2186,6 +2186,10 @@ function hud() {
   if (state.departure && performance.now() > state.departure.until) state.departure = null
   const guide = state.guide || state.departure
   const interact = guide ? ['stop', `${tr('game.stopWalking')} ` + guide.name] : p.duel || inArena(p) ? ['arena', p.duel?.phase === 'received' ? tr('game.reviewChallenge') : p.duel ? tr('game.duelOptions') : tr('game.duelsReturn')] : interaction(p, w)
+  if (interact?.[0] !== lastPrompt) {
+    lastPrompt = interact?.[0]
+    stageTravel(lastPrompt, p)
+  }
   $('#interact').classList.toggle('walking', !!guide)
   show('#interact', !!interact)
   if (interact) put('#interact span', systemText(interact[1]))

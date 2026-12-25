@@ -286,6 +286,11 @@ function* landscape(scene, sky, warm, settings, camera) {
     flowing.disturb(x, z, t, groundY)
   }
   update.prefetch = movePatch.prefetch
+  update.leave = falls.cancel
+  update.cancelPreview = () => {
+    movePatch.cancelPreview()
+    falls.cancel()
+  }
   update.prepare = function* (x, z) {
     guide(x, z, 0)
     yield* movePatch.prepare(x, z)
@@ -732,7 +737,9 @@ function* realmSteps(scene, camera, sky, warm, settings) {
   function update(x, z, t, world, hunt, hero, air, coastLamps, groundY = height(x, z), shadowFrustum) {
     started = true
     const frustum = view()
-    outdoors.visible = interiorAt(x) === -1
+    const outside = interiorAt(x) === -1
+    if (outdoors.visible && !outside) land.leave()
+    outdoors.visible = outside
     if (outdoors.visible) {
       land(x, z, t, air, groundY)
       // The forest samples mainland terrain even between distant room ranges.
@@ -760,10 +767,23 @@ function* realmSteps(scene, camera, sky, warm, settings) {
     const { x, z } = request
     const tasks = [buildings.prime(x, z)]
     if (interiorAt(x) === -1) tasks.push(land.prime(x, z), forest.prime(x, z))
+    let waiting
     try {
       while (preview === request && tasks.length) {
         const job = tasks.shift()
-        if (!job.next().done) tasks.push(job)
+        // While the ground worker runs, spend the slice on buildings and
+        // trees. Park the whole preview only when terrain is the last task.
+        if (job === waiting?.job && waiting.pending()) {
+          tasks.push(job)
+          if (tasks.length === 1) {
+            yield waiting
+            waiting = undefined
+          }
+          continue
+        }
+        const step = job.next()
+        if (!step.done) tasks.push(job)
+        if (step.value?.wait) waiting = { job, ...step.value }
         yield
       }
     } finally {
@@ -771,11 +791,18 @@ function* realmSteps(scene, camera, sky, warm, settings) {
     }
   }
   update.cover = buildings.cover
+  update.cancelPreview = () => {
+    const active = preview
+    preview = null
+    land.cancelPreview()
+    active?.work.return()
+  }
   update.prime = (x, z) => {
     if (!Number.isFinite(x) || !Number.isFinite(z)) return Promise.resolve()
     if (preview?.x === x && preview.z === z) return preview.promise
     const request = (preview = { x, z })
-    request.promise = runSlices(prime(request), 2).finally(() => {
+    request.work = prime(request)
+    request.promise = runSlices(request.work, 2).finally(() => {
       if (preview === request) preview = null
     })
     return request.promise

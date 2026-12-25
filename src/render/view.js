@@ -18,7 +18,7 @@ import { rifts } from '../expeditions/rifts/rifts.js'
 import { riftArt, riftEffects } from '../expeditions/rifts/rift-art.js'
 import { prepareShadows } from './shadow-programs.js'
 import { configureShadows, ensureShadowTarget } from './shadow-target.js'
-import { yieldTurn, textureJobs, finishUploads, stagePrograms, watchAssets } from './loading.js'
+import { yieldTurn, textureJobs, finishUploads, stagePrograms, previewPrograms, watchAssets } from './loading.js'
 import { prepareVisages, uploadVisages } from './actors/visages.js'
 import { present } from './presentation.js'
 import { actorDestination } from './ground-sampling.js'
@@ -197,9 +197,12 @@ export async function createView(canvas, labels, settings) {
   // Compile detached architecture against the live light set and colour
   // target while approaching the door, before the first indoor draw.
   await yieldTurn()
-  function warm(group) {
+  let arrival = 0
+  const warmPrograms = previewPrograms(renderer, group => lens.prepare(scene, camera, group))
+  function warm(group, retained) {
+    const session = arrival
     uploads.stage(group)
-    return lens.prepare(scene, camera, group)
+    return warmPrograms(group, () => session === arrival && (!retained || retained()))
   }
   const terrain = await createRealmAsync(scene, camera, skyView.uniforms, warm, settings)
   await yieldTurn()
@@ -785,7 +788,7 @@ export async function createView(canvas, labels, settings) {
     const next = tailoring.job.next()
     if (!next.done) return
     const a = next.value
-    lens.prepare(scene, camera, a.root)
+    warm(a.root)
     a.root.visible = false
     if (candidate.stall != null) merchants[candidate.stall] = merchant(residents[candidate.stall], candidate.stall, a)
     else {
@@ -1263,6 +1266,8 @@ export async function createView(canvas, labels, settings) {
   function clearActors() {
     prismCharm.update(null)
     approaching.clear()
+    grotto.cancel()
+    terrain.cancelPreview()
     arrival++
     for (const a of actors.values()) discardActor(a)
     actors.clear()
@@ -1281,7 +1286,7 @@ export async function createView(canvas, labels, settings) {
   }
   const pile = new Map()
   const arrowAxis = new T.Vector3(0, 1, 0), tangent = new T.Vector3()
-  let heroTrack = {}, arrival = 0
+  let heroTrack = {}
   let aimedDuel, firstMage, localPose, localCast
   function openingTime(spell, start) {
     return start == null ? 0 : Math.min(castDuration(spell) * .28, Math.max(0, performance.now() - start) / 1000)

@@ -2,7 +2,7 @@
 
 Android, iPhone and iPad build **3200** retain the application identifier `tech.inspaired.velthrain` from build 3100. Update in place through the same distribution channel to preserve local saves and preferences. Removing the app can erase solo progress. The app’s settings show the downloaded game version and the installed native client version separately.
 
-The hosted game can update independently. To load **0.34.2**, close the game and reopen it online. Check the downloaded version in Settings. Keep the existing installation and local data. Mobile Low downloads eight ground textures at their existing display detail. The [texture and shadow checks](../vault/evidence/textures-0342.md) cover the current update. The native version can stay at 0.32.0.
+The hosted game can update independently. To load **0.34.3**, close the game and reopen it online. Check the downloaded version in Settings. Keep the existing installation and local data. Mobile Low downloads eight ground textures at their existing display detail. The [texture and shadow checks](../vault/evidence/textures-0342.md) cover the current update. The native version can stay at 0.32.0.
 
 For a tablet check, open **Settings → Game diagnostics → Local performance test**, start measuring and return to the world. Follow the [one-minute route](../vault/guide/frame-time.md#measure-one-minute-on-a-tablet). The [city and combat results](../vault/evidence/visibility-0341.md) were measured on a Mac. A physical Redmi Pad SE check is still pending.
 

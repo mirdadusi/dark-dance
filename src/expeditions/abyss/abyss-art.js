@@ -1,4 +1,5 @@
 import * as T from 'three'
+import { finishNow } from '../../render/slices.js'
 import { abyssHeight } from './abyss-plan.js'
 
 const { sin, cos, PI } = Math
@@ -63,6 +64,10 @@ function underflow(f) {
 }
 
 export function buildAbyss(b, f, glyph) {
+  return finishNow(buildAbyssSteps(b, f, glyph))
+}
+
+export function* buildAbyssSteps(b, f, glyph) {
   const { box, beam, drum, sphere, light } = b
   const stone = f.fire ? 0x91746b : 0x788897,
     face = f.fire ? 0xc2a083 : 0xb1bcc6
@@ -70,7 +75,8 @@ export function buildAbyss(b, f, glyph) {
   const tint = parseInt(f.color.slice(1), 16)
   const metal = f.fire ? copper : gilt
   const floor = abyssHeight
-  for (const [x, z, w, d] of paving(f)) {
+  for (const [i, [x, z, w, d]] of paving(f).entries()) {
+    if (i % 32 === 0) yield
     const y = floor(z)
     box('stone', stone, x, y - 1.355, z, w, 2.4, d)
     box('tile', plate, x, y - 0.079, z, w, 0.158, d)
@@ -85,6 +91,7 @@ export function buildAbyss(b, f, glyph) {
   // The outer edges are copied from collision, including the narrow
   // overhanging stairs that wrap the foundry and the broken causeway.
   for (const [x, z, X, Z, nx, nz] of f.edges) {
+    yield
     const n = Math.max(1, Math.ceil(Math.hypot(X - x, Z - z) / 2.8))
     for (let k = 0; k < n; k++) {
       const u = (k + 0.5) / n
@@ -120,7 +127,8 @@ export function buildAbyss(b, f, glyph) {
     }
     sphere('metal', gilt, x, y + 1.1 * r, z, 0.31, 0.59, 0.31)
   }
-  for (const [x, z] of f.columns) {
+  for (const [i, [x, z]] of f.columns.entries()) {
+    if (i % 4 === 0) yield
     const y = floor(z),
       tall = z < -120 ? 15 : 9 + f.depth * 1.7
     drum('stone', stone, x, y + tall * 0.5, z, 0.59, 0.73, tall, 10)
@@ -157,6 +165,7 @@ export function buildAbyss(b, f, glyph) {
     [-82, 12],
     [-115, 10],
   ]) {
+    yield
     const y = floor(z)
     for (const s of [-1, 1]) {
       for (let j = 0; j < 4; j++) {
@@ -182,6 +191,7 @@ export function buildAbyss(b, f, glyph) {
   // them stays dark so the profile of the pointed arches is visible.
   for (const s of [-1, 1])
     for (let i = 0; i < 20; i++) {
+      if (i % 10 === 0) yield
       const x = s * 40,
         z = 24 - i * 9,
         y = floor(z)
@@ -226,6 +236,7 @@ export function buildAbyss(b, f, glyph) {
     }
   }
   for (const a of f.points.slice(0, 3)) {
+    yield
     const x = a.x - f.cx,
       z = a.z
     medallion(x, z, 3.8, 24)
@@ -233,6 +244,7 @@ export function buildAbyss(b, f, glyph) {
   medallion(0, -138, 11.3, 48)
   // Beyond the northern stair a broken astrolabe frames the lord. Each
   // tier adds an orbital ring and more radial tracery.
+  yield
   const y = floor(-158),
     hub = y + 8.8
   box('stone', stone, 0, y + 4, -164, 61, 34, 4)
@@ -255,6 +267,7 @@ export function buildAbyss(b, f, glyph) {
       light(x, y + 3, z + 2, tint, 24, 4)
     }
   const rays = [12, 16, 24][f.depth]
+  yield
   for (let j = 0; j < rays; j++) {
     const a = (j * TAU) / rays,
       b = a + TAU / rays
@@ -286,6 +299,7 @@ export function buildAbyss(b, f, glyph) {
     }
   }
   // Flanking memorials become spiked furnaces in Embervault.
+  yield
   for (const z of [-24, -86])
     for (const s of [-1, 1]) {
       const y = floor(z)
@@ -309,19 +323,25 @@ export function buildAbyss(b, f, glyph) {
         }
       }
     }
+  yield
   const result = b.finish()
   const sea = underflow(f)
+  b.own(sea.geometry)
+  b.own(sea.material)
   const wheel = glyph(tint, 11, 0.69)
+  b.own(wheel.material)
   wheel.position.set(0, hub, -158.22)
   wheel.rotation.x = PI / 2
   result.group.add(sea, wheel)
   const signs = f.points.map(({ x, z }, j) => {
     const ring = glyph(tint, j < 3 ? 5.4 : 3.5, 0.87)
+    b.own(ring.material)
     ring.position.set(x - f.cx, floor(z) + 0.143, z)
     result.group.add(ring)
     return ring
   })
   const pulses = glyph(tint, 18, 0.4)
+  b.own(pulses.material)
   pulses.position.set(0, floor(-138) + 0.17, -138)
   result.group.add(pulses)
   result.update = (time, hero, camera, w) => {
@@ -341,19 +361,6 @@ export function buildAbyss(b, f, glyph) {
       g.material.color.setHex(j === 3 || j === 4 ? 0xffdf8f : tint)
     })
   }
-  result.dispose = () => {
-    for (const node of result.group.children) {
-      if (
-        node.isSprite ||
-        (node !== sea && node.material?.isShaderMaterial) ||
-        signs.includes(node) ||
-        node === pulses ||
-        node === wheel
-      )
-        node.material.dispose()
-      else if (node.isMesh) node.geometry.dispose()
-    }
-    sea.material.dispose()
-  }
+  result.dispose = b.dispose
   return result
 }

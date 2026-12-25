@@ -22,16 +22,32 @@ Scenario: Sudden entry
   Given a staged hall with two building steps
   When the traveller enters after one step
   Then the first step is reused and the hall completes
+
+Scenario: Turn away from the waterfall
+  Given a cavern with a partly built floor
+  When the approach is abandoned before the next task
+  Then release the incomplete floor and build one intact cavern on return
+
+Scenario: Preview a dungeon descent
+  Given a player considering the first Abyss stair
+  When the same descent is highlighted twice
+  Then preview only its landing without moving the player or spending a scroll
 ```
 
 ## Decisions
+
+[Travel preparation](../design/travel-preparation.md) preserves every vertex and the client and host action path. Use the same entry positions as the simulation for city doors, caves, stairs, hunt scrolls and exits. Stage approaching surfaces and rooms without delaying commands or approving travel. A sudden arrival may finish pending work synchronously. Retire obsolete builds and leave the visible scene intact. Waterfall previews share the visible materials and keep zero-length position and normal attributes for shader selection. Draw only the real banks. See [hall ownership](../design/hall-lifetime.md).
 
 [Implementation guide](../guide/languages.md)
 
 ## Implementation
 
+[Waterfalls](../../src/render/world/cascade.js) · [Travel targets](../../src/client/travel-preview.js) · [Cavern geometry](../../src/render/world/cavern-batch.js) · [Architecture](../../src/render/world/architecture.js)
+
 [render/slices.js](../../src/render/slices.js) · [render/realm.js](../../src/render/realm.js) · [render/terrain-cache.js](../../src/render/terrain-cache.js) · [render/world/grotto.js](../../src/render/world/grotto.js)
 
 ## Verification
+
+[500 room visits](../../tests/streaming-profile.mjs) · [Waterfall comparison](../../tests/falls-profile.mjs) · [Bank checks](../../tests/world-cover.test.js) · [Hall lifetime](../../tests/masonry-lifetime.test.js) · [Masonry batches](../../tests/masonry-slices.test.js) · [Crossing examples](../../tests/crossing-steps.js) · [Cavern comparison](../../tests/cavern-profile.mjs) · [0.34.3 evidence](../evidence/travel-0343.md)
 
 [Steps](../../tests/words-steps.js) · [streaming.test.js](../../tests/streaming.test.js) · [travel-profile.mjs](../../tests/travel-profile.mjs) · [Measurements](../evidence/words.md)

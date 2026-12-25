@@ -172,8 +172,7 @@ export function surfaceCurrent(soil, wind, age, sky, weather = { value: new T.Ve
 
 // The sheets accelerate under gravity. UVs follow elapsed drop time, not
 // metres, so the white streaks stretch progressively towards the water.
-function ribbons(group, wind, age, rand, ember) {
-  const sheets = []
+function ribbonMaterial(wind, age) {
   const mat = new T.MeshBasicMaterial({ side: T.DoubleSide, transparent: true, depthWrite: false })
   mat.forceSinglePass = true
   mat.onBeforeCompile = (s) => {
@@ -214,10 +213,16 @@ function ribbons(group, wind, age, rand, ember) {
     `,
       )
   }
-  function fall(x, w, h, near, reach, opacity) {
+  return mat
+}
+
+function* ribbons(group, mat, rand, ember) {
+  const sheets = []
+  function* fall(x, w, h, near, reach, opacity) {
+    if (sheets.length % 4 === 3) yield
     const g = new T.PlaneGeometry(1, 1, 16, 24)
     const { position, uv } = g.attributes
-    const attrs = [],
+    const attrs = new Float32Array(position.count * 4),
       seed = rand() * 50,
       flight = Math.sqrt(((h + 0.48) * 2) / 9.81)
     for (let i = 0; i < position.count; i++) {
@@ -231,9 +236,12 @@ function ribbons(group, wind, age, rand, ember) {
         h - (h + 0.54) * t * t,
         near + curve * 0.26 + t * reach + 0.1 * sin(u * 15 + t * 3),
       )
-      attrs.push(t * flight + seed, u * w + seed, opacity, seed)
+      attrs[4 * i] = t * flight + seed
+      attrs[4 * i + 1] = u * w + seed
+      attrs[4 * i + 2] = opacity
+      attrs[4 * i + 3] = seed
     }
-    g.setAttribute('flow', new T.Float32BufferAttribute(attrs, 4))
+    g.setAttribute('flow', new T.BufferAttribute(attrs, 4))
     sheets.push(g)
   }
   const h = ember ? 7.2 : 9.1
@@ -243,9 +251,9 @@ function ribbons(group, wind, age, rand, ember) {
       [1.84, 2.4, h - 0.36],
       [3.62, 0.92, 3.45],
     ]) {
-      fall(x, w, top, -0.87, 2.57, 0.96)
+      yield* fall(x, w, top, -0.87, 2.57, 0.96)
       for (let k = 0; k < 5; k++)
-        fall(
+        yield* fall(
           x + w * (k - 2) * 0.21,
           w * 0.37,
           top * (0.91 + 0.09 * rand()),
@@ -255,11 +263,11 @@ function ribbons(group, wind, age, rand, ember) {
         )
     }
     for (let j = 0; j < 7; j++)
-      fall((rand() - 0.5) * 8, rand() + 0.41, 1.5 + rand() * 1.7, 0.53, 1.63 + rand() * 0.65, 0.75)
+      yield* fall((rand() - 0.5) * 8, rand() + 0.41, 1.5 + rand() * 1.7, 0.53, 1.63 + rand() * 0.65, 0.75)
   } else {
-    fall(0, 6.35, h, -0.75, 2.1, 1)
+    yield* fall(0, 6.35, h, -0.75, 2.1, 1)
     for (let i = 0; i < 10; i++)
-      fall(
+      yield* fall(
         -2.51 + 0.55 * i,
         0.68 + rand() * 1.41,
         h - 0.19 * rand(),
@@ -269,38 +277,16 @@ function ribbons(group, wind, age, rand, ember) {
       )
     for (let i = 0; i < 12; i++) {
       const x = (i % 2 ? 1 : -1) * (2.46 + rand() * 2.2)
-      fall(x, 0.32 + rand() * 0.84, (abs(x) > 3.4 ? 0.52 : 0.94) * h, 0.05, rand() + 1.8, 0.72)
+      yield* fall(x, 0.32 + rand() * 0.84, (abs(x) > 3.4 ? 0.52 : 0.94) * h, 0.05, rand() + 1.8, 0.72)
     }
   }
+  yield
   const body = new T.Mesh(mergeGeometries(sheets), mat)
   body.renderOrder = -1
   group.add(body)
 }
 
-// The bank is non-indexed, with each rock occupying a contiguous range.
-// Keep one opaque batch and gather only transitioning triangles into a
-// single blended draw per material. Shadows still use the original bank.
-function ledgeCover(piece, parts) {
-  const source = piece.geometry
-  const count = source.attributes.position.count
-  const opacity = new T.BufferAttribute(new Uint8Array(count).fill(255), 1, true)
-  opacity.setUsage(T.DynamicDrawUsage)
-  source.setAttribute('ledgeOpacity', opacity)
-  let cursor = 0
-  const bounds = new T.Box3()
-  const ranges = parts.map(part => {
-    const box = part.boundingBox
-    bounds.union(box)
-    const range = { box, start: cursor, end: cursor + part.attributes.position.count }
-    cursor = range.end
-    return range
-  })
-  const view = new T.BufferGeometry()
-  view.attributes = source.attributes
-  const Index = count < 65536 ? Uint16Array : Uint32Array
-  const index = new T.BufferAttribute(new Index(count), 1).setUsage(T.DynamicDrawUsage)
-  view.setIndex(index)
-  const solid = piece.material
+function ledgeBlend(solid) {
   const blend = solid.clone()
   blend.transparent = true
   blend.depthWrite = false
@@ -320,6 +306,32 @@ function ledgeCover(piece, parts) {
         s.fragmentShader.replace('#include <color_fragment>', '#include <color_fragment>\ndiffuseColor.a *= reveal;')
     }
   }
+  return blend
+}
+
+// The bank is non-indexed, with each rock occupying a contiguous range.
+// Keep one opaque batch and gather only transitioning triangles into a
+// single blended draw per material. Shadows still use the original bank.
+function ledgeCover(piece, parts, blend) {
+  const source = piece.geometry
+  const count = source.attributes.position.count
+  const opacity = new T.BufferAttribute(new Uint8Array(count).fill(255), 1, true)
+  opacity.setUsage(T.DynamicDrawUsage)
+  source.setAttribute('ledgeOpacity', opacity)
+  let cursor = 0
+  const bounds = new T.Box3()
+  const ranges = parts.map(part => {
+    const box = part.boundingBox
+    bounds.union(box)
+    const range = { box, start: cursor, end: cursor + part.attributes.position.count }
+    cursor = range.end
+    return range
+  })
+  const view = new T.BufferGeometry()
+  view.attributes = source.attributes
+  const Index = count < 65536 ? Uint16Array : Uint32Array
+  const index = new T.BufferAttribute(new Index(count), 1).setUsage(T.DynamicDrawUsage)
+  view.setIndex(index)
   const fade = new T.Mesh(view, blend)
   fade.visible = false
   fade.frustumCulled = false
@@ -358,9 +370,7 @@ function ledgeCover(piece, parts) {
   }
 }
 
-// Two concentric strata of fractured basalt. A layer of smaller displaced
-// rocks breaks up the water, with heavier vegetation on the southern shelf.
-function* cliffs(group, rand, surface, ember, color) {
+function waterfallMaterials(surface, color, wind, age) {
   const rubble = new T.MeshStandardMaterial({
     map: surface('rock_wall_08'),
     normalMap: surface('rock_wall_08', true),
@@ -371,9 +381,6 @@ function* cliffs(group, rand, surface, ember, color) {
   const iron = new T.MeshStandardMaterial({ vertexColors: true, metalness: 0.63, roughness: 0.37 })
   const glow = new T.MeshBasicMaterial({ vertexColors: true })
   const leaves = new T.MeshStandardMaterial({ vertexColors: true, roughness: 0.9, side: T.DoubleSide })
-  const materialBatches = new Map()
-  const cover = []
-  const point = new T.Vector3()
   for (const mat of [rubble, iron, leaves]) {
     mat.onBeforeCompile = (s) => {
       s.uniforms.cataractTint = { value: new T.Color(color) }
@@ -392,10 +399,35 @@ function* cliffs(group, rand, surface, ember, color) {
         )
     }
   }
+  const blends = new Map()
+  for (const mat of [rubble, iron, glow, leaves]) blends.set(mat, ledgeBlend(mat))
+  return { rubble, iron, glow, leaves, blends, sheet: ribbonMaterial(wind, age), drops: sprayMaterial(wind) }
+}
+
+// Three keys programs by the presence of position and normal attributes.
+// Match the final layout using zero-length arrays. No draws or GPU buffers.
+function* prepareWaterfall(materials) {
+  const position = new T.BufferAttribute(new Float32Array(0), 3)
+  const points = new T.BufferGeometry().setAttribute('position', position)
+  const surface = new T.BufferGeometry().setAttribute('position', position)
+    .setAttribute('normal', new T.BufferAttribute(new Float32Array(0), 3))
+  for (const [solid, blend] of materials.blends) {
+    yield new T.Group().add(new T.Mesh(surface, solid), new T.Mesh(surface, blend))
+  }
+  yield new T.Group().add(new T.Mesh(surface, materials.sheet), new T.Points(points, materials.drops))
+}
+
+// Two concentric strata of fractured basalt. A layer of smaller displaced
+// rocks breaks up the water, with heavier vegetation on the southern shelf.
+function* cliffs(group, rand, materials, ember, color) {
+  const { rubble, iron, glow, leaves, blends } = materials
+  const materialBatches = new Map()
+  const cover = []
+  const point = new T.Vector3()
   function put(g, tint, material = rubble) {
     if (g.index) g = g.toNonIndexed()
-    const { position, normal, uv } = g.attributes,
-      colors = []
+    const { position, normal, uv } = g.attributes
+    const colors = new Float32Array(position.count * 3)
     const c = new T.Color(tint)
     const box = new T.Box3()
     for (let i = 0; i < position.count; i++) {
@@ -410,37 +442,59 @@ function* cliffs(group, rand, surface, ember, color) {
           ? (0.95 + 0.127 * stratum + 0.19 * h) * T.MathUtils.clamp(0.69 + y * 0.16, 0.54, 1.08)
           : 1
       const moss = material === rubble && ember && h > 0.35 ? 0.4 : 0
-      colors.push(c.r * b * (1 - moss * 0.61), c.g * b * (1 + moss * 0.22), c.b * b * (1 - moss))
+      colors[i * 3] = c.r * b * (1 - moss * 0.61)
+      colors[i * 3 + 1] = c.g * b * (1 + moss * 0.22)
+      colors[i * 3 + 2] = c.b * b * (1 - moss)
       if (material === rubble) {
         if (abs(h) > 0.67) uv.setXY(i, x / 3.3, z / 3.3)
         else uv.setXY(i, (x + 0.81 * z) / 3.3, (y + 0.24 * z + x * 0.086) / 3.8)
       }
     }
     g.boundingBox = box.translate(group.position)
-    g.setAttribute('color', new T.Float32BufferAttribute(colors, 3))
+    g.setAttribute('color', new T.BufferAttribute(colors, 3))
     if (!materialBatches.has(material)) materialBatches.set(material, [])
     materialBatches.get(material).push(g)
   }
   const basalt = ember ? 0xcebc9d : 0xc2d7ec
   const shale = ember ? 0x957468 : 0x8798ba
+  // Every slab has the same eight-sided topology. Keep one scratch
+  // cylinder, deform its rings and expand just the positions per rock.
+  // Three rounds to Float32 both before and after the Y rotation.
+  const cylinder = new T.CylinderGeometry(1, 1, 1, 8, 4)
+  const p = cylinder.attributes.position
+  const side = cylinder.index.array
+  const ring = Array.from({ length: p.count }, (_, i) => {
+    const x = p.getX(i), y = p.getY(i), z = p.getZ(i)
+    if (!x && !z) return [0, y, 0]
+    const theta = Math.atan2(x, z)
+    const angle = Math.round((theta < 0 ? theta + 2 * PI : theta) * 4 / PI) * (PI / 4)
+    return [sin(angle), y, cos(angle)]
+  })
   function rock(x, y, z, w, h, d, c = basalt) {
-    const g = new T.CylinderGeometry(0.63 + rand() * 0.32, 1, 1, 8, 4)
-    const p = g.attributes.position
-    const a = rand() * 6.28
-    g.rotateY(a)
+    const top = 0.63 + rand() * 0.32
+    const a = rand() * 6.28, ca = cos(a), sa = sin(a)
     for (let i = 0; i < p.count; i++) {
-      const X = p.getX(i),
-        Y = p.getY(i),
-        Z = p.getZ(i)
+      const [rx, Y, rz] = ring[i]
+      const radius = (0.5 - Y) * (1 - top) + top
+      const u = Math.fround(rx * radius), v = Math.fround(rz * radius)
+      const X = Math.fround(ca * u + sa * v), Z = Math.fround(ca * v - sa * u)
       const grain = 1 + 0.088 * sin(X * 12 + Y * 15 + Z * 8 + a) + 0.05 * sin(Z * 7 + Y * 9 + a)
       p.setXYZ(
         i,
-        x + w * (X * grain + 0.21 * Y * sin(a)),
+        x + w * (X * grain + 0.21 * Y * sa),
         y + h * (Y + 0.5 + 0.085 * sin(X * 2 + Z * 3 + Y * 0.64 + a)),
-        z + d * (Z * grain + 0.18 * Y * cos(a)),
+        z + d * (Z * grain + 0.18 * Y * ca),
       )
     }
-    const slab = g.toNonIndexed()
+    const positions = new Float32Array(side.length * 3)
+    for (let i = 0; i < side.length; i++) {
+      positions[3 * i] = p.getX(side[i])
+      positions[3 * i + 1] = p.getY(side[i])
+      positions[3 * i + 2] = p.getZ(side[i])
+    }
+    const slab = new T.BufferGeometry()
+    slab.setAttribute('position', new T.BufferAttribute(positions, 3))
+    slab.setAttribute('uv', new T.BufferAttribute(new Float32Array(side.length * 2), 2))
     slab.computeVertexNormals()
     put(slab, c)
   }
@@ -509,6 +563,8 @@ function* cliffs(group, rand, surface, ember, color) {
     [-6.3, 4.41, 1.86],
     [-8.3, 3.8, 1.21],
   ]
+  const fronds = ember && [-0.54, 0.54].map(a =>
+    new T.OctahedronGeometry(0.043, 0).scale(0.61, 2.8, 0.45).rotateZ(a))
   for (const [cx, y, r] of ledges) {
     rock(cx, y - 0.31, 0.11, r, 0.66, 1.21, basalt)
     rock(cx, y + 0.19, 0.12, r * 0.96, 0.24, 1.17, ember ? 0x8c9541 : 0xeeeeff)
@@ -541,7 +597,7 @@ function* cliffs(group, rand, surface, ember, color) {
       put(g, c, leaves)
       for (let j = 0; j < 6; j++) {
         const f = j / 6
-        const leaf = new T.OctahedronGeometry(0.043, 0).scale(0.61, 2.8, 0.45).rotateZ(j % 2 ? 0.54 : -0.54)
+        const leaf = fronds[j % 2].clone()
         put(
           leaf.translate(x + 0.083 * sin(y + f * 6), y + 0.21 - length * f, z + 0.17 + 0.12 * cos(x + f * 9)),
           c,
@@ -627,24 +683,13 @@ function* cliffs(group, rand, surface, ember, color) {
     const piece = new T.Mesh(mergeGeometries(parts), mat)
     piece.receiveShadow = mat !== glow
     piece.castShadow = mat === rubble
-    cover.push(ledgeCover(piece, parts))
+    cover.push(ledgeCover(piece, parts, blends.get(mat)))
     group.add(piece)
   }
   return cover
 }
 
-function spray(group, wind, rand, halo) {
-  const drops = new T.BufferGeometry(),
-    pts = [],
-    kinetics = []
-  for (let i = 0; i < 740; i++) {
-    const a = rand() * PI,
-      r = rand() * 3.92
-    pts.push(rand() * 7.91 - 3.94, -0.41, 1.41 + rand() * 0.97)
-    kinetics.push(cos(a) * r, 1.4 + rand() * 4.73, sin(a) * r, rand())
-  }
-  drops.setAttribute('position', new T.Float32BufferAttribute(pts, 3))
-  drops.setAttribute('ballistic', new T.Float32BufferAttribute(kinetics, 4))
+function sprayMaterial(wind) {
   const mat = new T.PointsMaterial({
     color: 0xefffff,
     transparent: true,
@@ -672,6 +717,21 @@ function spray(group, wind, rand, halo) {
       #include <opaque_fragment>`,
     )
   }
+  return mat
+}
+
+function spray(group, mat, rand, halo) {
+  const drops = new T.BufferGeometry(),
+    pts = [],
+    kinetics = []
+  for (let i = 0; i < 740; i++) {
+    const a = rand() * PI,
+      r = rand() * 3.92
+    pts.push(rand() * 7.91 - 3.94, -0.41, 1.41 + rand() * 0.97)
+    kinetics.push(cos(a) * r, 1.4 + rand() * 4.73, sin(a) * r, rand())
+  }
+  drops.setAttribute('position', new T.Float32BufferAttribute(pts, 3))
+  drops.setAttribute('ballistic', new T.Float32BufferAttribute(kinetics, 4))
   const spray = new T.Points(drops, mat)
   spray.renderOrder = 1
   group.add(spray)
@@ -700,15 +760,19 @@ function spray(group, wind, rand, halo) {
 
 export function cataracts(scene, surface, glyph, halo, wind, age, warm, camera) {
   const focus = new T.Vector3()
+  const kits = []
+  const kit = i => kits[i] ??= waterfallMaterials(surface, basins[i].color, wind, age)
+  let frames = 0, samples, prepared = !warm
   function* build(p, i) {
+    const materials = kit(i)
     const group = new T.Group()
     group.position.set(p.x, 0, p.z)
     const rand = stream(i === 0 ? 70105 : 21168)
-    const cover = yield* cliffs(group, rand, surface, i === 1, p.color)
+    const cover = yield* cliffs(group, rand, materials, i === 1, p.color)
     yield
-    ribbons(group, wind, age, rand, i === 1)
+    yield* ribbons(group, materials.sheet, rand, i === 1)
     yield
-    const vapour = spray(group, wind, rand, halo)
+    const vapour = spray(group, materials.drops, rand, halo)
     const seal = glyph(p.color, 3.55, 0.55)
     seal.position.set(6, 0.268, 13)
     const ring = glyph(p.color, 2.93, 1)
@@ -719,6 +783,8 @@ export function cataracts(scene, surface, glyph, halo, wind, age, warm, camera) 
     const marker = glyph(p.color, 2.68, 0.78)
     marker.position.set(8, 0.267, 2.08)
     group.add(seal, ring, mist, marker)
+    prepared = true
+    samples = undefined
     for (const sign of [-1, 1]) {
       const bloom = halo(p.color, 3.8, 0.74)
       bloom.position.set(8 + sign * 2.88, 0.75, 1.84)
@@ -739,26 +805,54 @@ export function cataracts(scene, surface, glyph, halo, wind, age, warm, camera) 
   const locations = basins.map((p, i) =>
     stagedScene(() => build(p, i), ({ group }) => warm?.(group)),
   )
+  const requests = basins.map(() => 0)
+  let approaching = -1
   const distance = (p, x, z) => (p.x - x) ** 2 + (p.z - z) ** 2
   let active
   function update(x, z, t, groundY = height(x, z)) {
     focus.set(x, groundY + 1.08, z)
-    let next
+    let next, nearby = -1
     for (const [i, p] of basins.entries()) {
       const d = distance(p, x, z)
       if (d < 53 ** 2) next = locations[i].finish()
-      else if (d < 75 ** 2) locations[i].prime()
+      else if (d < 75 ** 2 || (approaching === i && d < 81 ** 2)) {
+        nearby = i
+        locations[i].prime()
+      }
     }
+    if (approaching >= 0 && nearby !== approaching && !requests[approaching]) locations[approaching].cancel()
+    approaching = nearby
     if (active !== next) {
       active?.group.removeFromParent()
       active = next
       if (active) scene.add(active.group)
     }
     active?.update(t)
+    // Keep the first outdoor frames for the hero and visible ground.
+    // Both waterfalls use the same shader variants with different tints.
+    if (!prepared && ++frames >= 48 && frames % 6 === 0) {
+      samples ??= prepareWaterfall(kit(0))
+      const step = samples.next()
+      if (step.done) {
+        samples = undefined
+        prepared = true
+      } else warm(step.value)
+    }
   }
   update.prepare = function* (x, z) {
-    for (const [i, p] of basins.entries())
-      if (distance(p, x, z) < 53 ** 2) yield* locations[i].prepare()
+    for (const [i, p] of basins.entries()) {
+      if (distance(p, x, z) >= 53 ** 2) continue
+      requests[i]++
+      try {
+        yield* locations[i].prepare()
+      } finally {
+        if (!--requests[i] && approaching !== i) locations[i].cancel()
+      }
+    }
+  }
+  update.cancel = () => {
+    if (approaching >= 0 && !requests[approaching]) locations[approaching].cancel()
+    approaching = -1
   }
   return update
 }

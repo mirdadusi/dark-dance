@@ -3,7 +3,7 @@ import { barrel, lantern } from './village.js'
 import { doorSeal, frontage, lancet } from './city.js'
 import { storyMask } from '../../world/stories.js'
 import { windowLight, nightDome } from '../daylight.js'
-import { palace, cathedralTheme } from './palace.js'
+import { palaceSteps, cathedralTheme } from './palace.js'
 import { palaceHeight } from '../../world/palace-plan.js'
 import { finishNow } from '../slices.js'
 
@@ -236,6 +236,7 @@ function* cathedral(b, hall) {
       }
     }
     for (const z of [-16, -10, 2, 9, 16]) {
+      yield
       if (s > 0) arch(b, [-6.7, z], [6.7, z], 7.6, 7.6, 0.48)
       if (s > 0) for (const u of [-0.88, 0.88]) arch(b, [-6.7, z + u], [6.7, z + u], 7.56, 7.61, 0.12, ash)
       lantern(b, s * 5.96, 2.41, z, true)
@@ -293,7 +294,7 @@ function* cathedral(b, hall) {
     const a = (TAU * i) / 16
     box('metal', bronze, 4.24 * sin(a), 0.18, -4 + 4.24 * cos(a), 0.61, 0.019, 0.61, a + PI / 4)
   }
-  palace(b, cathedralTheme, true)
+  yield* palaceSteps(b, cathedralTheme, true)
 }
 
 // Armillary circles of varying inclination. Their frames turn independently

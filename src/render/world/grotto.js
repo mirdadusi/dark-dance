@@ -3,59 +3,14 @@ import { CAVES, caveMask, caveAt } from '../../world/caverns.js'
 import { caveWidth, caveRocks } from '../../world/cave-floor.js'
 import { stream } from '../../world/grove.js'
 import { halo, glyph, glowMap, surface as load } from '../realm.js'
-import { finishNow, stagedScene } from '../slices.js'
+import { batch } from './cavern-batch.js'
+import { stagedScene } from '../slices.js'
 import { patina } from '../patina.js'
 
 const { sin, cos, abs, PI, max, min, hypot } = Math
 const TAU = 2 * PI
 const smooth = T.MathUtils.smoothstep
 const color = (h) => new T.Color(h)
-
-// A grid can describe a wall, a fracture, a pointed crystal or a scalloped
-// mushroom cap. Batch surfaces by material to keep the halls inexpensive.
-function batch() {
-  const p = [],
-    uv = [],
-    rgb = [],
-    idx = []
-  function* rows(n, m, point) {
-    const base = p.length / 3
-    for (let j = 0; j <= m; j++) {
-      if (j && j % 6 === 0) yield
-      for (let i = 0; i <= n; i++) {
-        const [x, y, z, c, u, v, shade = 1] = point(i / n, j / m, i, j)
-        p.push(x, y, z)
-        rgb.push(c.r * shade, c.g * shade, c.b * shade)
-        uv.push(u ?? i / n, v ?? j / m)
-        if (i < n && j < m) {
-          const k = base + i + j * (n + 1)
-          idx.push(k, k + 1, k + n + 1, k + n + 1, k + 1, k + n + 2)
-        }
-      }
-    }
-  }
-  function grid(n, m, point) {
-    finishNow(rows(n, m, point))
-  }
-  function finish(group, mat) {
-    const geo = new T.BufferGeometry()
-    geo.setIndex(idx)
-    for (const [name, array, size] of [
-      ['position', p, 3],
-      ['uv', uv, 2],
-      ['color', rgb, 3],
-    ])
-      geo.setAttribute(name, new T.Float32BufferAttribute(array, size))
-    p.length = rgb.length = uv.length = idx.length = 0
-    geo.computeVertexNormals()
-    geo.computeBoundingSphere()
-    const mesh = new T.Mesh(geo, mat)
-    group.add(mesh)
-    mesh.receiveShadow = true
-    return mesh
-  }
-  return { grid, rows, finish }
-}
 
 // Clip surfaces between the orbiting lens and the player. A cone widens
 // toward the camera. The roof lifts away in the tactical perspective.
@@ -694,16 +649,16 @@ function* chamber(i, focus, clock) {
     }
   }
   yield
-  paving.finish(root, cutaway(stoneMaterial('marble_tiles', 0.61, bank, clock), focus))
+  yield* paving.finish(root, cutaway(stoneMaterial('marble_tiles', 0.61, bank, clock), focus))
   const stoneMat = () => stoneMaterial('forest_ground_04', 0.72, bank, clock)
   yield
-  rocks.finish(root, cutaway(stoneMat(), focus))
+  yield* rocks.finish(root, cutaway(stoneMat(), focus))
   yield
-  ceiling.finish(root, cutaway(stoneMat(), focus, true))
+  yield* ceiling.finish(root, cutaway(stoneMat(), focus, true))
   yield
-  floor.finish(root, cutaway(stoneMaterial('forest_ground_04', 0.57, bank, clock), focus))
+  yield* floor.finish(root, cutaway(stoneMaterial('forest_ground_04', 0.57, bank, clock), focus))
   yield
-  trim.finish(
+  yield* trim.finish(
     root,
     cutaway(
       new T.MeshStandardMaterial({
@@ -716,11 +671,11 @@ function* chamber(i, focus, clock) {
     ),
   )
   yield
-  luminous.finish(root, cutaway(new T.MeshBasicMaterial({ vertexColors: true, side: T.DoubleSide }), focus))
+  yield* luminous.finish(root, cutaway(new T.MeshBasicMaterial({ vertexColors: true, side: T.DoubleSide }), focus))
   yield
-  skylights(root, focus, clock, mist)
+  yield* skylights(root, focus, clock, mist)
   yield
-  const water = waters(root, i, clock, focus, colors)
+  const water = yield* waters(root, i, clock, focus, colors)
   yield
   const dust = spores(root, rng, mist)
   function animate(x, z, t, hero, camera) {
@@ -752,7 +707,7 @@ function* chamber(i, focus, clock) {
 
 // Ripple the reflected ceiling and the cave's mineral glow at different
 // speeds. A fall accelerates as it descends, so the strands stretch apart.
-function waters(root, i, clock, focus, { ore, mist, bank }) {
+function* waters(root, i, clock, focus, { ore, mist, bank }) {
   const water = new T.MeshBasicMaterial({ side: T.DoubleSide, transparent: true, opacity: 0.94 })
   water.onBeforeCompile = (s) => {
     Object.assign(s.uniforms, { flow: clock, cloud: { value: patina() }, shine: { value: bank } })
@@ -789,7 +744,7 @@ function waters(root, i, clock, focus, { ore, mist, bank }) {
     [8.67, 9.1, 9.6, 2.3, -PI * 0.5],
   ]) {
     for (let k = 0; k < 2; k++) {
-      falls.grid(32, 34, (u, v) => {
+      yield* falls.rows(32, 34, (u, v) => {
         const drop = v * v
         const dx = (u - 0.5) * w * (0.76 + drop * 0.26)
         const dz = 0.19 * cos(37 * u) - 0.41 * k + 0.88 * v - 0.85
@@ -841,7 +796,7 @@ function waters(root, i, clock, focus, { ore, mist, bank }) {
     `,
       )
   }
-  falls.finish(root, cutaway(mat, focus))
+  yield* falls.finish(root, cutaway(mat, focus))
   const geo = new T.BufferGeometry()
   const pts = new T.BufferAttribute(new Float32Array(spray.length * 3), 3)
   geo.setAttribute('position', pts)
@@ -902,7 +857,7 @@ export function createGrotto(scene, camera, warm) {
   const cache = CAVES.map((_, i) =>
     stagedScene(() => chamber(i, focus, clock), ({ root }) => warm?.(root)),
   )
-  let active
+  let active, nearby = -1, preview = -1
   function update(x, z, t, world, hero) {
     const i = caveAt(x)
     const next = cache[i]?.finish()
@@ -911,25 +866,43 @@ export function createGrotto(scene, camera, warm) {
       active = next
       if (active) scene.add(active.root)
     }
-    if (!active) {
-      approach(x, z)
-      return
+    // Keep an explicit map preview independent of the current location.
+    // A small margin avoids restart churn when pacing near the boundary.
+    const nextDoor = i >= 0 ? i : near(x, z, 26)
+    if (nearby !== nextDoor && nearby >= 0 && near(x, z, 32) !== nearby) {
+      if (nearby !== preview) cache[nearby].cancel()
+      nearby = -1
     }
+    if (nextDoor >= 0) {
+      nearby = nextDoor
+      if (preview === nearby) preview = -1
+      if (!active) cache[nearby].prime()
+    }
+    if (!active) return
     focus.value.set(x, 1.16, z)
     clock.value = t
     active.animate(x - CAVES[i].cx, z, t, hero, camera)
   }
-  function approach(x, z) {
-    for (const [i, c] of CAVES.entries())
-      if ((x - c.x) ** 2 + (z - c.z) ** 2 < 26 ** 2) return cache[i].prime()
+  function near(x, z, radius) {
+    return CAVES.findIndex(c => (x - c.x) ** 2 + (z - c.z) ** 2 < radius ** 2)
   }
-  update.prime = (x, z) => cache[caveAt(x)]?.prime() ?? approach(x, z)
+  update.prime = (x, z) => {
+    const i = caveAt(x)
+    const goal = i >= 0 ? i : near(x, z, 26)
+    if (preview >= 0 && preview !== goal && preview !== nearby) cache[preview].cancel()
+    preview = goal
+    return cache[goal]?.prime()
+  }
+  update.cancel = () => {
+    for (const room of cache) room.cancel()
+    preview = nearby = -1
+  }
   return update
 }
 
 // Shaft density falls to zero at either edge. A slow, wind-driven dust
 // field modulates the occlusion from cracks above the cavern roof.
-function skylights(root, focus, clock, tint) {
+function* skylights(root, focus, clock, tint) {
   const b = batch()
   for (const [x, z, r] of [
     [-2, -3, 3.1],
@@ -971,5 +944,5 @@ function skylights(root, focus, clock, tint) {
     `,
       )
   }
-  b.finish(root, cutaway(m, focus))
+  yield* b.finish(root, cutaway(m, focus))
 }
