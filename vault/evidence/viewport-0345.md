@@ -85,3 +85,13 @@ env -u WEBKIT_BIN node tests/viewport-browser.mjs
 WEBKIT_BIN="$WEBKIT_BIN" node tests/viewport-browser.mjs
 node tests/adaptive-browser.mjs "$PREVIOUS_DIST"
 ```
+
+## Live rollout
+
+[Revision 1154af8](https://github.com/mirdadusi/velthrain/commit/1154af809e512da3979e1ec96881e6667352e0ad) went live at [Relax → Velthrain](https://relax.inspaired.tech/velthrain/) on 25 December 2026 at 18:28 UTC. The hosting checkout rebuilt the bundle and passed 1,226 game tests and 31 Relax and integration tests. All 100 live files matched the local build by SHA-256. The private snapshot verified before the switch and again after startup. The saved roster, market and progress records matched.
+
+A disposable Chromium session ran the same movement test against the public site in solo mode. No account or multiplayer connection was needed. Steering with a camera pinch, 2× page zoom, renewed movement, the recovery button, rotation at 1.6×, restoration and spell casting all passed. The checked controls stayed visible throughout. This was an emulated tablet on a Mac. Physical iPad Pro Safari and Redmi Pad SE remain on the [device plan](../roadmap.md).
+
+A fresh Czech mobile context reached sign-in with 0.34.5 and the service worker active. Resource transfers measured 1,352,041 bytes on first entry and 2,463 on reload. Both ground texture sizes matched the local build. The mobile texture was cached and returned 397,502 bytes on repeat. No page exceptions or HTTP errors appeared.
+
+The service was ready on three consecutive idle checks, with zero failures, alerts or warnings. The limit stays at 200 simultaneous players. There was no live load test or capacity increase. The work used existing local tools and the confirmed hosting allowance with no additional cost. The [mobile clients](../../mobile/README.md) remain at 0.32.0. Reopen online to load 0.34.5 without reinstalling.
