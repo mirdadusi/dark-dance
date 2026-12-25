@@ -70,6 +70,12 @@ try {
     assert.ok(await page.isDisabled('#sendDiagnostics'))
     const summary = await page.innerText('#profileResults')
     assert.match(summary, locale === 'en-US' ? /Scene preparation/ : /Příprava scény/)
+    for (const label of (locale === 'en-US'
+      ? ['Frame p99', 'Camera and world', 'Characters and monsters', 'Effects and labels', 'Scene matrices', 'draw calls', 'textures']
+      : ['99. percentil', 'Kamera a svět', 'Postavy a nestvůry', 'Efekty a popisky', 'Matice scény', 'příkazy', 'textury']))
+      assert.ok(summary.includes(label), label)
+    // The existing rolling report has separate draw and triangle counts.
+    assert.ok(!/geometries|textures|transforms|resources|castsObserved/.test(activeReport))
     if (locale === 'en-US') assert.match(summary, /No GPU timings available/)
     assert.ok(await page.locator('#profileResults dd').count() >= 4)
     await page.setViewportSize({ width: 320, height: 568 })

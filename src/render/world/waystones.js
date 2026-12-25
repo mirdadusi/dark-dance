@@ -74,8 +74,8 @@ export function* waystones(scene, surface, glyph, halo, camera) {
     const fade = [pedestal, crown, gem].map(meshFade)
     guides.push({ group, seal, gem, glow, x, z, bounds, fade })
   }
-  return (x, z, t) => {
-    focus.set(x, height(x, z) + 1.08, z)
+  return (x, z, t, groundY = height(x, z)) => {
+    focus.set(x, groundY + 1.08, z)
     for (const g of guides) {
       const d = Math.hypot(g.x - x, g.z - z)
       g.group.visible = g.seal.visible = d < 42

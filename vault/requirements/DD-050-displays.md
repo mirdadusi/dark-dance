@@ -32,11 +32,22 @@ Scenario: Measure a stutter on the device
   Given a player starts the local profiler
   When a slow frame and world updates straddle a long menu visit
   Then the local breakdown excludes the menu and separates client work from scene preparation and drawing
+
+Scenario: Identify a slow frame without changing its detail
+  Given a player starts the local profiler
+  When a rare hitch interrupts a hundred intervals with the same graphics settings
+  Then distinguish the longest interval from p99 and measure each scene stage without counting a draw twice
 ```
 
 In Settings → Diagnostics, offer a one-minute sample of active gameplay. Keep it in memory, stop on request and forget it when the session ends. Show frame hitches, observed world-update gaps and their variation, and separate client, scene and submission times. GPU timing is optional. Skip unavailable samples without waiting for the GPU. Never include these measurements in the copyable or sendable report. The issue selector and one-time consent continue to apply only to that report.
 
 ## Detail overrides
+
+For 0.34.0 preserve the selected drawing buffer, character detail, scenery, lighting, shadow cadence, effects and controls. Compare the same camera and journey on both tablet Low and desktop Ultra. Reuse an [exact ground sample](../design/ground-sampling.md) within its frame. For flying wildlife reuse only a matching grid and realm timestamp, then evaluate visibility, wing motion and the current camera on each display frame.
+
+Show the worst frame interval and p99 separately. Within preparation, time the world and scenery, actors, effects and labels, and scene matrices. Count average draw calls and triangles including shadow and film passes, and peak textures and geometries. Keep these numbers local and bounded. Unsupported GPU timers must not block drawing. Never report a desktop simulation as evidence of tablet hardware performance.
+
+On a forest walk or camera turn, skip unchanged instance matrices in GPU updates. Preserve order and every visible transform at GPU precision. Changes queued while hidden must survive the next rebuild. A fade must never rescale the root position or accumulate across frames.
 
 Full character detail applies at creation to monsters and residents as well as the mage. Keep the compact automatic budgets available when the player prefers performance. Check the [monster render audit](../evidence/monster-render.md) and [frame budget](../../src/render/frame-budget.js). [Street residents](../../src/render/world/city.js) follow the same character detail preference.
 
@@ -44,11 +55,15 @@ Full character detail applies at creation to monsters and residents as well as t
 
 [How a frame reaches the screen](../guide/frame-time.md)
 
+[Exact terrain and actor heights](../design/ground-sampling.md) · [Magic Schools portraits](../design/school-portrait.md)
+
 ## Implementation
 
 [Runtime](../../src/client/mobile-runtime.js) · [Resolution policy](../../src/render/frame-budget.js) · [Scene](../../src/render/view.js) · [Local profiler](../../src/client/local-profile.js) · [GPU timer](../../src/render/gpu-profile.js) · [Diagnostics screen](../../src/client/diagnostic-ui.js)
 
 ## Verification
+
+[0.34.0 results](../evidence/rendering-0340.md) · [Cold and warm routes](../../tests/render-profile.mjs) · [Forest replay](../../tests/forest-transfer.mjs) · [Instance updates](../../tests/scenery.test.js) · [Actor placement](../../tests/ground-sampling.test.js)
 
 [Steps](../../tests/frame-steps.js) · [Measurement](../../tests/frame-profile.mjs) · [Results and limits](../evidence/steady-stride.md) · [Ultra comparison](../../tests/ultra-clarity-browser.mjs) · [Tablet tests](../../tests/graphics-preferences.test.js)
 

@@ -8,7 +8,7 @@ import { toCreasedNormals } from 'three/addons/utils/BufferGeometryUtils.js'
 import { terrainHeight as height, trail, clear } from '../../world/land.js'
 import { grove, stream, sectorSize } from '../../world/grove.js'
 import { sceneryQuality } from '../frame-budget.js'
-import { detailRanges, lightScenery } from './visibility.js'
+import { detailRanges, instanceBatch, lightScenery } from './visibility.js'
 
 const V = THREE.Vector3
 const PI2 = Math.PI * 2
@@ -741,7 +741,7 @@ export function* wildsSteps(scene, camera, surfaceMap, settings) {
     mesh.frustumCulled = false
     scene.add(mesh)
     batchIds.set(mesh, batches.length)
-    batches.push(mesh)
+    batches.push(instanceBatch(mesh))
     return mesh
   }
   const coarse = matchMedia('(pointer:coarse)').matches
@@ -959,7 +959,7 @@ export function* wildsSteps(scene, camera, surfaceMap, settings) {
     lastBoss.copy(hunt.value)
     for (const cover of blockers) cover(eye, focus.value, hunt.value)
   }
-  function update(x, z, time, boss, air) {
+  function update(x, z, time, boss, air, groundY = height(x, z)) {
     wind.gale.value = air
       ? air.intensity * ({ storm: 1, rain: 0.45, snow: 0.33, blood: 0.34 }[air.kind] || 0)
       : 0
@@ -968,7 +968,7 @@ export function* wildsSteps(scene, camera, surfaceMap, settings) {
       air?.kind === 'snow' ? air.intensity : 0,
     )
     wind.value = time
-    focus.value.set(x, height(x, z) + 1.08, z)
+    focus.value.set(x, groundY + 1.08, z)
     if (boss) {
       const reveal = 1 - THREE.MathUtils.smoothstep(Math.hypot(x - boss.x, z - boss.z), 13, 18)
       hunt.value.set(boss.x, height(boss.x, boss.z) + 1.85, boss.z, reveal)
@@ -1025,7 +1025,7 @@ export function* wildsSteps(scene, camera, surfaceMap, settings) {
     previousFov = camera?.fov
     lastAxis.copy(axis)
     lastEye.copy(eye)
-    for (const mesh of batches) mesh.count = 0
+    for (const batch of batches) batch.begin()
     for (const cell of active) {
       if (!cell.visible || !cell.props) continue
       const { ids, bounds, matrices, coverStart } = cell.props
@@ -1040,25 +1040,12 @@ export function* wildsSteps(scene, camera, surfaceMap, settings) {
           sphere.radius = bounds[base + 3]
           if (!frustum.intersectsSphere(sphere)) continue
         }
-        const mesh = batches[ids[i]]
-        if (mesh.count >= mesh.instanceMatrix.count) continue
-        const dest = mesh.instanceMatrix.array
-        const offset = mesh.count++ * 16
-        for (let j = 0; j < 16; ++j) dest[offset + j] = matrices[i * 16 + j]
-        // Shrink each decoration and its shade around a fixed root before
-        // culling. Never scale the obstacles shared with the simulation.
-        if (cover && distance > fadeCover ** 2) {
-          const scale = 1 - THREE.MathUtils.smoothstep(distance, fadeCover ** 2, reachCover ** 2)
-          for (let j = 0; j < 12; ++j) dest[offset + j] *= scale
-        }
+        const scale = cover && distance > fadeCover ** 2
+          ? 1 - THREE.MathUtils.smoothstep(distance, fadeCover ** 2, reachCover ** 2) : 1
+        batches[ids[i]].append(matrices, i * 16, scale)
       }
     }
-    for (const mesh of batches) {
-      if (!mesh.count) continue
-      mesh.instanceMatrix.clearUpdateRanges()
-      mesh.instanceMatrix.addUpdateRange(0, mesh.count * 16)
-      mesh.instanceMatrix.needsUpdate = true
-    }
+    for (const batch of batches) batch.commit()
     sightlines(eye, true)
   }
   update.prepare = function* (x, z) {

@@ -160,9 +160,9 @@ export function surfaceCurrent(soil, wind, age, sky, weather = { value: new T.Ve
     water.renderOrder = -2
     floor.add(water)
   }
-  function disturb(x, z, t) {
+  function disturb(x, z, t, groundY) {
     const previous = steps[pulse]
-    if (t - previous.z < 0.208 || Math.hypot(x - previous.x, z - previous.y) < 0.31 || height(x, z) > -0.4)
+    if (t - previous.z < 0.208 || Math.hypot(x - previous.x, z - previous.y) < 0.31 || (groundY ?? height(x, z)) > -0.4)
       return
     pulse = (pulse + 1) % steps.length
     steps[pulse].set(x, z, t)
@@ -741,8 +741,8 @@ export function cataracts(scene, surface, glyph, halo, wind, age, warm, camera) 
   )
   const distance = (p, x, z) => (p.x - x) ** 2 + (p.z - z) ** 2
   let active
-  function update(x, z, t) {
-    focus.set(x, height(x, z) + 1.08, z)
+  function update(x, z, t, groundY = height(x, z)) {
+    focus.set(x, groundY + 1.08, z)
     let next
     for (const [i, p] of basins.entries()) {
       const d = distance(p, x, z)

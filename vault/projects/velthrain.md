@@ -7,7 +7,9 @@ tags: [velthrain, sdd, bdd, tdd]
 
 # Velthrain
 
-[Release roadmap from 0.32 through 0.37](../roadmap.md) · [0.33.6 acceptance and limits](../roadmap.md#0336-acceptance-and-limits)
+[Release roadmap from 0.32 through 0.37](../roadmap.md) · [0.34.0 rendering evidence](../evidence/rendering-0340.md) · [0.33.6 acceptance and limits](../roadmap.md#0336-acceptance-and-limits)
+
+**Rendering at fixed detail · 0.34.0** connects [DD-050](../requirements/DD-050-displays.md) to [ground sampling](../design/ground-sampling.md), [frame costs](../guide/frame-time.md) and [DD-070](../requirements/DD-070-responsiveness.md) to [school portraits](../design/school-portrait.md). Reproduce the [browser profiles](../../tests/render-profile.mjs) and [forest replay](../../tests/forest-transfer.mjs). Physical Android measurements remain open.
 
 Open the repository root in VS Code. In **Vaultbench → Projects → Velthrain**, expand a requirement to follow its design, implementation and verification. Use **Connections** on a source file to trace a change back to its requirements.
 

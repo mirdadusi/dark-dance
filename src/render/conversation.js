@@ -2,8 +2,8 @@ import * as T from 'three'
 import { hueColors, spellColors, castLight } from './palette.js'
 import { prepareActor, npcEyes } from './actors/actors.js'
 import { runSlices } from './slices.js'
-import { stagePrograms, textureJobs, yieldTurn } from './loading.js'
-import { uploadVisages } from './actors/visages.js'
+import { stagePrograms, yieldTurn } from './loading.js'
+import { uploadPortrait } from './portrait-uploads.js'
 import { portraitBudget } from './frame-budget.js'
 import { reflectionProbe } from './probe.js'
 import { inspectionGeometry } from './inspection.js'
@@ -14,6 +14,16 @@ const lights = {
   studio: { key: 0xfff1de, at: [2.4, 2.83, 2.46], sky: 0xc3deff, rim: 0xa2d7ff, power: 3.03, fire: 0.24 },
   dawn: { key: 0xffc28e, at: [-3.1, 1.69, 1.94], sky: 0xb2caff, rim: 0xffdb9c, power: 3.94, fire: 0.2 },
   forge: { key: 0xff8a50, at: [2.1, -0.75, 1.45], sky: 0x7d9de8, rim: 0x8dd2ff, power: 2.94, fire: 2.38 },
+}
+
+// Changing the selected school affects dyes and insignia on the same mesh.
+// Keep an immutable description of the geometry in case the source mage
+// receives an equipment change during construction.
+function schoolRig(id, gear, reduced) {
+  if (id !== 'mage' || !gear?.school || gear.study || gear.rig || gear.framing) return
+  return [reduced, gear.appearance, !!gear.darkElf, !!gear.dwarf, gear.weapon, gear.armor,
+    gear.forged?.weapon?.[gear.weapon], gear.forged?.armor?.[gear.armor],
+    gear.eirnQuest === 6, !!gear.sunMantle, !!gear.starMantle].join(':')
 }
 
 // The conversation uses the actual character rig, with separate key and rim
@@ -50,18 +60,27 @@ export function conversation(settings = {}) {
   Object.assign(key.shadow.camera, { near: 0.2, far: 7, left: -1.55, right: 1.55, top: 1.55, bottom: -1.55 })
   key.shadow.camera.updateProjectionMatrix()
   scene.add(key, key.target, fill, edge, candle, flare)
-  let fire = 1.16, warming = false
+  let fire = 1.16, warming = false, warmed = false
   async function warmStudio() {
     // The world and portrait share decoded images, but each WebGL context
     // needs its own GPU uploads. Submit one atlas per task while the shaders
     // link. Keep tab input live and show the latest choice when ready.
+    if (warming || warmed) return
+    const gl = renderer.getContext()
+    const active = () => renderer.domElement.isConnected && !gl.isContextLost()
+    if (!active()) return
     warming = true
     try {
       await yieldTurn()
-      const uploads = textureJobs(renderer)
-      uploadVisages(uploads)
-      await Promise.all([uploads.drain({ retry: true }), renderer.compileAsync(scene, camera)])
-      await runSlices(stagePrograms(renderer), 2)
+      if (!active()) return
+      const [uploaded] = await Promise.all([uploadPortrait(renderer), renderer.compileAsync(scene, camera)])
+      if (!uploaded || !active()) return
+      await runSlices(stagePrograms(renderer), 2, active)
+      warmed = active()
+    } catch (error) {
+      // Allow the ordinary first draw to retry if preload was unavailable.
+      warmed = active()
+      console.warn('Portrait preload unavailable', error)
     } finally {
       warming = false
     }
@@ -80,12 +99,19 @@ export function conversation(settings = {}) {
     const next = portraitBudget(settings, gear?.framing, window.devicePixelRatio || 1)
     const rig = gear?.rig
     const model = [id, rig?.variant ?? rig?.abyss, !!gear?.study, next.reduced].join(':')
+    const school = schoolRig(id, gear, next.reduced)
+    if (model !== kind && school && pending?.canvas === canvas && pending.school === school) {
+      pending.gear = gear
+      pending.budget = next
+      if (pending.params) pending.params.school = gear.school
+      return
+    }
     pending = undefined
     if (model === kind) return displayActor(id, gear, next)
 
     // Paint the interactive controls first. A rapid tab switch or dismissal
     // invalidates unfinished work before it can replace the selected model.
-    const request = {}
+    const request = { canvas, school, gear, budget: next }
     pending = request
     const current = () => pending === request && canvas.isConnected
     requestAnimationFrame(() => setTimeout(async () => {
@@ -93,9 +119,10 @@ export function conversation(settings = {}) {
       try {
         if (!current()) return
         const params = id === 'mage'
-          ? { ...gear, portrait: !next.reduced, reduced: next.reduced }
+          ? { ...request.gear, portrait: !next.reduced, reduced: next.reduced }
           : { abyss: rig?.abyss, variant: rig?.variant, rank: gear?.study ? 2 : 0,
               accent: gear?.study ? true : undefined, reduced: next.reduced }
+        request.params = params
         prepared = await runSlices(prepareActor(id, params), 3, current)
         if (!prepared) return
         if (!current()) return
@@ -117,8 +144,8 @@ export function conversation(settings = {}) {
         camera.position.set(0.12, eyes, 2.53)
         camera.lookAt(0, eyes - 0.105, 0)
         scene.add(actor.root)
-        displayActor(id, gear, next)
-        if (cold) await warmStudio()
+        displayActor(id, request.gear, request.budget)
+        if (!warmed) await warmStudio()
       } catch (error) {
         // A device can refuse a second context. The school controls and
         // character actions must remain usable without the live model.
@@ -213,6 +240,7 @@ export function conversation(settings = {}) {
   }
   function update(ms) {
     if (pending || warming || !budget || !renderer.domElement.isConnected || ms - now < budget.interval - 0.5) return
+    if (!warmed) return void warmStudio()
     const dt = now ? Math.min(0.08, (ms - now) / 1000) : 1 / 30
     now = ms
     const t = ms * 0.001

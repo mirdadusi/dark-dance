@@ -444,7 +444,26 @@ export function rookPass(ix, iz, time) {
   return group
 }
 
+// A 10 Hz realm timestamp can be displayed many times. Keep only the
+// current grid's immutable flight samples. Wing motion uses the frame clock.
+export function rookFlights(pass = rookPass) {
+  let cellX, cellZ, stamp
+  const flights = []
+  return (ix, iz, time) => {
+    if (time === stamp && ix === cellX && iz === cellZ) return flights
+    cellX = ix
+    cellZ = iz
+    stamp = time
+    flights.length = 0
+    for (let x = ix - 2; x <= ix + 2; x++)
+      for (let z = iz - 2; z <= iz + 2; z++)
+        for (const f of pass(x, z, time)) flights.push(f)
+    return flights
+  }
+}
+
 export function fauna(scene, camera) {
+  const flights = rookFlights()
   const herd = new Map()
   const targets = []
   const ravens = Array.from({ length: 3 }, () => raven())
@@ -513,28 +532,25 @@ export function fauna(scene, camera) {
     const ix = Math.round((hero.x - 33) / 92),
       iz = Math.round((hero.z - 46) / 92)
     let used = 0
-    for (let a = ix - 2; a <= ix + 2; a++)
-      for (let b = iz - 2; b <= iz + 2; b++) {
-        for (const f of rookPass(a, b, world.time)) {
-          const d = hypot(hero.x - f.x, hero.z - f.z)
-          if (d >= 52) continue
-          if (used === ravens.length) {
-            const extra = raven()
-            ravens.push(extra)
-            scene.add(extra.mesh)
-          }
-          const bird = ravens[used++]
-          // Look ahead over slopes, smoothing the climb across ridgelines.
-          const dx = sin(f.yaw) * 6,
-            dz = cos(f.yaw) * 6
-          const base = height(f.x, f.z)
-          const grade = 0.25 * (height(f.x + dx, f.z + dz) + height(f.x - dx, f.z - dz)) + 0.5 * base
-          bird.mesh.position.set(f.x, max(base + 4.5, grade + f.lift), f.z)
-          bird.mesh.rotation.set(f.pitch, f.yaw, f.bank, 'YXZ')
-          bird.mesh.scale.setScalar(1 - smooth(d, 38, 52))
-          bird.mesh.visible = true
-          bird.pose(t, f.phase)
-        }
+    for (const f of flights(ix, iz, world.time)) {
+      const d = hypot(hero.x - f.x, hero.z - f.z)
+      if (d >= 52) continue
+      if (used === ravens.length) {
+        const extra = raven()
+        ravens.push(extra)
+        scene.add(extra.mesh)
       }
+      const bird = ravens[used++]
+      // Look ahead over slopes, smoothing the climb across ridgelines.
+      const dx = sin(f.yaw) * 6,
+        dz = cos(f.yaw) * 6
+      const base = height(f.x, f.z)
+      const grade = 0.25 * (height(f.x + dx, f.z + dz) + height(f.x - dx, f.z - dz)) + 0.5 * base
+      bird.mesh.position.set(f.x, max(base + 4.5, grade + f.lift), f.z)
+      bird.mesh.rotation.set(f.pitch, f.yaw, f.bank, 'YXZ')
+      bird.mesh.scale.setScalar(1 - smooth(d, 38, 52))
+      bird.mesh.visible = true
+      bird.pose(t, f.phase)
+    }
   }
 }

@@ -7,7 +7,7 @@ import { walkable, height } from '../src/world/land.js'
 import { entrance, LIMIT, WAYPOINTS, INTERIORS } from '../src/world/places.js'
 import { roomShift, migrateHero } from '../src/world/geography.js'
 import { farRoads, reaches, biome, frontierPosts } from '../src/world/frontier.js'
-import { rookPass } from '../src/render/world/fauna.js'
+import { rookPass, rookFlights } from '../src/render/world/fauna.js'
 
 const place = (p, { x, z }) => Object.assign(p, { x, z })
 const use = (w, p, slot) => step(w, { [p.id]: { action: 'vow:' + slot } })
@@ -176,4 +176,16 @@ test('a returning visitor stays outside until the current siege is resolved', ()
   const visitor = resumeHero(w, 'visitor', p)
   assert.equal(visitor.x, INTERIORS[0].x)
   assert.equal(visitor.z, INTERIORS[0].z)
+})
+test('a realm snapshot reuses its 25 rook paths and expires on a grid change or clock rewind', () => {
+  let calls = 0
+  const flights = rookFlights((...args) => { calls++; return rookPass(...args) })
+  for (const [x, z, time, total] of [[-1,-2,0,25],[-1,-2,0,25],[-1,-2,10,50],[0,-2,10,75],[0,0,10,100],[0,0,1,125]]) {
+    const actual = flights(x, z, time)
+    const expected = []
+    for (let i = x - 2; i <= x + 2; i++)
+      for (let j = z - 2; j <= z + 2; j++) expected.push(...rookPass(i, j, time))
+    assert.deepEqual(actual, expected)
+    assert.equal(calls, total)
+  }
 })

@@ -20,6 +20,7 @@ import { prepareShadows } from './shadow-programs.js'
 import { yieldTurn, textureJobs, finishUploads, stagePrograms, watchAssets } from './loading.js'
 import { prepareVisages, uploadVisages } from './actors/visages.js'
 import { present } from './presentation.js'
+import { actorDestination } from './ground-sampling.js'
 import { shadowClock, shadowSize, labelScale, lightBudget, reducedActors, compactActors, initialZoom } from './frame-budget.js'
 import { renderScale } from '../client/mobile-runtime.js'
 import { vaultSigns } from '../expeditions/vaults/vault-signs.js'
@@ -157,6 +158,7 @@ export async function createView(canvas, labels, settings) {
   // visited (hidden) city and dungeon to refresh its matrices on each draw.
   scene.matrixWorldAutoUpdate = false
   function drawWorld(sample) {
+    sample?.transforms()
     for (const root of scene.children) if (root.visible) root.updateMatrixWorld()
     renderer.info.reset()
     if (!sample) return lens.render(scene, camera)
@@ -164,7 +166,7 @@ export async function createView(canvas, labels, settings) {
     try {
       lens.render(scene, camera)
     } finally {
-      sample.endDraw()
+      sample.endDraw(renderer.info)
     }
   }
   const camera = new T.PerspectiveCamera(39, 1, 0.25, 92)
@@ -999,7 +1001,8 @@ export async function createView(canvas, labels, settings) {
     return actor
   }
 
-  function updateActor(p, me, dt, hover, clan, rival, world, network, style, staged) {
+  const actorTarget = new T.Vector3()
+  function updateActor(p, me, dt, hover, clan, rival, world, network, style, staged, groundY) {
     const { hunt, rank, look, abyss, ward, regionalBoss, regent, accent } = style
     let a = actors.get(p.id)
     if (!a) {
@@ -1039,9 +1042,7 @@ export async function createView(canvas, labels, settings) {
     const pos = !network ? p : p.id === me ? localPose ?? heroTrack :
       present(a.track ??= {}, p, world.time, dt, p.gust ? 9 : 3)
     const here = a.root.position,
-      dest = at(pos.x, pos.z)
-    if (!p.kind && interiorAt(pos.x) < 0) dest.y = Math.max(-0.73, height(pos.x, pos.z))
-    if (p.gust) dest.y += airLift(p)
+      dest = actorDestination(actorTarget, pos, p, cx, cz, groundY)
     a.shadow.visible = !p.gust
     const lift = network ? liftAt(pos.time, p, p.id === me ? heroTrack.leap : pos.leap) : liftAt(world.time, p)
     const d = Math.hypot(dest.x - here.x, dest.z - here.z)
@@ -1270,7 +1271,7 @@ export async function createView(canvas, labels, settings) {
   function openingTime(spell, start) {
     return start == null ? 0 : Math.min(castDuration(spell) * .28, Math.max(0, performance.now() - start) / 1000)
   }
-  function* assemble(world, me, dt, events, hover, network, loading = false) {
+  function* assemble(world, me, dt, events, hover, network, loading = false, sample) {
     const hero = world.players[me]
     const match = hero.duel
     if (match?.phase !== 'fight') aimedDuel = null
@@ -1292,7 +1293,8 @@ export async function createView(canvas, labels, settings) {
     const follow = (v, d) => (jumped || network ? d : T.MathUtils.damp(v, d, 21, dt))
     cx = follow(cx, pos.x)
     cz = follow(cz, pos.z)
-    const elevation = height(cx, cz) + airLift(hero)
+    const groundY = height(cx, cz)
+    const elevation = groundY + airLift(hero)
     cy = jumped ? elevation : T.MathUtils.damp(cy, elevation, 12, dt)
     if (jumped) panX = panZ = 0
     zoom = T.MathUtils.damp(zoom, targetZoom, 9, dt)
@@ -1414,7 +1416,7 @@ export async function createView(canvas, labels, settings) {
     let lamps
     for (const draw of landscapes) lamps = draw(hero, world, camera, t, dt, localName) ?? lamps
     if (loading) yield
-    terrain(cx, cz, t, world, hunt, hero, air, lamps)
+    terrain(cx, cz, t, world, hunt, hero, air, lamps, groundY)
     targetRing.visible = false
     breaches(hero, world, t, dt, (site) =>
       nameplate(site.name, ...project(at(site.x, site.z, 5.32)), site.color, 16),
@@ -1457,6 +1459,7 @@ export async function createView(canvas, labels, settings) {
       nameplate(point.name, ...project(at(point.x, point.z, 1.55)), floor.color, 16)
     }
     if (loading) yield
+    sample?.actors()
     for (const a of actors.values()) a.seen = false
     const near = (p) => hypot(p.x - cx, p.z - cz) < 27
     approaching.begin()
@@ -1476,7 +1479,7 @@ export async function createView(canvas, labels, settings) {
           staged = loading ? yield* build() : approaching.prepare(p.id, build, urgent)
           if (!staged) continue
         }
-        updateActor(p, me, dt, hover, world.clans[p.clan], rival, world, network, style, staged)
+        updateActor(p, me, dt, hover, world.clans[p.clan], rival, world, network, style, staged, groundY)
         if (loading) yield
       }
     }
@@ -1498,6 +1501,7 @@ export async function createView(canvas, labels, settings) {
         actors.delete(id)
       }
     }
+    sample?.effects()
     for (const m of [shots, loot]) for (const obj of m.values()) obj.visible = false
     let j = 0
     for (const l of sparks) l.intensity = 0
@@ -1627,7 +1631,7 @@ export async function createView(canvas, labels, settings) {
   function render(world, me, dt, events, hover, network = false, pose, preview, sample) {
     localPose = pose
     localCast = preview
-    finishNow(assemble(world, me, dt, events, hover, network))
+    finishNow(assemble(world, me, dt, events, hover, network, false, sample))
     localPose = localCast = undefined
     drawWorld(sample)
   }

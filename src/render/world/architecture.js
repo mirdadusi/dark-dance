@@ -1056,11 +1056,11 @@ export function createArchitecture(scene, surface, halo, glyph, camera, warm, se
       : zone === -1 && (p.x - x) ** 2 + (p.z - z) ** 2 < radiusOf(p) ** 2
   }
   let started = false
-  function update(x, z, t, world, hero) {
+  function update(x, z, t, world, hero, groundY = height(x, z)) {
     started = true
     let upcoming, distance = 18, arrived = false
     const lamps = []
-    focus.value.set(x, height(x, z) + 1.08, z)
+    focus.value.set(x, groundY + 1.08, z)
     const zone = interiorAt(x)
     inHouse.value = Number(zone >= INTERIORS.length || (zone >= 0 && zone < 2))
     const frustum = view()

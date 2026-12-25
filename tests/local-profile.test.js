@@ -46,6 +46,38 @@ test('GPU timer reuses one query, polls sparingly and never reads unavailable or
   assert.equal(calls.at(-1), 'delete')
 })
 
+test('the profiler snapshots live renderer counters, preserves overflow peaks and resets without tracking resources', () => {
+  let t = 0
+  const p = localProfile(() => t)
+  const info = { render: { calls: 10, triangles: 900 }, memory: { geometries: 300, textures: 10 } }
+  function draw() {
+    const sample = p.frame(t, t)
+    sample.scene()
+    sample.actors()
+    sample.effects()
+    sample.transforms()
+    sample.beginDraw(null)
+    sample.endDraw(info)
+    sample.finish(t)
+  }
+  p.start()
+  draw()
+  t = 2400
+  info.render.calls = 12
+  info.render.triangles = 700
+  info.memory.geometries = 275
+  info.memory.textures = 15
+  draw()
+  info.memory.textures = 400
+  assert.equal(p.read().frame.max, 2400)
+  assert.equal(p.read().frame.p99, '≥1023')
+  assert.deepEqual(p.read().resources, { calls: 11, triangles: 800, geometries: 300, textures: 15 })
+  p.start()
+  assert.equal(p.read().resources, null)
+  assert.equal(p.read().actors, null)
+  p.reset()
+})
+
 test('A restricted timer or lost context leaves the local CPU breakdown usable', () => {
   for (const gl of [null, { getExtension() { throw new Error('restricted') } },
     { ...context().gl, isContextLost: () => true }]) {

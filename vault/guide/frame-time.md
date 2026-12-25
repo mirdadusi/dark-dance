@@ -37,6 +37,12 @@ node tests/cache-browser.mjs
 
 [The profiler](../../tests/frame-profile.mjs) runs an isolated loopback server and signs in one disposable account. It observes game WebGL draws from the browser, including shadow and post-processing passes. It records wall time to the HUD, arrival, standing, moving and casting, then a straight walk. Each three-number array gives the median, 95th percentile and maximum. The foliage cutaway uniform follows the mage. Changes in its horizontal coordinates divided by time give an independent speed estimate. Read the straight segment for that comparison. On turning frames the HUD and the camera can be sampled at different points in an animation callback. A scene without that shader can omit speed observations. Instrumentation has a cost. Treat these numbers as comparative measurements, never universal frame limits. [Review the data](../evidence/steady-stride.md).
 
+## Compare the same browser route
+
+Build once. Run `npm run profile:render -- redmi baseline` and `npm run profile:render -- mac baseline` in sequence. The [harness](../../tests/render-profile.mjs) runs on loopback. It measures entry from the same world twice with HTTP caching enabled. It then samples standing, walking, combat and eight menu interactions separately. Change the label on each repeat. Use `compact` to force the earlier 658 × 395 tablet buffer. Keep the matching high-detail reference. The three profiles use the computer's actual processor and GPU.
+
+For a separate JavaScript allocation experiment, prefix the command with `VELTHRAIN_SAMPLE_ALLOCATIONS=1`. Chromium samples allocations at a nominal 32 KiB interval. The summary retains the sample count and estimated allocation size, including objects already collected. Stack frames are discarded. Keep this extra overhead out of the ordinary timing comparison. The [measurement notes](../evidence/rendering-0340.md) explain the scope and limits.
+
 ## Measure one minute on a tablet
 
 [DD-050](../requirements/DD-050-displays.md) adds an optional test in **Settings → Game diagnostics → Local performance test**. In Czech, open **Nastavení → Diagnostika hry → Měření výkonu na zařízení**. You must already be in the world. The result stays in memory. It is excluded from both **Copy report** and **Send to developer**. Leaving the session, rejoining or starting another test clears it. Collect the numbers before doing any of those.
@@ -45,18 +51,24 @@ node tests/cache-browser.mjs
 2. Select **Start measuring** and resume play. Stand still for ten seconds. Orbit past trees and nearby stonework for fifteen seconds. Walk toward the village for twenty seconds. Spend the final fifteen seconds casting and turning back toward the starting point. The interval counter excludes menus and time in the background. Opening a menu interrupts both frame and world-update intervals.
 3. Return to the test. It stops automatically after 60 seconds of active frame intervals. Choose **Stop measuring** to finish earlier. Record the values or crop a screenshot to this section alone. Compare a first traversal with a warm repeat, then repeat with just one change, such as a lower fixed resolution. Compare solo with online at the same spot if the screen looks smooth but movement jumps.
 
-Each row shows the mean and the 95th percentile in milliseconds. One slow frame can fall outside the percentile, so check the separate counts of intervals at least 50 and 250 ms. A 250 ms hitch contributes to both counts. For 30 fps the frame budget is about 33.3 ms.
+Each row shows the mean and the 95th percentile in milliseconds. The summary also gives the 99th percentile and the longest interval. A 250 ms hitch contributes to the 50 and 250 ms counts. For 30 fps the frame budget is about 33.3 ms. Under Scene preparation, read the four indented rows as parts of the same total. Adding their p95 values would combine different frames.
 
 | Row | What is measured | Next check |
 | --- | --- | --- |
 | Frame interval | Time between active animation callbacks | Compare repeat runs and the two hitch counts. Browser scheduling and display refresh affect this interval. |
 | Game logic and HUD | Controls, solo simulation or online movement prediction, event handling and the HUD inside the client loop | Compare solo and online, then idle and casting. Server simulation and asynchronous packet handling occur outside this span. |
 | Scene preparation | Actor and terrain updates, animation and scene matrices before drawing | Rotate in place, enter a crowded street and revisit it. Look for large changes during first use. |
+| ↳ Camera and world | Camera, sky, weather, wildlife, scenery, residents and world markers | Compare the first turn and the same turn after streaming finishes. |
+| ↳ Characters and monsters | Nearby player and enemy models, animation, gear, warnings and removal | Compare appearance of the first opponent with a second encounter. |
+| ↳ Effects and labels | Projectiles, drops, impact effects, numbers, dust and shadow scheduling | Compare a quiet scene with spell combinations. |
+| ↳ Scene matrices | Updating visible roots and their descendants before drawing | Compare the same viewpoint after a visit to a large interior. |
 | WebGL submission | Time spent inside the render call, including driver waits, shadow and film passes | Compare draw counts in Settings and try a lower scenery tier. A driver wait can reflect earlier GPU work. |
 | GPU | A subset of draw submissions with valid hardware timer results | Lower resolution first. GPU work can overlap CPU work, so adding this time to the other rows would double count some work. |
 | World update gap | Elapsed time between consecutive state messages as observed on the client | Compare with frame hitches. The average absolute change between adjacent gaps measures jitter. Server pacing, the link and a busy browser can all change this value. It is not a round-trip measurement. |
 
-The [client sampler](../../src/client/local-profile.js) allocates six fixed histograms totalling 46,176 bytes on demand. It keeps totals and counts, without recording individual events. Percentiles use tenths below 100 ms and whole milliseconds above, with an overflow bucket at 1,023 ms. The [GPU timer](../../src/render/gpu-profile.js) allows a single WebGL2 elapsed-time query in flight, checks readiness on a later frame and polls a busy query at most every 125 ms. Disjoint or unavailable results are skipped. A missing GPU row means no valid sample was available. Sampling can itself add overhead. Repeat with the test off when investigating a borderline case.
+The [client sampler](../../src/client/local-profile.js) allocates ten fixed histograms totalling 76,960 bytes on demand. It keeps totals and counts, without recording individual events. Percentiles use tenths below 100 ms and whole milliseconds above, with an overflow bucket at 1,023 ms. The maximum retains longer intervals. The [GPU timer](../../src/render/gpu-profile.js) allows a single WebGL2 elapsed-time query in flight, checks readiness on a later frame and polls a busy query at most every 125 ms. Disjoint or unavailable results are skipped. A missing GPU row means no valid sample was available. Sampling can itself add overhead. Repeat with the test off when investigating a borderline case.
+
+The counters below the table use the renderer's existing totals across shadow, world and film passes. Draw calls and triangles are means per submitted frame. Texture and geometry counts are independent peaks. They cannot establish GPU memory usage. No additional readback or diagnostic upload is needed.
 
 ### Optional Android host check
 
@@ -76,6 +88,12 @@ Keep the file private and remove it after analysis. The rows cover recent Androi
 Run `node --test tests/local-profile.test.js`, `node --test --test-name-pattern=DD-050 tests/behaviour.test.js` and `node tests/local-profile-browser.mjs`. The [browser check](../../tests/local-profile-browser.mjs) serves the game locally through Vite. It plays solo, intercepts report availability and rejects any POST. It checks the report preview before and after toggling the test, verifies consent stays off and rotates the viewport to 320 px wide.
 
 During a 1.7 s Chromium walk at 1097 × 659 the English run with the timer disabled captured 104 intervals, a 16.7 ms frame p95 and the unavailable GPU message. The Czech run captured 103 intervals and five valid GPU samples averaging 2.7 ms. Neither issued a POST. This exercises the screen and sampling paths. A physical Redmi run and host capture remain separate measurements.
+
+## Reuse work without reducing detail
+
+The [ground calculation](../design/ground-sampling.md) reuses the camera target's exact elevation inside one frame. The [rook flight cache](../../src/render/world/fauna.js) holds only one realm timestamp and grid centre. Rewinds and sector changes rebuild all 25 cells. The camera, range check, wing movement and weather still update per frame.
+
+The [forest writer](../../src/render/world/visibility.js) compares the new matrix to the current Float32 values, including the distance fade on its first three columns. The final column keeps the root fixed. Changing the visible count alone needs no new matrix bytes. If two rebuilds happen before a draw, retain one range covering all pending changes. Rebuilding an empty view must never discard those pending bytes. Run `node tests/forest-transfer.mjs` to check the simulated GPU against every visible transform. The [school portrait](../design/school-portrait.md) uses a separate context and its own upload queue.
 
 ## Locate the wait
 

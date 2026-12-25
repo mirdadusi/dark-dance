@@ -7,6 +7,34 @@ import { present } from '../src/render/presentation.js'
 import { adaptiveBuffer, shadowClock } from '../src/render/frame-budget.js'
 import { adaptiveGraphics, renderScale } from '../src/client/mobile-runtime.js'
 export const frameSteps = {
+  'a rare hitch interrupts a hundred intervals with the same graphics settings'(c) {
+    let t = 0
+    for (let i = 0; i <= 100; i++) {
+      if (i) t += i === 55 ? 315 : 16
+      const sample = c.profile.frame(t, t)
+      c.clock = t + 1
+      sample.scene()
+      c.clock += 2
+      sample.actors()
+      c.clock += 3
+      sample.effects()
+      c.clock += 1
+      sample.transforms()
+      c.clock += 2
+      sample.beginDraw(null)
+      c.clock += 4
+      sample.endDraw({ render: { calls: 120, triangles: 360000 }, memory: { textures: 35, geometries: 82 } })
+      sample.finish(c.clock + 1)
+    }
+  },
+  'distinguish the longest interval from p99 and measure each scene stage without counting a draw twice'(c) {
+    const p = c.profile.read()
+    assert.deepEqual([p.frame.count, p.frame.p99, p.frame.max, p.hitches250], [100, 16, 315, 1])
+    assert.deepEqual([p.world.mean, p.actors.mean, p.effects.mean, p.transforms.mean], [2, 3, 1, 2])
+    assert.deepEqual([p.client.mean, p.scene.mean, p.draw.mean], [2, 8, 4])
+    assert.deepEqual(p.resources, { calls: 120, triangles: 360000, textures: 35, geometries: 82 })
+    assert.equal(p.gpu, null)
+  },
   'a player starts the local profiler'(c) {
     c.profile = localProfile(() => c.clock)
     c.profile.start()

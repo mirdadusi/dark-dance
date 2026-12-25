@@ -10,7 +10,7 @@ import { createArchitecture } from './world/architecture.js'
 import { terrainData, terrainIndices } from './terrain-data.js'
 import { prepareOnDevice } from '../client/world-jobs.js'
 import { cataracts, surfaceCurrent } from './world/cascade.js'
-import { WAYPOINTS, VILLAGES, interiorAt } from '../world/places.js'
+import { WAYPOINTS, VILLAGES, LIMIT, interiorAt } from '../world/places.js'
 import { terrainCache } from './terrain-cache.js'
 import { finishNow, runSlices } from './slices.js'
 import { waystones } from './world/waystones.js'
@@ -293,7 +293,7 @@ function* landscape(scene, sky, warm, settings, camera) {
   }, WAYPOINTS.slice(0, 1 + VILLAGES.length), prepareOnDevice)
   const flowing = surfaceCurrent(soil, wind, age, sky, weather)
   const falls = cataracts(scene, surface, glyph, halo, wind, age, warm, camera)
-  function update(x, z, t, air) {
+  function update(x, z, t, air, groundY) {
     weather.value.set(
       air.kind === 'storm' ? air.intensity : air.kind === 'rain' ? 0.86 * air.intensity : 0,
       air.kind === 'snow' ? air.intensity : 0,
@@ -302,10 +302,10 @@ function* landscape(scene, sky, warm, settings, camera) {
     movePatch(x, z)
     const quality = sceneryQuality(settings)
     for (const [floor, select] of tiles) if (floor.visible) select(quality)
-    guide(x, z, t)
+    guide(x, z, t, groundY)
     wind.value = t
-    falls(x, z, t)
-    flowing.disturb(x, z, t)
+    falls(x, z, t, groundY)
+    flowing.disturb(x, z, t, groundY)
   }
   update.prefetch = movePatch.prefetch
   update.prepare = function* (x, z) {
@@ -661,9 +661,9 @@ function* ruins(scene, settings, camera) {
   )
   motes.frustumCulled = false
   scene.add(motes)
-  function update(x, z, t, world, lamps, frustum) {
+  function update(x, z, t, world, lamps, frustum, groundY) {
     fireTime(t)
-    focus.set(x, height(x, z) + 1.08, z)
+    focus.set(x, groundY + 1.08, z)
     const dist = (o) => (o.x - x) ** 2 + (o.z - z) ** 2
     const reduced = lightScenery(settings)
     for (const o of locations) {
@@ -751,16 +751,17 @@ function* realmSteps(scene, camera, sky, warm, settings) {
   yield
   const buildings = createArchitecture(scene, surface, halo, glyph, camera, warm, settings)
   let started = false
-  function update(x, z, t, world, hunt, hero, air, coastLamps) {
+  function update(x, z, t, world, hunt, hero, air, coastLamps, groundY = height(x, z)) {
     started = true
     const frustum = view()
     outdoors.visible = interiorAt(x) === -1
     if (outdoors.visible) {
-      land(x, z, t, air)
-      forest(x, z, t, hunt, air)
+      land(x, z, t, air, groundY)
+      // The forest samples mainland terrain even between distant room ranges.
+      forest(x, z, t, hunt, air, x <= LIMIT ? groundY : undefined)
     }
-    const lamps = buildings(x, z, t, world, hero)
-    fort(x, z, t, world, coastLamps ?? lamps, frustum)
+    const lamps = buildings(x, z, t, world, hero, groundY)
+    fort(x, z, t, world, coastLamps ?? lamps, frustum, groundY)
   }
   function* arrival(x, z) {
     if (started) return

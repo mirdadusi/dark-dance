@@ -105,6 +105,7 @@ function showProfile(find, profile) {
       seconds: number(p.elapsedMs / 1000), count: p.frame.count,
       slow: p.hitches50, stalls: p.hitches250,
     }))
+    line(t('diagnostic.profileTail', { p99: number(p.frame.p99), max: number(p.frame.max) }))
     line(t('diagnostic.profileLegend'))
     const table = document.createElement('dl')
     const row = (key, stats) => {
@@ -116,10 +117,21 @@ function showProfile(find, profile) {
     row('diagnostic.profileFrame', p.frame)
     row('diagnostic.profileClient', p.client)
     row('diagnostic.profileScene', p.scene)
+    if (p.world) {
+      row('diagnostic.profileWorld', p.world)
+      row('diagnostic.profileActors', p.actors)
+      row('diagnostic.profileEffects', p.effects)
+      row('diagnostic.profileTransforms', p.transforms)
+    }
     row('diagnostic.profileDraw', p.draw)
     if (p.gpu) row('diagnostic.profileGpu', p.gpu)
     if (p.updates) row('diagnostic.profileUpdates', p.updates)
     results.append(table)
+    if (p.resources) {
+      const { calls, triangles, textures, geometries } = p.resources
+      line(t('diagnostic.profileDraws', { calls: number(calls), triangles: number(triangles) }))
+      line(t('diagnostic.profileResources', { textures: number(textures), geometries: number(geometries) }))
+    }
     if (!p.gpu) line(t('diagnostic.profileNoGpu'))
     if (p.jitterMs !== null) line(t('diagnostic.profileJitter', { ms: number(p.jitterMs) }))
   }

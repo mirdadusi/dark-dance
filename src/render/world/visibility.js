@@ -5,6 +5,48 @@ export function lightScenery(settings) {
   return sceneryQuality(settings) <= 0.75
 }
 
+// Each sector contains Float32 transforms. Rebuilding the visible list is
+// independent of uploading it. Keep the existing order for cover and shadows.
+export function instanceBatch(mesh) {
+  const attribute = mesh.instanceMatrix
+  const out = attribute.array
+  let first, end
+  function begin() {
+    mesh.count = end = 0
+    first = out.length
+  }
+  function append(source, offset, scale = 1) {
+    if (mesh.count === attribute.count) return
+    const base = mesh.count++ * 16
+    // Compare at the exact precision stored in the GPU buffer. Fading
+    // changes only the basis vectors, never the translation in column four.
+    const scaled = scale === 1 ? 0 : 12
+    let j = 0
+    for (; j < scaled; j++) if (!Object.is(out[base + j], Math.fround(source[offset + j] * scale))) break
+    if (j === scaled) {
+      for (; j < 16; j++) if (!Object.is(out[base + j], source[offset + j])) break
+    }
+    if (j === 16) return
+    for (; j < scaled; j++) out[base + j] = source[offset + j] * scale
+    for (; j < 16; j++) out[base + j] = source[offset + j]
+    first = Math.min(first, base)
+    end = base + 16
+  }
+  function commit() {
+    if (!end) return
+    // A hidden batch may still have an earlier transfer waiting. Three
+    // clears these ranges after uploading. Keep one bounded interval.
+    for (const range of attribute.updateRanges) {
+      first = Math.min(first, range.start)
+      end = Math.max(end, range.start + range.count)
+    }
+    attribute.clearUpdateRanges()
+    attribute.addUpdateRange(first, end - first)
+    attribute.needsUpdate = true
+  }
+  return { begin, append, commit }
+}
+
 // Keep alternate topologies in the same index buffer. A live detail
 // change only moves the draw range, without rebaking or uploading vertices.
 export function detailRanges(geometry, low, light) {

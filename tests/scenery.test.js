@@ -2,8 +2,49 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import * as T from 'three'
 import { createWilds } from '../src/render/world/wilds.js'
-import { sceneryFrustum, stageVisibility } from '../src/render/world/visibility.js'
+import { instanceBatch, sceneryFrustum, stageVisibility } from '../src/render/world/visibility.js'
 import { finishNow } from '../src/render/slices.js'
+
+test('forest transfers preserve exact visible transforms and pending ranges across turns, fading and empty frames', () => {
+  const mesh = new T.InstancedMesh(new T.BoxGeometry(), new T.MeshBasicMaterial(), 12)
+  const batch = instanceBatch(mesh)
+  const attribute = mesh.instanceMatrix
+  const gpu = attribute.array.slice()
+  const input = Float32Array.from(gpu, (x, i) => x + i / 13)
+  function stage(count, scale = 1) {
+    batch.begin()
+    for (let i = 0; i < count; i++) batch.append(input, i * 16, scale)
+    batch.commit()
+    assert.equal(mesh.count, count)
+  }
+  function draw(scale = 1) {
+    for (const { start, count } of attribute.updateRanges)
+      gpu.set(attribute.array.subarray(start, start + count), start)
+    attribute.clearUpdateRanges()
+    assert.deepEqual(gpu.slice(0, mesh.count * 16),
+      input.slice(0, mesh.count * 16).map((x, i) => i % 16 < 12 ? x * scale : x))
+  }
+  stage(12)
+  draw()
+  const version = attribute.version
+  stage(12)
+  stage(4)
+  assert.equal(attribute.version, version)
+  input[3 * 16 + 12] += 1
+  stage(4)
+  assert.deepEqual(attribute.updateRanges, [{ start: 48, count: 16 }])
+  stage(0)
+  input[8 * 16 + 5] -= .1
+  stage(12)
+  assert.deepEqual(attribute.updateRanges, [{ start: 48, count: 96 }])
+  draw()
+  stage(12, .48)
+  draw(.48)
+  stage(12, .48)
+  assert.equal(attribute.updateRanges.length, 0)
+  stage(12)
+  draw()
+})
 
 test('A turn restores hidden masonry and a live shadow override restores all casters', () => {
   const camera = new T.PerspectiveCamera(54, 1.6, 0.1, 60)

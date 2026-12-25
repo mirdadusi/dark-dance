@@ -1,10 +1,16 @@
-# Velthrain · Realm reliability
+# Velthrain · Rendering and responsiveness
 
 Velthrain is a dark fantasy action RPG for the browser, Android and iOS. Explore the Vale as a mage, learn one of six schools of magic and defend the cities when the blood moon rises. Play solo, invite a private party or meet other players in one persistent world.
 
 **[Play online](https://relax.inspaired.tech/velthrain/)** · [Download version 0.31.0](https://github.com/mirdadusi/velthrain/releases/tag/v0.31.0) · [Privacy policy](https://relax.inspaired.tech/velthrain/privacy.html) · [Controls](#controls) · [Hosting](#host-online) · [Licenses and credits](#licenses-and-credits)
 
-## Saving in a busy Vale · 0.33.6 candidate
+## Smooth movement and school previews · 0.34.0
+
+The renderer reuses terrain heights, bird paths and unchanged forest transforms while keeping your chosen image quality. Changing schools during the first portrait load can reuse the same mage. The game spaces full-resolution face uploads across frames so you can keep using the controls.
+
+Open **Settings → Game diagnostics → Local performance test** in the world. Start measuring, return to play and revisit the panel after the slow section. Check the longest frame and compare time spent on the world, actors, effects and drawing. The additional measurements stay on your device. See the [Redmi and MacBook procedure](vault/guide/frame-time.md#measure-one-minute-on-a-tablet) and [browser measurements](vault/evidence/rendering-0340.md).
+
+## Saving in a busy Vale · 0.33.6
 
 The public world can keep simulating for up to four more steps while a reward is being saved. If several players are online and one file is unusually slow, the server can write the same captured data to a second file. Only one can replace the last save. If storage remains unavailable, the room pauses and retries before showing the reward. A movement update or a brief animation alone does not confirm a purchase.
 
