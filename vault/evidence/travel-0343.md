@@ -108,6 +108,14 @@ All 28 selected browser scripts passed. The selection covered atlas controls, lo
 
 The [lower-floor journey](../../tests/underking-browser.mjs) completed the Vesper battle, rewards, stairs and reload. The [river journeys](../../tests/echoes-browser.mjs) passed both quest hand-ins, cavern crossings and reloads. [Long roads](../../tests/long-roads-browser.mjs) covered the Cathedral, a castle, underground combat and four regions.
 
+## Live rollout
+
+The [0.34.3 source revision](https://github.com/mirdadusi/velthrain/commit/947dea21795451ac775b8798e755effb31814eb4) went live at [Relax → Velthrain](https://relax.inspaired.tech/velthrain/) on 25 December 2026 at 17:05 UTC. The hosting checkout rebuilt the same entry point, passed 1,190 game tests and 31 integration tests, and switched on an idle realm. All 100 files in the live web bundle matched the local build by SHA-256. The private snapshot verified before and after the switch. Roster, market and progress records matched. Keep the previous runtime and its private snapshot available for rollback under the hosting retention policy.
+
+All three post-deployment checks were ready with zero failures, no alarms, no warnings and a 200-player limit. They sampled an idle host. No production load test or capacity increase was performed. The Relax menu linked to the game. A fresh Czech mobile browser session reached sign-in and reloaded 0.34.3 with the expected bundle, service worker and no HTTP failures or page exceptions. Both ground texture sizes matched the local files, and the worker cached and served the 397,502-byte mobile texture on repeat.
+
+The release used local hardware and the confirmed included hosting allowance. No paid services, additional storage plans or CI runs were requested. Close and reopen the [installed client](../../mobile/README.md) online to receive the hosted game. The native wrappers remain at 0.32.0. There is no new store binary in this rollout.
+
 ## Reproduce
 
 Use the installed dependencies and a separate 0.34.2 checkout with a matching production build at `$REFERENCE`. Run serially with an otherwise idle GPU. Keep reports local.
