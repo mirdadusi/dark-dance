@@ -4,6 +4,7 @@ import { readFileSync, readdirSync } from 'node:fs'
 
 // Each original and prefiltered variant has its own stable cache key.
 const art = new URL('./public/assets/', import.meta.url)
+const { version } = JSON.parse(readFileSync(new URL('./package.json', import.meta.url), 'utf8'))
 const revisions = Object.fromEntries(
   readdirSync(art)
     .filter((name) => name.endsWith('_1k.jpg') || name.endsWith('_512.webp'))
@@ -18,7 +19,7 @@ const revisions = Object.fromEntries(
 export default defineConfig({
   // The identical build serves both the local root and a reverse-proxied subdirectory.
   base: './',
-  define: { __TILE_REVISIONS__: JSON.stringify(revisions) },
+  define: { __TILE_REVISIONS__: JSON.stringify(revisions), __GAME_VERSION__: JSON.stringify(version) },
   // The Three.js runtime only loads after entering the world.
   build: {
     // Keep the large stable renderer in a cacheable chunk across world updates.

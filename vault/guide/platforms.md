@@ -137,6 +137,8 @@ The title change to Velthrain retains the `dd.*` browser keys and the server's `
 
 The only query accepted for caching is `?tile=<SHA-256 in base64url>` on a signed-off terrain filename. The server verifies the content digest before sending `X-Velthrain-Asset: texture`. The [worker test](../../tests/cache-browser.mjs) exercises both 1K JPEGs and mobile 512 × 512 WebPs behind the proxy. Its separate tile cache keeps up to 16 entries. The two tiers share seven files and have 23 possible files in total, so switching tiers across launches can evict older entries. Accounts, game state, invitations, other queries and mutable artwork stay outside both caches.
 
+The [Vite build](../../vite.config.js) injects the game version into [version diagnostics](../../src/client/mobile-runtime.js). Node reads the manifest directly. Keeping developer scripts out of the web bundle prevents a test command from changing the camera chunk and every chunk importing it. Run the [startup check](../../tests/mobile-startup-browser.mjs) on the final build and compare its files with the deployment copy.
+
 When a release looks stale, compare the running `/health` version with [package.json](../../package.json). Inspect HTML asset names and the first missing response. The production server marks the root page, manifest, worker and mutable artwork `no-cache` with weak content validators. Fingerprinted bundles can stay immutable on a direct host. New builds use new names. Close existing tabs to let a waiting worker activate. A release must include the newly built `dist` directory.
 
 ## 5. Follow the native loading screens

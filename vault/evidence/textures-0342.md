@@ -11,7 +11,7 @@ On 25 December 2026 UTC, the [mobile path](../design/texture-delivery.md) reduce
 
 ## What was measured
 
-Compare 0.34.1 (`5e80a37`, bundle `DTHq_FMD`) with 0.34.2 (`DQGypTwf`) on an Apple M2 Pro MacBook using Chromium 159.0.8154.113 and ANGLE Metal. The Android profile uses a touch viewport, device scale and rendering settings. It cannot reproduce the Redmi Pad SE's GPU, WebView, available memory or heat. No production players or tester reports were part of the comparisons.
+Compare 0.34.1 (`5e80a37`, bundle `DTHq_FMD`) with the final 0.34.2 build (`ojwXY2b0`) on an Apple M2 Pro MacBook using Chromium 159.0.8154.113 and ANGLE Metal. The Android profile uses a touch viewport, device scale and rendering settings. It cannot reproduce the Redmi Pad SE's GPU, WebView, available memory or heat. No production players or tester reports were part of the comparisons.
 
 The [allocation observer](../../tests/asset-budget-browser.mjs) followed four street views and three Sanctuary views with six companions, including a turn away from an attack. Each revision ran its own Vite server and its own asset revisions. The test stops on budget violations or increases over the reference. All values below are bytes. Art counts encoded image bodies, excluding transport headers.
 
@@ -27,7 +27,7 @@ The probe observes WebGL allocations and explicit deletions on the world canvas.
 ## Image checks and fallback
 
 * The [eight Low variants](../../tools/mobile-tiles.mjs) reduced 7,295,665 bytes to 3,213,550. A local sequential in-memory decode and filter pass took 179.4 ms for the JPEGs and 54.8 ms to decode the WebPs. These times include data URL overhead and exclude network, pixel readback and GPU rendering. The work overlaps other jobs in play. All 2,097,152 RGBA pixels read back identically. Other decoders can differ.
-* Both routes still loaded 18 art files, including all three 1774 × 887 face sheets. The [paired scene check](../../tests/visibility-browser.mjs) retained head geometry, poses, label pixels, combat warnings, drawing sizes, multisampling and draw budgets. The most changed view had 34 changed pixels out of 406,068 on Low and 151 out of 5,184,000 on Ultra. All 14 views passed the existing 99.98% agreement and color-error limits. Small edge differences remain.
+* Both routes still loaded 18 art files, including all three 1774 × 887 face sheets. The [paired scene check](../../tests/visibility-browser.mjs) retained head geometry, poses, label pixels, combat warnings, drawing sizes, multisampling and draw budgets. The most changed view had 47 changed pixels out of 406,068 on Low and 197 out of 5,184,000 on Ultra. All 14 views passed the existing 99.98% agreement and color-error limits. Small edge differences remain.
 * [Recovery checks](../../tests/ground-tiles-browser.mjs) damaged one compact file and supplied another at the wrong size. Both original maps finished before the upload queue drained. With bitmap support disabled the eight originals remained full size. The [shared proxy simulation](../../tests/cache-browser.mjs) checks both extensions, including stale revisions. A new renderer after an interrupted Low launch must select its own quality and ignore late completions from the old attempt.
 * In the [shadow override check](../../tests/shadow-target-browser.mjs) a tower shaded 0, 4,111, 0, 4,197 and 4,111 pixels as the setting went from Off to 1024, Off, 2048 and back to 1024. The restored image matched exactly. The [Three tests](../../tests/shadow-target.test.js) check depth parameters, shader refresh and release of the old target.
 * The [Basis evaluation](basis-0342.md) found visible normal changes or additional transfer cost at the tested settings. No codec or experimental maps ship. The [rights inventory](../../tools/asset-rights.json) records the source and variant digests. The [credits](../../THIRD_PARTY_NOTICES.md) cover the 23 Poly Haven maps including the eight derivatives.
@@ -38,19 +38,21 @@ The [production profile](../../tests/render-profile.mjs) uses a fresh browser, a
 
 | Preset and drawing buffer | Cold bytes before → after | Cold ms before → after | Cached ms before → after |
 | --- | ---: | ---: | ---: |
-| Low 822 × 494 | 16,407,863 → 12,327,559 | 1,663 → 1,618 | 1,431 → 1,405 |
-| Compact 658 × 395 | 16,407,863 → 12,327,559 | 1,599 → 1,567 | 1,450 → 1,408 |
-| Ultra 2880 × 1800 | 17,967,530 → 17,969,341 | 1,652 → 1,635 | 1,450 → 1,483 |
+| Low 822 × 494 | 16,407,863 → 12,323,648 | 1,663 → 1,068 | 1,431 → 900 |
+| Compact 658 × 395 | 16,407,863 → 12,323,648 | 1,599 → 1,200 | 1,450 → 1,401 |
+| Ultra 2880 × 1800 | 17,967,530 → 17,965,430 | 1,652 → 1,619 | 1,450 → 1,468 |
 
-These first paired runs saved 24.9% of cold transfer on mobile. Ultra's scripts and metadata added 1,811 bytes. Each cached visit transferred 3,945 bytes. Both builds reported about 60 fps in exploration and combat with successful hits. A single pair of short trials cannot establish a lasting change in frame rate or startup time.
+The final pair saved 24.9% of cold transfer on mobile and 2,100 bytes on Ultra. Each cached visit transferred 3,945 bytes. Both builds reported about 60 fps in exploration and combat with successful hits. A single pair of short trials cannot establish a lasting change in frame rate or startup time.
 
-The first Ultra school menu trial had a longer frame, so we repeated twice with the launch order reversed and then restored. Longest frame intervals were 33.3, 33.3 and 50.0 ms on 0.34.1 and 50.0, 33.3 and 33.3 ms on 0.34.2. Both versions recorded a menu p95 of at most 16.8 ms in each trial. The browser observed all eight school interactions per run. Longest click to next frame across those trials was 18.5 ms before and 18.1 ms after. Median Ultra cold launch was 1,635 ms on both versions. Median cached launch was 1,467 ms before and 1,481 ms after. The isolated 50 ms interval remains worth following. These samples show no consistent version-specific increase.
+An earlier candidate (`DQGypTwf`) had a longer Ultra school menu frame, so we repeated twice with the launch order reversed and then restored. Longest frame intervals were 33.3, 33.3 and 50.0 ms on 0.34.1 and 50.0, 33.3 and 33.3 ms on 0.34.2. Both versions recorded a menu p95 of at most 16.8 ms in each trial. The browser observed all eight school interactions per run. Longest click to next frame across those trials was 18.5 ms before and 18.1 ms after. Median Ultra cold launch was 1,635 ms on both versions. Median cached launch was 1,467 ms before and 1,481 ms after. The isolated 50 ms interval remains worth following. These samples show no consistent version-specific increase. The final build measured 33.4 ms for its longest menu interval and 17.1 ms for its longest click to next frame.
 
 ## Release checks
 
 The Node suite passed 1,158 tests including 194 executable scenarios and four Vaultbench checks. The [source map](../guide/source-map.md) covers 781 entries. The notices check validated 186 asset paths and digests. The [browser checks](../../tests/asset-budget-browser.mjs) run locally via `npm run test:assets`.
 
-All 19 selected browser scripts passed. They covered image fallback, tablet menus, local profiling, diagnostics, mobile startup, controls, proxy caching, Ultra clarity, trees, landscape, monster rendering, doors, weather, sky lighting, the Commons, the Cinder Ring, mobile safety, responsiveness and reconnects. Both Ultra clarity views retained a 64,016-triangle hero, 2048-pixel shadows, environment lighting and multisampling. The [indoor route](../../tests/doors-browser.mjs) completed the Cathedral and Observatory visits, conversations, quests and save recovery.
+All 19 selected browser scripts passed on the first candidate. They covered image fallback, tablet menus, local profiling, diagnostics, mobile startup, controls, proxy caching, Ultra clarity, trees, landscape, monster rendering, doors, weather, sky lighting, the Commons, the Cinder Ring, mobile safety, responsiveness and reconnects. Both Ultra clarity views retained a 64,016-triangle hero, 2048-pixel shadows, environment lighting and multisampling. The [indoor route](../../tests/doors-browser.mjs) completed the Cathedral and Observatory visits, conversations, quests and save recovery.
+
+The first deployment check stopped before upload because a newly added developer command had changed the production JavaScript. The browser was importing the whole package manifest to read one version number. The [build](../../vite.config.js) now injects the version directly. The [startup check](../../tests/mobile-startup-browser.mjs) caught the extra script before the fix. We repeated it along with diagnostics, all three production profiles, the 14 visual comparisons and both allocation probes after the change. The release retained the same artwork, geometry and texture budgets.
 
 ## Reproduce
 

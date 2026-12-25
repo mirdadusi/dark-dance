@@ -1,11 +1,15 @@
 import pkg from '../../package.json' with { type: 'json' }
 
+// Node tools read the manifest directly. The browser build replaces the
+// constant so that development scripts cannot invalidate client bundles.
+const game = typeof __GAME_VERSION__ === 'undefined' ? pkg.version : __GAME_VERSION__
+
 const shellVersion = /(?:^|\s)Velthrain(Android|iOS)\/(\d{1,4}\.\d{1,4}(?:\.\d{1,4})?)(?=\s|$)/
 
 // The installed shell can run a newer web build. Each reports its own version.
 export function clientBuild(userAgent) {
   const match = shellVersion.exec(userAgent)
-  return { game: pkg.version, shell: match ? match[1] + ' ' + match[2] : 'Web' }
+  return { game, shell: match ? match[1] + ' ' + match[2] : 'Web' }
 }
 
 // Device settings are carried over a small, first-party bridge. Never send

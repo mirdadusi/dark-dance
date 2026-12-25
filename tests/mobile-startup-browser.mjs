@@ -2,12 +2,16 @@
 // Never wait for the account screen before sampling it. No WebGL, accounts or real host.
 import assert from 'node:assert/strict'
 import { once } from 'node:events'
-import { existsSync, readFileSync } from 'node:fs'
+import { existsSync, readFileSync, readdirSync } from 'node:fs'
 import { createServer } from 'node:http'
 import { resolve } from 'node:path'
 import { chromium, webkit } from 'playwright'
 import { staticSite } from '../src/server/static-site.js'
 
+for (const name of readdirSync('dist/assets').filter(file => file.endsWith('.js'))) {
+  const code = readFileSync(resolve('dist/assets', name), 'utf8')
+  assert.ok(!code.includes('node tests/render-profile.mjs'), name + ' includes development scripts')
+}
 const serve = staticSite(resolve('dist'))
 const android = readFileSync('mobile/android/GameActivity.java', 'utf8')
 const probe = android.split('String STARTUP_STATE =')[1].split('\n    private')[0]

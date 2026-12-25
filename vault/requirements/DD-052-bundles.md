@@ -21,6 +21,8 @@ Scenario: Choose what stays on the device
 
 ## Decisions
 
+Changing a developer command must leave the downloaded JavaScript unchanged. Publish only the game version from the package manifest. See the [build boundary](../guide/platforms.md) and [production startup check](../../tests/mobile-startup-browser.mjs).
+
 The separate terrain cache may reuse a 1K JPEG or 512 × 512 WebP only with the exact build digest and origin confirmation. Limit this cache to 16 entries across both tiers. Mismatched revisions, invitations and other query strings bypass it. See [texture delivery](../design/texture-delivery.md) and [browser storage](../guide/platforms.md).
 
 [How a frame reaches the screen](../guide/frame-time.md)

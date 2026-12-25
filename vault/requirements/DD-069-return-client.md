@@ -26,6 +26,8 @@ Scenario: Combat travel
 
 ## Decisions
 
+Supply the hosted version at build time and preserve the native version from the launcher. Keep package scripts and dependency metadata out of the web client. See the [build boundary](../guide/platforms.md) and [asset reuse](DD-052-bundles.md).
+
 [Implementation and operational limits](../guide/safe-return.md) · [Earlier review](../guide/review-030.md)
 
 ## Implementation
