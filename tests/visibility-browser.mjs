@@ -5,7 +5,7 @@
 // Both paths need the same installed dependencies. Use current Chromium
 // for CompressionStream, Response.bytes and the Uint8Array base64 methods.
 import assert from 'node:assert/strict'
-import { existsSync, readFileSync } from 'node:fs'
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { chromium } from 'playwright'
 import { createServer } from 'vite'
@@ -14,6 +14,9 @@ const fixtures = {
   low: { width: 1097, height: 659, dpr: 1.75, buffer: [822, 494] },
   ultra: { width: 1440, height: 900, dpr: 2, buffer: [2880, 1800] },
 }
+// VELTHRAIN_COMBAT=1 includes two confirmed rituals, their expiry and
+// a local in-engine capture of the starter mage during release.
+const combat = process.env.VELTHRAIN_COMBAT === '1'
 const reverse = process.env.VELTHRAIN_VISIBILITY_TIMING === 'reverse'
 const timing = reverse || process.env.VELTHRAIN_VISIBILITY_TIMING === '1'
 
@@ -32,6 +35,13 @@ const inspect = {
     // passers-by dressed. This is a pixel test, never a frame benchmark.
     if (/\/src\/render\/world\/(city|architecture)\.js$/.test(id))
       return code.replace('performance.now() + 1.25', 'Infinity')
+    if (combat && id.endsWith('/src/render/spells/ritual-fx.js')) {
+      // Draw the same irregular crown on both builds. Three UUIDs consume
+      // Math.random between individual spikes on the unbatched revision.
+      const radius = 'Math.random() * 0.44'
+      assert.ok(code.includes(radius))
+      return code.replace(radius, '((i * 13 + 5) % 24 / 24) * 0.44')
+    }
     // A Three UUID also consumes random values. Lock the actor phase
     // independently so an unrelated geometry cannot change a cloak pose.
     if (/\/src\/render\/actors\/(actors|quadruped)\.js$/.test(id))
@@ -39,7 +49,7 @@ const inspect = {
   },
 }
 
-async function route({ mobile, save, reference, timing }) {
+async function route({ mobile, save, reference, timing, combat }) {
   // The synthetic HTML bypasses Vite's normal injection. Load the real
   // revision table so both views request their release texture variants.
   await import('/@vite/env')
@@ -116,8 +126,9 @@ async function route({ mobile, save, reference, timing }) {
     if (!timing) watch()
     for (let i = 0; i < 14; i++) frame()
   }
-  // Compress only the reference frames. No player images go to disk.
+  // Reference buffers stay in memory. Only the opt-in synthetic scene can be saved.
   const records = {}, frames = {}
+  let release
   async function compare(name, pixels) {
     if (save) {
       const stream = new Blob([pixels]).stream().pipeThrough(new CompressionStream('deflate'))
@@ -144,6 +155,9 @@ async function route({ mobile, save, reference, timing }) {
     drawn.clear()
     animated.clear()
     frame()
+    if (name === 'ice' && !save) release = {
+      png: canvas.toDataURL(), weapon: hero.weapon, armor: hero.armor,
+    }
     const { calls, triangles } = view.renderInfo
     const pixels = new Uint8Array(canvas.width * canvas.height * 4)
     gl.readPixels(0, 0, canvas.width, canvas.height, gl.RGBA, gl.UNSIGNED_BYTE, pixels)
@@ -193,20 +207,35 @@ async function route({ mobile, save, reference, timing }) {
       }
       return { buffer: [canvas.width, canvas.height], msaa: gl.getContextAttributes().antialias, laps }
     }
-    await capture('street')
-    await capture('reverse', Math.PI)
-    await capture('market', -Math.PI / 2)
-    await capture('gate', Math.PI)
-    move(0, 0)
-    // The enemy south of the camera aims at the player's feet. Its bearing
-    // and ground rune must survive when its entire body leaves the frame.
-    const threat = world.enemies[0]
-    Object.assign(threat, { x: 0, z: 17, yaw: Math.PI, windup: .9, aggro: true, radius: 2.6, tx: 0, tz: 0 })
-    await arrive()
-    await capture('behind')
-    await capture('windup', Math.PI)
-    await capture('return', Math.PI)
-    return { frames, buffer: [canvas.width, canvas.height], msaa: gl.getContextAttributes().antialias, records }
+    if (!combat) {
+      await capture('street')
+      await capture('reverse', Math.PI)
+      await capture('market', -Math.PI / 2)
+      await capture('gate', Math.PI)
+      move(0, 0)
+      // The enemy south of the camera aims at the player's feet. Its bearing
+      // and ground rune must survive when its entire body leaves the frame.
+      const threat = world.enemies[0]
+      Object.assign(threat, { x: 0, z: 17, yaw: Math.PI, windup: .9, aggro: true, radius: 2.6, tx: 0, tz: 0 })
+      await arrive()
+      await capture('behind')
+      await capture('windup', Math.PI)
+      await capture('return', Math.PI)
+    } else {
+      move(0, 0)
+      await arrive()
+      for (const [school, steps, expiry] of [['ice', 6, 54], ['time', 15, 91]]) {
+        // Reset the random stream before each spray. The two revisions
+        // allocate different numbers of Three objects (including UUIDs).
+        seed = 937
+        view.render(world, 'me', 1 / 30, [{ type: 'signature', school, id: 'me', x: 0, z: 0, radius: 3.2 }])
+        for (let i = 1; i < steps; i++) frame()
+        await capture(school)
+        for (let i = steps + 1; i < expiry; i++) frame()
+        await capture(school + 'Expired')
+      }
+    }
+    return { frames, release, buffer: [canvas.width, canvas.height], msaa: gl.getContextAttributes().antialias, records }
   } finally { view.clearActors() }
 }
 
@@ -228,7 +257,13 @@ async function sample(browser, root, profile, save = false, reference) {
       body: '<meta name="viewport" content="width=device-width, initial-scale=1"><style>body{margin:0;overflow:hidden}canvas{width:100vw;height:100vh}</style><link rel="icon" href="data:,"><canvas id="realm"></canvas><canvas id="labels" hidden></canvas>',
     }))
     await page.goto(server.resolvedUrls.local[0] + 'visibility.html')
-    const { frames, ...result } = await page.evaluate(route, { mobile, save, reference, timing })
+    const { frames, release, ...result } = await page.evaluate(route, { mobile, save, reference, timing, combat })
+    if (release) {
+      const { png, ...equipment } = release
+      mkdirSync('test-results', { recursive: true })
+      writeFileSync('test-results/combat-' + profile + '.png', Buffer.from(png.split(',')[1], 'base64'))
+      result.equipment = equipment
+    }
     assert.deepEqual(errors, [])
     assert.deepEqual(result.buffer, buffer)
     assert.equal(result.msaa, !mobile)
@@ -246,6 +281,7 @@ async function sample(browser, root, profile, save = false, reference) {
       assert.ok(row.drawn.includes('me') && row.head > 0, name + ' lost local head')
       assert.equal(row.glyphs, ['behind', 'windup', 'return'].includes(name) ? 1 : 0, name + ' attack cue')
     }
+    if (combat) return { frames, records }
     for (const name of ['street', 'reverse', 'market', 'gate'])
       assert.ok(records[name].drawn.some(id => id.startsWith('ally')), name + ' lost every companion')
     assert.ok(!records.behind.drawn.includes('enemy1') && records.windup.drawn.includes('enemy1') &&
@@ -257,6 +293,7 @@ async function sample(browser, root, profile, save = false, reference) {
   }
 }
 
+const previousVersion = process.argv[2] && JSON.parse(readFileSync(resolve(process.argv[2], 'package.json'))).version
 const browser = await chromium.launch(existsSync(chromium.executablePath()) ? {} : { channel: 'chrome' })
 try {
   for (const profile of Object.keys(fixtures)) {
@@ -279,13 +316,23 @@ try {
       // 99.98% identical pixels and bound total and individual variation.
       const [width, height] = fixtures[profile].buffer
       const { changed, peak, absolute } = row.difference
-      assert.ok(changed <= width * height * .0002 && absolute <= width * height * .002 && peak <= 64,
-        profile + ' ' + name + ' pixel drift ' + JSON.stringify(row.difference))
+      const unbatched = previousVersion === '0.34.3'
+      // The batched transparent effect sorts as a whole. Bound the total
+      // blend change and require equal geometry, then apply the original
+      // strict comparison again on the first frame after expiry.
+      if (unbatched && (name === 'ice' || name === 'time')) {
+        assert.equal(row.triangles, old.triangles)
+        assert.equal(row.calls, old.calls - 23)
+      }
+      const close = unbatched && name === 'ice'
+        ? changed <= width * height * .005 && absolute <= width * height * .1
+        : changed <= width * height * .0002 && absolute <= width * height * .002 && peak <= 64
+      assert.ok(close, profile + ' ' + name + ' pixel drift ' + JSON.stringify(row.difference))
       assert.ok(row.triangles <= old.triangles && row.calls <= old.calls, profile + ' ' + name)
     }
     // The visibility optimization shipped in 0.34.1. Later references
     // already skip hidden rigs and must retain that gain on every view.
-    if (profile === 'low' && JSON.parse(readFileSync(resolve(process.argv[2], 'package.json'))).version === '0.34.0')
+    if (profile === 'low' && previousVersion === '0.34.0')
       assert.ok(saved > 0, 'Low should skip at least one hidden actor matrix walk')
   }
 } finally { await browser.close() }

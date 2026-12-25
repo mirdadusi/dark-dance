@@ -24,7 +24,23 @@ A generator keeps its local arrays between calls to `next()`. [runSlices](../../
 * [Caves](../../src/render/world/grotto.js) start preparing within 26 m and retain the approach to 32 m to prevent repeated restarts at the edge. The two finished caverns can be reused. A pending generation loses ownership on cancellation, including when its first task has yet to run.
 * [Waterfalls](../../src/render/world/cascade.js) start within 75 m, attach below 53 m and abandon an unfinished approach beyond the 81 m margin or on indoor entry unless a destination request still owns it. Completed basins stay reusable. A detached scene is still allocated. The fixed two-site cache is unsuitable for an unbounded list of new waterfalls.
 * [Cavern grids](../../src/render/world/cavern-batch.js) grow typed arrays while filling rows. Release scratch references before normal calculation. Use 16-bit indices when possible. The [normal pass](../../src/render/vertex-normals.js) keeps the triangle order and Float32 accumulation of the actor path. It can yield after 8,192 triangles or vertices. Actor generation still drains that pass immediately.
-* Each waterfall bank deforms a shared cylinder topology into individual slabs, preserves the two Float32 rounding steps of the old rotation and keeps flat face normals. The two repeating fern shapes are cloned. Water sheets keep every vertex and split work across groups of four. The [geometry replay](../../tests/falls-profile.mjs) checks the camera cutaway too.
+
+## Waterfall construction on first arrival
+
+The [bank and water builders](../../src/render/world/cascade.js) run on approach, on a destination preview, or immediately if travel beats preparation. No bank geometry is built at startup for a distant mage.
+
+* Each slab starts with the same cylinder topology. Deform its rings and sample the rock colour band once at each indexed vertex. Keep the two Float32 rounding steps of the rotation. After expanding each triangle, round its cross product to Float32 before normalizing once for all three corners. Lighting, moss and UVs still depend on that individual face. The [arrival test](../../tests/world-cover.test.js) compares one full slab to Three's generic normal calculation.
+* Wyrmwater's 666 fern leaves copy the prepared buffers of two shapes. Cloning the octahedron subclass had constructed a fresh octahedron before replacing its buffers. The arch now yields between the rings, supports and crystal groups.
+* Collect sheet parameters in their original random order. One plane provides the UVs, normals and indices for all 23 sheets at Veilfall or 25 at Wyrmwater. Each sheet writes its own positions and flow data into a single mesh. Reuse the curve along each column and yield between groups of at most four sheets. Index offsets still address every vertex.
+
+On 25 December 2026 the [geometry replay](../../tests/falls-profile.mjs) matched both 0.34.3 digests on all trials, including the camera cutaway, spray and water flow attributes. Run `node tests/falls-profile.mjs "$REFERENCE"` five times from the new checkout with the previous checkout as `$REFERENCE`. Each invocation starts a new Node process per build and site, then builds five times. Each cell below compares 0.34.3 with 0.34.4 in milliseconds on the M2 Pro.
+
+| Site | Median of five first builds | Median of all 25 builds | Largest generator step observed |
+| --- | ---: | ---: | ---: |
+| Veilfall | 32.61 → 28.86 | 14.60 → 12.15 | 5.41 → 2.26 |
+| Wyrmwater | 45.74 → 33.92 | 24.89 → 19.70 | 4.44 → 3.05 |
+
+These are local geometry timings. The first draw can also include terrain, tree placement, culling bounds, driver uploads and shader work. Use the [browser travel comparison](../guide/frame-time.md#measure-crossings-and-returns) for that separate question.
 
 ## Preparing the graphics driver
 

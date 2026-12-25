@@ -47,6 +47,11 @@ Scenario: A tower casts a shadow from outside the screen
   Given the moon and the player look in different directions
   When the city checks masonry against both views
   Then include each visible or shadow casting section and keep all sections if the shadow view is missing
+
+Scenario: A group enters the street together
+  Given six distant arrivals with ready outfits and a nearby attacker
+  When the renderer prepares the crowd during one frame
+  Then four distant rigs and the attacker appear and the other two can follow next frame
 ```
 
 In Settings → Diagnostics, offer a one-minute sample of active gameplay. Keep it in memory, stop on request and forget it when the session ends. Show frame hitches, observed world-update gaps and their variation, and separate client, scene and submission times. GPU timing is optional. Skip unavailable samples without waiting for the GPU. Never include these measurements in the copyable or sendable report. The issue selector and one-time consent continue to apply only to that report.
@@ -65,6 +70,8 @@ Full character detail applies at creation to monsters and residents as well as t
 
 ## Decisions
 
+[Rendering budget and exceptions](../design/crowd-animation.md)
+
 [Actor visibility](../design/actor-visibility.md) · [Building sections and shadow passes](../design/scenery-visibility.md)
 
 [How a frame reaches the screen](../guide/frame-time.md)
@@ -73,11 +80,17 @@ Full character detail applies at creation to monsters and residents as well as t
 
 ## Implementation
 
+[Crowd scheduler](../../src/render/actors/approach.js) · [Local rotation](../../src/render/motion/joint-rotation.js) · [Skin shader](../../src/render/actors/surface-detail.js)
+
 [Actor bounds](../../src/render/actor-visibility.js) · [Masonry](../../src/render/world/masonry.js) · [Static batches](../../src/render/world/visibility.js) · [Street schedules](../../src/render/world/city.js) · [Architecture](../../src/render/world/architecture.js) · [Realm](../../src/render/realm.js)
 
 [Runtime](../../src/client/mobile-runtime.js) · [Resolution policy](../../src/render/frame-budget.js) · [Scene](../../src/render/view.js) · [Local profiler](../../src/client/local-profile.js) · [GPU timer](../../src/render/gpu-profile.js) · [Diagnostics screen](../../src/client/diagnostic-ui.js)
 
 ## Verification
+
+[Crowd steps](../../tests/crowd-steps.js) · [Frame replay](../../tests/animation-profile.mjs)
+
+[0.34.4 evidence](../evidence/combat-0344.md) · [Regression tests](../../tests/tablet-actors.test.js)
 
 [0.34.1 results](../evidence/visibility-0341.md) · [Camera and walls](../../tests/actor-visibility.test.js) · [Shadow and index tests](../../tests/scenery-visibility.test.js) · [City replay](../../tests/scenery-replay.mjs) · [Pixel and timing comparison](../../tests/visibility-browser.mjs)
 

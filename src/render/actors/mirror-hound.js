@@ -14,7 +14,7 @@ const mane = [0x291e1a, 0x574338, 0x382620]
 const trace = (n, f) => Array.from({ length: n + 1 }, (_, i) => f(i / n))
 const sides = [-1, 1]
 
-function body(g, legs) {
+function* body(g, legs) {
   // Ribcage tapers sharply behind the withers, opening into a deep keel.
   const rings = [
     [-0.81, 0.062, 0.105, 0.916],
@@ -72,6 +72,7 @@ function body(g, legs) {
     14,
   )
   for (const s of sides) {
+    yield
     for (let i = 0; i < 17; i++) {
       const u = i / 16,
         z = 0.791 - 0.77 * u,
@@ -110,6 +111,7 @@ function body(g, legs) {
   g.oval([0x302124, 0.038, -1], 0, 1.232, 1.368, 0.087, 0.063, 0.056, 12, 6)
   // Recessed nares follow the sloping tip of the muzzle.
   for (const s of sides) {
+    yield
     g.oval([0x050407], s * 0.042, 1.228, 1.414, 0.023, 0.015, 0.007, 8, 4, 0.61 * s)
     g.cord(
       [0x342827, 0.04, -1],
@@ -147,6 +149,7 @@ function body(g, legs) {
     5,
   )
   for (const s of sides) {
+    yield
     g.cord(
       basalt,
       [
@@ -256,6 +259,7 @@ function body(g, legs) {
       )
     }
   for (const { upper, lower, foot, fore, side: s } of legs) {
+    yield
     const sign = fore ? 1 : -1
     const x = s * 0.175
     const z = sign * 0.481

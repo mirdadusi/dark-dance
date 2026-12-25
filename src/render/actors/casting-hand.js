@@ -78,11 +78,16 @@ export function castPhrase(b) {
         smoothstep(t, 0.139 + delay, 0.302 + delay) * (1 - smoothstep(t, 0.56 - delay, 0.98 - delay))
       const reach = spread * live * (arc || i < 2 ? 1 : i === 2 ? 0.37 : 0.11)
       const flex = 0.39 + 0.114 * i + speed * 0.28 + 0.31 * squeeze
-      finger.rotation.z = flex * (1 - reach) - 0.19 * reach + 0.21 * fall
-      finger.rotation.x = (i - 1.5) * (0.037 + 0.16 * reach)
-      finger.rotation.y = 0.097 * reach * (i - 1.5)
+      finger.rotation.set(
+        (i - 1.5) * (0.037 + 0.16 * reach),
+        0.097 * reach * (i - 1.5),
+        flex * (1 - reach) - 0.19 * reach + 0.21 * fall,
+      )
     }
-    b.thumb.rotation.z = (0.51 * release - 0.246 - 0.22 * squeeze) * live
-    b.thumb.rotation.y = (-0.31 * release + 0.19 * sin(PI * release)) * live
+    b.thumb.rotation.set(
+      b.thumb.rotation.x,
+      (-0.31 * release + 0.19 * sin(PI * release)) * live,
+      (0.51 * release - 0.246 - 0.22 * squeeze) * live,
+    )
   }
 }

@@ -4,11 +4,17 @@ Velthrain is a dark fantasy action RPG for the browser, Android and iOS. Explore
 
 **[Play online](https://relax.inspaired.tech/velthrain/)** · [Download version 0.31.0](https://github.com/mirdadusi/velthrain/releases/tag/v0.31.0) · [Privacy policy](https://relax.inspaired.tech/velthrain/privacy.html) · [Controls](#controls) · [Hosting](#host-online) · [Licenses and credits](#licenses-and-credits)
 
+## Crowds and combat · 0.34.4
+
+When a group enters view, several distant characters can now appear together if their outfits are ready. Ice crowns and time dials keep all 24 pieces while taking fewer draw calls. The update also breaks up work on detailed armour, large creatures and waterfall banks. First visits can still pause.
+
+Close and reopen the game online, then check **0.34.4** in Settings. Turn through Rookhaven's market with other players nearby, cast a signature and watch for missing equipment, late attack warnings or spells that linger. See the [comparisons and device checks](vault/evidence/combat-0344.md).
+
 ## City gates, dungeons and waterfalls · 0.34.3
 
 The game prepares more of the next scene as you approach a door or choose a route. Turning back releases unfinished work. Caves and waterfall banks keep their existing shapes, and your graphics preset stays in place. Sudden jumps to an unvisited location can still pause.
 
-Reopen online and check for **0.34.3** in Settings. Try the cathedral in Rookhaven, a trip into the Ashen Crypt and a return through Veilfall. Compare the first crossing with the second using **Settings → Game diagnostics → Local performance test**. See the [travel measurements and device checks](vault/evidence/travel-0343.md).
+Try the cathedral in Rookhaven, a trip into the Ashen Crypt and a return through Veilfall. Compare the first crossing with the second using **Settings → Game diagnostics → Local performance test**. See the [travel measurements and device checks](vault/evidence/travel-0343.md).
 
 ## Smaller terrain downloads and shadow memory · 0.34.2
 

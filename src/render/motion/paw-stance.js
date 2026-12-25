@@ -1,3 +1,4 @@
+import { setRelativeRotation } from './joint-rotation.js'
 import { MathUtils, Quaternion, Vector3 } from 'three'
 
 const { clamp } = MathUtils
@@ -66,8 +67,8 @@ export function pawStance(hips, spine, legs) {
       shank.copy(axis).multiplyScalar(length).sub(thigh)
       first.setFromUnitVectors(rest.copy(lower.position).normalize(), thigh.normalize())
       last.setFromUnitVectors(rest.copy(foot.position).normalize(), shank.normalize())
-      upper.quaternion.copy(frame).invert().multiply(first)
-      lower.quaternion.copy(first).invert().multiply(last)
+      setRelativeRotation(upper, frame, first)
+      setRelativeRotation(lower, first, last)
       foot.rotation.set(pitch, side * 0.046, 0)
       foot.quaternion.premultiply(last.invert())
       if (fall > 0.001) {

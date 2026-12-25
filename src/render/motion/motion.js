@@ -1,3 +1,4 @@
+import { setRelativeRotation } from './joint-rotation.js'
 import { bootClearance } from './river-motion.js'
 import { MathUtils, Vector3, Quaternion, Euler } from 'three'
 
@@ -172,10 +173,10 @@ export function footfall(b, root, scale) {
       shin.copy(axis).multiplyScalar(d).sub(thigh)
       upper.setFromUnitVectors(rest.copy(knee.position).normalize(), thigh.normalize())
       lower.setFromUnitVectors(rest.copy(foot.position).normalize(), shin.normalize())
-      leg.quaternion.copy(hips.quaternion).invert().multiply(upper)
-      knee.quaternion.copy(upper).invert().multiply(lower)
+      setRelativeRotation(leg, hips.quaternion, upper)
+      setRelativeRotation(knee, upper, lower)
       desired.setFromEuler(angles.set(f.pitch, side * (0.131 + 0.067 * crouch) * (1 - speed), 0))
-      foot.quaternion.copy(lower).invert().multiply(desired)
+      setRelativeRotation(foot, lower, desired)
       if (fall > 0.0001) {
         leg.quaternion.slerp(desired.setFromEuler(angles.set(-0.08, side * 0.11, side * 0.09)), fall)
         knee.quaternion.slerp(desired.setFromEuler(angles.set(0.13, 0, 0)), fall)

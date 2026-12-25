@@ -11,7 +11,7 @@ status: active
 
 Generated with `npm run guide:write`. Run `npm run guide:check` after moving a file or changing an export.
 
-792 source, configuration and test files. The 452 files in src contain 99957 lines. Local imports include re-exports, literal dynamic imports, worker entry URLs and relative stylesheet references. Counts exclude third-party packages. A dash in the checks column means no test imports the file directly. Browser tests also exercise modules through the game.
+802 source, configuration and test files. The 454 files in src contain 100208 lines. Local imports include re-exports, literal dynamic imports, worker entry URLs and relative stylesheet references. Counts exclude third-party packages. A dash in the checks column means no test imports the file directly. Browser tests also exercise modules through the game.
 
 ## Where to start
 
@@ -43,7 +43,7 @@ Start the browser with index.html, serve it through server.js, then inspect buil
 | [Play Velthrain.command](../../Play%20Velthrain.command) | 5 | 0 / 0 | — | — |
 | [compose.yaml](../../compose.yaml) | 21 | 0 / 0 | — | — |
 | [index.html](../../index.html) | 136 | 0 / 0 | — | — |
-| [package.json](../../package.json) | 54 | 0 / 4 | — | [client-build.test.js](../../tests/client-build.test.js) +1 |
+| [package.json](../../package.json) | 55 | 0 / 4 | — | [client-build.test.js](../../tests/client-build.test.js) +1 |
 | [server.js](../../server.js) | 185 | 7 / 0 | — | — |
 | [vite.config.js](../../vite.config.js) | 68 | 0 / 0 | `default` | — |
 
@@ -655,11 +655,11 @@ Follow view.js into the camera, lighting, scene construction and frame updates.
 | [sky-clouds.js](../../src/render/sky-clouds.js) | 105 | 1 / 5 | `cloudGLSL`, `windOffsets`, `cloudAlong` | — |
 | [sky-cycle.js](../../src/render/sky-cycle.js) | 25 | 2 / 3 | `skyCycle` | [heavens-light.test.js](../../tests/heavens-light.test.js) +1 |
 | [sky-shader.js](../../src/render/sky-shader.js) | 133 | 1 / 1 | `skyFragment` | — |
-| [slices.js](../../src/render/slices.js) | 93 | 0 / 21 | `finishNow`, `runSlices`, `stagedScene` | [actor-pressure.test.js](../../tests/actor-pressure.test.js) +21 |
+| [slices.js](../../src/render/slices.js) | 93 | 0 / 21 | `finishNow`, `runSlices`, `stagedScene` | [actor-pressure.test.js](../../tests/actor-pressure.test.js) +23 |
 | [terrain-cache.js](../../src/render/terrain-cache.js) | 203 | 0 / 1 | `terrainCache` | [camera.test.js](../../tests/camera.test.js) +6 |
 | [terrain-data.js](../../src/render/terrain-data.js) | 146 | 2 / 2 | `terrainIndices`, `terrainDetail`, `terrainData` | [puddles-steps.js](../../tests/puddles-steps.js) +3 |
 | [vertex-normals.js](../../src/render/vertex-normals.js) | 35 | 0 / 2 | `stageNormals` | — |
-| [view.js](../../src/render/view.js) | 1764 | 67 / 1 | `assets`, `observeImages`, `createView` | — |
+| [view.js](../../src/render/view.js) | 1734 | 68 / 1 | `assets`, `observeImages`, `createView` | — |
 | [vista.js](../../src/render/vista.js) | 108 | 6 / 1 | `panorama` | [weather-quality.test.js](../../tests/weather-quality.test.js) |
 | [weather.js](../../src/render/weather.js) | 345 | 18 / 1 | `orientKey`, `atmosphere` | [heavens-light.test.js](../../tests/heavens-light.test.js) +1 |
 
@@ -671,15 +671,15 @@ Procedural modelling, rigging, face detail, equipment and creature materials.
 
 | File | Lines | Local imports / importers¹ | Exports or test subject | Direct check |
 |---|---:|---:|---|---|
-| [actors.js](../../src/render/actors/actors.js) | 3173 | 38 / 7 | `npcEyes`, `riggedMesh`, `fadedActorSample`, `prepareActor`, `stageResident`, `dungeonColor`, `createActor` | [actor-pressure.test.js](../../tests/actor-pressure.test.js) +43 |
-| [approach.js](../../src/render/actors/approach.js) | 39 | 1 / 1 | `approachingActor` | [tablet-actors.test.js](../../tests/tablet-actors.test.js) |
+| [actors.js](../../src/render/actors/actors.js) | 3200 | 38 / 7 | `npcEyes`, `riggedMesh`, `fadedActorSample`, `prepareActor`, `stageResident`, `dungeonColor`, `createActor` | [actor-pressure.test.js](../../tests/actor-pressure.test.js) +45 |
+| [approach.js](../../src/render/actors/approach.js) | 44 | 1 / 1 | `approachingActor` | [crowd-steps.js](../../tests/crowd-steps.js) +1 |
 | [armorer.js](../../src/render/actors/armorer.js) | 250 | 0 / 1 | `fittings` | — |
 | [avara-regalia.js](../../src/render/actors/avara-regalia.js) | 207 | 0 / 1 | `fittings` | — |
 | [beast-anatomy.js](../../src/render/actors/beast-anatomy.js) | 59 | 0 / 3 | `tuft`, `throat`, `hornCurve` | — |
 | [bride.js](../../src/render/actors/bride.js) | 610 | 2 / 1 | `brideSuit`, `brideVeil`, `bridalMotion` | — |
-| [casting-hand.js](../../src/render/actors/casting-hand.js) | 88 | 0 / 1 | `castingJoints`, `rigHand`, `castingHand`, `castPhrase` | — |
-| [contact-shadow.js](../../src/render/actors/contact-shadow.js) | 111 | 1 / 1 | `bakeShelter`, `shelterSteps` | [foundry-cast.test.js](../../tests/foundry-cast.test.js) |
-| [cuirass.js](../../src/render/actors/cuirass.js) | 202 | 0 / 1 | `cuirass`, `celestialPlate`, `hauberk` | — |
+| [casting-hand.js](../../src/render/actors/casting-hand.js) | 93 | 0 / 1 | `castingJoints`, `rigHand`, `castingHand`, `castPhrase` | — |
+| [contact-shadow.js](../../src/render/actors/contact-shadow.js) | 126 | 1 / 1 | `bakeShelter`, `shelterSteps` | [foundry-cast.test.js](../../tests/foundry-cast.test.js) +1 |
+| [cuirass.js](../../src/render/actors/cuirass.js) | 203 | 0 / 1 | `cuirass`, `celestialPlate`, `hauberk` | — |
 | [dark-elf.js](../../src/render/actors/dark-elf.js) | 369 | 0 / 2 | `elvenFeatures`, `elvenHair` | — |
 | [deep-court.js](../../src/render/actors/deep-court.js) | 381 | 0 / 1 | `courts`, `deepCourt` | — |
 | [dermis.js](../../src/render/actors/dermis.js) | 45 | 0 / 1 | `dermis` | [sculpt.test.js](../../tests/sculpt.test.js) |
@@ -690,13 +690,13 @@ Procedural modelling, rigging, face detail, equipment and creature materials.
 | [field-harness.js](../../src/render/actors/field-harness.js) | 268 | 0 / 1 | `fieldArms`, `fieldCollar`, `weatherSuit` | — |
 | [foundry-regalia.js](../../src/render/actors/foundry-regalia.js) | 242 | 0 / 2 | `cantorFittings`, `inaraFittings` | — |
 | [guard.js](../../src/render/actors/guard.js) | 63 | 0 / 1 | `guard` | — |
-| [hadrun.js](../../src/render/actors/hadrun.js) | 578 | 3 / 1 | `hadrun` | — |
+| [hadrun.js](../../src/render/actors/hadrun.js) | 589 | 3 / 1 | `hadrun` | — |
 | [heraldry.js](../../src/render/actors/heraldry.js) | 146 | 0 / 1 | `vestures`, `heraldry` | [wardrobe.test.js](../../tests/wardrobe.test.js) |
-| [hunter.js](../../src/render/actors/hunter.js) | 228 | 0 / 1 | `bow`, `archerPose` | — |
-| [mage-court.js](../../src/render/actors/mage-court.js) | 532 | 3 / 1 | `stageMageHead` | — |
-| [mesh-buffer.js](../../src/render/actors/mesh-buffer.js) | 81 | 3 / 1 | `MeshBuffer` | [streaming.test.js](../../tests/streaming.test.js) |
+| [hunter.js](../../src/render/actors/hunter.js) | 229 | 1 / 1 | `bow`, `archerPose` | — |
+| [mage-court.js](../../src/render/actors/mage-court.js) | 539 | 3 / 1 | `stageMageHead` | — |
+| [mesh-buffer.js](../../src/render/actors/mesh-buffer.js) | 81 | 3 / 1 | `MeshBuffer` | [rig-construction.test.js](../../tests/rig-construction.test.js) +1 |
 | [mireth-regalia.js](../../src/render/actors/mireth-regalia.js) | 197 | 0 / 1 | `orchardFittings` | — |
-| [mirror-hound.js](../../src/render/actors/mirror-hound.js) | 353 | 2 / 1 | `mirrorHound` | — |
+| [mirror-hound.js](../../src/render/actors/mirror-hound.js) | 357 | 2 / 1 | `mirrorHound` | — |
 | [northern-regalia.js](../../src/render/actors/northern-regalia.js) | 795 | 2 / 1 | `starMantle`, `northernSuit`, `cantorMotion` | — |
 | [othrys-regalia.js](../../src/render/actors/othrys-regalia.js) | 124 | 0 / 1 | `starFittings` | — |
 | [patch-index.js](../../src/render/actors/patch-index.js) | 73 | 0 / 2 | `OPEN`, `RING`, `LOFT`, `OVAL`, `DRAPE`, `compactSkin` | [actor-pressure.test.js](../../tests/actor-pressure.test.js) |
@@ -704,13 +704,13 @@ Procedural modelling, rigging, face detail, equipment and creature materials.
 | [people.js](../../src/render/actors/people.js) | 1667 | 2 / 2 | `people`, `npcEyes`, `craftsman` | — |
 | [plating.js](../../src/render/actors/plating.js) | 929 | 0 / 1 | `sabaton`, `neckWrap`, `crownBand`, `fitCrown`, `tailored`, `villageStaff`, `forgeInlay`, `warMantle`, `marchingMage` | — |
 | [portrait.js](../../src/render/actors/portrait.js) | 482 | 0 / 1 | `face`, `skull`, `specter`, `helmDetail` | — |
-| [quadruped.js](../../src/render/actors/quadruped.js) | 113 | 2 / 2 | `quadruped` | — |
+| [quadruped.js](../../src/render/actors/quadruped.js) | 153 | 2 / 2 | `quadruped` | [rig-construction.test.js](../../tests/rig-construction.test.js) |
 | [rift-regalia.js](../../src/render/actors/rift-regalia.js) | 193 | 0 / 1 | `riftMantles`, `riftRegalia` | — |
 | [river-finish.js](../../src/render/actors/river-finish.js) | 73 | 2 / 2 | `riverLight`, `riverFinish`, `wetClothes`, `eyeFilm` | [mireth-cast.test.js](../../tests/mireth-cast.test.js) +1 |
 | [shipwreck-gear.js](../../src/render/actors/shipwreck-gear.js) | 234 | 0 / 1 | `saltBlessing`, `shipwreckGear` | — |
 | [solar-regalia.js](../../src/render/actors/solar-regalia.js) | 795 | 1 / 1 | `sunMantle`, `sunSuit`, `solarMotion` | — |
-| [surface-detail.js](../../src/render/actors/surface-detail.js) | 500 | 3 / 1 | `finishShader` | — |
-| [under-court.js](../../src/render/actors/under-court.js) | 585 | 4 / 1 | `underCourt`, `rigPendants`, `abyssSuit` | — |
+| [surface-detail.js](../../src/render/actors/surface-detail.js) | 507 | 3 / 1 | `actorSkinBase`, `finishShader` | [tablet-actors.test.js](../../tests/tablet-actors.test.js) |
+| [under-court.js](../../src/render/actors/under-court.js) | 590 | 4 / 1 | `underCourt`, `rigPendants`, `abyssSuit` | — |
 | [visages.js](../../src/render/actors/visages.js) | 164 | 0 / 5 | `prepareVisages`, `uploadVisages`, `attachVisages`, `skinCoordinates`, `pigments` | [solar-regalia.test.js](../../tests/solar-regalia.test.js) |
 | [warbands.js](../../src/render/actors/warbands.js) | 420 | 0 / 1 | `warband`, `drownedFace` | — |
 
@@ -724,16 +724,17 @@ Time, gait and combat state in. Joint or surface adjustments out.
 |---|---:|---:|---|---|
 | [abyss-motion.js](../../src/render/motion/abyss-motion.js) | 62 | 0 / 1 | `abyssMotion` | — |
 | [avara-motion.js](../../src/render/motion/avara-motion.js) | 122 | 1 / 1 | `avaraMotion`, `pendantMotion` | — |
-| [choreography.js](../../src/render/motion/choreography.js) | 279 | 0 / 5 | `aimPolearm`, `aimHand`, `castingMotion`, `braceBow` | — |
+| [choreography.js](../../src/render/motion/choreography.js) | 280 | 0 / 5 | `aimPolearm`, `aimHand`, `castingMotion`, `braceBow` | — |
 | [duel-motion.js](../../src/render/motion/duel-motion.js) | 66 | 1 / 1 | `duelMotion` | — |
 | [expression.js](../../src/render/motion/expression.js) | 116 | 0 / 1 | `expression` | [heavens-cast.test.js](../../tests/heavens-cast.test.js) |
 | [film.js](../../src/render/motion/film.js) | 190 | 1 / 1 | `film` | — |
 | [foundry-motion.js](../../src/render/motion/foundry-motion.js) | 74 | 0 / 1 | `foundryMotion` | — |
+| [joint-rotation.js](../../src/render/motion/joint-rotation.js) | 9 | 0 / 3 | `setRelativeRotation` | — |
 | [lunar-motion.js](../../src/render/motion/lunar-motion.js) | 84 | 0 / 1 | `lunarMotion` | [lethra-cast.test.js](../../tests/lethra-cast.test.js) |
 | [mireth-motion.js](../../src/render/motion/mireth-motion.js) | 171 | 1 / 1 | `mirethMotion` | — |
-| [motion.js](../../src/render/motion/motion.js) | 604 | 2 / 2 | `drapery`, `footfall`, `reaction`, `attackTrack`, `locomotion`, `expression`, `followThrough`, `weightShift`, `pinions`, `footPlant`, `schoolPose`, `combatMotion`, `combatFootwork`, `shoulderGirdle` | [actors-frame.test.js](../../tests/actors-frame.test.js) +9 |
+| [motion.js](../../src/render/motion/motion.js) | 605 | 3 / 2 | `drapery`, `footfall`, `reaction`, `attackTrack`, `locomotion`, `expression`, `followThrough`, `weightShift`, `pinions`, `footPlant`, `schoolPose`, `combatMotion`, `combatFootwork`, `shoulderGirdle` | [actors-frame.test.js](../../tests/actors-frame.test.js) +9 |
 | [othrys-motion.js](../../src/render/motion/othrys-motion.js) | 150 | 1 / 1 | `othrysMotion` | — |
-| [paw-stance.js](../../src/render/motion/paw-stance.js) | 80 | 0 / 1 | `pawStance` | — |
+| [paw-stance.js](../../src/render/motion/paw-stance.js) | 81 | 1 / 1 | `pawStance` | — |
 | [pose-transition.js](../../src/render/motion/pose-transition.js) | 99 | 0 / 2 | `poseTransition`, `turnTowards` | [strike-motion.test.js](../../tests/strike-motion.test.js) |
 | [river-motion.js](../../src/render/motion/river-motion.js) | 45 | 0 / 4 | `bootClearance`, `riverPose`, `submersion`, `drawCurrent` | [river-motion.test.js](../../tests/river-motion.test.js) +1 |
 
@@ -745,11 +746,12 @@ Projectile, spell and impact visuals. Damage belongs to the rules.
 
 | File | Lines | Local imports / importers¹ | Exports or test subject | Direct check |
 |---|---:|---:|---|---|
-| [crystal.js](../../src/render/spells/crystal.js) | 40 | 0 / 2 | `glowMaterial`, `shards`, `stamp` | — |
+| [crystal.js](../../src/render/spells/crystal.js) | 40 | 0 / 3 | `glowMaterial`, `shards`, `stamp` | — |
 | [duel-effects.js](../../src/render/spells/duel-effects.js) | 44 | 1 / 1 | `duelEffects` | [duel-motion.test.js](../../tests/duel-motion.test.js) |
-| [ritual-fx.js](../../src/render/spells/ritual-fx.js) | 116 | 1 / 1 | `ritualFX` | — |
-| [sorcery.js](../../src/render/spells/sorcery.js) | 243 | 1 / 2 | `lightning`, `stream`, `shockwave` | [landscape-animation.test.js](../../tests/landscape-animation.test.js) |
+| [ritual-fx.js](../../src/render/spells/ritual-fx.js) | 154 | 2 / 1 | `ritualFX` | [spell-work-steps.js](../../tests/spell-work-steps.js) |
+| [sorcery.js](../../src/render/spells/sorcery.js) | 257 | 1 / 2 | `lightning`, `stream`, `shockwave` | [landscape-animation.test.js](../../tests/landscape-animation.test.js) +1 |
 | [spell-effects.js](../../src/render/spells/spell-effects.js) | 297 | 5 / 1 | `styleMissile`, `spellEffects` | — |
+| [spray.js](../../src/render/spells/spray.js) | 42 | 0 / 1 | `createSpray` | [spell-work.test.js](../../tests/spell-work.test.js) |
 | [weapon-trail.js](../../src/render/spells/weapon-trail.js) | 73 | 0 / 1 | `weaponTrail` | [actors-frame.test.js](../../tests/actors-frame.test.js) |
 
 <a id="group-36"></a>
@@ -762,7 +764,7 @@ Meshes and effects for places. Compare with the walkable footprints in world.
 |---|---:|---:|---|---|
 | [architecture.js](../../src/render/world/architecture.js) | 1239 | 16 / 1 | `createArchitecture` | [masonry-lifetime.test.js](../../tests/masonry-lifetime.test.js) +5 |
 | [breakable-art.js](../../src/render/world/breakable-art.js) | 247 | 2 / 1 | `breakableArt` | [market-life.test.js](../../tests/market-life.test.js) |
-| [cascade.js](../../src/render/world/cascade.js) | 858 | 6 / 1 | `surfaceCurrent`, `cataracts` | [cascade.test.js](../../tests/cascade.test.js) +4 |
+| [cascade.js](../../src/render/world/cascade.js) | 905 | 6 / 1 | `surfaceCurrent`, `cataracts` | [cascade.test.js](../../tests/cascade.test.js) +4 |
 | [cavern-batch.js](../../src/render/world/cavern-batch.js) | 72 | 2 / 1 | `batch` | [travel-preparation.test.js](../../tests/travel-preparation.test.js) |
 | [city.js](../../src/render/world/city.js) | 737 | 11 / 5 | `frontage`, `doorSeal`, `lancet`, `cityZones`, `walks`, `streetLife` | [cities.test.js](../../tests/cities.test.js) +1 |
 | [escarpment.js](../../src/render/world/escarpment.js) | 137 | 2 / 1 | `mountainBelt`, `escarpment` | [escarpment.test.js](../../tests/escarpment.test.js) |
@@ -866,6 +868,7 @@ Node checks, executable specification steps, socket clients, load tools and brow
 | [age.test.js](../../tests/age.test.js) | 198 | 7 / 0 | [sim.js](../../src/core/sim.js), [climate.js](../../src/world/climate.js), [disciplines.js](../../src/core/disciplines.js) | — |
 | [almanac.test.js](../../tests/almanac.test.js) | 313 | 3 / 0 | [almanac.js](../../src/core/almanac.js), [land.js](../../src/world/land.js), [sim.js](../../src/core/sim.js) | — |
 | [ancients.test.js](../../tests/ancients.test.js) | 104 | 2 / 0 | [actors.js](../../src/render/actors/actors.js), [motion.js](../../src/render/motion/motion.js) | — |
+| [animation-profile.mjs](../../tests/animation-profile.mjs) | 83 | 0 / 0 | — | — |
 | [appearance.test.js](../../tests/appearance.test.js) | 43 | 2 / 0 | [actors.js](../../src/render/actors/actors.js), [sim.js](../../src/core/sim.js) | — |
 | [arena-network.test.js](../../tests/arena-network.test.js) | 66 | 3 / 0 | [rooms.js](../../src/rooms.js), [arena.js](../../src/world/arena.js) | — |
 | [arena.test.js](../../tests/arena.test.js) | 333 | 8 / 0 | [party-store.js](../../src/server/party-store.js), [sim.js](../../src/core/sim.js), [arena.js](../../src/core/arena.js) | — |
@@ -886,7 +889,7 @@ Node checks, executable specification steps, socket clients, load tools and brow
 | [avara-steps.js](../../tests/avara-steps.js) | 158 | 7 / 0 | `avaraSteps` | [behaviour.test.js](../../tests/behaviour.test.js) |
 | [avara-terrain.test.js](../../tests/avara-terrain.test.js) | 196 | 11 / 0 | [land.js](../../src/world/land.js), [lens-clearance.js](../../src/render/lens-clearance.js), [masonry.js](../../src/render/world/masonry.js) | — |
 | [avara.test.js](../../tests/avara.test.js) | 659 | 10 / 0 | [realm-stream.js](../../src/server/realm-stream.js), [packed.js](../../src/net/packed.js), [stream.js](../../src/net/stream.js) | — |
-| [behaviour.test.js](../../tests/behaviour.test.js) | 255 | 38 / 0 | [actors.js](../../src/render/actors/actors.js), [inspection.js](../../src/render/inspection.js), [control-channel.js](../../src/net/control-channel.js) | — |
+| [behaviour.test.js](../../tests/behaviour.test.js) | 261 | 41 / 0 | [actors.js](../../src/render/actors/actors.js), [inspection.js](../../src/render/inspection.js), [control-channel.js](../../src/net/control-channel.js) | — |
 | [bestiary.test.js](../../tests/bestiary.test.js) | 122 | 1 / 0 | [actors.js](../../src/render/actors/actors.js) | — |
 | [bride.test.js](../../tests/bride.test.js) | 105 | 1 / 0 | [actors.js](../../src/render/actors/actors.js) | — |
 | [brine-steps.js](../../tests/brine-steps.js) | 114 | 5 / 0 | `brineSteps` | [behaviour.test.js](../../tests/behaviour.test.js) |
@@ -915,6 +918,7 @@ Node checks, executable specification steps, socket clients, load tools and brow
 | [controls-input.test.js](../../tests/controls-input.test.js) | 182 | 1 / 0 | [controls.js](../../src/client/controls.js) | — |
 | [cost-policy.test.js](../../tests/cost-policy.test.js) | 41 | 0 / 0 | — | — |
 | [crossing-steps.js](../../tests/crossing-steps.js) | 62 | 4 / 0 | `crossingSteps` | [behaviour.test.js](../../tests/behaviour.test.js) |
+| [crowd-steps.js](../../tests/crowd-steps.js) | 27 | 1 / 0 | `crowdSteps` | [behaviour.test.js](../../tests/behaviour.test.js) |
 | [delayed-file.mjs](../../tests/delayed-file.mjs) | 53 | 0 / 0 | — | — |
 | [depths.test.js](../../tests/depths.test.js) | 230 | 3 / 0 | [sim.js](../../src/core/sim.js), [land.js](../../src/world/land.js), [places.js](../../src/world/places.js) | — |
 | [dhoram-art.test.js](../../tests/dhoram-art.test.js) | 162 | 11 / 0 | [masonry.js](../../src/render/world/masonry.js), [dhoram-cities.js](../../src/expeditions/dhoram/dhoram-cities.js), [dhoram-gorge.js](../../src/expeditions/dhoram/dhoram-gorge.js) | — |
@@ -1080,6 +1084,9 @@ Node checks, executable specification steps, socket clients, load tools and brow
 | [rifts-browser.mjs](../../tests/rifts-browser.mjs) | 173 | 0 / 0 | — | — |
 | [rifts-touch.mjs](../../tests/rifts-touch.mjs) | 90 | 2 / 0 | [sim.js](../../src/core/sim.js), [rifts.js](../../src/expeditions/rifts/rifts.js) | — |
 | [rifts.test.js](../../tests/rifts.test.js) | 385 | 6 / 0 | [rooms.js](../../src/rooms.js), [citizens.js](../../src/server/citizens.js), [sim.js](../../src/core/sim.js) | — |
+| [rig-construction.test.js](../../tests/rig-construction.test.js) | 98 | 6 / 0 | [actors.js](../../src/render/actors/actors.js), [mesh-buffer.js](../../src/render/actors/mesh-buffer.js), [quadruped.js](../../src/render/actors/quadruped.js) | — |
+| [rig-profile.mjs](../../tests/rig-profile.mjs) | 98 | 0 / 0 | — | — |
+| [rig-work-steps.js](../../tests/rig-work-steps.js) | 38 | 2 / 0 | `rigWorkSteps` | [behaviour.test.js](../../tests/behaviour.test.js) +1 |
 | [ring-browser.mjs](../../tests/ring-browser.mjs) | 138 | 2 / 0 | [rooms.js](../../src/rooms.js), [static-site.js](../../src/server/static-site.js) | — |
 | [ring-steps.js](../../tests/ring-steps.js) | 170 | 8 / 0 | `ringSteps` | [behaviour.test.js](../../tests/behaviour.test.js) |
 | [river-motion.test.js](../../tests/river-motion.test.js) | 90 | 4 / 0 | [actors.js](../../src/render/actors/actors.js), [river-finish.js](../../src/render/actors/river-finish.js), [river-motion.js](../../src/render/motion/river-motion.js) | — |
@@ -1113,6 +1120,9 @@ Node checks, executable specification steps, socket clients, load tools and brow
 | [sky.test.js](../../tests/sky.test.js) | 83 | 4 / 0 | [camera.js](../../src/render/camera.js), [selka-plan.js](../../src/expeditions/selka/selka-plan.js), [selka-terrain.js](../../src/expeditions/selka/selka-terrain.js) | — |
 | [solar-regalia.test.js](../../tests/solar-regalia.test.js) | 182 | 2 / 0 | [actors.js](../../src/render/actors/actors.js), [visages.js](../../src/render/actors/visages.js) | — |
 | [specifications.js](../../tests/specifications.js) | 36 | 0 / 0 | `examples` | [behaviour.test.js](../../tests/behaviour.test.js) +1 |
+| [spell-profile.mjs](../../tests/spell-profile.mjs) | 107 | 0 / 0 | — | — |
+| [spell-work-steps.js](../../tests/spell-work-steps.js) | 46 | 1 / 0 | `signature`, `spellWorkSteps` | [behaviour.test.js](../../tests/behaviour.test.js) +1 |
+| [spell-work.test.js](../../tests/spell-work.test.js) | 154 | 3 / 0 | [sorcery.js](../../src/render/spells/sorcery.js), [spray.js](../../src/render/spells/spray.js) | — |
 | [staged-actors.test.js](../../tests/staged-actors.test.js) | 123 | 2 / 0 | [actors.js](../../src/render/actors/actors.js), [slices.js](../../src/render/slices.js) | — |
 | [static-dependencies.mjs](../../tests/static-dependencies.mjs) | 25 | 0 / 0 | — | — |
 | [stories.test.js](../../tests/stories.test.js) | 273 | 6 / 0 | [houses.js](../../src/world/houses.js), [places.js](../../src/world/places.js), [land.js](../../src/world/land.js) | — |
@@ -1123,7 +1133,7 @@ Node checks, executable specification steps, socket clients, load tools and brow
 | [surface-detail.test.js](../../tests/surface-detail.test.js) | 52 | 1 / 0 | [actors.js](../../src/render/actors/actors.js) | — |
 | [survey-fixture.js](../../tests/survey-fixture.js) | 45 | 0 / 0 | `stage`, `independentStage` | [behaviour.test.js](../../tests/behaviour.test.js) +2 |
 | [survey.test.js](../../tests/survey.test.js) | 105 | 2 / 0 | — | — |
-| [tablet-actors.test.js](../../tests/tablet-actors.test.js) | 64 | 3 / 0 | [actors.js](../../src/render/actors/actors.js), [approach.js](../../src/render/actors/approach.js), [slices.js](../../src/render/slices.js) | — |
+| [tablet-actors.test.js](../../tests/tablet-actors.test.js) | 122 | 4 / 0 | [actors.js](../../src/render/actors/actors.js), [approach.js](../../src/render/actors/approach.js), [slices.js](../../src/render/slices.js) | — |
 | [tablet-menus-browser.mjs](../../tests/tablet-menus-browser.mjs) | 149 | 4 / 0 | [rooms.js](../../src/rooms.js), [static-site.js](../../src/server/static-site.js), [citizens.js](../../src/server/citizens.js) | — |
 | [terrain-cache.test.js](../../tests/terrain-cache.test.js) | 247 | 6 / 0 | [world-jobs.js](../../src/client/world-jobs.js), [world-preparation.js](../../src/client/world-preparation.js), [terrain-data.js](../../src/render/terrain-data.js) | — |
 | [terrain-pressure.test.js](../../tests/terrain-pressure.test.js) | 151 | 7 / 0 | [sim.js](../../src/core/sim.js), [land.js](../../src/world/land.js), [places.js](../../src/world/places.js) | — |
@@ -1140,13 +1150,13 @@ Node checks, executable specification steps, socket clients, load tools and brow
 | [under-court.test.js](../../tests/under-court.test.js) | 146 | 1 / 0 | [actors.js](../../src/render/actors/actors.js) | — |
 | [underking-browser.mjs](../../tests/underking-browser.mjs) | 174 | 1 / 0 | [sim.js](../../src/core/sim.js) | — |
 | [vault.test.js](../../tests/vault.test.js) | 84 | 3 / 0 | [ascent.js](../../src/core/ascent.js), [rifts.js](../../src/expeditions/rifts/rifts.js) | — |
-| [visibility-browser.mjs](../../tests/visibility-browser.mjs) | 291 | 0 / 0 | — | — |
+| [visibility-browser.mjs](../../tests/visibility-browser.mjs) | 338 | 0 / 0 | — | — |
 | [warbands.test.js](../../tests/warbands.test.js) | 114 | 2 / 0 | [actors.js](../../src/render/actors/actors.js), [motion.js](../../src/render/motion/motion.js) | — |
 | [wardrobe.test.js](../../tests/wardrobe.test.js) | 102 | 4 / 0 | [actors.js](../../src/render/actors/actors.js), [heraldry.js](../../src/render/actors/heraldry.js), [motion.js](../../src/render/motion/motion.js) | — |
 | [weather-browser.mjs](../../tests/weather-browser.mjs) | 102 | 1 / 0 | [caverns.js](../../src/world/caverns.js) | — |
 | [weather-quality.test.js](../../tests/weather-quality.test.js) | 105 | 5 / 0 | [squall.js](../../src/render/world/squall.js), [weather.js](../../src/render/weather.js), [vista.js](../../src/render/vista.js) | — |
 | [words-steps.js](../../tests/words-steps.js) | 123 | 6 / 0 | `wordsSteps` | [behaviour.test.js](../../tests/behaviour.test.js) |
-| [world-cover.test.js](../../tests/world-cover.test.js) | 108 | 6 / 0 | [cascade.js](../../src/render/world/cascade.js), [waystones.js](../../src/render/world/waystones.js), [fauna.js](../../src/render/world/fauna.js) | — |
+| [world-cover.test.js](../../tests/world-cover.test.js) | 146 | 6 / 0 | [cascade.js](../../src/render/world/cascade.js), [waystones.js](../../src/render/world/waystones.js), [fauna.js](../../src/render/world/fauna.js) | — |
 | [world-worker-browser.mjs](../../tests/world-worker-browser.mjs) | 90 | 5 / 0 | [world-jobs.js](../../src/client/world-jobs.js), [walk-planner.js](../../src/client/walk-planner.js), [world-preparation.js](../../src/client/world-preparation.js) | — |
 | [world-worker.test.js](../../tests/world-worker.test.js) | 175 | 12 / 0 | [terrain-data.js](../../src/render/terrain-data.js), [terrain-cache.js](../../src/render/terrain-cache.js), [world-jobs.js](../../src/client/world-jobs.js) | — |
 

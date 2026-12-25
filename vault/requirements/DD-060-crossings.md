@@ -36,6 +36,8 @@ Scenario: Preview a dungeon descent
 
 ## Decisions
 
+On first entry and return keep 23 moving sheets at Veilfall and 25 at Wyrmwater. Share one water grid within a site while retaining independent masks, flat rock normals and the original bank and vegetation detail. See the [0.34.4 comparisons](../evidence/combat-0344.md).
+
 [Travel preparation](../design/travel-preparation.md) preserves every vertex and the client and host action path. Use the same entry positions as the simulation for city doors, caves, stairs, hunt scrolls and exits. Stage approaching surfaces and rooms without delaying commands or approving travel. A sudden arrival may finish pending work synchronously. Retire obsolete builds and leave the visible scene intact. Waterfall previews share the visible materials and keep zero-length position and normal attributes for shader selection. Draw only the real banks. See [hall ownership](../design/hall-lifetime.md).
 
 [Implementation guide](../guide/languages.md)

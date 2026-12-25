@@ -7,6 +7,8 @@ tags: [velthrain, sdd, bdd, tdd]
 
 # Velthrain
 
+**Crowds and combat · 0.34.4** links [DD-050](../requirements/DD-050-displays.md) to [animation and skinning](../design/crowd-animation.md), [DD-071](../requirements/DD-071-hero-detail.md) to [rig preparation](../design/rig-construction.md), [DD-070](../requirements/DD-070-responsiveness.md) to [confirmed effects](../design/spell-work.md) and [DD-060](../requirements/DD-060-crossings.md) to [waterfalls](../design/travel-preparation.md). Compare [measurements](../evidence/combat-0344.md) using the [developer procedure](../guide/frame-time.md#check-combat-and-crowd-animation).
+
 **City and dungeon travel · 0.34.3** connects [DD-054](../requirements/DD-054-streaming.md), [DD-059](../requirements/DD-059-arrival.md) and [DD-060](../requirements/DD-060-crossings.md) to [worker fallback](../design/terrain-streaming.md), [hall ownership](../design/hall-lifetime.md), [travel preparation](../design/travel-preparation.md) and [first visits and returns](../evidence/travel-0343.md).
 
 **Texture delivery and GPU memory · 0.34.2** connects [DD-054](../requirements/DD-054-streaming.md), [DD-052](../requirements/DD-052-bundles.md) and [DD-067](../requirements/DD-067-return-loading.md) to [ground maps](../design/texture-delivery.md), [DD-051](../requirements/DD-051-lights.md) to [shadow storage](../design/shadow-target.md), and both to the [measurements](../evidence/textures-0342.md) and [KTX2 decision](../evidence/basis-0342.md).

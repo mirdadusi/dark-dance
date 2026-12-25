@@ -1,11 +1,18 @@
+import { ShaderChunk } from 'three'
 import { riverFinish, wetClothes, eyeFilm } from './river-finish.js'
 import { attachVisages, pigments } from './visages.js'
 import { dermis } from './dermis.js'
+
+// Suit pads its three influences to Three's vec4 layout. Only this
+// material can omit the fourth palette fetch. If the shader chunk changes
+// shape, the stock lookup still works and the shader contract test fails.
+export const actorSkinBase = ShaderChunk.skinbase_vertex.replace('getBoneMatrix( skinIndex.w )', 'mat4( 0.0 )')
 
 // The same mesh carries all materials. Surface xy encodes the metal mix and
 // finish, zw is an oblique projection of bind space. Details travel with the
 // bones and use ordinary trilinear filtering down to the distant crowd LOD.
 export function finishShader(shader, heroFill = false) {
+  shader.vertexShader = shader.vertexShader.replace('#include <skinbase_vertex>', actorSkinBase)
   riverFinish(shader)
   attachVisages(shader.uniforms)
   shader.uniforms.dermis = { value: dermis() }

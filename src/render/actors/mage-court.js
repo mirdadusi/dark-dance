@@ -82,7 +82,7 @@ function flyaways(g, p) {
   }
 }
 
-function coiffure(g, lady, close, dwarf) {
+function* coiffure(g, lady, close, dwarf) {
   const dark = dwarf ? 0x542a1c : lady ? 0x301916 : 0x251d1a
   const middle = dwarf ? 0x80462d : lady ? 0x572f23 : 0x3c2d25
   const highlight = dwarf ? 0xb26942 : lady ? 0x805034 : 0x755f51
@@ -116,11 +116,12 @@ function coiffure(g, lady, close, dwarf) {
       0.46 + 0.48 * blend + 32 * waves,
     ]
   }
-  g.grid(strand(dark), close ? 92 : 46, close ? 22 : 14, (u, v) => scalp(u * tau, v, -0.0009), true)
+  yield* g.stageGrid(strand(dark), close ? 92 : 46, close ? 22 : 14, (u, v) => scalp(u * tau, v, -0.0009), true)
   // Parallel bundles curve over the scalp. Thin, irregular strands and
   // short wisps grow out of the same bundle, with individually tapered tips.
   const count = close ? 81 : 43
   for (let i = 0; i < count; i++) {
+    if (i && i % 8 === 0) yield
     const a = (tau * (i + 0.22 * sin(91.4 * i))) / count
     const grey = !lady && abs(cos(a)) < 0.32 && i % 4 === 0
     const color = grey ? 0x675e55 : i % 3 === 0 ? middle : dark
@@ -157,6 +158,7 @@ function coiffure(g, lady, close, dwarf) {
   }
   const wisps = close ? 158 : 26
   for (let i = 0; i < wisps; i++) {
+    if (i % 32 === 0) yield
     const a = ((i + 0.22 * sin(71.3 * i)) / wisps - 0.5) * 2.93
     const bend = 0.045 * sin(17.93 * i) + 0.013
     const length = 0.079 + 0.153 * (0.5 + 0.5 * sin(i * 7.51))
@@ -180,6 +182,7 @@ function coiffure(g, lady, close, dwarf) {
       3,
     )
   }
+  yield
   if (close) {
     // Fine locks rooted in the temple descend in front of the ear.
     for (const side of [-1, 1])
@@ -487,9 +490,13 @@ export function* stageMageHead(g, lady, close, elf = false, dwarf = false) {
   ])
   const at = yield* stageSculpt(g, p, !close)
   yield
-  if (close) flyaways(g, p)
+  if (close) {
+    flyaways(g, p)
+    yield
+  }
   if (dwarf) {
-    coiffure(g, lady, close, true)
+    yield* coiffure(g, lady, close, true)
+    yield
     if (lady) plait(g)
     return dwarfGroom(g, lady, close, at)
   }
@@ -525,7 +532,7 @@ export function* stageMageHead(g, lady, close, elf = false, dwarf = false) {
       }
     }
   }
-  coiffure(g, lady, close)
+  yield* coiffure(g, lady, close)
   yield
   if (lady) plait(g)
   adorn(g, lady)

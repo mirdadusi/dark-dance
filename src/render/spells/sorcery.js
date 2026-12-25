@@ -6,32 +6,43 @@ const tau = PI * 2
 
 // One indexed mesh for all filaments. Expand along a screen-space
 // perpendicular at render time, including when a player orbits the cast.
-function filaments() {
-  const pos = [],
-    direction = [],
-    params = [],
-    idx = []
+function filaments(points, strands) {
+  // A pair of vertices per point, two triangles per segment. The largest
+  // storm has 2,004 vertices and fits an unsigned 16-bit index.
+  const pos = new T.BufferAttribute(new Float32Array(6 * points), 3)
+  const direction = new T.BufferAttribute(new Float32Array(6 * points), 3)
+  const params = new T.BufferAttribute(new Float32Array(8 * points), 4)
+  const idx = new Uint16Array(6 * (points - strands))
+  let vertex = 0, index = 0
   function thread(path, radius, phase) {
     for (let i = 0; i < path.length; i++) {
       const v = path[i],
         a = path[Math.max(0, i - 1)],
         b = path[Math.min(i + 1, path.length - 1)]
       const t = i / (path.length - 1)
-      const n = pos.length / 3
-      for (const sign of [-1, 1]) {
-        pos.push(v.x, v.y, v.z)
-        direction.push(b.x - a.x, b.y - a.y, b.z - a.z)
-        params.push(sign, t, radius, phase)
+      const n = vertex
+      for (let sign = -1; sign <= 1; sign += 2) {
+        pos.setXYZ(vertex, v.x, v.y, v.z)
+        direction.setXYZ(vertex, b.x - a.x, b.y - a.y, b.z - a.z)
+        params.setXYZW(vertex, sign, t, radius, phase)
+        vertex++
       }
-      if (i) idx.push(n - 2, n - 1, n, n - 1, n + 1, n)
+      if (i) {
+        idx[index++] = n - 2
+        idx[index++] = n - 1
+        idx[index++] = n
+        idx[index++] = n - 1
+        idx[index++] = n + 1
+        idx[index++] = n
+      }
     }
   }
   function geometry() {
     const geo = new T.BufferGeometry()
-    geo.setIndex(idx)
-    geo.setAttribute('position', new T.Float32BufferAttribute(pos, 3))
-    geo.setAttribute('axis', new T.Float32BufferAttribute(direction, 3))
-    geo.setAttribute('band', new T.Float32BufferAttribute(params, 4))
+    geo.setIndex(new T.BufferAttribute(idx, 1))
+    geo.setAttribute('position', pos)
+    geo.setAttribute('axis', direction)
+    geo.setAttribute('band', params)
     return geo
   }
   return { thread, geometry }
@@ -124,42 +135,45 @@ function arc(geo, color, kind) {
   return mesh
 }
 
-// Midpoint displacement at successively smaller scales makes branching
-// strokes with a sharp, uninterrupted core, all in one draw.
-export function lightning(radius, color, detail) {
-  const { thread, geometry } = filaments()
-  const fork = (start, end, roughness, depth) => {
-    let points = [start, end]
-    for (let n = 0; n < depth; n++) {
-      const row = [start]
-      for (let i = 1; i < points.length; i++) {
-        const p = points[i - 1].clone().lerp(points[i], 0.5)
-        p.x += (random() - 0.5) * roughness
-        p.z += (random() - 0.5) * roughness
-        row.push(p, points[i])
-      }
-      roughness *= 0.53
-      points = row
+// These two scratch paths are consumed synchronously by thread(). The
+// geometry of a live strike owns only its copied attributes and indices.
+const trunk = Array.from({ length: 65 }, () => new T.Vector3())
+const branch = Array.from({ length: 17 }, () => new T.Vector3())
+
+// Midpoint displacement fills the final order in place. Start with the two
+// endpoints, then halve the stride, preserving the original random sequence.
+function fork(path, roughness) {
+  for (let step = (path.length - 1) / 2; step >= 1; step /= 2) {
+    for (let i = step; i < path.length; i += step * 2) {
+      const point = path[i].copy(path[i - step]).lerp(path[i + step], 0.5)
+      point.x += (random() - 0.5) * roughness
+      point.z += (random() - 0.5) * roughness
     }
-    return points
+    roughness *= 0.53
   }
+}
+
+export function lightning(radius, color, detail) {
   const count = detail ? 6 : 3
+  const { thread, geometry } = filaments(count * (trunk.length + count * branch.length), count * (1 + count))
   for (let i = 0; i < count; i++) {
     const angle = ((i - 1) * tau) / (count - 1)
     const r = i ? radius * (0.54 + 0.38 * random()) : 0
-    const base = new T.Vector3(sin(angle) * r, 0, cos(angle) * r)
-    const top = new T.Vector3((random() - 0.5) * radius, 14 + random() * 5, (random() - 0.5) * radius)
-    const path = fork(base, top, 3.8, 6)
+    trunk[0].set(sin(angle) * r, 0, cos(angle) * r)
+    trunk[trunk.length - 1].set((random() - 0.5) * radius, 14 + random() * 5, (random() - 0.5) * radius)
+    fork(trunk, 3.8)
     const delay = i * 0.069
     const width = i ? 0.19 : 0.33
-    thread(path, width, delay)
-    for (let j = 0; j < (detail ? 6 : 3); j++) {
-      const start = path[7 + Math.floor(random() * 22)]
-      const end = start
-        .clone()
-        .add(new T.Vector3((random() - 0.5) * 4.3, -1.7 - random() * 2.9, (random() - 0.5) * 4.3))
+    thread(trunk, width, delay)
+    for (let j = 0; j < count; j++) {
+      const start = branch[0].copy(trunk[7 + Math.floor(random() * 22)])
+      const end = branch[branch.length - 1].copy(start)
+      end.x += (random() - 0.5) * 4.3
+      end.y += -1.7 - random() * 2.9
+      end.z += (random() - 0.5) * 4.3
       end.y = Math.max(0.02, end.y)
-      thread(fork(start, end, 1.3, 4), width * 0.36, delay + 0.025)
+      fork(branch, 1.3)
+      thread(branch, width * 0.36, delay + 0.025)
     }
   }
   const mesh = arc(geometry(), color, 'storm')
@@ -167,7 +181,7 @@ export function lightning(radius, color, detail) {
   return mesh
 }
 
-const ribbon = filaments()
+const ribbon = filaments(5 * 41, 5)
 for (let i = 0; i < 5; i++) {
   const path = Array.from({ length: 41 }, (_, j) => new T.Vector3(0, j / 40, 0))
   ribbon.thread(path, i === 0 ? 0.178 : 0.042 + i * 0.017, (i * tau) / 5)

@@ -62,3 +62,61 @@ test('mobile outfits reduce triangles while preserving rig, weapon, face and ful
     }
   }
 })
+
+test('all distant arrivals share a deadline including time between calls', () => {
+  let clock = 0, builds = 0
+  const queue = approachingActor(1, () => clock)
+  function* build() { return ++builds }
+  queue.begin()
+  assert.equal(queue.prepare('a', build), 1)
+  clock = .7
+  assert.equal(queue.prepare('b', build), 2)
+  clock = 1
+  assert.equal(queue.prepare('c', build), undefined)
+  assert.equal(queue.prepare('danger', build, true), 3)
+  queue.end()
+  queue.begin()
+  assert.equal(queue.prepare('c', build), 4)
+  queue.end()
+})
+
+test('one moving mage writes each solved leg and finger rotation just once', () => {
+  const actor = finishNow(prepareActor('mage'))
+  const bones = actor.root.children[0].skeleton.bones
+  const counts = {}
+  function track(name, object, key) {
+    const target = bones.find(b => b.name === name)[object]
+    const original = target[key]
+    counts[name] = 0
+    target[key] = function (...args) {
+      counts[name]++
+      return original.apply(this, args)
+    }
+  }
+  try {
+    // Finish the interrupted-pose blend before counting solver writes.
+    actor.animate(.9, .1, { moving: true, velocity: 3, spell: 4, cast: .7 })
+    track('leg1', 'rotation', 'setFromQuaternion')
+    track('knee1', 'rotation', 'setFromQuaternion')
+    track('forefinger', 'quaternion', 'setFromEuler')
+    track('thumb', 'quaternion', 'setFromEuler')
+    actor.animate(1, 1 / 30, { moving: true, velocity: 3, spell: 4, cast: .55 })
+    assert.deepEqual(counts, { leg1: 1, knee1: 1, forefinger: 1, thumb: 1 })
+  } finally { actor.dispose() }
+})
+
+test('the actor skin shader reads all three possible joint influences and skips the padding', async () => {
+  const { actorSkinBase } = await import('../src/render/actors/surface-detail.js')
+  const sources = [...actorSkinBase.matchAll(/getBoneMatrix\( skinIndex\.(\w) \)/g)].map(m => m[1])
+  assert.deepEqual(sources, ['x', 'y', 'z'])
+  for (const [kind, opts] of [['mage', { weapon: 4, armor: 4 }], ['archer'], ['warden', { variant: 'hadrun' }]]) {
+    const actor = finishNow(prepareActor(kind, opts))
+    try {
+      actor.root.traverse(node => {
+        if (!node.isSkinnedMesh) return
+        const weights = node.geometry.getAttribute('skinWeight')
+        for (let i = 0; i < weights.count; i++) assert.equal(weights.getW(i), 0)
+      })
+    } finally { actor.dispose() }
+  }
+})

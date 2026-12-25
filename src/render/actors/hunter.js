@@ -1,3 +1,4 @@
+import { setRelativeRotation } from '../motion/joint-rotation.js'
 import * as T from 'three'
 
 const { PI, sin, cos, min, max, abs } = Math
@@ -221,8 +222,8 @@ export const archerPose = (() => {
       forearm.copy(line).multiplyScalar(d).sub(upper)
       arm.quaternion.setFromUnitVectors(bend.copy(elbow.position).normalize(), upper.normalize())
       turn.setFromUnitVectors(bend.copy(hand.position).normalize(), forearm.normalize())
-      elbow.quaternion.copy(arm.quaternion).invert().multiply(turn)
-      hand.quaternion.copy(turn).invert().multiply(aim)
+      setRelativeRotation(elbow, arm.quaternion, turn)
+      setRelativeRotation(hand, turn, aim)
     }
   }
 })()

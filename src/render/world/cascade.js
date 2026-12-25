@@ -218,31 +218,8 @@ function ribbonMaterial(wind, age) {
 
 function* ribbons(group, mat, rand, ember) {
   const sheets = []
-  function* fall(x, w, h, near, reach, opacity) {
-    if (sheets.length % 4 === 3) yield
-    const g = new T.PlaneGeometry(1, 1, 16, 24)
-    const { position, uv } = g.attributes
-    const attrs = new Float32Array(position.count * 4),
-      seed = rand() * 50,
-      flight = Math.sqrt(((h + 0.48) * 2) / 9.81)
-    for (let i = 0; i < position.count; i++) {
-      const u = uv.getX(i) - 0.5
-      const t = uv.getY(i)
-      const curve = 0.41 * sin(11 * u + seed) + 0.12 * sin(23 * u)
-      const expand = 1 - 0.12 * sin(PI * t) + 0.18 * t * t
-      position.setXYZ(
-        i,
-        x + u * w * expand + 0.04 * sin(seed + u * 5 + t * 4),
-        h - (h + 0.54) * t * t,
-        near + curve * 0.26 + t * reach + 0.1 * sin(u * 15 + t * 3),
-      )
-      attrs[4 * i] = t * flight + seed
-      attrs[4 * i + 1] = u * w + seed
-      attrs[4 * i + 2] = opacity
-      attrs[4 * i + 3] = seed
-    }
-    g.setAttribute('flow', new T.BufferAttribute(attrs, 4))
-    sheets.push(g)
+  function fall(x, w, h, near, reach, opacity) {
+    sheets.push({ x, w, h, near, reach, opacity, seed: rand() * 50 })
   }
   const h = ember ? 7.2 : 9.1
   if (ember) {
@@ -251,9 +228,9 @@ function* ribbons(group, mat, rand, ember) {
       [1.84, 2.4, h - 0.36],
       [3.62, 0.92, 3.45],
     ]) {
-      yield* fall(x, w, top, -0.87, 2.57, 0.96)
+      fall(x, w, top, -0.87, 2.57, 0.96)
       for (let k = 0; k < 5; k++)
-        yield* fall(
+        fall(
           x + w * (k - 2) * 0.21,
           w * 0.37,
           top * (0.91 + 0.09 * rand()),
@@ -263,11 +240,11 @@ function* ribbons(group, mat, rand, ember) {
         )
     }
     for (let j = 0; j < 7; j++)
-      yield* fall((rand() - 0.5) * 8, rand() + 0.41, 1.5 + rand() * 1.7, 0.53, 1.63 + rand() * 0.65, 0.75)
+      fall((rand() - 0.5) * 8, rand() + 0.41, 1.5 + rand() * 1.7, 0.53, 1.63 + rand() * 0.65, 0.75)
   } else {
-    yield* fall(0, 6.35, h, -0.75, 2.1, 1)
+    fall(0, 6.35, h, -0.75, 2.1, 1)
     for (let i = 0; i < 10; i++)
-      yield* fall(
+      fall(
         -2.51 + 0.55 * i,
         0.68 + rand() * 1.41,
         h - 0.19 * rand(),
@@ -277,11 +254,57 @@ function* ribbons(group, mat, rand, ember) {
       )
     for (let i = 0; i < 12; i++) {
       const x = (i % 2 ? 1 : -1) * (2.46 + rand() * 2.2)
-      yield* fall(x, 0.32 + rand() * 0.84, (abs(x) > 3.4 ? 0.52 : 0.94) * h, 0.05, rand() + 1.8, 0.72)
+      fall(x, 0.32 + rand() * 0.84, (abs(x) > 3.4 ? 0.52 : 0.94) * h, 0.05, rand() + 1.8, 0.72)
     }
   }
-  yield
-  const body = new T.Mesh(mergeGeometries(sheets), mat)
+
+  // The sheets have the same topology. Copy the original UVs, normals
+  // and shifted indices directly into one mesh without temporary planes.
+  const plane = new T.PlaneGeometry(1, 1, 16, 24)
+  const { uv, normal } = plane.attributes
+  const indices = plane.index.array
+  const count = sheets.length * uv.count
+  const position = new Float32Array(count * 3)
+  const normals = new Float32Array(count * 3)
+  const coords = new Float32Array(count * 2)
+  const attrs = new Float32Array(count * 4)
+  const Index = count <= 65535 ? Uint16Array : Uint32Array
+  const faces = new Index(indices.length * sheets.length)
+  const columns = plane.parameters.widthSegments + 1
+  const curves = new Float64Array(columns)
+  for (const [j, { x, w, h, near, reach, opacity, seed }] of sheets.entries()) {
+    if (j % 4 === 3) yield
+    const base = j * uv.count
+    coords.set(uv.array, base * 2)
+    normals.set(normal.array, base * 3)
+    for (let k = 0; k < indices.length; k++) faces[j * indices.length + k] = base + indices[k]
+    const flight = Math.sqrt(((h + 0.48) * 2) / 9.81)
+    for (let col = 0; col < columns; col++) {
+      const u = uv.getX(col) - 0.5
+      curves[col] = 0.41 * sin(11 * u + seed) + 0.12 * sin(23 * u)
+    }
+    for (let i = 0; i < uv.count; i++) {
+      const k = base + i
+      const u = uv.getX(i) - 0.5
+      const t = uv.getY(i)
+      const curve = curves[i % columns]
+      const expand = 1 - 0.12 * sin(PI * t) + 0.18 * t * t
+      position[3 * k] = x + u * w * expand + 0.04 * sin(seed + u * 5 + t * 4)
+      position[3 * k + 1] = h - (h + 0.54) * t * t
+      position[3 * k + 2] = near + curve * 0.26 + t * reach + 0.1 * sin(u * 15 + t * 3)
+      attrs[4 * k] = t * flight + seed
+      attrs[4 * k + 1] = u * w + seed
+      attrs[4 * k + 2] = opacity
+      attrs[4 * k + 3] = seed
+    }
+  }
+  const geometry = new T.BufferGeometry()
+  geometry.setIndex(new T.BufferAttribute(faces, 1))
+  geometry.setAttribute('position', new T.BufferAttribute(position, 3))
+  geometry.setAttribute('normal', new T.BufferAttribute(normals, 3))
+  geometry.setAttribute('uv', new T.BufferAttribute(coords, 2))
+  geometry.setAttribute('flow', new T.BufferAttribute(attrs, 4))
+  const body = new T.Mesh(geometry, mat)
   body.renderOrder = -1
   group.add(body)
 }
@@ -417,6 +440,25 @@ function* prepareWaterfall(materials) {
   yield new T.Group().add(new T.Mesh(surface, materials.sheet), new T.Points(points, materials.drops))
 }
 
+// All three vertices of a flat triangle have the same normal. Match
+// Three's Float32 cross product write before normalising once per face.
+function slabNormals(position) {
+  const normal = new Float32Array(position.length)
+  for (let a = 0; a < position.length; a += 9) {
+    const b = a + 3, c = a + 6
+    const x = position[c] - position[b], y = position[c + 1] - position[b + 1], z = position[c + 2] - position[b + 2]
+    const u = position[a] - position[b], v = position[a + 1] - position[b + 1], w = position[a + 2] - position[b + 2]
+    const nx = Math.fround(y * w - z * v), ny = Math.fround(z * u - x * w), nz = Math.fround(x * v - y * u)
+    const scale = 1 / (Math.sqrt(nx * nx + ny * ny + nz * nz) || 1)
+    normal[a] = normal[b] = normal[c] = nx * scale
+    normal[a + 1] = normal[b + 1] = normal[c + 1] = ny * scale
+    normal[a + 2] = normal[b + 2] = normal[c + 2] = nz * scale
+  }
+  return new T.BufferAttribute(normal, 3)
+}
+
+const stratum = (x, y, z) => sin(y * 4 + x * 0.4 + z * 0.31) + 0.74 * cos(3 * y + x * 0.17 - z * 0.97)
+
 // Two concentric strata of fractured basalt. A layer of smaller displaced
 // rocks breaks up the water, with heavier vegetation on the southern shelf.
 function* cliffs(group, rand, materials, ember, color) {
@@ -424,7 +466,7 @@ function* cliffs(group, rand, materials, ember, color) {
   const materialBatches = new Map()
   const cover = []
   const point = new T.Vector3()
-  function put(g, tint, material = rubble) {
+  function put(g, tint, material = rubble, strata) {
     if (g.index) g = g.toNonIndexed()
     const { position, normal, uv } = g.attributes
     const colors = new Float32Array(position.count * 3)
@@ -436,19 +478,16 @@ function* cliffs(group, rand, materials, ember, color) {
         z = position.getZ(i)
       const h = normal.getY(i)
       box.expandByPoint(point.set(x, y, z))
-      const stratum = sin(y * 4 + x * 0.4 + z * 0.31) + 0.74 * cos(3 * y + x * 0.17 - z * 0.97)
-      const b =
-        material === rubble
-          ? (0.95 + 0.127 * stratum + 0.19 * h) * T.MathUtils.clamp(0.69 + y * 0.16, 0.54, 1.08)
-          : 1
-      const moss = material === rubble && ember && h > 0.35 ? 0.4 : 0
-      colors[i * 3] = c.r * b * (1 - moss * 0.61)
-      colors[i * 3 + 1] = c.g * b * (1 + moss * 0.22)
-      colors[i * 3 + 2] = c.b * b * (1 - moss)
       if (material === rubble) {
+        const band = strata ? strata[side[i]] : stratum(x, y, z)
+        const b = (0.95 + 0.127 * band + 0.19 * h) * T.MathUtils.clamp(0.69 + y * 0.16, 0.54, 1.08)
+        const moss = ember && h > 0.35 ? 0.4 : 0
+        colors[i * 3] = c.r * b * (1 - moss * 0.61)
+        colors[i * 3 + 1] = c.g * b * (1 + moss * 0.22)
+        colors[i * 3 + 2] = c.b * b * (1 - moss)
         if (abs(h) > 0.67) uv.setXY(i, x / 3.3, z / 3.3)
         else uv.setXY(i, (x + 0.81 * z) / 3.3, (y + 0.24 * z + x * 0.086) / 3.8)
-      }
+      } else c.toArray(colors, i * 3)
     }
     g.boundingBox = box.translate(group.position)
     g.setAttribute('color', new T.BufferAttribute(colors, 3))
@@ -463,6 +502,9 @@ function* cliffs(group, rand, materials, ember, color) {
   const cylinder = new T.CylinderGeometry(1, 1, 1, 8, 4)
   const p = cylinder.attributes.position
   const side = cylinder.index.array
+  // The rock colour varies with position. Reuse this part across faces
+  // that meet at a vertex. The light and moss still vary by face.
+  const strata = new Float64Array(p.count)
   const ring = Array.from({ length: p.count }, (_, i) => {
     const x = p.getX(i), y = p.getY(i), z = p.getZ(i)
     if (!x && !z) return [0, y, 0]
@@ -485,6 +527,7 @@ function* cliffs(group, rand, materials, ember, color) {
         y + h * (Y + 0.5 + 0.085 * sin(X * 2 + Z * 3 + Y * 0.64 + a)),
         z + d * (Z * grain + 0.18 * Y * ca),
       )
+      strata[i] = stratum(p.getX(i), p.getY(i), p.getZ(i))
     }
     const positions = new Float32Array(side.length * 3)
     for (let i = 0; i < side.length; i++) {
@@ -495,8 +538,8 @@ function* cliffs(group, rand, materials, ember, color) {
     const slab = new T.BufferGeometry()
     slab.setAttribute('position', new T.BufferAttribute(positions, 3))
     slab.setAttribute('uv', new T.BufferAttribute(new Float32Array(side.length * 2), 2))
-    slab.computeVertexNormals()
-    put(slab, c)
+    slab.setAttribute('normal', slabNormals(positions))
+    put(slab, c, rubble, strata)
   }
   const h = ember ? 7.2 : 9.1
   for (let i = 0; i < 14; i++) {
@@ -597,7 +640,8 @@ function* cliffs(group, rand, materials, ember, color) {
       put(g, c, leaves)
       for (let j = 0; j < 6; j++) {
         const f = j / 6
-        const leaf = fronds[j % 2].clone()
+        // A subclass clone runs the octahedron constructor all over again.
+        const leaf = new T.BufferGeometry().copy(fronds[j % 2])
         put(
           leaf.translate(x + 0.083 * sin(y + f * 6), y + 0.21 - length * f, z + 0.17 + 0.12 * cos(x + f * 9)),
           c,
@@ -638,6 +682,7 @@ function* cliffs(group, rand, materials, ember, color) {
       glow,
     )
   }
+  yield
   for (const [r, m] of [
     [1.82, 0.042],
     [1.895, 0.019],
@@ -645,6 +690,7 @@ function* cliffs(group, rand, materials, ember, color) {
   ])
     put(new T.TorusGeometry(r, m, 6, 40, PI).translate(8, ledge, 1.13), gold, iron)
   for (const s of [-1, 1]) {
+    yield
     const x = 8 + s * 2.15
     for (let j = 0; j < 6; j++) {
       put(
@@ -659,6 +705,7 @@ function* cliffs(group, rand, materials, ember, color) {
       put(new T.CylinderGeometry(0.051, 0.051, 2, 7).translate(x + s * 0.18 * (j - 1), 1.5, 1.11), gold, iron)
     // Faceted shards catch the rim light along each bank.
     for (let j = 0; j < 9; j++) {
+      if (j % 4 === 0) yield
       const h = 0.14 + rand() * 0.74
       const tx = 8 + s * (2.52 + rand() * 0.64)
       const z = 1.38 + rand() * 0.31

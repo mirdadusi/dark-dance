@@ -29,9 +29,16 @@ Scenario: Intermittent freezes
   Given a tablet using the Low preset
   When an 800 ms stall interrupts every fifteenth frame
   Then detail drops to the emergency scale and stays there
+
+Scenario: A confirmed ice crown on a slope
+  Given a confirmed ice signature crossing uneven terrain
+  When its 24 spikes rise together
+  Then one instanced draw keeps all 24 original ground heights and the same expiry
 ```
 
 ## Decisions
+
+[Rendering budget and exceptions](../design/spell-work.md)
 
 [Schedule the school portrait](../design/school-portrait.md) independently from gameplay and admissions.
 
@@ -39,9 +46,15 @@ Scenario: Intermittent freezes
 
 ## Implementation
 
+[Signature batching](../../src/render/spells/ritual-fx.js) · [Storm](../../src/render/spells/sorcery.js) · [Particle motion](../../src/render/spells/spray.js)
+
 [Controls](../../src/client/controls.js) · [Local prediction](../../src/client/prediction.js) · [Server input](../../src/server/realm-input.js) · [Frame controller](../../src/client/mobile-runtime.js)
 
 ## Verification
+
+[Ice crown steps](../../tests/spell-work-steps.js) · [Effect replay](../../tests/spell-profile.mjs)
+
+[0.34.4 evidence](../evidence/combat-0344.md) · [Regression tests](../../tests/spell-work.test.js)
 
 [Portrait scheduling and cancellation](../../tests/school-portrait.test.js)
 

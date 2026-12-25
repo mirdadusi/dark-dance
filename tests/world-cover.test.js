@@ -106,3 +106,41 @@ test('Waterfalls prepare real materials without allocating ledges or drawing dur
   for (let frame = 0; frame < 160; frame++) update(0, 0, 4 + frame / 60)
   assert.equal(batches.flat().length, prepared.length)
 })
+
+test('A direct arrival keeps every water sheet without regenerating the same grid, frond or face normals', t => {
+  const { setIndex, computeVertexNormals } = T.BufferGeometry.prototype
+  let grids, octahedra, slabs
+  t.mock.method(T.BufferGeometry.prototype, 'setIndex', function (index) {
+    if (this.type === 'PlaneGeometry' && this.parameters.widthSegments === 16) grids++
+    return setIndex.call(this, index)
+  })
+  t.mock.method(T.BufferGeometry.prototype, 'computeVertexNormals', function () {
+    if (this instanceof T.OctahedronGeometry) octahedra++
+    if (!this.index && this.type === 'BufferGeometry' && this.attributes.position.count === 240) slabs++
+    return computeVertexNormals.call(this)
+  })
+  const scene = new T.Scene()
+  const update = cataracts(scene, surface, sprite, sprite, { value: 0 }, { value: null })
+  for (const [i, { x, z }] of basins.entries()) {
+    grids = octahedra = slabs = 0
+    update(x, z, 0)
+    const { geometry } = scene.children[0].children.find(mesh => mesh.geometry?.attributes.flow)
+    const sheets = i === 0 ? 23 : 25
+    assert.equal(geometry.attributes.position.count, sheets * 17 * 25)
+    assert.equal(geometry.index.count, sheets * 16 * 24 * 6)
+    assert.ok(geometry.index.array instanceof Uint16Array)
+    assert.ok(grids <= 1, 'Expected one source plane per waterfall, saw ' + grids)
+    // The arch has 15 glowing stones and 18 crystal pairs. The southern
+    // bank adds two fern shapes which repeat along the lengths of 111 stems.
+    assert.ok(octahedra <= 15 + 18 * 2 + i * 2, 'Unexpected octahedra ' + octahedra)
+    assert.equal(slabs, 0, 'No extra generic normal pass over expanded rock triangles')
+    const bank = scene.children[0].children.find(mesh => mesh.material?.map && mesh.isMesh)
+    // Blocks in the entry arch keep their own normals. Only check the
+    // first complete slab, expanded from 80 flat triangles.
+    const sample = new T.BufferGeometry()
+    const { position, normal } = bank.geometry.attributes
+    sample.setAttribute('position', new T.BufferAttribute(position.array.subarray(0, 80 * 9), 3))
+    computeVertexNormals.call(sample)
+    assert.deepEqual(normal.array.subarray(0, 80 * 9), sample.attributes.normal.array)
+  }
+})

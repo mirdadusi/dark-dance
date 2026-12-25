@@ -6,11 +6,13 @@ import { finishNow } from '../slices.js'
 // from blotting out the face or cuirass. The grid never leaves the CPU.
 const spare = new Map()
 
-function boxFilter(from, into, stride, count) {
+function* boxFilter(from, into, stride, count) {
   // The four-cell empty border also prevents contributions wrapping to
   // adjacent rows or planes. After three passes the range is 0..27.
-  for (let i = stride; i < count - stride; i++) {
-    into[i] = from[i - stride] + from[i] + from[i + stride]
+  for (let start = stride; start < count - stride; start += 65536) {
+    if (start !== stride) yield
+    const end = Math.min(start + 65536, count - stride)
+    for (let i = start; i < end; i++) into[i] = from[i - stride] + from[i] + from[i + stride]
   }
 }
 
@@ -23,7 +25,7 @@ export function* shelterSteps(geometry, reduced = false) {
   // for low-detail outfits keeps the bake and scratch memory bounded.
   const resolution = reduced ? 44 : 88
   const capacity = (resolution + 10) ** 3
-  const { position, normal } = geometry.attributes
+  const { position } = geometry.attributes
   const shade = new Uint8BufferAttribute(position.count, 1, true)
   geometry.setAttribute('shelter', shade)
   if (position.count < 1500) return
@@ -39,7 +41,16 @@ export function* shelterSteps(geometry, reduced = false) {
   // resident may be built between slices, so the grids cannot be global.
   const grids = spare.get(capacity) ?? [new Uint8Array(capacity), new Uint8Array(capacity)]
   spare.delete(capacity)
-  const [occupancy, work] = grids
+  try {
+    yield* shadeSteps(geometry, shade, scale, width, plane, count, grids)
+  } finally {
+    spare.set(capacity, grids)
+  }
+}
+
+function* shadeSteps(geometry, shade, scale, width, plane, count, [occupancy, work]) {
+  const { min } = geometry.boundingBox
+  const { position, normal } = geometry.attributes
   occupancy.fill(0, 0, count)
   work.fill(0, 0, count)
   const ox = 4 - min.x * scale,
@@ -52,10 +63,14 @@ export function* shelterSteps(geometry, reduced = false) {
       Math.floor(x * scale + ox) + Math.floor(y * scale + oy) * width + Math.floor(z * scale + oz) * plane
     )
   }
-  for (let i = 0; i < p.length; i += 3) occupancy[cell(p[i], p[i + 1], p[i + 2])] = 1
+  for (let i = 0; i < p.length; i += 3) {
+    if (i && i % 24576 === 0) yield
+    occupancy[cell(p[i], p[i + 1], p[i + 2])] = 1
+  }
   const index = geometry.index?.array
   if (index) {
     for (let i = 0; i < index.length; i += 3) {
+      if (i && i % 24576 === 0) yield
       const a = 3 * index[i],
         b = 3 * index[i + 1],
         c = 3 * index[i + 2]
@@ -69,9 +84,9 @@ export function* shelterSteps(geometry, reduced = false) {
     }
   }
   yield
-  boxFilter(occupancy, work, 1, count)
-  boxFilter(work, occupancy, width, count)
-  boxFilter(occupancy, work, plane, count)
+  yield* boxFilter(occupancy, work, 1, count)
+  yield* boxFilter(work, occupancy, width, count)
+  yield* boxFilter(occupancy, work, plane, count)
   yield
 
   // Trilinear reconstruction keeps smoothly shaded surfaces free of
@@ -94,6 +109,7 @@ export function* shelterSteps(geometry, reduced = false) {
     )
   }
   for (let i = 0; i < p.length; i += 3) {
+    if (i && i % 12288 === 0) yield
     const x = p[i] * scale + ox - 0.5,
       y = p[i + 1] * scale + oy - 0.5,
       z = p[i + 2] * scale + oz - 0.5
@@ -107,5 +123,4 @@ export function* shelterSteps(geometry, reduced = false) {
     const blocked = Math.min(a, b) + 0.49 * Math.max(a, b)
     shade.array[i / 3] = 255 * Math.min(1, Math.max(0, (blocked - 4.1) / 23))
   }
-  spare.set(capacity, grids)
 }

@@ -10,9 +10,53 @@ const tau = PI * 2
 const sides = [-1, 1]
 const skins = new WeakMap()
 
+function* buildSkin(Suit, build, names, legs) {
+  const g = new Suit(names)
+  yield* build(g, legs)
+  yield
+  return yield* g.stageGeometry()
+}
+
+// A synchronous encounter and a background approach can both advance this
+// iterator. Closing one owner must not abort another owner's unfinished work.
+function* sharedSkin(Suit, build, bones, legs) {
+  let skin = skins.get(build)
+  if (!skin) {
+    skin = { owners: 0, work: buildSkin(Suit, build, Object.keys(bones), legs) }
+    skins.set(build, skin)
+  }
+  skin.owners++
+  try {
+    while (skin.work) {
+      let step
+      try {
+        step = skin.work.next()
+      } catch (error) {
+        skin.error = error
+        skin.work = undefined
+        skins.delete(build)
+        throw error
+      }
+      if (!step.done) yield
+      else {
+        skin.geometry = step.value
+        skin.work = undefined
+      }
+    }
+    if ('error' in skin) throw skin.error
+    return skin.geometry
+  } finally {
+    skin.owners--
+    if (!skin.owners && skin.work) {
+      skins.delete(build)
+      skin.work.return()
+    }
+  }
+}
+
 // Shape builders own only the rest mesh. Each creature has a private rig,
 // motion history and optional phase track, even when the mesh is shared.
-export function quadruped(Suit, surface, build, { scale, motion } = {}) {
+export function* quadruped(Suit, surface, build, { scale, motion } = {}) {
   const b = {}
   const joint = (name, parent, x, y, z) => {
     const bone = (b[name] = new Bone())
@@ -37,13 +81,9 @@ export function quadruped(Suit, surface, build, { scale, motion } = {}) {
       const foot = joint(name + 'Paw' + side, lower, 0, -0.396, 0.173 * j)
       legs.push({ fore, side, upper, lower, foot, a: lower.position.length(), d: foot.position.length() })
     }
-  if (!skins.has(build)) {
-    const g = new Suit(Object.keys(b))
-    build(g, legs)
-    skins.set(build, g.geometry())
-  }
+  const geometry = yield* sharedSkin(Suit, build, b, legs)
   const root = new Group()
-  const mesh = new SkinnedMesh(skins.get(build), surface(0, false))
+  const mesh = new SkinnedMesh(geometry, surface(0, false))
   root.add(mesh)
   mesh.add(hips)
   const bones = new Skeleton(Object.values(b))

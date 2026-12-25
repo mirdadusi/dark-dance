@@ -30,6 +30,7 @@ import { directBoss, titleCard } from '../expeditions/abyss/abyss-film.js'
 import { createWagon } from './world/wagon.js'
 import { troves, caravan, hiddenDoors } from '../world/vigil.js'
 import { ritualFX } from './spells/ritual-fx.js'
+import { createSpray } from './spells/spray.js'
 import { shockwave } from './spells/sorcery.js'
 import { springs, shrines } from '../core/pilgrimage.js'
 import { createGrotto } from './world/grotto.js'
@@ -441,38 +442,7 @@ export async function createView(canvas, labels, settings) {
     effects.push({ obj, start: t, life, animate })
     return obj
   }
-  function spray(where, color, n, r, life = 0.58) {
-    const vel = Array.from({ length: n }, () => {
-      const a = random() * TAU,
-        d = 0.18 + random() * 0.82
-      return [cos(a) * r * d, 0.2 + random() * r, sin(a) * r * d]
-    })
-    const g = new T.BufferGeometry()
-    const pos = new T.Float32BufferAttribute(new Float32Array(3 * n), 3)
-    g.setAttribute('position', pos)
-    const p = new T.Points(
-      g,
-      new T.PointsMaterial({
-        color,
-        size: 0.185,
-        map: glowMap,
-        transparent: true,
-        toneMapped: false,
-        blending: T.AdditiveBlending,
-        depthWrite: false,
-      }),
-    )
-    p.frustumCulled = false
-    p.userData.ownGeometry = true
-    effect(p, where, life, (obj, f) => {
-      for (let j = 0; j < n; j++) {
-        const [u, h, v] = vel[j]
-        pos.setXYZ(j, u * f, h * f - 1.6 * f * f, v * f)
-      }
-      pos.needsUpdate = true
-      p.material.opacity = 1 - f
-    })
-  }
+  const spray = createSpray(effect, glowMap, random)
   function pulse(pos, color, r) {
     effect(halo(color, r * 2), pos, 0.39, (o, f) => {
       o.material.opacity = (1 - f) ** 2

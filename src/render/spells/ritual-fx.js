@@ -1,10 +1,67 @@
 import * as T from 'three'
+import { glowMaterial } from './crystal.js'
 import { rites } from '../../core/disciplines.js'
 // School-specific animated geometry, using the same terrain height and lifetime
 // management as the other spell effects.
 const shard = new T.OctahedronGeometry(1)
 const clock = new T.RingGeometry(0.978, 1, 80).rotateX(-Math.PI / 2)
 const ticks = new T.BoxGeometry(0.04, 0.04, 0.62)
+
+// Plain white preserves the school tint while using the instanced crystal
+// shader already prepared for missile trails. Templates live across casts.
+for (const shape of [shard, ticks]) {
+  const white = new Float32Array(3 * shape.attributes.position.count).fill(1)
+  shape.setAttribute('color', new T.BufferAttribute(white, 3))
+}
+
+const pose = new T.Object3D()
+function winterCrown(effect, at, ground, area, color) {
+  const ice = new T.InstancedMesh(shard, glowMaterial(color), 24)
+  ice.instanceMatrix.setUsage(T.DynamicDrawUsage)
+  const axes = new Float64Array(ice.count * 3)
+  for (let i = 0; i < ice.count; i++) {
+    const angle = (i * Math.PI) / 12
+    const radius = area * (0.49 + Math.random() * 0.44)
+    const point = at(ground.x + Math.cos(angle) * radius, ground.z + Math.sin(angle) * radius, 0.45)
+    pose.position.subVectors(point, ground)
+    pose.rotation.set(Math.sin(angle) * 0.48, 0.5, -Math.cos(angle) * 0.48)
+    pose.scale.set(0.38, 2.1, 0.32)
+    pose.updateMatrix()
+    ice.setMatrixAt(i, pose.matrix)
+    // Only the tilted local Y basis changes during growth. Save the full
+    // height in double precision before writing the animated Float32 values.
+    for (let j = 0; j < 3; j++) axes[3 * i + j] = pose.matrix.elements[4 + j]
+  }
+  // The first rendered pose has zero height. Use the maximum extent for
+  // culling instead of letting Three infer a permanent first-frame bound.
+  ice.computeBoundingSphere()
+  effect(ice, ground, 1.78, (obj, f) => {
+    const growth = Math.min(1, f * 7) * (1 - f * f)
+    const matrices = obj.instanceMatrix.array
+    for (let i = 0; i < obj.count; i++) {
+      const k = 16 * i + 4
+      matrices[k] = axes[3 * i] * growth
+      matrices[k + 1] = axes[3 * i + 1] * growth
+      matrices[k + 2] = axes[3 * i + 2] * growth
+    }
+    obj.instanceMatrix.needsUpdate = true
+    obj.material.opacity = 0.87 - f * 0.8
+  })
+}
+
+function clockHands(area, color) {
+  const hands = new T.InstancedMesh(ticks, glowMaterial(color), 24)
+  for (let i = 0; i < hands.count; i++) {
+    const angle = (i * Math.PI) / 12
+    pose.rotation.set(0, angle, 0)
+    pose.position.set(Math.sin(angle) * area * 0.66, 0, Math.cos(angle) * area * 0.66)
+    pose.scale.set(i % 2 ? 1 : 2.5, 1, i % 2 ? 1 : 1.75)
+    pose.updateMatrix()
+    hands.setMatrixAt(i, pose.matrix)
+  }
+  return hands
+}
+
 export function ritualFX({ effect, flashLine, flat, pulse, spray, at, halo }) {
   const tint = Object.fromEntries(rites.map((r) => [r.key, r.color]))
   return (e, a, t) => {
@@ -80,36 +137,17 @@ export function ritualFX({ effect, flashLine, flat, pulse, spray, at, halo }) {
     const area = school === 'fire' || school === 'death' || school === 'storm' ? 2.45 : e.radius
     pulse(ground, col, area)
     spray(mid, col, 48, 3, 1.11)
-    if (school === 'ice') {
-      for (let i = 0; i < 24; i++) {
-        const angle = (i * Math.PI) / 12
-        const radius = area * (0.49 + Math.random() * 0.44)
-        const crystal = flat(shard, col)
-        const pos = at(x + Math.cos(angle) * radius, z + Math.sin(angle) * radius, 0.45)
-        crystal.rotation.set(Math.sin(angle) * 0.48, 0.5, -Math.cos(angle) * 0.48)
-        effect(crystal, pos, 1.78, (o, f) => {
-          o.scale.set(0.38, Math.min(1, f * 7) * 2.1 * (1 - f * f), 0.32)
-          o.material.opacity = 0.87 - f * 0.8
-        })
-      }
-    }
+    if (school === 'ice') winterCrown(effect, at, ground, area, col)
     if (school === 'time') {
       const dial = new T.Group()
       const ring = flat(clock, col)
       ring.scale.setScalar(area * 0.74)
-      dial.add(ring)
-      for (let i = 0; i < 24; i++) {
-        const angle = (i * Math.PI) / 12
-        const hand = flat(ticks, col)
-        hand.rotation.y = angle
-        hand.position.set(Math.sin(angle) * area * 0.66, 0, Math.cos(angle) * area * 0.66)
-        hand.scale.set(i % 2 ? 1 : 2.5, 1, i % 2 ? 1 : 1.75)
-        dial.add(hand)
-      }
+      const hands = clockHands(area, col)
+      dial.add(ring, hands)
       effect(dial, ground, 3, (o, f) => {
         o.rotation.y = -f * 2.7
         o.scale.setScalar(Math.min(1, f * 6))
-        o.children.forEach((part) => (part.material.opacity = 1 - f * f))
+        ring.material.opacity = hands.material.opacity = 1 - f * f
       })
     }
   }

@@ -502,17 +502,21 @@ function relicClasp(g, rank, { plate, trim }) {
   }
 }
 
-export function abyssSuit(g, index) {
+export function* abyssSuit(g, index) {
   const palette = underCourt[index],
     { plate, trim, gem } = palette
   const fire = index >= 3,
     rank = index % 3
   mask(g, rank, fire, palette)
+  yield
   polearm(g, rank, fire, palette)
   if (index === 1 || index === 2) orchardFittings(g, index === 1, palette)
   for (const s of [-1, 1]) {
+    yield
     sail(g, s, rank, fire, palette)
+    yield
     plateSleeve(g, s, palette)
+    yield
     g.bone = 'spine'
     for (let i = 0; i < 5; i++) {
       const lo = 1.272 + 0.058 * i
@@ -580,6 +584,7 @@ export function abyssSuit(g, index) {
       )
     }
   }
+  yield
   if (index === 4) inaraFittings(g, palette)
   if (index === 4 || index === 5) starFittings(g, index === 4, palette)
 }

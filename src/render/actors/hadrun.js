@@ -80,7 +80,7 @@ function eye(g, s, index) {
   g.oval([0xd4eafa, 0.1, 1.43], ...at(-0.008, 0.01, 0.036), 0.0045 * size, 0.0045 * size, 0.0045 * size, 6, 3)
 }
 
-function skull(g) {
+function* skull(g) {
   g.bone = 'head'
   // Overhanging wolf brow with three staggered pairs of hunting eyes.
   g.oval(skin, 0, 1.241, 0.852, 0.252, 0.248, 0.273, 28, 21)
@@ -88,6 +88,7 @@ function skull(g) {
   g.oval(skin, 0, 1.239, 1.139, 0.158, 0.108, 0.216, 21, 12)
   g.oval([0x312c31, 0.06, -1], 0, 1.263, 1.324, 0.114, 0.069, 0.061, 24, 13)
   for (const s of sides) {
+    yield
     g.oval([0x060609], 0.061 * s, 1.259, 1.373, 0.033, 0.021, 0.014, 14, 8, s * 0.51)
     g.cord(
       lid,
@@ -132,6 +133,7 @@ function skull(g) {
       0.04,
       10,
     )
+    yield
     for (let i = 0; i < 3; i++) eye(g, s, i)
     for (let i = 0; i < 26; i++) {
       const t = i / 26
@@ -159,6 +161,7 @@ function skull(g) {
       0.009,
       12,
     )
+    yield
     for (let i = 0; i < 4; i++) {
       const x = 0.25 + i * 0.098,
         z = 0.684 - i * 0.054,
@@ -267,6 +270,7 @@ function skull(g) {
         (1.25 - 0.93 * sin(PI * u)) * (0.45 + t),
       ]
     })
+    yield
     for (let i = 0; i < 94; i++) {
       const u = (i + 0.5) / 94
       const x = 0.124 + 0.094 * sin(PI * u) + 0.019 * sin(i * 83)
@@ -313,8 +317,9 @@ function skull(g) {
     }
 }
 
-function limbs(g, legs) {
+function* limbs(g, legs) {
   for (const { upper, lower, foot, fore, side: s } of legs) {
+    yield
     const z = fore ? 0.481 : -0.481,
       x = s * 0.175,
       k = fore ? 1 : -1
@@ -381,7 +386,7 @@ function limbs(g, legs) {
   }
 }
 
-function build(g, legs) {
+function* build(g, legs) {
   // Pelvis, rib cage, nape and trailing flukes use the same diagonal gait
   // as the desert hounds. The nape blends into the skull above the withers.
   const rings = [
@@ -426,9 +431,11 @@ function build(g, legs) {
   g.oval(skin, 0, 1.013, 0.557, 0.372, 0.469, 0.31, 22, 17)
   g.oval(belly, 0, 0.755, 0.57, 0.303, 0.236, 0.241, 19, 14)
   for (const s of sides) {
+    yield
     // Each side begins a new shoulder after the previous tail fluke.
     g.bone = 'spine'
     for (let i = 0; i < 325; i++) {
+      if (i && i % 64 === 0) yield
       const u = ((i % 41) + 0.5 + 0.47 * cos(i * 71)) / 41
       const a = u * PI
       const z = 0.759 - 0.072 * Math.floor(i / 41) + 0.028 * sin(311 * i)
@@ -451,7 +458,9 @@ function build(g, legs) {
     }
     // Pale bib under the jaw. The outer strands overlap the mane at
     // the collar and the foreleg, with shorter down at the chest.
+    yield
     for (let i = 0; i < 124; i++) {
+      if (i && i % 64 === 0) yield
       const u = ((i % 31) + 0.47 * cos(i * 13)) / 31
       const a = u * 1.42
       const k = Math.floor(i / 31)
@@ -467,6 +476,7 @@ function build(g, legs) {
         0.022,
       )
     }
+    yield
     for (let i = 0; i < 7; i++) {
       const k = i / 6,
         r = 0.198 - 0.135 * k,
@@ -523,8 +533,9 @@ function build(g, legs) {
     0.062,
     11,
   )
-  skull(g)
-  limbs(g, legs)
+  yield
+  yield* skull(g)
+  yield* limbs(g, legs)
 }
 
 // Telegraph the dive with a sustained howl. On descent the body vanishes

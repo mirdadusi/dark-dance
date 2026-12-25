@@ -328,26 +328,36 @@ function* weave() {
   let seed = 84651
   const rnd = () => (seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0) / 4294967296
   const noise = new Float32Array(n * n)
-  for (let i = 0; i < noise.length; i++) noise[i] = rnd()
+  for (let i = 0; i < noise.length; i++) {
+    if (i && i % 8192 === 0) yield
+    noise[i] = rnd()
+  }
+  const stripe = new Float64Array(2 * n)
+  const warp = new Float64Array(n)
+  for (let i = 0; i < stripe.length; i++) stripe[i] = cos(i * PI * 0.5)
+  for (let i = 0; i < n; i++) warp[i] = sin((i * PI) / 4)
   yield
   function sample(x, y, s) {
+    // Both the texture and all four noise periods are powers of two.
     const a = Math.floor(x / s),
-      b = Math.floor(y / s)
-    const at = (i, j) => noise[(i % (n / s)) + (j % (n / s)) * n]
-    return mix(
-      mix(at(a, b), at(a + 1, b), x / s - a),
-      mix(at(a, b + 1), at(a + 1, b + 1), x / s - a),
-      y / s - b,
-    )
+      b = Math.floor(y / s),
+      mask = n / s - 1,
+      next = (a + 1) & mask,
+      top = b * n,
+      bottom = ((b + 1) & mask) * n,
+      f = x / s - a
+    return mix(mix(noise[top + a], noise[top + next], f),
+      mix(noise[bottom + a], noise[bottom + next], f), y / s - b)
   }
   for (let y = 0; y < n; y++) {
     if (y && y % 8 === 0) yield
+    const weft = cos((y * PI) / 4)
     for (let x = 0; x < n; x++) {
       const i = (y * n + x) * 4
       data[i] =
         255 * (0.3 * sample(x, y, 32) + 0.23 * sample(x, y, 8) + 0.18 * sample(x, y, 4) + 0.29 * rnd())
-      data[i + 1] = rnd() * 150 + 52 + 50 * cos((x + y) * PI * 0.5)
-      data[i + 2] = 255 * (0.25 + 0.5 * sample(x, y, 16) + 0.25 * sin((x * PI) / 4) * cos((y * PI) / 4))
+      data[i + 1] = rnd() * 150 + 52 + 50 * stripe[x + y]
+      data[i + 2] = 255 * (0.25 + 0.5 * sample(x, y, 16) + 0.25 * warp[x] * weft)
       data[i + 3] = 255
     }
   }
@@ -820,7 +830,11 @@ function helmet(g, trim, gem, boss, hunt) {
   g.oval(gem, 0, 2.07, 0.2, 0.024, 0.054, 0.027, 4, 2)
 }
 
-function torso(g, cloth, trim, plate, gem, mage, ghost, armored, boss, tier, civilian = false) {
+function torso(...args) {
+  return finishNow(stageTorso(...args))
+}
+
+function* stageTorso(g, cloth, trim, plate, gem, mage, ghost, armored, boss, tier, civilian = false) {
   g.bone = 'hips'
   g.oval(leather, 0, 1.058, 0, 0.244, 0.191, 0.154, 8, 5)
   // Vents at the front of the robe let the shins part while running.
@@ -879,8 +893,10 @@ function torso(g, cloth, trim, plate, gem, mage, ghost, armored, boss, tier, civ
   g.oval(trim, 0, 1.193, 0.17, 0.078, 0.073, 0.029, 8, 3)
   g.oval(gem, 0, 1.193, 0.202, 0.025, 0.041, 0.016, 4, 2)
   if (civilian) return
-  if (mage) cuirass(g, tier, plate, trim)
-  else if (armored) {
+  if (mage) {
+    yield* cuirass(g, tier, plate, trim)
+    yield
+  } else if (armored) {
     for (let i = 0; i < 3; i++) {
       const h = 1.289 + i * 0.111
       g.shell(
@@ -2481,7 +2497,7 @@ function* stageOutfit(
   const facing = mage && armor === 0 ? leather : plate
   yield* stageCloak(g, cloth, trim, mage, ghost, archer, boss, gem, armor)
   yield
-  torso(g, cloth, trim, facing, gem, mage, ghost, armored, boss, armor)
+  yield* stageTorso(g, cloth, trim, facing, gem, mage, ghost, armored, boss, armor)
   yield
   for (const s of [-1, 1]) {
     limbs(g, s, cloth, trim, facing, gem, mage, ghost, armored, boss, armor)
@@ -2495,21 +2511,27 @@ function* stageOutfit(
     hauberk(g, trim)
     yield
   }
-  if (abyss != null) abyssSuit(g, abyss)
+  if (abyss != null) yield* abyssSuit(g, abyss)
   else if (court && boss) deepCourt(g, kind, cave)
   else if (royal && wing === 0) hood(g, cloth, trim, gem, false, false)
   else if (armored) helmet(g, trim, gem, boss, royal ? 1 : hunt ?? rift)
   else if (!mage) hood(g, cloth, trim, gem, ghost, archer)
   if (!mage && !boss && !court && hunt == null) {
+    yield
     warMantle(g, kind, plate, trim, gem)
+    yield
     warband(g, kind, rank)
   }
+  if (!mage) yield
   if (ghost) specter(g, gem)
   if (armored && abyss == null && !(court && boss) && wing !== 0)
     helmDetail(g, trim, gem, boss, royal ? 1 : hunt ?? rift)
   if (mage) vestments(g, cloth, trim, plate, gem, armor >= 6)
   if (royal) regent(g, dungeon, wing, trim, plate, gem)
-  if (mage && armor >= 4) regalia(g, armor, plate, trim, gem)
+  if (mage && armor >= 4) {
+    yield
+    regalia(g, armor, plate, trim, gem)
+  }
   yield
   const garmentIndices = g.indexCount
   if (mage) staff(g, weapon)
@@ -2520,7 +2542,12 @@ function* stageOutfit(
   if (court && !boss) deepCourt(g, kind, cave)
   if (hunt != null) huntRegalia(g, hunt, trim, gem)
   if (rift != null) riftRegalia(g, rift)
-  if (!mage) weatherSuit(g)
+  if (!mage) {
+    for (let first = 0; first < g.vertexCount; first += 4096) {
+      yield
+      weatherSuit(g, first, Math.min(first + 4096, g.vertexCount))
+    }
+  }
   if (sailor) shipwreckGear(g, kind)
   yield
   if (patterns.has(key)) return patterns.get(key)
@@ -2578,8 +2605,8 @@ export function createActor(...args) {
 function* buildActor(initial, kind, hunt, accent, dungeon, wing, cave, rift, abyss, rank = 0, variant) {
   const reduced = initial?.reduced ?? false
   const pressure = initial?.pressure
-  if (kind === 'warden' && variant === 'hadrun') return hadrun(Suit, surface)
-  if (kind === 'wraith' && variant === 'hound') return mirrorHound(Suit, surface)
+  if (kind === 'warden' && variant === 'hadrun') return yield* hadrun(Suit, surface)
+  if (kind === 'wraith' && variant === 'hound') return yield* mirrorHound(Suit, surface)
   const solar = kind === 'warden' && (variant === 'kiln' || variant === 'azra')
   const azra = solar && variant === 'azra'
   const bride = kind === 'warden' && variant === 'vessa'

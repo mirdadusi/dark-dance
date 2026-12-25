@@ -243,9 +243,9 @@ export function fieldCollar(g, cloth, armored, ghost) {
 
 // The same damaged spots are present in every pose. Oxidation accumulates
 // in the hollows, and old ivory yellows strongest near the root of a tine.
-export function weatherSuit(g) {
+export function weatherSuit(g, first = 0, end = g.vertexCount) {
   const { xyz, paint, finish } = g
-  for (let i = 0, j = 0; i < g.vertexCount * 3; i += 3, j += 4) {
+  for (let i = first * 3, j = first * 4; i < end * 3; i += 3, j += 4) {
     const code = finish[j + 1]
     if (code > 0) continue
     const x = xyz[i],

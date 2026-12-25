@@ -58,6 +58,7 @@ const axis = new Vector3(),
 const torso = new Quaternion(),
   u = new Quaternion(),
   l = new Quaternion(),
+  handPose = new Quaternion(),
   wrist = new Quaternion()
 const orientation = new Euler(0, 0, 0, 'YXZ')
 
@@ -89,10 +90,10 @@ function reach(b, side, weight, x, y, z, pitch, yaw, roll) {
   // Blend the weapon's absolute heading separately. Blending all three
   // local rotations independently sends long staff tips through the face.
   wrist.setFromEuler(orientation.set(pitch, yaw, roll)).premultiply(torso)
-  hand.quaternion.premultiply(elbow.quaternion).premultiply(arm.quaternion).slerp(wrist, weight)
+  handPose.copy(hand.quaternion).premultiply(elbow.quaternion).premultiply(arm.quaternion).slerp(wrist, weight)
   arm.quaternion.slerp(u, weight)
   elbow.quaternion.slerp(l, weight)
-  hand.quaternion.premultiply(u.copy(arm.quaternion).multiply(elbow.quaternion).invert())
+  hand.quaternion.copy(handPose.premultiply(u.copy(arm.quaternion).multiply(elbow.quaternion).invert()))
 }
 
 // Use the same shoulder-space solve for the trident. A line through the

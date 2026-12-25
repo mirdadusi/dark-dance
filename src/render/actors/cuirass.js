@@ -8,9 +8,10 @@ const leather = [0x291e17, 0.034, -1]
 const stitch = [0xb69b77, 0.025]
 const path = (n, f) => Array.from({ length: n + 1 }, (_, i) => f(i / n))
 
-export function cuirass(g, tier, plate, trim) {
+export function* cuirass(g, tier, plate, trim) {
   g.bone = 'spine'
   for (let i = 0; i < 3; i++) {
+    yield
     const layer = (a, v, offset = 0) => {
       const front = Math.max(0, cos(a))
       const hem = 0.058 * front ** 4 + 0.018 * front ** 26

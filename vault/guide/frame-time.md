@@ -43,6 +43,25 @@ Build once. Run `npm run profile:render -- redmi baseline` and `npm run profile:
 
 For a separate JavaScript allocation experiment, prefix the command with `VELTHRAIN_SAMPLE_ALLOCATIONS=1`. Chromium samples allocations at a nominal 32 KiB interval. The summary retains the sample count and estimated allocation size, including objects already collected. Stack frames are discarded. Keep this extra overhead out of the ordinary timing comparison. The [measurement notes](../evidence/rendering-0340.md) explain the scope and limits.
 
+## Check combat and crowd animation
+
+Work with two local checkouts and the same dependencies. Pass the older checkout root as the last argument. Run the tests one at a time on an idle machine. Use the same physical GPU throughout.
+
+```sh
+npm run profile:animation -- "$REFERENCE"
+node tests/rig-profile.mjs "$REFERENCE"
+node tests/spell-profile.mjs "$REFERENCE"
+node tests/visibility-browser.mjs "$REFERENCE"
+VELTHRAIN_COMBAT=1 node tests/visibility-browser.mjs "$REFERENCE"
+VELTHRAIN_VISIBILITY_TIMING=1 node tests/visibility-browser.mjs "$REFERENCE"
+node tests/falls-profile.mjs "$REFERENCE"
+```
+
+* The [pose replay](../../tests/animation-profile.mjs) compares the bytes of every joint matrix and the weapon or muzzle transform at each frame. Compare matching rates across versions. A 15 Hz run samples fewer instants than a 60 Hz run. Counts of rotation conversions measure CPU work avoided, without predicting frame rates.
+* The [rig replay](../../tests/rig-profile.mjs) separates the longest uninterrupted build step from total construction. Check both. A nearby threat still needs its whole rig right away. The [spell replay](../../tests/spell-profile.mjs) isolates geometry and animation work, leaving out the driver, lighting and common sprays.
+* The [camera test](../../tests/visibility-browser.mjs) checks the hero, companions, nameplates and ground warnings. Combat mode injects confirmed signatures at Sanctuary, fixes cosmetic placement for comparison, checks expiry and saves the release frames under `test-results/combat-low.png` and `test-results/combat-ultra.png`. Inspect the staff, fingers, overlapping crystals and terrain contact. Use the timing mode separately. Reading every pixel stalls the GPU and distorts frame times.
+* A failed or rejected cast must clear the local anticipation without showing a confirmed attack. Run `node --test tests/responsiveness.test.js` and test a second cast during cooldown. Repeat in both languages and on the target hardware. See the [0.34.4 measurements](../evidence/combat-0344.md).
+
 ## Measure crossings and returns
 
 Build the production client, then run `ROUNDS=3 npm run profile:travel -- mac` followed by `ROUNDS=3 npm run profile:travel -- redmi`. To measure an old build pass its dist directory after the profile. These are isolated loopback runs. A synthetic mage receives one packed state per stop. Each crossing must reach the right zone and, at doors and exits, the right action prompt. Inspect the first visit and each return separately.

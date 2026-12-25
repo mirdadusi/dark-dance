@@ -73,7 +73,7 @@ export class MeshBuffer {
     // Every GPU attribute now owns its bytes. Another rig may safely reuse
     // the scratch arrays while this job is calculating normals and shelter.
     yield
-    finishNow(stageNormals(g))
+    yield* stageNormals(g)
     yield
     yield* shelterSteps(g, this.reduced)
     return g
