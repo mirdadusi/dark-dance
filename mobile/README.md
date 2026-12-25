@@ -2,7 +2,9 @@
 
 Android, iPhone and iPad build **3200** retain the application identifier `tech.inspaired.velthrain` from build 3100. Update in place through the same distribution channel to preserve local saves and preferences. Removing the app can erase solo progress. The app’s settings show the downloaded game version and the installed native client version separately.
 
-The hosted game can update independently. Version 0.33.0 adds a local performance test in **Settings → Game diagnostics** and changes server save handling. Neither feature requires a new native executable. Check the game and shell versions separately.
+The hosted game can update independently. To load **0.34.0**, close the game and reopen it online. Check the downloaded version in Settings. Keep the existing installation and local data. This update reuses terrain calculations and forest transforms and spaces out full-resolution school portrait uploads. The native version can stay at 0.32.0.
+
+For a tablet check, open **Settings → Game diagnostics → Local performance test**, start measuring and return to the world. Follow the [one-minute route](../vault/guide/frame-time.md#measure-one-minute-on-a-tablet). The [browser results](../vault/evidence/rendering-0340.md) were measured on a Mac. A physical Redmi Pad SE check is still pending.
 
 Both clients carry the [MIT license](../LICENSE), the [M.I.R.D.A. philosophy](../PHILOSOPHY.md) and [third-party notices](../THIRD_PARTY_NOTICES.md) for their build. Local outputs go to `mobile-builds/`.
 
