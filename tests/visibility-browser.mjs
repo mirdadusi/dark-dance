@@ -16,7 +16,8 @@ const fixtures = {
 }
 // VELTHRAIN_COMBAT=1 includes two confirmed rituals, their expiry and
 // a local in-engine capture of the starter mage during release.
-const combat = process.env.VELTHRAIN_COMBAT === '1'
+// Use VELTHRAIN_COMBAT=falls for the shoreline at Veilfall.
+const combat = process.env.VELTHRAIN_COMBAT === 'falls' ? 'falls' : process.env.VELTHRAIN_COMBAT === '1'
 const reverse = process.env.VELTHRAIN_VISIBILITY_TIMING === 'reverse'
 const timing = reverse || process.env.VELTHRAIN_VISIBILITY_TIMING === '1'
 
@@ -161,9 +162,15 @@ async function route({ mobile, save, reference, timing, combat }) {
     const { calls, triangles } = view.renderInfo
     const pixels = new Uint8Array(canvas.width * canvas.height * 4)
     gl.readPixels(0, 0, canvas.width, canvas.height, gl.RGBA, gl.UNSIGNED_BYTE, pixels)
+    let white
+    if (name === 'ice') {
+      white = 0
+      for (let i = 0; i < pixels.length; i += 4)
+        if (pixels[i] >= 245 && pixels[i + 1] >= 245 && pixels[i + 2] >= 245) white++
+    }
     const overlay = labels.getContext('2d').getImageData(0, 0, labels.width, labels.height)
     records[name] = {
-      calls, triangles, matrixWalks, rigs: view.testActors.size, animated: animated.size, drawn: [...drawn].sort(), head, glyphs,
+      calls, triangles, white, matrixWalks, rigs: view.testActors.size, animated: animated.size, drawn: [...drawn].sort(), head, glyphs,
       difference: await compare(name, pixels),
       glError: gl.getError(), scene: await digest(pixels), labels: await digest(overlay.data),
     }
@@ -222,13 +229,14 @@ async function route({ mobile, save, reference, timing, combat }) {
       await capture('windup', Math.PI)
       await capture('return', Math.PI)
     } else {
-      move(0, 0)
+      const [x, z] = combat === 'falls' ? [24, -146] : [0, 0]
+      move(x, z)
       await arrive()
       for (const [school, steps, expiry] of [['ice', 6, 54], ['time', 15, 91]]) {
         // Reset the random stream before each spray. The two revisions
         // allocate different numbers of Three objects (including UUIDs).
         seed = 937
-        view.render(world, 'me', 1 / 30, [{ type: 'signature', school, id: 'me', x: 0, z: 0, radius: 3.2 }])
+        view.render(world, 'me', 1 / 30, [{ type: 'signature', school, id: 'me', x, z, radius: 3.2 }])
         for (let i = 1; i < steps; i++) frame()
         await capture(school)
         for (let i = steps + 1; i < expiry; i++) frame()
@@ -261,7 +269,8 @@ async function sample(browser, root, profile, save = false, reference) {
     if (release) {
       const { png, ...equipment } = release
       mkdirSync('test-results', { recursive: true })
-      writeFileSync('test-results/combat-' + profile + '.png', Buffer.from(png.split(',')[1], 'base64'))
+      const prefix = combat === 'falls' ? 'falls-' : 'combat-'
+      writeFileSync('test-results/' + prefix + profile + '.png', Buffer.from(png.split(',')[1], 'base64'))
       result.equipment = equipment
     }
     assert.deepEqual(errors, [])
@@ -317,17 +326,19 @@ try {
       const [width, height] = fixtures[profile].buffer
       const { changed, peak, absolute } = row.difference
       const unbatched = previousVersion === '0.34.3'
-      // The batched transparent effect sorts as a whole. Bound the total
-      // blend change and require equal geometry, then apply the original
-      // strict comparison again on the first frame after expiry.
-      if (unbatched && (name === 'ice' || name === 'time')) {
+      if ((unbatched || previousVersion === '0.34.4') && (name === 'ice' || name === 'time')) {
         assert.equal(row.triangles, old.triangles)
-        assert.equal(row.calls, old.calls - 23)
+        assert.equal(row.calls, old.calls - (unbatched ? 23 : 0))
+        // Winter Crown's change from additive to tinted translucent faces
+        // is intentional. Check highlight clipping on the release frame,
+        // then require normal pixel parity again immediately after expiry.
+        if (name === 'ice') {
+          assert.ok(old.white > 0 && row.white < old.white * .8, 'near-white area should fall by at least 20%')
+          continue
+        }
       }
-      const close = unbatched && name === 'ice'
-        ? changed <= width * height * .005 && absolute <= width * height * .1
-        : changed <= width * height * .0002 && absolute <= width * height * .002 && peak <= 64
-      assert.ok(close, profile + ' ' + name + ' pixel drift ' + JSON.stringify(row.difference))
+      assert.ok(changed <= width * height * .0002 && absolute <= width * height * .002 && peak <= 64,
+        profile + ' ' + name + ' pixel drift ' + JSON.stringify(row.difference))
       assert.ok(row.triangles <= old.triangles && row.calls <= old.calls, profile + ' ' + name)
     }
     // The visibility optimization shipped in 0.34.1. Later references

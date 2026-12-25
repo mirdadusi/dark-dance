@@ -17,17 +17,30 @@ Scenario: Stop and cast between movement renewals
   Given a mage running north
   When the stick drifts, stops and a spell is tapped
   Then the channel sends the stop and spell immediately and coalesces the drift
+
+Scenario: An iPad browser magnifies the page during movement
+  Given a tablet using a 1366 by 1024 game surface
+  When the browser zooms to twice the size and pans away from the stick
+  Then both thumb areas fit and a tap in the middle still aims at the middle
 ```
 
+A browser scale change during play must release obsolete movement and held spells. Restore the complete play surface within the visible area without reducing the 3D drawing buffer. Game pinches still change camera distance. Changing orientation, returning to the tab or restoring the camera from the game menu must keep the touch layout, camera mode, character and session. Leave normal text entry and panel scrolling available.
+
 ## Decisions
+
+[Browser zoom and control recovery](../design/play-viewport.md)
 
 [Design record](../design/ADR-001-realm.md)
 
 ## Implementation
 
+[Visible area](../../src/client/play-viewport.js) · [Touch controls](../../src/client/controls.js) · [World and menu placement](../../src/client/styles/base.css) · [Camera reset](../../src/render/view.js)
+
 [src/net/control-channel.js](../../src/net/control-channel.js) · [src/main.js](../../src/main.js) · [src/rooms.js](../../src/rooms.js)
 
 ## Verification
+
+[Viewport steps](../../tests/viewport-steps.js) · [Geometry and events](../../tests/play-viewport.test.js) · [Tablet browser regression](../../tests/viewport-browser.mjs) · [0.34.5 results](../evidence/viewport-0345.md)
 
 [Executable example](../../tests/behaviour.test.js) · [tests/traffic.test.js](../../tests/traffic.test.js) · [tests/gamepad-browser.mjs](../../tests/gamepad-browser.mjs)
 

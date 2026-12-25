@@ -120,6 +120,23 @@ export const frameSteps = {
     for (let i = 0; i < 60; i++) buffer.sample(1 / 15, gfx)
     assert.equal(width(), 658)
   },
+  'an isolated pause and a sustained slowdown interrupt steady 30 Hz play'(c) {
+    const { buffer, gfx } = c
+    c.scales = []
+    function frame(delta) {
+      if (buffer.sample(delta, gfx)) c.scales.push(buffer.quality(gfx))
+    }
+    for (let i = 0; i < 180; i++) frame(i === 30 ? .8 : 1 / 30)
+    c.beforeFight = c.scales.length
+    for (let i = 0; i < 90; i++) frame(1 / 15)
+    c.afterFight = c.scales.length
+    for (let i = 0; i < 600; i++) frame(1 / 30)
+  },
+  'only sustained pressure softens the image and the Low pixel budget returns in steps'(c) {
+    assert.equal(c.beforeFight, 0)
+    assert.equal(c.scales[c.afterFight - 1], .6)
+    assert.deepEqual(c.scales.slice(c.afterFight), [2 / 3, .75])
+  },
   'a returning player behind the shared proxy'(c) {
     c.paths = [
       '/assets/view-Ea84WU90.js',
@@ -228,5 +245,16 @@ export const frameSteps = {
   'thirty shadow passes suffice and a jump refreshes immediately'(c) {
     assert.equal(c.passes, 30)
     assert.ok(c.draw(0.99, true))
+  },
+  'a freshly loaded view with no direct light'(c) {
+    c.draw = shadowClock()
+    c.passes = [c.draw(0, true, false, 0)]
+  },
+  'totality continues across a camera cut and daylight begins to return'(c) {
+    c.passes.push(c.draw(.05, false, false, 0), c.draw(.10, true, false, 0),
+      c.draw(.11, false, false, 0), c.draw(.12, false, false, .0001))
+  },
+  'draw depth only at entry and the cut until the first lit frame refreshes it'(c) {
+    assert.deepEqual(c.passes, [true, false, true, false, true])
   },
 }

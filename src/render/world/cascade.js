@@ -126,35 +126,65 @@ export function surfaceCurrent(soil, wind, age, sky, weather = { value: new T.Ve
     `,
         )
   }
+  // A floor tile can have just a few wet corners. Record the retained
+  // triangles in their original order, then pack their vertices once.
+  // Scratch belongs to the synchronous builder, never a published mesh.
+  let remap = new Uint32Array(0), wet = new Uint32Array(0)
   function mesh(floor) {
     const ground = floor.geometry,
       index = ground.index.array,
       pos = ground.attributes.position
-    const tris = []
+    if (remap.length < pos.count) remap = new Uint32Array(pos.count)
+    else remap.fill(0, 0, pos.count)
+    if (wet.length < index.length) wet = new Uint32Array(index.length)
+    let count = 0, used = 0
     for (let i = 0; i < index.length; i += 3) {
-      if (pos.getY(index[i]) > -0.37 && pos.getY(index[i + 1]) > -0.37 && pos.getY(index[i + 2]) > -0.37)
-        continue
-      tris.push(index[i], index[i + 1], index[i + 2])
+      const a = index[i], b = index[i + 1], c = index[i + 2]
+      if (pos.getY(a) > -0.37 && pos.getY(b) > -0.37 && pos.getY(c) > -0.37) continue
+      // Zero means unseen. Store one-based indices until the final copy.
+      if (!remap[a]) remap[a] = ++count
+      if (!remap[b]) remap[b] = ++count
+      if (!remap[c]) remap[c] = ++count
+      wet[used++] = remap[a] - 1
+      wet[used++] = remap[b] - 1
+      wet[used++] = remap[c] - 1
     }
-    if (!tris.length) return
-    const g = new T.BufferGeometry(),
-      uv = [],
-      attrs = [],
-      positions = []
+    if (!used) return
+    const positions = new Float32Array(count * 3)
+    const normals = new Float32Array(count * 3)
+    const uv = new Float32Array(count * 2)
+    const attrs = new Float32Array(count * 3)
+    let row, centre
     for (let i = 0; i < pos.count; i++) {
-      const x = pos.getX(i),
-        z = pos.getZ(i),
-        depth = -0.42 - pos.getY(i),
-        offset = x - river(z)
-      positions.push(x, -0.42, z)
-      uv.push(x, z)
-      attrs.push(depth, offset, currentStrength(x, z, offset, depth))
+      if (!remap[i]) continue
+      const k = remap[i] - 1
+      const x = pos.getX(i), z = pos.getZ(i)
+      if (z !== row) {
+        row = z
+        centre = river(z)
+      }
+      const depth = -0.42 - pos.getY(i), offset = x - centre
+      positions[k * 3] = uv[k * 2] = x
+      positions[k * 3 + 1] = -0.42
+      positions[k * 3 + 2] = uv[k * 2 + 1] = z
+      // Every water triangle starts on the same upward-facing plane.
+      normals[k * 3 + 1] = 1
+      attrs[k * 3] = depth
+      attrs[k * 3 + 1] = offset
+      attrs[k * 3 + 2] = currentStrength(x, z, offset, depth)
     }
-    g.setAttribute('position', new T.Float32BufferAttribute(positions, 3))
-    g.setAttribute('uv', new T.Float32BufferAttribute(uv, 2))
-    g.setAttribute('channel', new T.Float32BufferAttribute(attrs, 3))
-    g.setIndex(tris)
-    g.computeVertexNormals()
+    const g = new T.BufferGeometry()
+    const Index = count <= 65535 ? Uint16Array : Uint32Array
+    g.setIndex(new T.BufferAttribute(new Index(wet.subarray(0, used)), 1))
+    g.setAttribute('position', new T.BufferAttribute(positions, 3))
+    g.setAttribute('normal', new T.BufferAttribute(normals, 3))
+    g.setAttribute('uv', new T.BufferAttribute(uv, 2))
+    g.setAttribute('channel', new T.BufferAttribute(attrs, 3))
+    // Preserve the full tile centre and sphere for transparent sort order
+    // and culling, even if the only puddle lies right at one corner.
+    const box = new T.Box3().setFromBufferAttribute(pos)
+    box.min.y = box.max.y = Math.fround(-0.42)
+    g.boundingSphere = box.getBoundingSphere(new T.Sphere())
     const water = new T.Mesh(g, mat)
     water.receiveShadow = true
     water.renderOrder = -2

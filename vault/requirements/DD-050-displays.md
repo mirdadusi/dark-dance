@@ -28,6 +28,11 @@ Scenario: Avoid a soft image under moderate tablet load
   When it holds 23 frames per second for six seconds
   Then keep an intermediate resolution with the emergency scale reserved for heavier load
 
+Scenario: A power-saving tablet recovers after a fight
+  Given a tablet using automatic detail at its lowest scene tier
+  When an isolated pause and a sustained slowdown interrupt steady 30 Hz play
+  Then only sustained pressure softens the image and the Low pixel budget returns in steps
+
 Scenario: Measure a stutter on the device
   Given a player starts the local profiler
   When a slow frame and world updates straddle a long menu visit
@@ -56,6 +61,8 @@ Scenario: A group enters the street together
 
 In Settings → Diagnostics, offer a one-minute sample of active gameplay. Keep it in memory, stop on request and forget it when the session ends. Show frame hitches, observed world-update gaps and their variation, and separate client, scene and submission times. GPU timing is optional. Skip unavailable samples without waiting for the GPU. Never include these measurements in the copyable or sendable report. The issue selector and one-time consent continue to apply only to that report.
 
+A single 250–2,000 ms interruption on a stable 30 Hz tablet must leave the image sharp. Recurrent long frames still count. After a real slowdown, let the mobile Automatic buffer recover before increasing scene cost. Allow a stable 30 Hz display to restore Low. When a higher setting immediately loses its frame rate, wait longer before trying that same step again. A menu or hidden page breaks consecutive samples. Keep manual settings, model detail overrides and the selected preset independent.
+
 ## Detail overrides
 
 For 0.34.1 keep the existing near and distant costumes, face geometry, animation clock and shadow settings. Skip a rig's matrix traversal only if its whole padded body is hidden from the camera and no current shadow needs it. Never skip the local mage. Keep attacks, target selection, bearings, nameplate priority and warning circles independent of rig visibility. A cut, newly visible wall edge or fading house must restore the current pose in that frame. Keep the original material order and triangle detail in every submitted building section.
@@ -69,6 +76,8 @@ On a forest walk or camera turn, skip unchanged instance matrices in GPU updates
 Full character detail applies at creation to monsters and residents as well as the mage. Keep the compact automatic budgets available when the player prefers performance. Check the [monster render audit](../evidence/monster-render.md) and [frame budget](../../src/render/frame-budget.js). [Street residents](../../src/render/world/city.js) follow the same character detail preference.
 
 ## Decisions
+
+[Adaptive scene and pixel recovery](../design/adaptive-recovery.md)
 
 [Rendering budget and exceptions](../design/crowd-animation.md)
 
@@ -87,6 +96,8 @@ Full character detail applies at creation to monsters and residents as well as t
 [Runtime](../../src/client/mobile-runtime.js) · [Resolution policy](../../src/render/frame-budget.js) · [Scene](../../src/render/view.js) · [Local profiler](../../src/client/local-profile.js) · [GPU timer](../../src/render/gpu-profile.js) · [Diagnostics screen](../../src/client/diagnostic-ui.js)
 
 ## Verification
+
+[Recovery and interruptions](../../tests/adaptive-recovery.test.js) · [Long play replay](../../tests/adaptation-profile.mjs)
 
 [Crowd steps](../../tests/crowd-steps.js) · [Frame replay](../../tests/animation-profile.mjs)
 

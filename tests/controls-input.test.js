@@ -4,7 +4,7 @@ import { controls } from '../src/client/controls.js'
 
 // Exercise the same handlers as WebKit without loading a world or depending
 // on the OS device. Count expensive reads rather than timing the CI machine.
-function setup(t) {
+function setup(t, viewport) {
   function surface() {
     return Object.assign(new EventTarget(), {
       classList: { add() {}, remove() {} },
@@ -26,6 +26,17 @@ function setup(t) {
     querySelector: (id) => (id === '#walk' ? walk : canvas),
     querySelectorAll: (id) => (id === '.skill' ? [button] : []),
   })
+  if (viewport) {
+    win.visualViewport = viewport
+    win.innerWidth = 844
+    win.innerHeight = 390
+    win.requestAnimationFrame = callback => callback()
+    doc.body = { style: { setProperty() {}, removeProperty() {} } }
+    canvas.ownerDocument = doc
+    canvas.getBoundingClientRect = () => ({
+      left: viewport.pageLeft, top: viewport.pageTop, width: viewport.width, height: viewport.height,
+    })
+  }
   const localStorage = { getItem: () => null }
   for (const [k, v] of Object.entries({
     window: win,
@@ -179,4 +190,28 @@ test('Holding a keyboard zoom key adjusts repeatedly without hijacking shortcuts
   send(win, 'keydown', { code: 'NumpadAdd' })
   send(win, 'keydown', { code: 'NumpadAdd', repeat: true })
   assert.equal(seen.zoom, -0.2)
+})
+
+test('panning a zoomed page clears every held pointer and remaps the next cast, orbit and release', t => {
+  const view = Object.assign(new EventTarget(), { scale: 2, width: 422, height: 195, pageLeft: 120, pageTop: 60 })
+  const { win, canvas, walk, button, input, seen, send, finger } = setup(t, view)
+  finger(walk, 'pointerdown', 1, 100)
+  finger(canvas, 'pointerdown', 2, 200, 80)
+  finger(canvas, 'pointerdown', 3, 300, 80)
+  finger(button, 'pointerdown', 4, 420, 120)
+  assert.equal(input().x, 1)
+  view.pageLeft = 190
+  view.dispatchEvent(new Event('scroll'))
+  for (let id = 1; id <= 4; id++) finger(win, 'pointerup', id, 230, 82)
+  const stopped = input()
+  assert.deepEqual([stopped.x, stopped.z, stopped.cast, seen.rays], [0, 0, -1, 0])
+  finger(canvas, 'pointerdown', 5, 245, 100)
+  finger(canvas, 'pointermove', 5, 270, 100)
+  finger(win, 'pointerup', 5, 270, 100)
+  assert.ok(Math.abs(seen.turn - 50 * Math.PI / (844 * .58)) < 1e-8)
+  const mouse = { pointerId: 6, pointerType: 'mouse', button: 0, clientX: 401, clientY: 157.5 }
+  send(canvas, 'pointerdown', mouse)
+  send(win, 'pointerup', mouse)
+  const cast = input()
+  assert.deepEqual([cast.cast, cast.ax, cast.az], [0, 422, 195])
 })

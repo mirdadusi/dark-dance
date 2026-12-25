@@ -240,7 +240,8 @@ export async function createView(canvas, labels, settings) {
   const rig = cameraRig(lensClearance())
   let cinematic = false,
     tilt = 0
-  let zoom = initialZoom(settings),
+  const startingZoom = initialZoom(settings)
+  let zoom = startingZoom,
     targetZoom = zoom,
     shake = 0,
     t = 0
@@ -1409,7 +1410,9 @@ export async function createView(canvas, labels, settings) {
     // Weather has placed the key light. Only update its transform on
     // frames that will refresh depth, or cached shadows would slide.
     if (renderer.shadowMap.enabled) {
-      renderer.shadowMap.needsUpdate = refreshShadow(t, jumped || shadowDirty, settings.quality >= 2)
+      renderer.shadowMap.needsUpdate = refreshShadow(
+        t, jumped || shadowDirty || !moon.shadow.map, settings.quality >= 2, moon.intensity,
+      )
       shadowDirty = false
       if (renderer.shadowMap.needsUpdate) {
         moon.updateMatrixWorld()
@@ -1719,6 +1722,10 @@ export async function createView(canvas, labels, settings) {
     },
     center() {
       rig.reset()
+    },
+    restoreView() {
+      rig.reset()
+      zoom = targetZoom = startingZoom
     },
     resize,
     clearActors,

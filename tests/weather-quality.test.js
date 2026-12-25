@@ -6,6 +6,7 @@ import { atmosphere } from '../src/render/weather.js'
 import { panorama } from '../src/render/vista.js'
 import { climate } from '../src/world/climate.js'
 import { MIRETH } from '../src/expeditions/mireth/mireth-plan.js'
+import { INTERIORS } from '../src/world/places.js'
 
 function viewport(t) {
   const ctx = {
@@ -102,4 +103,40 @@ test('live weather controls scale light, sky and dust together while retaining c
   assert.equal(dust.visible, true)
   assert.equal(dust.geometry.drawRange.count, 480)
   assert.deepEqual(paint('full', 1), full)
+})
+
+test('one fog tint serves the bank, switching off unused wisps leaves no stale layers on return', t => {
+  viewport(t)
+  const scene = new T.Scene()
+  scene.background = new T.Color()
+  scene.fog = new T.Fog(0x445566, 10, 35)
+  const settings = { mobile: true, quality: 0.75, weather: 'full' }
+  const draw = atmosphere(scene, new T.DirectionalLight(), new T.HemisphereLight(), new T.Points(), settings)
+  const wisps = scene.children.filter(o => o.isSprite)
+  const count = t.mock.method(T.Color.prototype, 'lerp')
+  const paint = (weather, time, x = 0) => {
+    settings.weather = weather
+    const world = { time }
+    count.mock.resetCalls()
+    draw(x, 0, time, world, 0, settings.quality, 0, climate(world, { x, z: 0 }))
+    return count.mock.callCount()
+  }
+  const state = (bank = wisps) => bank.filter(o => o.visible).map(o =>
+    [o.position.toArray(), o.material.color.toArray(), o.material.opacity])
+  const full = paint('full', 0)
+  const start = state()
+  const light = state(wisps.slice(0, 5))
+  assert.ok(light.length > 0 && start.length > light.length)
+  assert.equal(paint('light', 0), full)
+  assert.deepEqual(state(), light)
+  assert.ok(paint('minimal', 0) < full)
+  assert.deepEqual(state(), [])
+  const writes = wisps.map(o => t.mock.method(o.position, 'set'))
+  paint('full', 5, INTERIORS[0].cx)
+  assert.deepEqual(state(), [])
+  assert.ok(writes.every(fn => fn.mock.callCount() === 0))
+  paint('full', 8, INTERIORS[2].cx)
+  assert.ok(state().length > 1)
+  paint('full', 0)
+  assert.deepEqual(state(), start)
 })

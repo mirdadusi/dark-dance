@@ -1,3 +1,4 @@
+import { playViewport } from './play-viewport.js'
 import { followGuide } from '../world/paths.js'
 import { relative } from '../render/camera.js'
 import { opponent } from '../core/siege.js'
@@ -52,7 +53,14 @@ export function controls(state, open, back, onCast, onStop, onCancelCast) {
     action,
     hover
   const playing = () => state.world && !state.panel && !state.loading && !state.chat
-  function aimAt(e, ground) {
+  const screen = playViewport(window, document.querySelector('#play'), playing, () => {
+    // A changed surface invalidates pointer captures and any unsent tap.
+    // Leave keyboard travel and guided movement alone on a normal resize.
+    if (stickId != null || gesture || [...held.keys()].some(id => typeof id === 'number')) reset()
+    else forgetAim()
+  })
+  function aimAt(event, ground) {
+    const e = screen.point(event)
     const w = state.world
     const enemies =
       w.war?.phase === 'siege'
@@ -281,19 +289,20 @@ export function controls(state, open, back, onCast, onStop, onCancelCast) {
   canvas.addEventListener('pointermove', (e) => {
     if (!playing()) return
     const g = gesture
+    const pointOnScreen = screen.point(e)
     if (g?.second) {
       const point = g.id === e.pointerId ? g : g.second
       if (point.id !== e.pointerId) return
       // Ratios compose across the separate move events from each finger.
       const before = pinchSpan(g)
-      point.x = e.clientX
-      point.y = e.clientY
+      point.x = pointOnScreen.clientX
+      point.y = pointOnScreen.clientY
       state.view.zoom(0.54 * Math.log(before / pinchSpan(g)))
       return
     }
     if (g && g.id === e.pointerId) {
-      const dx = e.clientX - g.x,
-        dy = e.clientY - g.y
+      const dx = pointOnScreen.clientX - g.x,
+        dy = pointOnScreen.clientY - g.y
       // A pause before dragging can trigger a held spell. Keep fine aiming
       // available, but let a deliberate sweep take over without releasing.
       if (g.firing) {
@@ -312,8 +321,8 @@ export function controls(state, open, back, onCast, onStop, onCancelCast) {
         canvas.classList.add('orbiting')
       }
       rotate(dx * g.scale, dy * g.vertical)
-      g.x = e.clientX
-      g.y = e.clientY
+      g.x = pointOnScreen.clientX
+      g.y = pointOnScreen.clientY
     } else if (!g?.drag && e.pointerType !== 'touch') {
       cursor = { clientX: e.clientX, clientY: e.clientY }
     }
@@ -321,12 +330,13 @@ export function controls(state, open, back, onCast, onStop, onCancelCast) {
   canvas.addEventListener('pointerdown', (e) => {
     if (!playing()) return
     const touch = e.pointerType === 'touch'
+    const point = screen.point(e)
     if (gesture) {
       if (touch && gesture.touch && !gesture.second) {
         e.preventDefault()
         canvas.setPointerCapture(e.pointerId)
         gesture.drag = true
-        gesture.second = { id: e.pointerId, x: e.clientX, y: e.clientY }
+        gesture.second = { id: e.pointerId, x: point.clientX, y: point.clientY }
       }
       return
     }
@@ -336,8 +346,8 @@ export function controls(state, open, back, onCast, onStop, onCancelCast) {
       if (touch) forgetAim()
       const g = (gesture = {
         id: e.pointerId,
-        x: e.clientX,
-        y: e.clientY,
+        x: point.clientX,
+        y: point.clientY,
         touch,
         scale: Math.PI / Math.min(780, Math.max(300, innerWidth * 0.58)),
         vertical: (Math.PI * 0.65) / Math.max(300, Math.min(560, innerHeight * 0.82)),
@@ -434,6 +444,7 @@ export function controls(state, open, back, onCast, onStop, onCancelCast) {
     jump: () => { if (playing()) jump = true },
     pollPad,
     padSettings: pad.settings,
+    fitScreen: screen.sync,
     get hover() {
       return hover
     },

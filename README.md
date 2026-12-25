@@ -4,11 +4,19 @@ Velthrain is a dark fantasy action RPG for the browser, Android and iOS. Explore
 
 **[Play online](https://relax.inspaired.tech/velthrain/)** · [Download version 0.31.0](https://github.com/mirdadusi/velthrain/releases/tag/v0.31.0) · [Privacy policy](https://relax.inspaired.tech/velthrain/privacy.html) · [Controls](#controls) · [Hosting](#host-online) · [Licenses and credits](#licenses-and-credits)
 
+## Tablet controls and graphics recovery · 0.34.5
+
+If the browser zooms while you move, the game now keeps the joystick and action buttons inside the visible area. Lift your fingers and press the stick again. For a fresh camera view, choose **Menu → Restore camera and controls**. In Czech, choose **Obnovit kameru a ovládání**. Your mage, spell layout and view mode stay in place.
+
+Winter Crown is more transparent near water. Automatic graphics can recover from a sustained slowdown on a steady 30 Hz display. The update also reduces work on water surfaces, mist and shadows in darkness. See the [browser results and device checks](vault/evidence/viewport-0345.md).
+
+Reopen the game online and check for **0.34.5** in Settings.
+
 ## Crowds and combat · 0.34.4
 
 When a group enters view, several distant characters can now appear together if their outfits are ready. Ice crowns and time dials keep all 24 pieces while taking fewer draw calls. The update also breaks up work on detailed armour, large creatures and waterfall banks. First visits can still pause.
 
-Close and reopen the game online, then check **0.34.4** in Settings. Turn through Rookhaven's market with other players nearby, cast a signature and watch for missing equipment, late attack warnings or spells that linger. See the [comparisons and device checks](vault/evidence/combat-0344.md).
+Turn through Rookhaven's market with other players nearby, cast a signature and watch for missing equipment, late attack warnings or spells that linger. See the [comparisons and device checks](vault/evidence/combat-0344.md).
 
 ## City gates, dungeons and waterfalls · 0.34.3
 
@@ -706,7 +714,7 @@ Open **G** in multiplayer and either found a clan or join an existing one. The l
 | Wheel, trackpad, minus and equals or numpad −/+ | Zoom |
 | Esc | Close a panel or open the game menu |
 
-On a touchscreen, use the lower-left stick or tap ground to move. Swipe to turn and spread or pinch two fingers on the world to zoom. You can steer, rotate and cast together. Hold a spell tile for repeated casting. Tap enemies to aim, the portrait to spend points, the minimap to see the region, and the menu icon for settings. Landscape orientation offers more room for combat.
+On a touchscreen, use the lower-left stick or tap ground to move. Swipe to turn and spread or pinch two fingers on the world to zoom. You can steer, rotate and cast together. Hold a spell tile for repeated casting. Tap enemies to aim, the portrait to spend points, the minimap to see the region, and the menu icon for settings. Landscape orientation offers more room for combat. To reset the view during a session, use **Menu → Restore camera and controls**.
 
 ## Host a party on a local network
 

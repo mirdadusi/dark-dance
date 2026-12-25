@@ -22,11 +22,16 @@ Scenario: Running water in the channel and below the falls
   Given the Vale river and the outer pools of both waterfalls
   When the game streams the water at those points
   Then the channel and both plunge pools retain full current
+
+Scenario: Reach the wet edge of Veilfall
+  Given a terrain patch at the Veilfall waystone
+  When the renderer builds the water and its banks
+  Then only vertices used by wet triangles reach the water buffers and the full shoreline is intact
 ```
 
 ## Decisions
 
-[Use the shape of the river and the water depth to control waves](../design/puddles.md).
+[Use the shape of the river and the water depth to control waves](../design/puddles.md). Stream the same wet triangles at every terrain tier. A dry tile allocates no water mesh, and a tiny puddle keeps the original tile bounds for sorting with spells and other transparent surfaces.
 
 ## Implementation
 
@@ -34,4 +39,6 @@ Scenario: Running water in the channel and below the falls
 
 ## Verification
 
-[Executable steps](../../tests/puddles-steps.js) · [Water geometry](../../tests/cascade.test.js) · [Terrain seams](../../tests/terrain-pressure.test.js)
+[0.34.5 device and rendering checks](../evidence/viewport-0345.md)
+
+[Executable steps](../../tests/puddles-steps.js) · [Water geometry](../../tests/cascade.test.js) · [First arrival comparison](../../tests/water-profile.mjs) · [Terrain seams](../../tests/terrain-pressure.test.js)

@@ -46,3 +46,38 @@ test('streamed water geometry only covers wet triangles and tracks the real bed 
   water.dispose()
   tile.children[0].material.dispose()
 })
+
+test('a tiny puddle keeps the original tile bounds, upward normals and independent triangle storage', () => {
+  const flows = surfaceCurrent(null, { value: 0 }, { value: null })
+  function corner(index) {
+    const plane = new T.PlaneGeometry(24, 24, 42, 42).rotateX(-Math.PI / 2)
+    plane.attributes.position.setY(index, -0.64)
+    const tile = new T.Mesh(plane)
+    flows.mesh(tile)
+    return tile
+  }
+  const first = corner(0)
+  const { geometry } = first.children[0]
+  assert.equal(geometry.attributes.position.count, 3)
+  const second = corner(1)
+  assert.equal(geometry.index.count, 3)
+  assert.notEqual(geometry.index.array.buffer, second.children[0].geometry.index.array.buffer)
+  for (const tile of [first, second]) {
+    const [{ geometry, material }] = tile.children
+    const { position, normal, uv } = geometry.attributes
+    for (let i = 0; i < position.count; i++) {
+      assert.deepEqual([normal.getX(i), normal.getY(i), normal.getZ(i)], [0, 1, 0])
+      assert.equal(uv.getX(i), position.getX(i))
+      assert.equal(uv.getY(i), position.getZ(i))
+    }
+    if (!geometry.boundingSphere) geometry.computeBoundingSphere()
+    assert.deepEqual(geometry.boundingSphere.center.toArray(), [0, Math.fround(-0.42), 0])
+    assert.equal(geometry.boundingSphere.radius, Math.sqrt(288))
+    assert.equal(material.depthWrite, true)
+    assert.equal(tile.children[0].renderOrder, -2)
+    geometry.dispose()
+    tile.geometry.dispose()
+    tile.material.dispose()
+  }
+  first.children[0].material.dispose()
+})

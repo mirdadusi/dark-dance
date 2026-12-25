@@ -1,3 +1,4 @@
+import { recoveryGate, steadyThirty } from '../render/adaptation.js'
 import pkg from '../../package.json' with { type: 'json' }
 
 // Node tools read the manifest directly. The browser build replaces the
@@ -80,18 +81,26 @@ export function nativeBridge(win, apply) {
 // A long interruption (e.g. backgrounding) is never treated as GPU pressure.
 export function adaptiveGraphics() {
   const levels = [0.6, ...qualities]
-  let ceiling, index, elapsed, frames, smooth, cooldown, capped, stalls, freezes, sinceHitch
+  const recovery = recoveryGate()
+  let ceiling, index, elapsed, frames, cooldown, capped, stalls, freezes, sinceHitch
   function reset(quality) {
     ceiling = index = levels.indexOf(quality)
     if (index < 0) ceiling = index = 2
-    elapsed = frames = smooth = capped = stalls = freezes = 0
+    elapsed = frames = capped = stalls = freezes = 0
+    recovery.reset()
     cooldown = 1.5
     sinceHitch = Infinity
     return levels[index]
   }
-  function sample(delta) {
+  function lower() {
+    recovery.drop(levels[index])
+    cooldown = 3
+    if (index > 0) return levels[--index]
+  }
+  function sample(delta, allowRecovery = true) {
     if (!Number.isFinite(delta) || delta <= 0 || delta > 2) {
-      elapsed = frames = smooth = capped = stalls = freezes = 0
+      recovery.interrupt()
+      elapsed = frames = capped = stalls = freezes = 0
       cooldown = 1
       sinceHitch = Infinity
       return
@@ -100,15 +109,15 @@ export function adaptiveGraphics() {
     // within four seconds is pressure even if smooth frames separate them.
     sinceHitch += delta
     if (delta >= 0.25) {
-      smooth = 0
       const recurring = sinceHitch <= 4 && cooldown <= 0
       sinceHitch = 0
       if (++freezes >= 3 || recurring) {
         freezes = frames = elapsed = capped = stalls = 0
-        cooldown = 3
         sinceHitch = Infinity
-        if (index > 0) return levels[--index]
-      } else cooldown = Math.max(0, cooldown - Math.min(delta, 0.25))
+        return lower()
+      }
+      recovery.interrupt()
+      cooldown = Math.max(0, cooldown - Math.min(delta, 0.25))
       return
     }
     freezes = 0
@@ -125,15 +134,18 @@ export function adaptiveGraphics() {
     // A stable 30 Hz display or power-saving mode gains nothing by
     // descending to a blurry emergency scale. Uneven delivery still counts.
     const limited = capped >= 0.94 * frames && index <= 2
+    const restoreLow = index === 0 && steadyThirty(fps, capped, frames)
     const uneven = stalls >= 4
     frames = elapsed = capped = stalls = 0
-    smooth = fps >= 54 && !uneven ? smooth + 1 : 0
-    if (!limited && (uneven || fps < (index >= 2 ? 43 : 32)) && index > 0) index--
-    else if (smooth >= 4 && index < ceiling) index++
-    else return
-    smooth = 0
-    cooldown = 3
-    return levels[index]
+    if (!limited && (uneven || fps < (index >= 2 ? 43 : 32)) && index > 0) return lower()
+    // A settled 30 Hz cap can restore Low, never promote above it.
+    // Wait for the mobile image to recover before adding scene cost.
+    const canRaise = allowRecovery && !uneven && index < ceiling
+    const windows = fps >= 54 ? 4 : restoreLow ? 5 : 0
+    if (recovery.ready(levels[index], levels[index + 1], canRaise ? windows : 0)) {
+      cooldown = 3
+      return levels[++index]
+    }
   }
   return { reset, sample }
 }

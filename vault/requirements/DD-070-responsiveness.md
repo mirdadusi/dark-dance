@@ -34,11 +34,16 @@ Scenario: A confirmed ice crown on a slope
   Given a confirmed ice signature crossing uneven terrain
   When its 24 spikes rise together
   Then one instanced draw keeps all 24 original ground heights and the same expiry
+
+Scenario: Two ice spikes overlap the mage near Veilfall
+  Given a confirmed ice signature crossing uneven terrain
+  When its 24 spikes rise together
+  Then overlapping ice blends with the scene and the time dial still adds light
 ```
 
 ## Decisions
 
-[Rendering budget and exceptions](../design/spell-work.md)
+[Rendering budget and exceptions](../design/spell-work.md) keep all 24 Winter Crown spikes, their timing and the cyan school tint. Blend translucent facets over the scene at a maximum of 38% opacity per face. Keep the time dial and common cast cues luminous.
 
 [Schedule the school portrait](../design/school-portrait.md) independently from gameplay and admissions.
 
@@ -51,6 +56,8 @@ Scenario: A confirmed ice crown on a slope
 [Controls](../../src/client/controls.js) · [Local prediction](../../src/client/prediction.js) · [Server input](../../src/server/realm-input.js) · [Frame controller](../../src/client/mobile-runtime.js)
 
 ## Verification
+
+[0.34.5 device and rendering checks](../evidence/viewport-0345.md)
 
 [Ice crown steps](../../tests/spell-work-steps.js) · [Effect replay](../../tests/spell-profile.mjs)
 

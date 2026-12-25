@@ -7,6 +7,8 @@ tags: [velthrain, sdd, bdd, tdd]
 
 # Velthrain
 
+**Tablet recovery and light · 0.34.5** connects [DD-003](../requirements/DD-003-controls.md) to [tablet controls](../design/play-viewport.md), [DD-050](../requirements/DD-050-displays.md) to [adaptive recovery](../design/adaptive-recovery.md), [DD-035](../requirements/DD-035-moving-sky.md) to [mist and sky](../design/moving-sky.md), [DD-051](../requirements/DD-051-lights.md) to [shadow scheduling](../design/shadow-target.md), [DD-072](../requirements/DD-072-puddles.md) to [water geometry](../design/puddles.md) and [DD-070](../requirements/DD-070-responsiveness.md) to [Winter Crown](../design/spell-work.md). See the [results and hardware limits](../evidence/viewport-0345.md).
+
 **Crowds and combat · 0.34.4** links [DD-050](../requirements/DD-050-displays.md) to [animation and skinning](../design/crowd-animation.md), [DD-071](../requirements/DD-071-hero-detail.md) to [rig preparation](../design/rig-construction.md), [DD-070](../requirements/DD-070-responsiveness.md) to [confirmed effects](../design/spell-work.md) and [DD-060](../requirements/DD-060-crossings.md) to [waterfalls](../design/travel-preparation.md). Compare [measurements](../evidence/combat-0344.md) using the [developer procedure](../guide/frame-time.md#check-combat-and-crowd-animation).
 
 **City and dungeon travel · 0.34.3** connects [DD-054](../requirements/DD-054-streaming.md), [DD-059](../requirements/DD-059-arrival.md) and [DD-060](../requirements/DD-060-crossings.md) to [worker fallback](../design/terrain-streaming.md), [hall ownership](../design/hall-lifetime.md), [travel preparation](../design/travel-preparation.md) and [first visits and returns](../evidence/travel-0343.md).

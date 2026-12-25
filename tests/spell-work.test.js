@@ -20,7 +20,7 @@ test('Winter Crown keeps all tilted spikes, timing and full-height bounds at eve
   assert.equal(obj.count, 24)
   assert.equal(life, 1.78)
   assert.equal(obj.material.color.getHex(), 0x7be6ff)
-  assert.equal(obj.material.blending, T.AdditiveBlending)
+  assert.equal(obj.material.blending, T.NormalBlending)
   assert.equal(obj.material.depthWrite, false)
   assert.equal(obj.material.toneMapped, false)
   assert.equal(obj.instanceMatrix.usage, T.DynamicDrawUsage)
@@ -30,7 +30,7 @@ test('Winter Crown keeps all tilted spikes, timing and full-height bounds at eve
     for (let frame = 0; frame < life * rate; frame++) {
       const f = frame / rate / life
       animate(obj, f)
-      assert.equal(obj.material.opacity, 0.87 - f * 0.8)
+      assert.equal(obj.material.opacity, 0.38 * (1 - f))
       for (let i = 0; i < 24; i++) {
         const a = i * Math.PI / 12
         expected.position.copy(samples[i]).sub(obj.position)
@@ -44,6 +44,27 @@ test('Winter Crown keeps all tilted spikes, timing and full-height bounds at eve
       }
     }
   }
+})
+
+test('Winter Crown keeps a faceted cyan tint while two layers retain the mage underneath', () => {
+  const [{ obj, animate }] = signature('ice').effects
+  const { position, color } = obj.geometry.attributes
+  assert.equal(color.count, position.count)
+  const tips = new Set()
+  for (let i = 0; i < color.count; i++) {
+    const light = color.getX(i)
+    assert.ok(light > 0 && light <= 1)
+    assert.equal(light, color.getY(i))
+    assert.equal(light, color.getZ(i))
+    if (position.getY(i) === 1) tips.add(light)
+  }
+  assert.equal(tips.size, 4)
+  for (const f of [0, 0.11, 0.5, 0.95, 1]) {
+    animate(obj, f)
+    assert.equal(obj.material.blending, T.NormalBlending)
+    assert.ok((1 - obj.material.opacity) ** 2 >= 0.38)
+  }
+  assert.equal(obj.material.opacity, 0)
 })
 
 test('The time dial retains 24 fixed hands in one draw and an independently scaled ring', () => {
@@ -81,7 +102,7 @@ test('Simultaneous ice and clock signatures own their instance data without reti
     assert.notEqual(a.material, b.material)
     assert.equal(a.geometry, b.geometry)
     assert.ok(a.material.vertexColors)
-    assert.ok(a.geometry.attributes.color.array.every(value => value === 1))
+    if (school === 'time') assert.ok(a.geometry.attributes.color.array.every(value => value === 1))
     assert.ok(!a.userData.ownGeometry)
     const initial = b.instanceMatrix.array.slice()
     animate(obj, 0.54)
@@ -97,7 +118,7 @@ test('Simultaneous ice and clock signatures own their instance data without reti
     assert.equal(disposed, 2)
     assert.equal(shared.mock.callCount(), 0)
     assert.deepEqual(b.instanceMatrix.array, initial)
-    assert.equal(b.material.opacity, 1)
+    assert.equal(b.material.opacity, school === 'ice' ? 0.38 : 1)
   }
 })
 

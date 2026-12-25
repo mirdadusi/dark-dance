@@ -31,12 +31,18 @@ Scenario: Darken the plateau
 
 ## Decisions
 
+Preserve the seeded 256 × 256 cloud and surface map byte for byte while preparing it once for all materials. One atmospheric mist tint must follow the lit scene, while each wisp keeps its own motion and opacity. Skip unused mist work indoors and under Minimal weather. Switching back to Full must immediately restore every visible layer at its current position. Keep the Mireth spore warning independent.
+
 [The Moving Heavens](../design/moving-heavens.md) · [Light and motion](../design/moving-sky.md)
 
 ## Implementation
 
+[Shared noise map](../../src/render/patina.js) · [Mist and light](../../src/render/weather.js)
+
 [sky-cycle.js](../../src/render/sky-cycle.js) · [sky-clouds.js](../../src/render/sky-clouds.js) · [vista.js](../../src/render/vista.js) · [weather.js](../../src/render/weather.js) · [heavens-light.test.js](../../tests/heavens-light.test.js)
 
 ## Verification
+
+[Map digest](../../tests/lighting-work.test.js) · [Mist and settings](../../tests/weather-quality.test.js) · [Two-version replay](../../tests/lighting-profile.mjs)
 
 [Executable steps](../../tests/heavens-steps.js) · [Checks and limits](../evidence/moving-heavens.md)

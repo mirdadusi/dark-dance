@@ -29,6 +29,23 @@ Changing the [world shadow map size](../../src/render/frame-budget.js) disposes 
 
 Keep Three's allocation for other light types, other filters, reversed depth, multiple viewports and sizes beyond the renderer limit. Variance shadow maps use the colour texture itself. Reversed depth requires different comparison and camera setup. When upgrading Three, recheck which attachment the shader samples, the default PCF depth settings and whether disposing the target still releases its owned textures.
 
+## When the key light disappears · 0.34.5
+
+At sunrise, sunset and the full phase of a Stillglass eclipse, the [sky cycle](../../src/render/sky-cycle.js) can reduce the directional light to exactly zero. Its shadow map changes only the direct contribution of this light. Rebuilding depth while that contribution is zero cannot change the image. Keep the allocated target and the same shader. Continue updating the sky, ambient light, weather, local lamps, poses and attack markers.
+
+The [world view](../../src/render/view.js) requests one depth pass when the target is missing, a jump occurs or the display settings invalidate the old depth. Even a cancelled arrival can leave a target missing. The [shadow clock](../../src/render/frame-budget.js) skips further passes at zero intensity. As soon as any positive key returns, refresh on that frame, even if the usual interval has barely started. A dim light under a thick cloud still casts a shadow. Keep every lit Ultra frame, the existing 30 Hz cadence on lower tiers and the separate portrait schedule. A player who switched shadows off has no depth work to skip.
+
+The [Stillglass example](../../tests/frame-steps.js) exposed both an extra draw during darkness and a stale frame on return. The [one-day comparison](../../tests/lighting-profile.mjs) sampled 720 seconds at 60 Hz with shadows enabled, no cuts after entry and the actual weather and solar clocks. The counts below are scheduled depth passes. Each location has a different eclipse schedule.
+
+| Location | Setting | 0.34.4 | 0.34.5 |
+| --- | --- | ---: | ---: |
+| Vale | Balanced | 21,600 | 21,314 |
+| Vale | Ultra | 43,200 | 42,626 |
+| Stillglass | Balanced | 21,600 | 18,000 |
+| Stillglass | Ultra | 43,200 | 35,996 |
+
+Most of the Vale day is lit. Stillglass loses direct light for 30 seconds in each 180-second eclipse cycle. Lighting transitions and cuts can increase the update count. [Full-day tests](../../tests/lighting-work.test.js) require every lit Ultra frame to refresh. Validate the first thin shadow after totality on the target device. The scheduling comparison cannot predict actual frame times.
+
 ## Verification
 
 The [fixed-quality browser test](../../tests/shadow-target-browser.mjs) checks both transitions and compares restored pixel hashes. The WebGLLights test also checks removal of the disabled shadow sampler and a new lighting state version after each change.

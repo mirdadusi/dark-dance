@@ -94,6 +94,17 @@ button svg {
   width: 100%;
   height: 100%;
 }
+/* The play surface and its pause menu share a frame. Keep the title and
+   sign-in screens in the browser's regular coordinate space. */
+#play,
+#play:not([hidden]) ~ #veil,
+#play:not([hidden]) ~ #loading {
+  transform-origin: top left;
+  transform: var(--play-frame, none);
+}
+#play, #realm, #walk, #actions, #hud button {
+  touch-action: none;
+}
 #home {
   isolation: isolate;
   background: #0b141a;

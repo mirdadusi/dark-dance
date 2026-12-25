@@ -30,6 +30,16 @@ On a long-running realm, the wind may have advanced thousands of texture widths.
 
 The weather system blends direct sunlight with diffuse skylight. At a fixed elevation under fair weather a cloud with coverage 0.97 leaves roughly 5.5 percent of the direct beam. Diffuse skylight still reaches the armor and stone. Totality removes the beam completely. A storm can reduce it further before the cloud calculation. Lightning is a separate brief event.
 
+## Preparing the sky and mist in 0.34.5
+
+The sky, water, stained masonry and interior light shafts sample one [seeded texture](../../src/render/patina.js). Its 256 × 256 pixels contain four one-byte channels. Cloud density and speckles use different blends of smooth noise. Both include the same eight-pixel scale. Evaluate that scale once. Write the seeded values directly to a typed array in the original order.
+
+The distance between sample points is a power of two from 2 through 64 pixels. Within a 16-pixel cell, a point three pixels from its edge has the same interpolation weight as a point 12 pixels into a 64-pixel cell. Prepare 64 weights in double precision and read them with an integer stride for each scale. If adding another spacing, check that it divides 64 and that the cell mask still works. The [map test](../../tests/lighting-work.test.js) checks the original RGBA bytes and reduced the measured number of weight evaluations from 917,504 to 64.
+
+In the [weather renderer](../../src/render/weather.js) the mist shares a colour and a common opacity factor. Compute them once per bank. Each wisp still moves independently with its original drift, lift, distance fade and depth order. At the Vale start, Full weather used 112 colour interpolations per atmosphere update in 0.34.4 and 42 in 0.34.5. Light weather uses the first five of the same 15 layers. Minimal hides the bank. In a room without visible mist, hide the layers and skip their placement. Returning outdoors or restoring Full recomputes their positions from the current animation clock. Mireth's spore warning remains an independent dust layer. See [tier changes](../../tests/weather-quality.test.js) and [shadow timing](shadow-target.md).
+
+On 25 December 2026, nine fresh Node 26.15.1 processes per version measured a median of 8.11 ms to build the map in 0.34.4 and 5.47 ms in 0.34.5 on an Apple M2 Pro. Run `node tests/lighting-profile.mjs /path/to/0.34.4` from the newer checkout with dependencies installed in both. The [replay](../../tests/lighting-profile.mjs) alternates revision order and checks the map digest on every trial. The first pair also compared 5,040 lighting and visible mist states in the Vale, Stillglass, Mireth and four interiors, including changes between weather settings. Both digests matched. The timings exclude module loading, GPU transfer and browser startup.
+
 ## Reproduce the change
 
 * Start with `node --test tests/heavens-light.test.js`. It checks actual light directions at the Vale and at a remote target, indoor lighting, water, aurora and lamp visibility.

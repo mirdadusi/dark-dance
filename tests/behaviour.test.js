@@ -10,6 +10,7 @@ import { wordsSteps } from './words-steps.js'
 import { ringSteps } from './ring-steps.js'
 import { assetSteps } from './asset-steps.js'
 import { terrainSteps } from './terrain-steps.js'
+import { viewportSteps } from './viewport-steps.js'
 import { crowdSteps } from './crowd-steps.js'
 import { rigWorkSteps } from './rig-work-steps.js'
 import { spellWorkSteps } from './spell-work-steps.js'
@@ -67,6 +68,7 @@ const steps = {
   ...ringSteps,
   ...assetSteps,
   ...terrainSteps,
+  ...viewportSteps,
   ...crowdSteps,
   ...rigWorkSteps,
   ...spellWorkSteps,

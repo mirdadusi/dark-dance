@@ -7,16 +7,27 @@ const shard = new T.OctahedronGeometry(1)
 const clock = new T.RingGeometry(0.978, 1, 80).rotateX(-Math.PI / 2)
 const ticks = new T.BoxGeometry(0.04, 0.04, 0.62)
 
-// Plain white preserves the school tint while using the instanced crystal
-// shader already prepared for missile trails. Templates live across casts.
-for (const shape of [shard, ticks]) {
-  const white = new Float32Array(3 * shape.attributes.position.count).fill(1)
-  shape.setAttribute('color', new T.BufferAttribute(white, 3))
+// Keep the same vertex-colour shader for both rituals. A neutral tint
+// lets the clock glow uniformly. Give the crown a darker base and four
+// distinct facets facing the light without introducing another light pass.
+const clockTint = new Float32Array(3 * ticks.attributes.position.count).fill(1)
+ticks.setAttribute('color', new T.BufferAttribute(clockTint, 3))
+const { position, normal } = shard.attributes
+const facets = new T.BufferAttribute(new Float32Array(3 * position.count), 3)
+for (let i = 0; i < position.count; i++) {
+  const light = 0.53 + 0.22 * normal.getX(i) + 0.16 * normal.getY(i) + 0.1 * normal.getZ(i) + 0.17 * position.getY(i)
+  facets.setXYZ(i, light, light, light)
 }
+shard.setAttribute('color', facets)
 
+const iceOpacity = 0.38
 const pose = new T.Object3D()
 function winterCrown(effect, at, ground, area, color) {
   const ice = new T.InstancedMesh(shard, glowMaterial(color), 24)
+  // Bright water and overlapping shards used to clip to white. Blend
+  // translucent faces over the water, keeping the shared depth untouched.
+  ice.material.blending = T.NormalBlending
+  ice.material.opacity = iceOpacity
   ice.instanceMatrix.setUsage(T.DynamicDrawUsage)
   const axes = new Float64Array(ice.count * 3)
   for (let i = 0; i < ice.count; i++) {
@@ -45,7 +56,7 @@ function winterCrown(effect, at, ground, area, color) {
       matrices[k + 2] = axes[3 * i + 2] * growth
     }
     obj.instanceMatrix.needsUpdate = true
-    obj.material.opacity = 0.87 - f * 0.8
+    obj.material.opacity = iceOpacity * (1 - f)
   })
 }
 

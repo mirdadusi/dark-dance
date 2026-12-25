@@ -18,6 +18,11 @@ Scenario: Shadows between frames
   When one second passes at sixty frames per second
   Then thirty shadow passes suffice and a jump refreshes immediately
 
+Scenario: Stillglass emerges from totality
+  Given a freshly loaded view with no direct light
+  When totality continues across a camera cut and daylight begins to return
+  Then draw depth only at entry and the cut until the first lit frame refreshes it
+
 Scenario: Changing the shadow budget
   Given a WebGL renderer using directional PCF shadows
   When the player selects Ultra then disables and restores shadows
@@ -25,6 +30,8 @@ Scenario: Changing the shadow budget
 ```
 
 ## Shadow preparation
+
+On the world camera, reuse completed depth when the key light contributes exactly zero. A first draw, a jump or changed shadow settings still need a valid depth target. Refresh as soon as the key returns even at very low intensity. Keep the existing cadence while lit and leave the portrait camera independent.
 
 Switching shadows off and back on at fixed quality must release the old target and restore the shadow shader without a restart. The world and portrait must each follow their own setting.
 
@@ -51,6 +58,8 @@ When a building crosses the edge of the screen, keep any shadow it casts into vi
 [Shadow target](../../src/render/shadow-target.js) · [Portrait lighting](../../src/render/conversation.js)
 
 ## Verification
+
+[First light and full-day tests](../../tests/lighting-work.test.js) · [Shadow pass counts](../../tests/lighting-profile.mjs)
 
 [DD-050 camera and moon examples](DD-050-displays.md) · [Shadow pass tests](../../tests/scenery-visibility.test.js) · [Late shadow caster](../../tests/loading.test.js) · [Wind-up from behind](../../tests/visibility-browser.mjs) · [0.34.1 measurements](../evidence/visibility-0341.md)
 

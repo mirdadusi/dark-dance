@@ -62,6 +62,14 @@ node tests/falls-profile.mjs "$REFERENCE"
 * The [camera test](../../tests/visibility-browser.mjs) checks the hero, companions, nameplates and ground warnings. Combat mode injects confirmed signatures at Sanctuary, fixes cosmetic placement for comparison, checks expiry and saves the release frames under `test-results/combat-low.png` and `test-results/combat-ultra.png`. Inspect the staff, fingers, overlapping crystals and terrain contact. Use the timing mode separately. Reading every pixel stalls the GPU and distorts frame times.
 * A failed or rejected cast must clear the local anticipation without showing a confirmed attack. Run `node --test tests/responsiveness.test.js` and test a second cast during cooldown. Repeat in both languages and on the target hardware. See the [0.34.4 measurements](../evidence/combat-0344.md).
 
+## Reproduce the iPad movement report
+
+Open the production client from a clean browser context. Sign in or enter solo on a tablet. Start a turn and hold the stick while using the world with another finger. Switch to portrait, return to landscape, briefly switch apps and resume. Also open chat and dismiss its keyboard. Check the stick, all six spell slots, Jump and the menu. If browser zoom occurs, press the stick again and verify it moves in the direction you expect. Try **Menu → Restore camera and controls**, then cast and move again.
+
+Run `node tests/viewport-browser.mjs` to force a real browser scale change in Chromium. To compare a previous production bundle, append its dist directory. Set `WEBKIT_BIN` to an existing Playwright WebKit executable for a separate event replay. See the [coordinate conversion](../design/play-viewport.md) and [coverage limits](../evidence/viewport-0345.md).
+
+To separate slow-frame recovery from page zoom, run `node tests/adaptive-browser.mjs "$REFERENCE/dist"`. It uses a real renderer with synthetic callback times. The expected Low drawing widths are 822, 658, 731 and 822 pixels. The movement control stays in CSS coordinates throughout. For Winter Crown use `VELTHRAIN_COMBAT=falls node tests/visibility-browser.mjs "$REFERENCE"` in addition to the Sanctuary run. The two views use identical equipment.
+
 ## Measure crossings and returns
 
 Build the production client, then run `ROUNDS=3 npm run profile:travel -- mac` followed by `ROUNDS=3 npm run profile:travel -- redmi`. To measure an old build pass its dist directory after the profile. These are isolated loopback runs. A synthetic mage receives one packed state per stop. Each crossing must reach the right zone and, at doors and exits, the right action prompt. Inspect the first visit and each return separately.
@@ -160,7 +168,7 @@ With [DD-070](../requirements/DD-070-responsiveness.md), the local mage and came
 | High | 3.2 | 2.1 | 1536 / 1024 |
 | Ultra | 6 | 3 | 2048 |
 
-Adaptive resolution defaults on. Two seconds of samples can lower a tier below 43 fps at Balanced and above, below 32 at Low, or after four frames over 50 ms. A steady 30 Hz cap can hold Balanced or Low. Repeated 250–2,000 ms gaps can force a further step down even on Low. A lone interruption cannot cause this change. Allow three seconds to settle after a change. Four consecutive smooth windows at 54 fps or higher allow a step back up to the saved ceiling. A background gap resets the sample window. The desktop film pass retains its HDR targets while resizing within High. The mobile path renders directly. Size changes coalesce into the next animation frame.
+Adaptive resolution defaults on. Two seconds of samples can lower a tier below 43 fps at Balanced and above, below 32 at Low, or after four frames over 50 ms. A steady 30 Hz cap can hold Balanced or Low. Repeated 250–2,000 ms gaps can force a further step down even on Low. A lone interruption cannot cause this change. Allow three seconds to settle after a change. Four consecutive smooth windows at 54 fps or higher normally allow a step toward the saved ceiling. A steady 30 Hz cap can restore the temporary fallback to Low after five consecutive windows. A menu visit or background gap discards partial windows. A failed increase doubles the wait for that setting, up to four times the normal wait. See [adaptive recovery and the sustained replay](../design/adaptive-recovery.md). The desktop film pass retains its HDR targets while resizing within High. The mobile path renders directly. Size changes coalesce into the next animation frame.
 
 Three consecutive frames longer than 250 ms and at most two seconds can lower one step even during the warm-up interval. Hiding the game clears that count. On mobile Low, the label canvas uses at most one pixel per CSS pixel, the HUD refreshes roughly 15 times a second between events and the map refreshes at most once per 150 ms. Game input and combat still use their original clocks.
 
@@ -175,13 +183,13 @@ The [graphics controls](../../src/client/graphics-settings.js) save four indepen
 | Character detail | Reduced uses [fewer faces](../../src/render/actors/patch-index.js) from each supported skin while reusing the existing skeleton, fabric coordinates, armour and animation. A close portrait can keep the original mesh at the same time. |
 | Adaptive priority | With adaptive resolution on, Sharp image keeps the resolution of the selected preset. Frame rate lets resolution drop with the scene tier. Automatic uses the extra test below on mobile. |
 
-When [the governor](../../src/client/mobile-runtime.js) reaches 0.60, Automatic simplifies the scene first and initially keeps the Low 0.75 pixel scale. A [second check](../../src/render/frame-budget.js) samples two-second windows on mobile. The ordinary governor still controls the scene tier. At 100% on a 1097 × 659 CSS viewport the following sizes fit the pixel limits.
+When [the governor](../../src/client/mobile-runtime.js) reaches 0.60, Automatic simplifies the scene first and initially keeps the Low 0.75 pixel scale. A [second check](../../src/render/frame-budget.js) samples two-second windows on mobile. One isolated 250–2,000 ms pause discards the incomplete window. Repeated gaps within four seconds count. Let the buffer return to 0.75 before raising the scene tier. At 100% on a 1097 × 659 CSS viewport the following sizes fit the pixel limits.
 
 | Scale | Drawing buffer | When to change |
 | --- | --- | --- |
 | 0.75 | 822 × 494 | Below 27 fps go to the intermediate scale. Below 20 fps go straight to emergency. |
-| 2/3 | 731 × 439 | Below 18.5 fps use emergency. Two windows at 36 fps or better restore 0.75. |
-| 0.60 | 658 × 395 | Two consecutive windows at 24 fps or better restore the intermediate scale. |
+| 2/3 | 731 × 439 | Below 18.5 fps use emergency. Normally two windows at 36 fps or better, or four steady 30 Hz windows, restore 0.75. |
+| 0.60 | 658 × 395 | Normally two consecutive windows at 24 fps or better restore the intermediate scale. |
 
 Both lower scales retain the 340,000-pixel limit at 100%, so a large tablet can hit the same limit at either scale. Sharp image pins the selected preset’s pixel scale, while Frame rate follows the scene tier directly. See the [measured comparison](../evidence/clarity.md). Fixed Ultra uses its existing budgets. A Full override builds the high-detail rig for monsters and residents as well as the mage on Low. Automatic keeps the lighter fallback. See [the appearance audit](../evidence/monster-render.md).
 

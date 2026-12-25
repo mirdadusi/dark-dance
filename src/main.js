@@ -363,6 +363,7 @@ const actions = allSkills.map((s, i) => {
 })
 decorate()
 const touch = device.mobile ? touchLayout({ actions, read, save }) : null
+$('#hud').classList.toggle('touchDevice', !!touch)
 titleLabel()
 volume(prefs.volume, false)
 const bridge = nativeBridge(window, (values) => {
@@ -697,6 +698,7 @@ function open(key, returnTo = '') {
           cmd('party', `${tr('game.party')} ` + state.code)
         : '') +
       cmd('done', tr('game.resume2'), 'primary') +
+      cmd('restoreView', tr('game.restoreView')) +
       cmd('arena', tr('game.theCinderRingDuels')) +
       cmd('tutorial', tr('game.firstStepsOptionalGuide')) +
       (shared() ? cmd('switchMage', tr('game.switchCharacter')) : '') +
@@ -1328,6 +1330,7 @@ async function play(w, me, code) {
   open('')
   show('#home', false)
   show('#play', true)
+  control.fitScreen()
   show('#party', !!code)
   show('#tradeTool', !!code)
   show('#communityTools', shared())
@@ -1780,6 +1783,12 @@ document.addEventListener('click', async (e) => {
     return repaint()
   }
   if (id === 'north') return state.view.center()
+  if (id === 'restoreView' && state.world && state.panel === 'pause') {
+    open('')
+    control.fitScreen()
+    state.view.restoreView()
+    return
+  }
   if (id === 'diagnostics') {
     fromDiagnostics = backTo
     return open(id, state.panel)
@@ -2247,6 +2256,7 @@ function hud() {
   else if (p.hp > 0 && !w.won && ['death', 'victory'].includes(state.panel)) open('')
 }
 const coveredStep = menuClock()
+let wasInMenu = false
 function frame(now) {
   requestAnimationFrame(frame)
   const elapsed = (now - frameTime) * 0.001
@@ -2258,10 +2268,14 @@ function frame(now) {
   const began = performance.now()
   performanceReport.sample(now, !state.panel, !!state.panel)
   if (prefs.adaptive && !state.panel) {
-    const next = governor.sample(elapsed)
+    // Drop partial windows on return from a menu, preserving the live tier.
+    const interval = wasInMenu ? 0 : elapsed
+    const settled = !graphics.mobile || graphics.priority !== 'auto' || graphics.bufferQuality >= 0.75
+    const next = governor.sample(interval, settled)
     if (next !== undefined) updateGraphics(next)
-    else if (buffer.sample(elapsed, graphics)) updateGraphics(graphics.quality)
+    else if (buffer.sample(interval, graphics)) updateGraphics(graphics.quality)
   }
+  wasInMenu = !!state.panel
   if (now - checkpoint > 2500) {
     persist()
     checkpoint = now

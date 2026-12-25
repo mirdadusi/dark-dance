@@ -29,6 +29,14 @@ export const spellWorkSteps = {
   'its 24 spikes rise together'(c) {
     for (const { animate, obj } of c.effects) animate(obj, 0.25)
   },
+  'overlapping ice blends with the scene and the time dial still adds light'(c) {
+    const { material } = c.effects[0].obj
+    assert.equal(material.blending, T.NormalBlending)
+    assert.ok(material.transparent && !material.depthWrite)
+    assert.ok(material.opacity > 0 && (1 - material.opacity) ** 2 >= 0.38)
+    const dial = signature('time').effects[0].obj
+    assert.equal(dial.children[1].material.blending, T.AdditiveBlending)
+  },
   'one instanced draw keeps all 24 original ground heights and the same expiry'(c) {
     assert.equal(c.effects.length, 1)
     const [{ obj, life }] = c.effects

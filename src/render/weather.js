@@ -18,6 +18,8 @@ import { precipitation, weatherEffects } from './world/squall.js'
 import { lightshafts } from './lightshafts.js'
 import { skyCycle } from './sky-cycle.js'
 
+const indoors = { kind: 'clear', intensity: 0 }
+
 // Keep the shadow target snapped to the same point as the renderer.
 // The key sits halfway down the shadow frustum along the visible
 // celestial direction, including when that direction is horizontal.
@@ -87,7 +89,12 @@ export function atmosphere(scene, key, sky, dust, settings = {}) {
     ctx.fillRect(x - radius, y - radius, 2 * radius, 2 * radius)
   }
   const map = new T.CanvasTexture(canvas)
+  const mistColour = new T.Color()
+  const drift = new Float64Array(15)
+  const lift = new Float64Array(15)
   const layers = Array.from({ length: 15 }, (_, i) => {
+    drift[i] = 0.24 + 0.14 * Math.sin(i * 18.6)
+    lift[i] = 0.36 * Math.sin(i * 2.35)
     const o = new T.Sprite(
       new T.SpriteMaterial({
         map,
@@ -115,7 +122,7 @@ export function atmosphere(scene, key, sky, dust, settings = {}) {
     const room = ridge === 0 || grove === 0 || steppe === 0 || plateau === 0 || gorge === 0 || riverZone === 0 || north === 0 || onEirn(x) || desert === 0 ? -1 : interiorAt(x)
     const effects = weatherEffects(settings)
     const lightning = air.flash * effects.flash
-    particles(x, z, t, ground, room < 0 ? air : { kind: 'clear', intensity: 0 }, quality, effects)
+    particles(x, z, t, ground, room < 0 ? air : indoors, quality, effects)
     beams(x, z, t, room, quality)
     // The spore fall forecasts Mireth's fog hazards even on Minimal.
     const motes = grove === 0 && (air.warning || air.spores > 0) ? 480 : effects.motes
@@ -164,15 +171,19 @@ export function atmosphere(scene, key, sky, dust, settings = {}) {
       dust.material.opacity = 0.81
       dust.material.color.setHex(room === 3 || arena ? 0xff7c1c : hue)
       dust.material.size = room === 3 ? 0.154 : 0.126
+      if (room < 2 || (!deep && building > 1)) {
+        for (let i = 0; i < effects.wisps; i++) layers[i].visible = false
+        return
+      }
       for (let i = 0; i < effects.wisps; i++) {
         const o = layers[i]
         const dx = wrap(i * 9.217 + t * 0.29 - x, 36)
         const dz = wrap(i * 3.37 + Math.sin(t * 0.09 + i) - z, 24) - 4
         const d = Math.hypot(dx, dz)
         o.position.set(x + dx, ground + 0.41 + 0.16 * Math.cos(i + t * 0.48), z + dz)
-        o.material.color.setHex(hue)
+        o.material.color.copy(key.color)
         o.material.opacity = 0.153 * T.MathUtils.smoothstep(d, 3, 7) * (1 - T.MathUtils.smoothstep(d, 12, 17))
-        o.visible = room >= 2 && (deep || building <= 1) && o.material.opacity > 0.005
+        o.visible = o.material.opacity > 0.005
       }
       return
     }
@@ -320,23 +331,27 @@ export function atmosphere(scene, key, sky, dust, settings = {}) {
       dust.material.opacity=.19+air.spores*(air.warning?.7:.53)
       dust.material.size=.064+.045*air.spores
     }
+    if (!effects.wisps) return
+    // Sample the weather once per bank. Each sprite retains its original
+    // offset, falloff and individual sort order against water and spells.
+    mistColour.copy(ice)
+      .lerp(skyMist, 0.53)
+      .lerp(fire, 0.65 * cinder)
+      .lerp(river, 0.49 * shore)
+      .lerp(bloodHaze, dusk * 0.83)
+      .lerp(cloudLight, 0.36 * cloud)
+    if (grove === 0) mistColour.lerp(jade, 0.6)
+    const opacity =
+      (0.083 + pass * 0.14 + shore * 0.13 + (air.kind === 'fog' ? 0.33 * air.intensity : 0.05 * cloud)) *
+      (1.13 - day * 0.32 + twilight * 0.43)
     for (let i = 0; i < effects.wisps; i++) {
       const o = layers[i]
-      const dx = wrap(i * 9.17 + t * (0.24 + 0.14 * Math.sin(i * 18.6)) - x, 37)
+      const dx = wrap(i * 9.17 + t * drift[i] - x, 37)
       const dz = wrap(i * 3.47 + Math.sin(t * 0.14 + i) - z, 29) - 5
       const d = Math.hypot(dx, dz)
-      o.position.set(x + dx, ground + 0.89 + 0.36 * Math.sin(i * 2.35) + 0.14 * Math.sin(t * 0.7 + i), z + dz)
-      o.material.color
-        .copy(ice)
-        .lerp(skyMist, 0.53)
-        .lerp(fire, 0.65 * cinder)
-        .lerp(river, 0.49 * shore)
-        .lerp(bloodHaze, dusk * 0.83)
-        .lerp(cloudLight, 0.36 * cloud)
-      if(grove===0)o.material.color.lerp(jade,.6)
-      o.material.opacity =
-        (0.083 + pass * 0.14 + shore * 0.13 + (air.kind === 'fog' ? 0.33 * air.intensity : 0.05 * cloud)) *
-        (1.13 - day * 0.32 + twilight * 0.43) *
+      o.position.set(x + dx, ground + 0.89 + lift[i] + 0.14 * Math.sin(t * 0.7 + i), z + dz)
+      o.material.color.copy(mistColour)
+      o.material.opacity = opacity *
         T.MathUtils.smoothstep(d, 4, 8) *
         (1 - T.MathUtils.smoothstep(d, 11, 16))
       o.visible = o.material.opacity > 0.005

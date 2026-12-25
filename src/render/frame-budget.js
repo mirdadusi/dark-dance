@@ -1,8 +1,20 @@
+import { recoveryGate, steadyThirty } from './adaptation.js'
+
 // Reuse a completed shadow depth texture between draws. Always refresh
 // on a cut or quality change, and avoid bursts of catch-up renders.
 export function shadowClock() {
   let next = -Infinity
-  return (time, refresh, fullRate = false) => {
+  let dark = false
+  return (time, refresh, fullRate = false, intensity = 1) => {
+    // At totality or the horizon a zero key has no direct contribution.
+    // Keep an initialized target and refresh it before any light returns.
+    if (intensity === 0) {
+      dark = true
+      if (!refresh && next !== -Infinity) return false
+    } else if (dark) {
+      dark = false
+      refresh = true
+    }
     if (!refresh && !fullRate && time + 1e-6 < next) return false
     next = (refresh || fullRate || time - next >= 1 / 30 ? time : next) + 1 / 30
     return true
@@ -96,10 +108,13 @@ export function portraitBudget(settings, framing, dpr) {
 // cadence. A single cut or pause should not soften the image.
 export function adaptiveBuffer() {
   const middle = 2 / 3
-  let scale = 0.75, elapsed = 0, frames = 0, recovered = 0
+  const recovery = recoveryGate()
+  let scale = 0.75, elapsed = 0, frames = 0, capped = 0, sinceHitch = Infinity
   function reset() {
     scale = 0.75
-    elapsed = frames = recovered = 0
+    elapsed = frames = capped = 0
+    sinceHitch = Infinity
+    recovery.reset()
   }
   function quality(settings) {
     if (!settings.adaptive) return settings.quality
@@ -114,28 +129,45 @@ export function adaptiveBuffer() {
       return false
     }
     if (!(delta > 0) || delta > 2) {
-      elapsed = frames = recovered = 0
+      elapsed = frames = capped = 0
+      sinceHitch = Infinity
+      recovery.interrupt()
       return false
+    }
+    // A single tab switch or camera cut must not spend the pixel budget.
+    // Count repeated interruptions within four seconds as real pressure.
+    sinceHitch += delta
+    if (delta >= 0.25) {
+      const isolated = sinceHitch > 4
+      sinceHitch = 0
+      if (isolated) {
+        elapsed = frames = capped = 0
+        recovery.interrupt()
+        return false
+      }
     }
     elapsed += delta
     frames++
+    if (delta >= 0.031 && delta <= 0.036) capped++
     if (elapsed < 2) return false
     const fps = frames / elapsed
-    frames = elapsed = 0
+    const limited = steadyThirty(fps, capped, frames)
+    frames = elapsed = capped = 0
     // Auto gets a middle step for sustained 20–26 fps. A tablet that has
     // fallen to 0.60 can recover without needing three windows at 44 fps.
     // Require spare headroom and successive windows before adding pixels.
     let next = scale
     if (scale === 0.75 && fps < 27) next = fps < 20 ? 0.6 : middle
     else if (scale === middle && fps < 18.5) next = 0.6
-    else if (scale < 0.75) {
+    else {
       const emergency = scale === 0.6
-      recovered = fps >= (emergency ? 24 : 36) ? recovered + 1 : 0
-      if (recovered >= 2) next = emergency ? middle : 0.75
+      const target = emergency ? middle : 0.75
+      const windows = fps >= (emergency ? 24 : 36) ? 2 : limited ? 4 : 0
+      if (recovery.ready(scale, target, scale < target ? windows : 0)) next = target
     }
     if (next === scale) return false
+    if (next < scale) recovery.drop(scale)
     scale = next
-    recovered = 0
     return true
   }
   return { quality, sample, reset }
