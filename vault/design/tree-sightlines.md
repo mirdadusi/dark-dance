@@ -7,7 +7,7 @@ status: active
 
 # Forest sightlines
 
-[DD-074](../requirements/DD-074-tree-sightlines.md) covers the trees in the Vale. The former shader removed a camera-facing ellipse from individual fragments. Wind and successive layers of needles emphasized the outline. In the new view the entire blocking fir or ash recedes together. Neighbours, the ground shadow and collision remain in place. The player retains control of zoom and pitch.
+[DD-074](../requirements/DD-074-tree-sightlines.md) covers the trees in the Vale. The former shader removed a camera-facing ellipse from individual fragments. Wind and successive layers of needles emphasized the outline. A blocking fir or ash recedes as a whole until the mage reaches its trunk. Neighbours, the ground shadow and collision remain in place. The player retains control of zoom and pitch.
 
 ## Deciding which tree overlaps the mage
 
@@ -19,15 +19,25 @@ status: active
 
 [Forest batches](../../src/render/world/wilds.js) can stay cached while the camera moves. Refresh [coverage](../../src/render/world/tree-sightlines.js) after any batch rebuild and on smaller changes of lens, mage or boss. Skip the solid opacity upload when its bytes match. Limit the transition upload to its active prefix. This deliberately simplifies individual branch positions. A broad tree can start fading before a twig touches the character. The granite boulders and ridges instanced by the same forest renderer share this byte across all three detail meshes. For them, clip the horizontal segment at the rock's summit and test its nearest distance to the root. Skip small stones. See [stone and fire](ruin-sightlines.md) for freestanding ruins, waystones and waterfall rocks.
 
+## Walking into a solid object
+
+In 0.35.0 the closest point on the segment could be the mage's chest itself. Even a tree beyond the mage could vanish when a player walked into it. The walking grid correctly stopped the mage. Changing the grid would let players walk through trunks.
+
+Use the same [trunk and rock radii](../../src/world/grove.js) as the walking grid. Measure the horizontal gap from the mage's centre to the obstacle edge. At contact the gap is about 30 cm. [Contact weight](../../src/render/world/contact.js) stays full through 42 cm and eases to zero by 94 cm. Use the dot product of the lens and obstacle directions to restore an object on the far side of the mage. A sloping view changes this weight continuously. Close needles can still recede around the head while the high crown remains visible.
+
+A blocking trunk or boulder retains at least 16% opacity at contact even when a boss shares the sightline. The blended material brings the actual bark or stone close to opaque near the ground. Measure height from the boots in both world and camera coordinates. Take the smaller height so the top of a rock below the boots on screen remains visible from above. Ease the extra opacity away from 28 cm to 1.02 m in height and from 2.4 to 3.9 m in horizontal distance. Use the same materials, UVs and shadows at both quality settings. This adds work to the translucent pass only.
+
 ## Passing a house
 
-[The masonry builder](../../src/render/world/masonry.js) gives each footprint its own number. A single stone batch can span an entire street. Project the eye-to-chest line onto the ground, clipping it at roof height. Measure the gap to each rectangular footprint along the ground axes and perpendicular to the line. An obstructing plot is hidden out to 4 cm. Its opacity rises smoothly to solid at 29 cm. The facade, roof and overhangs change together. [Lamps and flames](../../src/render/world/architecture.js) follow that plot.
+[The masonry builder](../../src/render/world/masonry.js) gives each footprint its own number. A single stone batch can span an entire street. Project the eye-to-chest line onto the ground, clipping it at roof height. Measure the gap to each rectangular footprint along the ground axes and perpendicular to the line. Away from contact an obstructing plot is hidden out to 4 cm. Its opacity rises smoothly to solid at 29 cm. The facade, roof and overhangs change together. [Lamps and flames](../../src/render/world/architecture.js) follow that plot.
 
-For each material with footprints, a normally hidden child shares the live geometry and reduced index ranges. While any associated plot is partly visible, a single transparent front-face draw for that batch selects just the transitioning plots in the vertex shader. This revisits the batch’s vertices while crossing a corner. It avoids resubmitting textures and duplicating geometry, and keeps the ordinary depth and shadow pass for neighbours. The wall in a room without a plot uses a solid section at the midpoint of the old cutaway, keeping floor inlays intact. On steep camera moves a roof can switch at that threshold.
+For each material with footprints, a normally hidden child shares the live geometry and reduced index ranges. While any associated plot is partly visible, a single transparent double-sided draw for that batch selects just the transitioning plots in the vertex shader. This revisits the batch’s vertices while crossing a corner. It avoids resubmitting textures and duplicating geometry, and keeps the ordinary depth and shadow pass for neighbours. The wall in a room without a plot uses a solid section at the midpoint of the old cutaway, keeping floor inlays intact. At contact a plotted facade keeps a 9% minimum opacity and the same textured base as the rock. Rendering both faces in one pass keeps the inside surface visible if the camera enters the wall. Unplotted cutaways keep a low 35 cm lip. On steep camera moves a roof can switch at that threshold.
 
 The [rendered wall check](../../tests/trees-browser.mjs) samples five camera positions outside and three inside. Before this change the worst partial facade had 3,815 one-pixel holes and the interior had 1,138. Both peaked at zero after the change. The halfway view had 25,630 translucent pixels. The isolated wall needed two draws during a partial crossing, one otherwise. No interior angle needed an extra draw.
 
 ## Checking it
+
+[Walk into each obstacle](../../tests/contact-route.js) using the [solo, network and prediction checks](../../tests/contact-steps.js). Run `VELTHRAIN_CONTACT_CAPTURE=1 node tests/contact-browser.mjs` to capture all eighteen views under `test-results/`. The [browser check](../../tests/contact-browser.mjs) measures rendered alpha separately from the whole scene. A nonzero material opacity alone can still leave the rock unrecognizable. See [measurements](../evidence/reliability-0360.md).
 
 Run [the two angles and granite check](../../tests/tree-steps.js) with `node --test --test-name-pattern=DD-074 tests/behaviour.test.js`. Run `node tests/trees-browser.mjs` to [render a Low fir](../../tests/trees-browser.mjs) with the actual materials. At 256 × 256, the obstructing trunk and needle buffers both read 0. The previous halfway sample left 2,589 one-pixel holes surrounded on four sides by visible pixels. The blended version produced 97, matching the fully solid tree. It covered 24,392 pixels, including 24,386 with fractional alpha. There were four draws at halfway and two at either endpoint. See the [Sanctuary comparison](../evidence/clarity.md) for whole-scene checks.
 

@@ -8,8 +8,10 @@ import { join } from 'node:path'
 import { test } from 'node:test'
 import { fileURLToPath } from 'node:url'
 import { WebSocket } from 'ws'
+import { emptyOffer } from '../src/core/barter.js'
 import { reconnect } from '../src/net/reconnect.js'
 import { partyStore } from '../src/server/party-store.js'
+import { backup } from '../src/server/realm-backup.js'
 
 const game = fileURLToPath(new URL('../', import.meta.url))
 const drill = process.env.VELTHRAIN_RECOVERY_DRILL === '1'
@@ -19,10 +21,9 @@ const account = (name, action, password) =>
 
 // The full exercise requires local Git history. Normal test runs, including
 // shallow checkouts, still verify two distinct generations of the candidate.
-function previousRelease(root) {
+function previousRelease(root, revision = '8fcfd1583c40f77cedc9a414aea2dd9903ca8b7b') {
   const dir = join(root, 'release')
   mkdirSync(dir, { mode: 0o700 })
-  const revision = '8fcfd1583c40f77cedc9a414aea2dd9903ca8b7b'
   const archive = execFileSync('git', ['archive', revision, 'src', 'package.json'], {
     cwd: game, maxBuffer: 8 << 20,
   })
@@ -42,7 +43,17 @@ function generation(release, dataDir, backupDir) {
     assert.deepEqual(run('verify', '--snapshot', snapshot), { snapshot, worlds: 2, verified: true })
   }
   return {
-    release, verify, version: info.gameVersion,
+    release, verify, snapshot, version: info.gameVersion,
+    stage(name) {
+      const target = join(backupDir, '..', name)
+      mkdirSync(target, { mode: 0o700 })
+      const result = JSON.parse(execFileSync(process.execPath, [
+        'src/server/realm-backup.js', 'stage', '--backup-dir', backupDir,
+        '--snapshot', snapshot, '--stage-dir', target,
+      ], { cwd: game }))
+      assert.deepEqual(result, { snapshot, worlds: 2, verified: true, staged: true })
+      return join(target, 'worlds')
+    },
     copy(name) {
       verify()
       const target = join(backupDir, '..', name)
@@ -100,6 +111,12 @@ async function host(running, release, dataDir) {
       const { ws, reply } = await join(data, i)
       return character(ws, reply)
     },
+    async account(data, expected) {
+      const { ws, reply } = await join(data)
+      assert.equal(reply.type, expected)
+      ws.close()
+      return reply
+    },
     async reject(data) {
       const { reply } = await join(data)
       assert.equal(reply.type, 'error')
@@ -117,6 +134,11 @@ async function host(running, release, dataDir) {
       const ended = once(child, 'exit')
       child.disconnect()
       assert.deepEqual(await ended, [0, null])
+    },
+    async crash() {
+      const ended = once(child, 'exit')
+      child.kill('SIGKILL')
+      assert.deepEqual(await ended, [null, 'SIGKILL'])
     },
   }
 }
@@ -140,7 +162,7 @@ async function exchange(ws, data, match) {
   }
   ws.on('message', read).on('close', closed)
   try {
-    ws.send(JSON.stringify(data))
+    if (data) ws.send(JSON.stringify(data))
     return await done.promise
   } finally {
     ws.off('message', read).off('close', closed)
@@ -267,4 +289,113 @@ test('Simultaneous public socket loss rotates every ticket and preserves each ch
       assert.deepEqual([hero.name, hero.gold, hero.potions], [peer.name, peer.gold, peer.potions])
     }
     t.diagnostic(count + ' sockets returned and acknowledged fresh input within ' + duration + ' ms of the cut')
+  })
+
+async function directTrade(seller, buyer) {
+  let session
+  async function send(peer, action, values) {
+    // Both peers get each revision. Drain both before issuing the next
+    // command so a delayed invitation cannot masquerade as an acceptance.
+    const watch = ws => exchange(ws, null, m => m.type === 'trade')
+    const pair = Promise.all([watch(seller.ws), watch(buyer.ws)])
+    peer.ws.send(JSON.stringify({ type: 'trade', action, rev: session?.rev, id: session?.id, ...values }))
+    const [left, right] = await pair
+    assert.equal(left.trade?.id, right.trade?.id)
+    assert.equal(left.trade?.rev, right.trade?.rev)
+    assert.deepEqual(left.trade?.ready, right.trade?.ready)
+    assert.equal(left.complete, right.complete)
+    session = left.trade
+    assert.ok(session || left.complete, left.message)
+    return left.complete
+  }
+  await send(seller, 'invite', { target: buyer.id })
+  await send(buyer, 'accept')
+  await send(seller, 'offer', { offer: { ...emptyOffer(), potions: 1 } })
+  await send(buyer, 'offer', { offer: { ...emptyOffer(), gold: 3 } })
+  await send(seller, 'confirm')
+  assert.equal(await send(buyer, 'confirm'), true)
+}
+
+test('A failed upgrade rolls back before admission and a later crash keeps deletion, rotation and trades',
+  { timeout: 30000 }, async t => {
+    const { root, launch } = fixture(t)
+    const previous = process.env.VELTHRAIN_UPGRADE_DRILL === '1'
+      ? previousRelease(root, '041e053a645074335da0b73bd1c0ab33cbe2eb2e') : game
+    const backups = join(root, 'backups')
+    mkdirSync(backups, { mode: 0o700 })
+    const before = join(root, 'before')
+    const original = await launch(previous, before)
+    const sellerKey = randomUUID(), buyerKey = randomUUID(), retireKey = randomUUID(), newKey = randomUUID()
+    const seller = await original.enter(account('Imani', 'register', sellerKey))
+    const buyer = await original.enter(account('Nori', 'register', buyerKey))
+    const retire = await original.enter(account('Fenn', 'register', retireKey))
+    const party = await original.enter({ type: 'join', name: 'Sage' })
+    const token = { type: 'join', code: party.code, token: party.token }
+    const lot = { slot: 'potion', tier: 0, rank: 0, count: 1, price: 7 }
+    const listed = await market(seller, 'list', lot)
+    assert.equal(listed.complete, 'list')
+    await original.stop()
+    const old = generation(previous, before, backups)
+
+    // Start the candidate on a disposable copy. Lose the process during
+    // preflight with admission still closed to everyone except the test.
+    const interrupted = await launch(game, old.stage('interrupted'))
+    assert.equal((await interrupted.enter(token)).id, party.id)
+    const start = performance.now()
+    await interrupted.crash()
+    const rollback = await launch(previous, old.stage('rollback'))
+    const restored = await rollback.enter(account('Imani', 'login', sellerKey))
+    assert.deepEqual([restored.id, restored.gold, restored.potions], [seller.id, 25, 2])
+    assert.equal((await market(restored, 'open')).listings[0].id, listed.listings[0].id)
+    assert.equal((await rollback.enter(token)).id, party.id)
+    const rollbackMs = Math.round(performance.now() - start)
+    await rollback.stop()
+
+    // A real deletion, new credentials and two transfers invalidate the
+    // older recovery point, even when its manifest remains valid.
+    const working = old.stage('candidate')
+    const candidate = await launch(game, working)
+    await candidate.account(account('Fenn', 'delete', retireKey), 'accountDeleted')
+    const issued = await candidate.account(account('Imani', 'issueRecovery', sellerKey), 'recovery')
+    const reset = { ...account('Imani', 'resetPassword', newKey), recoveryCode: issued.code }
+    assert.equal((await candidate.account(reset, 'recovery')).reset, true)
+    const b = await candidate.enter(account('Nori', 'login', buyerKey))
+    assert.equal((await market(b, 'buy', { id: listed.listings[0].id, price: lot.price })).complete, 'buy')
+    const a = await candidate.enter(account('Imani', 'login', newKey))
+    await directTrade(a, b)
+    const cut = performance.now()
+    await candidate.crash()
+    const current = generation(game, working, backups)
+    const backupMs = Math.round(performance.now() - cut)
+    const rejected = join(root, 'rejected')
+    mkdirSync(rejected, { mode: 0o700 })
+    assert.throws(() => backup('stage', {
+      snapshot: old.snapshot, backupDir: backups, stageDir: rejected,
+    }), /newest/)
+    const ready = current.stage('recovered')
+    const stagedMs = Math.round(performance.now() - cut)
+    const records = partyStore(ready).realm().accounts
+    assert.equal(records.size, 2)
+    assert.ok(![...records.values()].some(entry => entry.hero.id === retire.id))
+    const recovered = await launch(game, ready)
+    const restartMs = Math.round(performance.now() - cut)
+    await recovered.reject({ type: 'resume', ticket: b.ticket })
+    await recovered.account(account('Fenn', 'login', retireKey), 'error')
+    await recovered.account(account('Imani', 'login', sellerKey), 'error')
+    await recovered.account(reset, 'error')
+    const finalSeller = await recovered.enter(account('Imani', 'login', newKey))
+    const firstLoginMs = Math.round(performance.now() - cut)
+    const finalBuyer = await recovered.enter(account('Nori', 'login', buyerKey))
+    assert.deepEqual([finalSeller.id, finalSeller.gold, finalSeller.potions], [seller.id, 35, 1])
+    assert.deepEqual([finalBuyer.id, finalBuyer.gold, finalBuyer.potions], [buyer.id, 15, 5])
+    const board = await market(finalSeller, 'open')
+    assert.deepEqual(board.listings, [])
+    assert.deepEqual(board.sales.map(s => s.price), [7])
+    assert.equal((await recovered.enter(token)).id, party.id)
+    const reconciledMs = Math.round(performance.now() - cut)
+    await recovered.stop()
+    old.verify()
+    current.verify()
+    t.diagnostic(JSON.stringify({ previous: old.version, current: current.version,
+      rollbackMs, backupMs, stagedMs, restartMs, firstLoginMs, reconciledMs }))
   })

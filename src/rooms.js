@@ -118,6 +118,8 @@ function checkDuel(room, peer, input) {
 
 function tick(room, now, steps, ops) {
   const start = ops?.simulation ? performance.now() : 0
+  const trace = ops?.trace
+  trace?.beginRoom(start)
   const inputs = Object.create(null)
   let events
   for (let i = 0; i < steps; i++) {
@@ -130,8 +132,10 @@ function tick(room, now, steps, ops) {
       }
       inputs[peer.id] = input
     }
-    const changes = step(room.world, inputs, STEP_MS / 1000)
+    trace?.phase('inputsMs')
+    const changes = step(room.world, inputs, STEP_MS / 1000, trace?.phase)
     events = appendProgress(events, changes)
+    trace?.phase('eventsMs')
   }
   // Keep the reward checkpoint out of both room timings.
   ops?.simulation?.(performance.now() - start)

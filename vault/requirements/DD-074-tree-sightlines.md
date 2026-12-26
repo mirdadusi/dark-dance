@@ -12,6 +12,8 @@ The player can follow their mage under a crown or behind a trunk without a visib
 
 When the camera moves near buildings, fade the obstructing facade and lights together. Preserve neighbouring plots in the same batch. Cut away roofs and walls cleanly inside buildings, keeping the floor. Stone pylons, waterfall rocks and animals crossing the lens should clear the mage without a screen-space dot pattern. Test moving cameras even when the exact location of a tester report is uncertain.
 
+At walking distance the player must see why movement stops. Keep an identifiable trunk, boulder or wall at the contact point even when it lies directly between the camera and the mage. Keep the mage's upper body legible. An obstacle beyond the mage in the direction of travel should stay solid when the camera is low. Preserve normal collision and allow sliding and backing away. Apply this to solo and online movement, at Low and full detail, with and without a boss nearby. Keep the existing fade for distant obstructions.
+
 ## Acceptance criteria
 
 ```gherkin
@@ -44,6 +46,11 @@ Scenario: Round the corner on a narrow street
   Given two facades in the same masonry batch
   When the camera moves past the first house
   Then only that house fades and the blend pass stops at the clear end
+
+Scenario: Identify a solid obstruction at the mage's feet
+  Given a walking route to a Vale fir, a boulder and a Rookhaven wall
+  When the mage presses against each obstacle and turns the camera
+  Then each contact remains visible from both sides and the mage can step away
 ```
 
 ## Decisions
@@ -52,8 +59,8 @@ Scenario: Round the corner on a narrow street
 
 ## Implementation
 
-[Visibility calculation](../../src/render/world/tree-sightlines.js) · [Forests and shaders](../../src/render/world/wilds.js) · [Ruin visibility](../../src/render/world/ruin-sightlines.js) · [Ruins](../../src/render/realm.js) · [Buildings](../../src/render/world/masonry.js) · [Lamps](../../src/render/world/architecture.js) · [Waterfall](../../src/render/world/cascade.js) · [Waystones](../../src/render/world/waystones.js) · [Wildlife](../../src/render/world/fauna.js)
+[Shared radii](../../src/world/grove.js) · [Contact and base](../../src/render/world/contact.js) · [Visibility calculation](../../src/render/world/tree-sightlines.js) · [Forests and shaders](../../src/render/world/wilds.js) · [Ruin visibility](../../src/render/world/ruin-sightlines.js) · [Ruins](../../src/render/realm.js) · [Buildings](../../src/render/world/masonry.js) · [Lamps](../../src/render/world/architecture.js) · [Waterfall](../../src/render/world/cascade.js) · [Waystones](../../src/render/world/waystones.js) · [Wildlife](../../src/render/world/fauna.js)
 
 ## Verification
 
-[Camera examples](../../tests/tree-steps.js) · [Tree and building renders](../../tests/trees-browser.mjs) · [Cliffs and waystones](../../tests/world-cover.test.js) · [Sanctuary and weather](../../tests/ultra-clarity-browser.mjs)
+[Camera examples](../../tests/tree-steps.js) · [Walking into obstacles](../../tests/contact-steps.js) · [Contact route](../../tests/contact-route.js) · [Rendered contact](../../tests/contact-browser.mjs) · [Tree and building renders](../../tests/trees-browser.mjs) · [Cliffs and waystones](../../tests/world-cover.test.js) · [Sanctuary and weather](../../tests/ultra-clarity-browser.mjs)

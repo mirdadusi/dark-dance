@@ -1,4 +1,5 @@
 import { instanceCover } from './tree-sightlines.js'
+import { contactFooting } from './contact.js'
 import { riftSites } from '../../expeditions/rifts/rift-sites.js'
 import { finishNow } from '../slices.js'
 import { granite } from './granite.js'
@@ -691,11 +692,18 @@ function wildMaterial(parameters, wind, grass = false, surfaceMap = null) {
         shader.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>
           instanceKeep = instanceCover;
           if (instanceKeep <= 0.) { gl_Position = vec4(0.,0.,2.,1.); return; }`)
+      shader.uniforms.contactFocus = wind.focus
       shader.fragmentShader =
-        'varying float instanceKeep;\n' +
+        'varying float instanceKeep; uniform vec3 contactFocus;\n' + contactFooting +
         shader.fragmentShader.replace('#include <opaque_fragment>', `
           #ifndef OPAQUE
-            diffuseColor.a = ${parameters.alphaTest ? '1. - sqrt(1. - clamp(instanceKeep, 0., 1.))' : 'instanceKeep'};
+            vec3 relativeToMage = cameraPosition - contactFocus - vViewPosition * mat3(viewMatrix);
+            ${parameters.alphaTest ? `
+              float crown = smoothstep(.5, 1.5, (mat3(viewMatrix) * relativeToMage).y);
+              float close = 1. - smoothstep(1., 5., dot(relativeToMage.xz, relativeToMage.xz));
+              float leaves = instanceKeep * (1. - close * (1. - crown) * (1. - smoothstep(.7, 1., instanceKeep)));
+              diffuseColor.a = 1. - sqrt(1. - clamp(leaves, 0., 1.));
+            ` : 'diffuseColor.a = footing(instanceKeep, relativeToMage);'}
           #endif
           #include <opaque_fragment>`)
     }
@@ -710,7 +718,7 @@ export function createWilds(scene, camera, surfaceMap, settings) {
 export function* wildsSteps(scene, camera, surfaceMap, settings) {
   const focus = { value: new V() },
     hunt = { value: new THREE.Vector4(0, 0, 0, 0) },
-    wind = { value: 0, gale: { value: 0 }, precip: { value: new THREE.Vector2() } }
+    wind = { value: 0, focus, gale: { value: 0 }, precip: { value: new THREE.Vector2() } }
   const plantsMap = plants()
   const leafOptions = { map: plantsMap, alphaTest: 0.31, side: THREE.DoubleSide }
   const bark = wildMaterial({ map: yield* surface(true) }, wind)
@@ -771,8 +779,8 @@ export function* wildsSteps(scene, camera, surfaceMap, settings) {
       const low = rock(seed, ridge ? 4 : 1)
       const light = rock(seed, ridge ? 3 : 0)
       detail.push((q) => { mesh.geometry = q < 0.75 ? light : q === 0.75 ? low : original })
-      blockers.push(instanceCover(mesh, undefined, [low, light]))
-    } else blockers.push(instanceCover(mesh))
+      blockers.push(instanceCover(mesh, undefined, [low, light], ridge))
+    } else blockers.push(instanceCover(mesh, undefined, [], ridge))
     return mesh
   }
   const spires = []

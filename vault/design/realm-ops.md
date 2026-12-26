@@ -180,3 +180,34 @@ No job is installed automatically. After a successful manual rehearsal, a host a
 Check the destination mount before writing. Run away from upgrades and peak play. Monitor the job's exit and the age of the last verified generation separately from the dashboard. A six-hour interval can lose six hours of changes even if every job succeeds, and longer when a run fails. Set the interval and retention to the accepted loss window, private data policy and available storage. A same-host generation cannot protect against loss of that host. Keep a separately protected off-host copy and rehearse a restore from it before promising a recovery time.
 
 [Four disposable checks](../../tests/realm-backup.test.js) recovered public gold and a private return token, rejected tampering, invalid accounts, missing public data, unsafe paths and overlapping jobs, and confirmed bounded rotation preserved unrelated files. These checks used synthetic saves only.
+
+## Stage a recovery copy
+
+[DD-078](../requirements/DD-078-recovery-drill.md) adds an isolated staging command to the [backup tool](../../src/server/realm-backup.js). Use it before a restore, upgrade or rollback. The command never chooses a live data path, changes routing, starts a game or removes an existing save.
+
+### Local rehearsal targets
+
+For a process failure with the committed files intact, the rehearsal allows **zero missing confirmed account or inventory changes**. Aim to bring up a replacement listener, complete the sign-in and reconciliation checks, or prove a pre-admission rollback in **30 seconds** per exercise on the small local fixture. Record measured durations separately. A routine position change may roll back to the last periodic save. The normal three-second interval can extend during storage trouble.
+
+For host loss the latest usable copy sets the loss window. Measure from its recorded capture time through the last known write. A six-hour schedule alone cannot guarantee a six-hour loss bound. No off-host recovery time or loss guarantee has been demonstrated. Keep the realm closed when a later deletion, credential change, payout or trade cannot be ruled out or resolved. See the [disposable rehearsal](../evidence/recovery-0360.md) before proposing a service target.
+
+### Procedure
+
+1. Close admission, stop writes and preserve the incident data, its release identifier and any newer records independently. When storage is full, first inspect outstanding progress and restore usable headroom. Restarting during an uncommitted reward can discard that result. Never fill a real disk to test an outage.
+2. Locate a trusted, complete generation and its corresponding program version. If the original committed data survived, capture and verify a fresh generation from those stopped files. If recovering after a host loss, inspect the separate protected copy and its provenance. Checksums by themselves cannot establish whether a file came from the expected operator or whether newer records are missing.
+3. Choose an existing private parent directory on protected storage outside the checkout, backup tree and live save directories. Run the following in a private shell using the operator account. Set `BACKUPS` to the backup root, `GENERATION` to the chosen generation ID, `LIVE_DATA` to the live saves path and `RECOVERY_PARENT` to the private parent. The tool checks for overlap with live saves when that directory exists. On a replacement host specify the intended live path and keep it separate even if it is still missing. Never point a server at the backup or a partially staged directory.
+
+```sh
+set -eu
+workspace=$(mktemp -d "$RECOVERY_PARENT/velthrain-restore.XXXXXXXX")
+node src/server/realm-backup.js verify --backup-dir "$BACKUPS" --snapshot "$GENERATION"
+node src/server/realm-backup.js stage --data-dir "$LIVE_DATA" --backup-dir "$BACKUPS" --snapshot "$GENERATION" --stage-dir "$workspace"
+```
+
+The workspace must be empty, private and owned by the operator. Under the same exclusive backup lock used for rotation, staging accepts only the explicitly named newest generation in that root. Verification of older generations remains available. A newer but damaged generation blocks staging. A root containing only old backups cannot detect later changes on another volume. Never hide newer generations to make a stale copy pass.
+
+The backup process checks sizes and free space, copies each world with private permissions into a unique hidden directory, reads back the bytes against the original manifest and exercises both loaders. It removes the manifest from the writable copy, syncs the directory and publishes the complete set as `$workspace/worlds` by rename. Only use the output after a successful exit. If interrupted, preserve the workspace and investigate the lock. A new attempt requires a fresh workspace. Never reuse an interrupted copy. A crash after the rename may leave a ready-looking directory without a successful exit.
+
+4. Start the intended release on the staged copy with external access blocked. Keep other writers off this directory. Verify availability, intended roster and character slots, private party entry, old ticket rejection, expected account deletions, credential changes, escrow, sales, both sides of trades, moderation and quest progress. Use authorized test identities where available. Never expose private logs, credentials or backup identifiers in public evidence.
+5. If an upgrade fails **before admitting writes**, stop the candidate and rehearse the matched previous release on another fresh copy of the pre-upgrade generation. After accepting writes, the old copy can no longer be trusted as current. Reconcile from the latest complete committed set and verify the resulting balances and identities. Do not mix individual account rows or replay purchases. If no compatible release or trustworthy current set exists, keep admission closed while the incident is investigated.
+6. Restore service only after the private verification and a deliberate operator decision. Keep the failed state and protected source generation available under the ordinary retention policy. Record the time to the first successful login and to the final reconciliation separately from staging.

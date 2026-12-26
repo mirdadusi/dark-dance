@@ -5,7 +5,7 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
 import { basins } from '../../world/fallbanks.js'
 import { stream } from '../../world/grove.js'
 import { river, height } from '../../world/land.js'
-import { ruinVisibility } from './ruin-sightlines.js'
+import { ruinVisibility, stoneVisibility } from './ruin-sightlines.js'
 
 const { sin, cos, PI, abs } = Math
 
@@ -398,7 +398,7 @@ function ledgeCover(piece, parts, blend) {
     clear = true
     let rebuild = false, changed = false
     for (const { box, start, end } of ranges) {
-      const next = outside ? 255 : Math.round(255 * ruinVisibility(eye, hero, box))
+      const next = outside ? 255 : Math.round(255 * stoneVisibility(eye, hero, box))
       if (next !== 255) clear = false
       const previous = opacity.array[start]
       if (previous === next) continue

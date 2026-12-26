@@ -7,11 +7,55 @@ import { join } from 'node:path'
 import { attachRooms } from '../src/rooms.js'
 import { PUBLIC_CODE } from '../src/server/citizens.js'
 import { realmMetrics, readiness } from '../src/server/realm-ops.js'
+import { simulationTrace } from './simulation-trace.js'
 
 const status = { available: true, online: 1, capacity: 200 }
 const sample = (metrics, at, online = 1) => metrics.sample({ ...status, online }, at)
 
 export const opsSteps = {
+  'a local trace of two simulation steps during a late fight'(c) {
+    c.at = 6000
+    c.trace = simulationTrace(() => c.ms)
+    c.metrics = realmMetrics('vale', () => c.at, c.trace)
+    c.metrics.beginTick(50)
+    c.trace.beginRoom(50)
+    for (const ms of [50, 130]) {
+      c.ms = ms + 5
+      c.trace.phase('inputsMs')
+      c.ms = ms + 79
+      c.trace.phase('enemiesMs')
+      c.ms++
+      c.trace.phase('eventsMs')
+    }
+    c.metrics.simulation(160)
+    c.metrics.tick(2, 160, 60)
+    c.first = sample(c.metrics, c.at).worstStall
+  },
+  'another callback waits longer but simulates faster'(c) {
+    c.at += 5000
+    c.metrics.beginTick(500)
+    c.trace.beginRoom(500)
+    c.ms = 503
+    c.trace.phase('inputsMs')
+    c.trace.phase('eventsMs')
+    c.metrics.simulation(3)
+    c.metrics.broadcast(1)
+    c.metrics.tick(1, 4, 240)
+    c.latest = sample(c.metrics, c.at)
+  },
+  'the longest gap keeps its own timings and the expensive fight stays identifiable'(c) {
+    const gap = c.latest.worstStall
+    assert.equal(gap.gapMs, 294)
+    assert.equal(gap.simulationMs, 3)
+    assert.equal(gap.phases.steps, 1)
+    assert.equal(gap.phases.inputsMs, 3)
+    assert.equal(gap.phases.enemiesMs, 0)
+    assert.equal(c.first.phases.steps, 2)
+    assert.equal(c.first.phases.enemiesMs, 148)
+    assert.equal(c.first.phases.inputsMs, 10)
+    assert.equal(c.first.phases.eventsMs, 2)
+    assert.deepEqual(c.trace.slowest, { at: 6000, simulationMs: 160, phases: c.first.phases })
+  },
   'an operator watching a party update while the Vale saves a reward'(c) {
     c.clock = 6000
     c.metrics = realmMetrics('vale', () => c.clock)

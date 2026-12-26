@@ -4,6 +4,7 @@ import { flameAt } from './fire.js'
 import { finishNow } from '../slices.js'
 import { compactDrum } from './visibility.js'
 import { actorVisibility } from '../actor-visibility.js'
+import { boxContact, contactFooting } from './contact.js'
 
 // Primitive templates are shared by all regions. Vertices are written straight
 // into the final per-material batches when a region first comes into view.
@@ -122,8 +123,19 @@ const cutout = `
   // Keep the solid cross-section inside halls. Outside, a whole plot
   // goes through the blend pass, with no screen-space holes.
   #ifdef PLOT_BLEND
-    diffuseColor.a *= cover;
+    vec3 surface = cameraPosition - hero - vViewPosition * mat3(viewMatrix);
+    // The shoulder camera can be inside the wall. Keep just the reverse
+    // face of the near sill there, without stacking translucent rooftops.
+    if (!gl_FrontFacing && (floorY > 1.02 || dot(surface.xz, surface.xz) > 15.21)) discard;
+    diffuseColor.a *= footing(cover, surface);
   #else
+    // Unplotted gate piers and interior partitions use a hard cut. Leave
+    // the local footing within reach even when the upper wall is removed.
+    if (plotOpacity < 0. && floorY < .35 && cover < .5) {
+      vec2 distanceXZ = (cameraPosition - hero - vViewPosition * mat3(viewMatrix)).xz;
+      float reach = 1. - smoothstep(.64, 3.24, dot(distanceXZ, distanceXZ));
+      if (floorY < .35 * reach && reach > 0.) cover = 1.;
+    }
     if (cover < .5) discard;
   #endif
 `
@@ -189,7 +201,8 @@ export function masonryKit(surface, halo, compact) {
       blend.defines.PLOT_BLEND = 1
       blend.transparent = true
       blend.depthWrite = false
-      blend.side = T.FrontSide
+      blend.side = T.DoubleSide
+      blend.forceSinglePass = true
       blend.color = base.color
       blends.set(base, blend)
     }
@@ -223,7 +236,8 @@ export function masonryKit(surface, halo, compact) {
         Math.abs(v) - d - Math.abs(dz),
         (Math.abs(u * dz - v * dx) - w * Math.abs(dz) - d * Math.abs(dx)) / length,
       )
-      const alpha = opacities.value[i] = T.MathUtils.smoothstep(separation, 0.04, 0.29)
+      const clear = T.MathUtils.smoothstep(separation, 0.04, 0.29)
+      const alpha = opacities.value[i] = clear < 1 ? Math.max(clear, .09 * boxContact(hero, x, z, w, d)) : 1
       if (alpha <= 0 || alpha >= 1) continue
       for (const fade of plots[i].fades) {
         if (fade.visible) continue
@@ -266,7 +280,7 @@ export function masonryKit(surface, halo, compact) {
           { gl_Position=vec4(0.,0.,2.,1.); return; }`,
         )
       shader.fragmentShader =
-        'uniform vec3 hero; uniform float inHouse; varying float plotOpacity;\n' +
+        'uniform vec3 hero; uniform float inHouse; varying float plotOpacity;\n' + contactFooting +
         shader.fragmentShader.replace('#include <clipping_planes_fragment>', cutout)
       // Soft diffuse bounce makes the undersides of eaves and deep
       // recesses in the crypt legible under the overhead camera.

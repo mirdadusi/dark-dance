@@ -27,6 +27,8 @@ The [controls](../../src/client/controls.js) read the transformed rectangle once
 
 ## Returning from a suspended tab
 
+The original iPad Pro reporter confirmed on 26 December 2026 that the zoom lockout had disappeared. Keep the movement and tab restoration checks. That report covers the original symptom only.
+
 The browser can restore a different visible area without reporting a resize or focus change. The 0.34.5 adapter kept the old transform and aim rectangle in a replay where the only signal was a return to visibility. At 2× magnification, the first aim after a 300 by 196 pixel pan was off by 600 by 392 layout pixels.
 
 * On `pagehide`, the controls release movement, held spells and the camera even if no blur or pointer release arrived. While the document is hidden, gameplay ignores new presses. A late release cannot restart an old gesture.

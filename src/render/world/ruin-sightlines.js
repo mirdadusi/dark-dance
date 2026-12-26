@@ -1,4 +1,5 @@
 import * as T from 'three'
+import { boxContact } from './contact.js'
 
 // Project a finite eye-to-chest segment and a world-space box onto the three
 // coordinate axes and the normals of the segment crossed with those axes.
@@ -19,6 +20,22 @@ export function ruinVisibility(eye, hero, { min, max }) {
   )
   const t = Math.max(0, Math.min(1, (gap - .08) / .62))
   return t * t * (3 - 2 * t)
+}
+
+// Do not apply a solid footing to passing animals or to a broad-phase
+// aggregate. Only individual sections and stone pieces have a contact edge.
+export function stoneVisibility(eye, hero, box) {
+  const clear = ruinVisibility(eye, hero, box)
+  if (clear === 1) return clear
+  const { min, max } = box
+  const x = (max.x + min.x) * .5, z = (max.z + min.z) * .5
+  const contact = boxContact(hero, x, z, max.x - x, max.z - z)
+  if (!contact) return clear
+  // The padded box can graze the endpoint even when the column stands
+  // beyond the mage. Leave that side solid as the camera turns away.
+  const dx = eye.x - hero.x, dz = eye.z - hero.z
+  const side = ((hero.x - x) * dx + (hero.z - z) * dz) / Math.max(.001, Math.hypot(dx, dz, eye.y - hero.y))
+  return Math.max(clear, contact * (.2 + .8 * T.MathUtils.smoothstep(side, 0, .45)))
 }
 
 // A standalone mesh needs just one draw. Keep the opaque material shared,
@@ -89,7 +106,7 @@ export function coverRuins(sections, eye, hero, reduced) {
   for (const section of sections) {
     let alpha = 1
     for (const box of section.bounds) {
-      alpha = Math.min(alpha, ruinVisibility(eye, hero, box))
+      alpha = Math.min(alpha, stoneVisibility(eye, hero, box))
       if (alpha === 0) break
     }
     const switchPass = (alpha === 1) !== (section.alpha === 1)

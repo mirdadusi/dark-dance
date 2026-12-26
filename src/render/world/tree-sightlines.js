@@ -1,4 +1,6 @@
 import { BufferGeometry, DynamicDrawUsage, InstancedBufferAttribute, InstancedMesh, MathUtils } from 'three'
+import { contactWeight } from './contact.js'
+import { graniteRadius, trunkRadius } from '../../world/grove.js'
 
 // Distance to a finite sightline, including the endpoints when the camera
 // enters the canopy. No mesh raycasts or per-frame geometry changes.
@@ -91,16 +93,19 @@ function transition(mesh, alternates) {
   return { fade, append, finish }
 }
 
-export function instanceCover(mesh, pine, alternates = []) {
+export function instanceCover(mesh, pine, alternates = [], ridge = false) {
   const data = new Uint8Array(mesh.instanceMatrix.count).fill(255)
   const cover = new InstancedBufferAttribute(data, 1, true).setUsage(DynamicDrawUsage)
   const rock = pine === undefined
+  const leaves = mesh.material.alphaTest > 0
   const visible = rock ? rockVisibility : treeVisibility
   for (const geometry of [mesh.geometry, ...alternates]) geometry.setAttribute('instanceCover', cover)
   const { fade, append, finish } = transition(mesh, alternates)
   return (eye, hero, hunt) => {
     fade.count = 0
     const m = mesh.instanceMatrix.array
+    const dx = eye.x - hero.x, dz = eye.z - hero.z
+    const length = Math.max(.001, Math.hypot(dx, eye.y - hero.y, dz))
     let changed = false
     for (let i = 0; i < mesh.count; i++) {
       const o = 16 * i
@@ -108,10 +113,30 @@ export function instanceCover(mesh, pine, alternates = []) {
       if (rock && scale < 0.72 && data[i] === 255) continue
       const shape = rock ? Math.sqrt(m[o] ** 2 + m[o + 2] ** 2) : pine
       let alpha = visible(eye, hero, x, y, z, scale, shape)
+      let contact = 0
+      if (alpha < 1 || hunt.w > 0) {
+        const rx = x - hero.x, rz = z - hero.z
+        // Match the radii in grove.js. A sphere around the endpoint can
+        // overlap a trunk that is actually beyond the mage. Restore it
+        // as the camera passes the side, without a sudden switch overhead.
+        const radius = rock ? graniteRadius(shape, ridge) : trunkRadius(scale)
+        const distance = Math.sqrt(rx * rx + rz * rz)
+        contact = contactWeight(distance - radius)
+        if (alpha < 1) {
+          const away = -(rx * dx + rz * dz) / (length * Math.max(distance, .001))
+          const restore = MathUtils.smoothstep(away, -.38, .14)
+          // Branches can reach past the trunk and over the mage's head.
+          // Keep the high canopy in the blend pass near a solid trunk.
+          alpha = Math.max(alpha, leaves ? .7 * contact * restore : restore)
+        }
+      }
       if (hunt.w > 0) {
         const other = visible(eye, hunt, x, y, z, scale, shape)
         alpha = Math.min(alpha, 1 - hunt.w * (1 - other))
       }
+      // Only solid parts need a footing. A dense canopy can still clear
+      // the lens completely, and a nearby boss cannot hide a solid root.
+      if (!leaves) alpha = Math.max(alpha, .16 * contact)
       const opacity = Math.round(255 * alpha)
       if (opacity > 0 && opacity < 255) append(o, opacity)
       const next = opacity === 255 ? 255 : 0

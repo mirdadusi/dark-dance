@@ -47,6 +47,8 @@ On page hide, clear held input even if focus loss never arrives. Ignore gameplay
 
 ## Verification
 
+On 26 December 2026 the player who reported losing the movement stick after browser zoom confirmed the problem had disappeared on iPad Pro. Keep the [viewport regression](../../tests/viewport-browser.mjs) in future checks.
+
 [Viewport steps](../../tests/viewport-steps.js) · [Geometry and events](../../tests/play-viewport.test.js) · [Tablet browser regression](../../tests/viewport-browser.mjs) · [0.34.5 results](../evidence/viewport-0345.md)
 
 [Executable example](../../tests/behaviour.test.js) · [tests/traffic.test.js](../../tests/traffic.test.js) · [tests/gamepad-browser.mjs](../../tests/gamepad-browser.mjs)

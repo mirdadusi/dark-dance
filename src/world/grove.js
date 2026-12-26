@@ -5,6 +5,8 @@ import { unobstructed, caveTrail } from './fallbanks.js'
 import { LIMIT } from './places.js'
 
 export const sectorSize = 12
+export const trunkRadius = scale => .44 * scale
+export const graniteRadius = (width, ridge) => (ridge ? .79 : .76) * width
 const PI2 = Math.PI * 2
 
 export function stream(seed) {
@@ -57,7 +59,7 @@ export function grove(sx, sz) {
     }
     if (Math.hypot(x + 9.9, z + 4.9) < 0.7) x -= 0.64
     if (Math.hypot(x + 8.85, z - 8.87) < 0.7) x -= 2.8
-    trees.push({ x, z, kind, a, s, r: 0.44 * s })
+    trees.push({ x, z, kind, a, s, r: trunkRadius(s) })
     for (let i = 0; i < 8; ++i) {
       const angle = rand() * PI2
       const d = (rand() * 1.42 + 0.66) * s
@@ -94,7 +96,7 @@ export function grove(sx, sz) {
         Math.hypot(px + 9, pz + 5) < w + 1.13
       )
         continue
-      const r = 0.76 * w
+      const r = graniteRadius(w, false)
       if (trees.some((t) => Math.hypot(px - t.x, pz - t.z) < r * 0.89 + t.r)) continue
       rocks.push({ x: px, z: pz, w, h, a, r, variant: i })
     }
@@ -112,7 +114,7 @@ export function grove(sx, sz) {
         w,
         h: w * (1.9 + rand() * 2.7),
         a,
-        r: w * 0.79,
+        r: graniteRadius(w, true),
         variant: Math.floor(rand() * 3),
         crag: true,
       })

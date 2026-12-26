@@ -53,3 +53,14 @@ test('A bounded fade shares the merged vertices and submits only the two connect
   assert.ok(!fade.visible)
   assert.deepEqual(states(), [0, 0, 0, 0])
 })
+
+test('a close column remains recognizable and a distant column still clears the lens', () => {
+  const section = { alpha: 1, bounds: [bounds(0, .95)], runs: [] }
+  coverRuins([section], eye, hero, false)
+  assert.ok(section.alpha >= .1 && section.alpha <= .4)
+  coverRuins([section], { ...eye, z: -9 }, hero, false)
+  assert.equal(section.alpha, 1)
+  section.bounds = [bounds(0, 4)]
+  coverRuins([section], eye, hero, false)
+  assert.equal(section.alpha, 0)
+})

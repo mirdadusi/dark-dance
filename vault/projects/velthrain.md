@@ -7,6 +7,8 @@ tags: [velthrain, sdd, bdd, tdd]
 
 # Velthrain
 
+**Finding your way and recovery · 0.36.0** connects [obstacle visibility](../requirements/DD-074-tree-sightlines.md) to [contact geometry](../design/tree-sightlines.md#walking-into-a-solid-object) and [render checks](../evidence/reliability-0360.md). [Capacity](../requirements/DD-006-capacity.md) and [operations](../requirements/DD-076-realm-ops.md) cover [increasing populations](../design/realm-ladder.md), [simulation timing](../design/simulation-trace.md) and the [day-long observation plan](../design/day-observation.md). [Recovery requirements](../requirements/DD-078-recovery-drill.md) link the [operator procedure](../design/realm-ops.md) and [recovery rehearsal](../evidence/recovery-0360.md).
+
 **Multiplayer and world travel · 0.35.0** links [DD-077](../requirements/DD-077-zones.md), [public frames](../requirements/DD-002-frames.md) and [delivery](../requirements/DD-008-delivery.md) to [world ownership](../design/world-zones.md), [slow connections](../design/delivery-gateway.md), the [paired profile](../design/network-profile.md), [measurements](../evidence/networking-0350.md) and the [developer walkthrough](../guide/network.md).
 
 **Extended exploration · 0.34.6** connects [tablet controls](../requirements/DD-003-controls.md), [lighting](../requirements/DD-051-lights.md), [terrain](../requirements/DD-054-streaming.md) and [waterfall travel](../requirements/DD-060-crossings.md) with the [sustained browser test](../design/sustained-play.md) and [measurements](../evidence/exploration-0346.md).

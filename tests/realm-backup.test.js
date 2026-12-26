@@ -1,5 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
+import fs from 'node:fs'
+import { syncBuiltinESMExports } from 'node:module'
 import { mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, statSync, symlinkSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { tmpdir } from 'node:os'
@@ -98,4 +100,94 @@ test('An interrupted run or unrecognized file blocks rotation and leaves earlier
   assert.deepEqual(readdirSync(backupDir), [snapshot])
   rmSync(note)
   assert.equal(backup('verify', { backupDir }).snapshot, snapshot)
+})
+
+test('Stage only verified copies into an empty private workspace, never over the installation or saves', t => {
+  const { dataDir, backupDir, create, party, token } = fixture(t)
+  const { snapshot } = create()
+  const directory = join(backupDir, '..', 'staging')
+  const stage = (stageDir, id = snapshot) => backup('stage', { backupDir, stageDir, snapshot: id })
+  mkdirSync(directory, { mode: 0o700 })
+  assert.throws(() => stage(dataDir))
+  const nested = join(dataDir, 'staging')
+  mkdirSync(nested, { mode: 0o700 })
+  assert.throws(() => backup('stage', { snapshot, backupDir, dataDir, stageDir: nested }), /live/)
+  assert.deepEqual(readdirSync(nested), [])
+  rmSync(nested, { recursive: true })
+  assert.throws(() => backup('stage', { snapshot, backupDir, dataDir: directory, stageDir: directory }),
+    /live/)
+  assert.throws(() => stage(join(backupDir, snapshot)))
+  assert.throws(() => stage(process.cwd()))
+  assert.throws(() => backup('stage', { backupDir, stageDir: directory }), /newest/)
+  assert.throws(() => backup('stage', { snapshot, backupDir }), /directory/)
+  if (process.platform !== 'win32') {
+    const link = join(directory, '..', 'alias')
+    symlinkSync(directory, link)
+    assert.throws(() => stage(link))
+  }
+  assert.deepEqual(stage(directory), { snapshot, worlds: 2, verified: true, staged: true })
+  assert.throws(() => stage(directory), /empty/)
+  const ready = join(directory, 'worlds')
+  assert.deepEqual(readdirSync(ready).sort(), [world, party.code + '.dd-world.json'].sort())
+  for (const name of readdirSync(ready)) {
+    assert.equal(statSync(join(ready, name)).mode & 0o077, 0)
+    assert.deepEqual(readFileSync(join(ready, name)), readFileSync(join(backupDir, snapshot, name)))
+  }
+  const recovered = partyStore(ready)
+  assert.ok(enterParty(recovered.read(party.code), { token }).id)
+  const room = recovered.realm()
+  const account = [...room.accounts.values()][0]
+  account.hero.gold++
+  recovered.save(room)
+  assert.equal(backup('verify', { backupDir, snapshot }).worlds, 2)
+  assert.deepEqual(readFileSync(join(dataDir, world)), readFileSync(join(backupDir, snapshot, world)))
+})
+
+test('Damage to the newest checkpoint blocks staging without falling back or leaving a ready directory', t => {
+  const { backupDir, create } = fixture(t)
+  const stageDir = join(backupDir, '..', 'staging')
+  mkdirSync(stageDir, { mode: 0o700 })
+  const { snapshot } = create()
+  const damaged = create()
+  writeFileSync(join(backupDir, damaged.snapshot, world), '{}')
+  const stage = id => backup('stage', { backupDir, stageDir, snapshot: id })
+  assert.throws(() => stage(damaged.snapshot), /checksum/)
+  assert.throws(() => stage(snapshot), /newest/)
+  assert.deepEqual(readdirSync(stageDir), [])
+  assert.equal(backup('verify', { backupDir, snapshot }).verified, true)
+})
+
+test('A partial write or altered staged world cannot become ready', t => {
+  const { backupDir, create } = fixture(t)
+  const stageDir = join(backupDir, '..', 'staging')
+  mkdirSync(stageDir, { mode: 0o700 })
+  const { snapshot } = create()
+  const stage = () => backup('stage', { snapshot, backupDir, stageDir })
+  const stageRoot = fs.realpathSync(stageDir)
+  // Only interrupt this disposable output. Leave the backup and all other
+  // writes untouched. Always restore the built-in before the next test.
+  const write = fs.writeFileSync
+  let fault = 'full'
+  t.mock.method(fs, 'writeFileSync', (file, bytes, ...args) => {
+    if (typeof file !== 'string' || !file.startsWith(stageRoot) || !file.endsWith(world))
+      return write(file, bytes, ...args)
+    if (fault === 'full') {
+      write(file, bytes.subarray(0, 256), ...args)
+      throw Object.assign(Error('Synthetic storage limit'), { code: 'ENOSPC' })
+    }
+    write(file, Buffer.concat([bytes, Buffer.from(' ')]), ...args)
+  })
+  syncBuiltinESMExports()
+  try {
+    assert.throws(stage, { code: 'ENOSPC' })
+    assert.deepEqual(readdirSync(stageDir), [])
+    fault = 'corrupt'
+    assert.throws(stage, /checksum/)
+    assert.deepEqual(readdirSync(stageDir), [])
+  } finally {
+    t.mock.restoreAll()
+    syncBuiltinESMExports()
+  }
+  assert.equal(backup('verify', { backupDir, snapshot }).verified, true)
+  assert.equal(stage().worlds, 2)
 })

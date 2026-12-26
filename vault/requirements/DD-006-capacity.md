@@ -36,6 +36,12 @@ A departing simulated group must try to evade repeated attacks using ordinary di
 
 Allow a departing mage's last projectile to finish its flight before the journey, even when the last frame showed no combat. Preserve 60 scheduled spells per settled mage per 30-second phase at 30 Hz. A mage remaining at the same stone continues to defend it until the boundary. Keep the existing combat hold, actual cast and arrival checks, and the original late-strike failure.
 
+## Progression through local loads
+
+A local capacity investigation starts with a measured mixed 200-player run including a scheduled attack on a city. Test 350 clients trading in two towns, then 500 clients in two simultaneous cooperative fights, then 1,000 across twelve destinations. Each later workload needs a fresh world and at least sixty seconds. Require the existing admission, activity, per-receiver delivery, clock, monitoring and restore checks at every stage. Stop at the first missed objective. Successful connections alone cannot qualify a workload.
+
+Count completed trades acknowledged by both players, changed balances and progress after reload. Require both boss rooms to show a cooperative handoff and a damage window during overlapping fights, then verify operator participation and victory. Report the actual workload and local transport. A complete local result leaves the public limit unchanged.
+
 ## Acceptance criteria
 
 ```gherkin
@@ -87,15 +93,15 @@ Scenario: An older checkpoint has enough accounts but the wrong heroes
 
 ## Decisions
 
-[Design record](../design/ADR-001-realm.md) · [Endurance checks](../design/realm-endurance.md)
+[Staged local trials](../design/realm-ladder.md) · [Design record](../design/ADR-001-realm.md) · [Endurance checks](../design/realm-endurance.md)
 
 ## Implementation
 
-[src/rooms.js](../../src/rooms.js) · [src/server/realm-clock.js](../../src/server/realm-clock.js) · [tools/capacity-report.mjs](../../tools/capacity-report.mjs) · [Delivery measurements](../../tools/realm-endurance.mjs)
+[Trial runner](../../tests/realm-ladder.mjs) · [Workloads](../../tests/realm-scenarios.mjs) · [src/rooms.js](../../src/rooms.js) · [src/server/realm-clock.js](../../src/server/realm-clock.js) · [tools/capacity-report.mjs](../../tools/capacity-report.mjs) · [Delivery measurements](../../tools/realm-endurance.mjs)
 
 ## Verification
 
-[Two-hour trials and memory measurements](../evidence/endurance-0336.md) · [Controlled public delay at 200 players](../evidence/public-0336.md) · [Return after simultaneous cuts](../evidence/recovery-0336.md)
+[Load progression checks](../../tests/realm-ladder.test.js) · [Two-hour trials and memory measurements](../evidence/endurance-0336.md) · [Controlled public delay at 200 players](../evidence/public-0336.md) · [Return after simultaneous cuts](../evidence/recovery-0336.md)
 
 [Independent delivery and recovery](../evidence/delivery-0334.md) · [Encrypted trial checks](../../tests/survey.test.js) · [Cost safeguards](../../tests/cost-policy.test.js)
 

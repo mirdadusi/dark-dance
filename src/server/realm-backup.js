@@ -1,8 +1,8 @@
-// Run in a separate operator process. This tool only reads published game
-// checkpoints. It never writes to the live directory or opens a socket.
+// Run in a separate operator process. Copy published checkpoints to a
+// private backup or a fresh recovery workspace. Never start a world here.
 import { createHash, randomBytes } from 'node:crypto'
 import {
-  closeSync, constants, fstatSync, fsyncSync, lstatSync, mkdirSync, openSync, readFileSync, readdirSync,
+  closeSync, constants, existsSync, fstatSync, fsyncSync, lstatSync, mkdirSync, mkdtempSync, openSync, readFileSync, readdirSync,
   realpathSync, renameSync, rmdirSync, rmSync, statfsSync, unlinkSync, writeFileSync,
 } from 'node:fs'
 import { join, sep } from 'node:path'
@@ -97,18 +97,22 @@ function verify(dir, id, restore = true) {
   return names
 }
 
-function stage(source, dir, id) {
-  const names = inventory(source)
+function copyWorlds(source, dir, names, files) {
   const disk = statfsSync(dir)
   let free = disk.bavail * disk.bsize
-  const files = []
   for (const name of names) {
     const bytes = read(source, name)
     free -= bytes.length
-    requireSafe(free >= 512 * MiB + 2 * MiB, 'Insufficient free space to retain the previous backups.')
+    requireSafe(free >= 512 * MiB + 2 * MiB, 'Insufficient free space to copy the worlds.')
     write(join(dir, name), bytes)
-    files.push({ name, bytes: bytes.length, sha256: checksum(bytes) })
+    files?.push({ name, bytes: bytes.length, sha256: checksum(bytes) })
   }
+}
+
+function stageBackup(source, dir, id) {
+  const names = inventory(source)
+  const files = []
+  copyWorlds(source, dir, names, files)
   // An account or new party can appear between independent file captures.
   // Changes in the roster of files require a fresh pass.
   requireSafe(inventory(source).join() === names.join(), 'The list of worlds changed. Retry the backup.')
@@ -118,8 +122,40 @@ function stage(source, dir, id) {
   return files.length
 }
 
-export function backup(action, { dataDir, backupDir, keep = 3, snapshot }) {
-  requireSafe(action === 'create' || action === 'verify', 'Choose create or verify.')
+// Keep the verified generation immutable. A killed copy job may leave a
+// private scratch directory, but only a verified copy can become "worlds".
+function stageRecovery(dir, id, stageDir, dataDir) {
+  requireSafe(stageDir, 'Choose an empty private staging directory.')
+  const target = privateDir(stageDir)
+  if (dataDir && existsSync(dataDir)) {
+    const live = realpathSync(dataDir)
+    requireSafe(!within(target, live) && !within(live, target), 'Separate the live and staging directories.')
+  }
+  requireSafe(!within(target, root) && !within(target, dir) && !within(dir, target) &&
+    lstatSync(target).uid === process.getuid() && readdirSync(target).length === 0,
+    'Choose a separate, empty private staging directory outside the installation and backup tree.')
+  const source = join(dir, id)
+  const names = verify(source, id)
+  const pending = mkdtempSync(join(target, '.incoming-'))
+  try {
+    // Validate the copies against the original manifest, never checksums
+    // generated from the destination. Omit the manifest from writable saves.
+    write(join(pending, manifest), read(source, manifest))
+    copyWorlds(source, pending, names)
+    verify(pending, id)
+    unlinkSync(join(pending, manifest))
+    syncDirectory(pending)
+    renameSync(pending, join(target, 'worlds'))
+    syncDirectory(target)
+    return { snapshot: id, worlds: names.length, verified: true, staged: true }
+  } finally {
+    rmSync(pending, { recursive: true, force: true })
+  }
+}
+
+export function backup(action, { dataDir, backupDir, keep = 3, snapshot, stageDir }) {
+  requireSafe(['create', 'verify', 'stage'].includes(action), 'Choose create, verify or stage.')
+  requireSafe(action === 'stage' || !stageDir, 'Only stage accepts a staging directory.')
   requireSafe(backupDir && (action !== 'create' || (dataDir && !snapshot)), 'Check backup arguments.')
   requireSafe(Number.isInteger(keep) && keep >= 1 && keep <= 5, 'Keep between one and five generations.')
   const dir = privateDir(backupDir)
@@ -133,6 +169,10 @@ export function backup(action, { dataDir, backupDir, keep = 3, snapshot }) {
   mkdirSync(lock, { mode: 0o700 })
   try {
     const all = readdirSync(dir).filter(name => generation.test(name)).sort().reverse()
+    if (action === 'stage') {
+      requireSafe(snapshot && snapshot === all[0], 'Select the newest generation explicitly before staging.')
+      return stageRecovery(dir, snapshot, stageDir, dataDir)
+    }
     if (action === 'verify') {
       const id = snapshot ?? all[0]
       requireSafe(all.includes(id), 'No matching backup generation.')
@@ -142,7 +182,7 @@ export function backup(action, { dataDir, backupDir, keep = 3, snapshot }) {
     requireSafe(!all.length || id > all[0], 'Check system clock before rotating backups.')
     const pending = join(lock, 'staging')
     mkdirSync(pending, { mode: 0o700 })
-    const worlds = stage(source, pending, id)
+    const worlds = stageBackup(source, pending, id)
     // Validate every planned deletion before publishing or removing anything.
     const expired = all.slice(keep - 1).map(old => {
       const path = join(dir, old)
@@ -162,12 +202,14 @@ export function backup(action, { dataDir, backupDir, keep = 3, snapshot }) {
 }
 
 const usage = `node src/server/realm-backup.js create --data-dir DIR --backup-dir DIR [--keep 3]
-node src/server/realm-backup.js verify --backup-dir DIR [--snapshot ID]`
+  node src/server/realm-backup.js verify --backup-dir DIR [--snapshot ID]
+  node src/server/realm-backup.js stage --backup-dir DIR --snapshot ID --stage-dir EMPTY_PRIVATE_DIR [--data-dir LIVE_DIR]`
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
   try {
     const { values, positionals } = parseArgs({ allowPositionals: true, options: {
       'data-dir': { type: 'string' }, 'backup-dir': { type: 'string' }, snapshot: { type: 'string' },
+      'stage-dir': { type: 'string' },
       keep: { type: 'string' }, help: { type: 'boolean' },
     } })
     if (values.help) console.log(usage)
@@ -176,7 +218,7 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
       const result = backup(positionals[0], {
         dataDir: values['data-dir'] || process.env.VELTHRAIN_DATA_DIR || process.env.DARK_DANCE_DATA_DIR,
         backupDir: values['backup-dir'], keep: values.keep === undefined ? 3 : Number(values.keep),
-        snapshot: values.snapshot,
+        snapshot: values.snapshot, stageDir: values['stage-dir'],
       })
       console.log(JSON.stringify(result))
     }

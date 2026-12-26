@@ -143,7 +143,9 @@ A building has three representations. The detailed mesh is for drawing. A simple
 1. [Land](../../src/world/land.js) looks up nearby obstacles in a grid. For a rectangle, clamp the player's X and Z to the rectangle to find its closest point. Compare squared distance to the square of the obstacle's rounding radius plus the player's 0.3 m radius. Squared distances avoid a square root on every check.
 2. [Lens clearance](../../src/render/lens-clearance.js) tests the desired camera path against enlarged building rectangles. The test finds when the path enters and leaves each axis interval. If the intervals overlap, there is an obstruction. The camera can shorten its distance or reduce the shoulder offset. Small lamp posts are ignored here to keep the view steady on a street.
 3. [The camera rig](../../src/render/camera.js) samples ground between the mage and lens, then lifts the eye if a slope gets in the way. Looking up changes the direction of view separately from the height of the eye.
-4. The masonry material fades obstructing fragments using a pattern of discarded pixels. A single footprint lets a house, its shutters and its roof fade together. Thin posts use the local cutaway around the mage.
+4. The masonry material blends the obstructing house, shutters and roof together. A [textured base](../../src/render/world/contact.js) remains visible at walking distance. The collision grid still blocks the wall. Thin posts use a local cutaway around the mage.
+
+To check an obstacle, walk into it and hold forward. Orbit from behind the mage to behind the obstacle, pitch down and then walk away. The mage's boots should stop at a visible surface. Check both detail settings with `node tests/contact-browser.mjs` and inspect the [walking route](../../tests/contact-route.js) when adding new shapes. Keep [sightline tests](../design/tree-sightlines.md) separate from [movement](../../src/world/land.js) so an invisible obstacle cannot pass simply because the collision test succeeds.
 
 ## Try a small change with a failing test
 

@@ -1,8 +1,14 @@
-# Velthrain · Multiplayer and world travel
+# Velthrain · Finding your way
 
 Velthrain is a dark fantasy action RPG for the browser, Android and iOS. Explore the Vale as a mage, learn one of six schools of magic and defend the cities when the blood moon rises. Play solo, invite a private party or meet other players in one persistent world.
 
 **[Play online](https://relax.inspaired.tech/velthrain/)** · [Download version 0.31.0](https://github.com/mirdadusi/velthrain/releases/tag/v0.31.0) · [Privacy policy](https://relax.inspaired.tech/velthrain/privacy.html) · [Controls](#controls) · [Hosting](#host-online) · [Licenses and credits](#licenses-and-credits)
+
+## Finding your way · 0.36.0
+
+When you walk into a tree, a boulder or a building, you can still see what stopped you. Turn the camera behind it and the upper part fades so you can follow your mage. The roots, rock or wall remain visible at your feet. You can move sideways or back away.
+
+Reopen the game online and check for **0.36.0** in Settings. The public realm still admits **200 simultaneous players**. See the [camera and load checks](vault/evidence/reliability-0360.md) and [save recovery rehearsal](vault/evidence/recovery-0360.md).
 
 ## Multiplayer and world travel · 0.35.0
 
@@ -10,7 +16,7 @@ Enter the Ashen Crypt together to fight the same guardians. If you wait outside,
 
 When a slow connection catches up, the server restores the current fight, gear and personal loot. A connection that stays backed up for five seconds disconnects to let you reconnect. Private parties still share their roster across doors. The public limit remains **200 simultaneous players**.
 
-Reopen online and check for **0.35.0** in Settings. See the [network measurements and limits](vault/evidence/networking-0350.md).
+See the [network measurements and limits](vault/evidence/networking-0350.md).
 
 ## Returning to the game and exploring · 0.34.6
 

@@ -1,3 +1,5 @@
+import { restoreSteps } from './restore-steps.js'
+import { contactSteps } from './contact-steps.js'
 import { gatewaySteps } from './gateway-steps.js'
 import { regionSteps } from './region-steps.js'
 import { zoneSteps } from './zone-steps.js'
@@ -59,6 +61,8 @@ function receive(peer, encode) {
 }
 
 const steps = {
+  ...restoreSteps,
+  ...contactSteps,
   ...gatewaySteps,
   ...regionSteps,
   ...zoneSteps,

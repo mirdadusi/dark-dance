@@ -56,7 +56,7 @@ function saveHistory(now) {
 // Keep one candidate per five-second bucket. Measure gaps on the host's
 // monotonic clock, even when the simulation discards excessive backlog.
 // Wall time only dates the peak and expires old buckets. No per-tick objects.
-function stallHistory(now) {
+function stallHistory(now, trace) {
   const peaks = Array.from({ length: historySize }, () => ({ ...stallShape, simulationMs: 0, broadcastMs: 0, measured: false }))
   let start, previousEnd, outsideBarrierMs = 0, updateBarrierMs = 0
   let simulationMs = 0, broadcastMs = 0, measured = false
@@ -64,11 +64,13 @@ function stallHistory(now) {
     // The isolated load harness starts a measurement after admission.
     reset() {
       for (const peak of peaks) Object.assign(peak, stallShape)
+      trace?.reset()
       start = previousEnd = undefined
       outsideBarrierMs = updateBarrierMs = 0
     },
     begin(startMs) {
       start = startMs
+      trace?.beginTick()
       simulationMs = broadcastMs = 0
       measured = false
     },
@@ -88,6 +90,7 @@ function stallHistory(now) {
       if (start == null) return
       const outside = previousEnd == null ? 0 : Math.max(0, start - previousEnd)
       const gap = outside + ms
+      trace?.record(simulationMs, now)
       if (gap >= 2 * STEP_MS || ms >= STEP_MS || late >= STEP_MS) {
         const at = now(), index = bucket(at)
         const peak = peaks[index % peaks.length]
@@ -101,6 +104,9 @@ function stallHistory(now) {
           peak.measured = measured
           peak.simulationMs = round(simulationMs)
           peak.broadcastMs = round(broadcastMs)
+          // A local rehearsal can attach the timings of this exact callback.
+          // Never substitute a slower simulation from a different interval.
+          if (trace) peak.phases = trace.snapshot(simulationMs)
           peak.steps = steps
           peak.lateMs = round(late)
         }
@@ -144,9 +150,9 @@ function timings() {
   }
 }
 
-export function realmMetrics(publicCode, now = Date.now) {
+export function realmMetrics(publicCode, now = Date.now, trace) {
   const tick = timings(), barrier = timings(), background = timings(), progress = timings()
-  const stalls = stallHistory(now), saves = saveHistory(now), rewards = saveHistory(now)
+  const stalls = stallHistory(now, trace), saves = saveHistory(now), rewards = saveHistory(now)
   let steps = 0, lateMs = 0, attempts = 0, skipped = 0, peakBytes = 0
   let disconnects = 0, abnormal = 0, reconnects = 0, failures = 0, extraWrites = 0
   let previous, activeSince, lastSaved, failed = false
@@ -157,6 +163,7 @@ export function realmMetrics(publicCode, now = Date.now) {
       rewards.reset()
     },
     beginTick: stalls.begin,
+    trace,
     simulation: stalls.simulation,
     broadcast: stalls.broadcast,
     tick(n, ms, late) {

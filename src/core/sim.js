@@ -1960,7 +1960,9 @@ function collectDrops(w, inputs, first, events) {
   }
 }
 
-export function step(w, inputs = {}, dt = 1 / 60) {
+// Optional local rehearsal markers contain no simulation objects or clock
+// reads. Keep every marker outside the actor and projectile loops.
+export function step(w, inputs = {}, dt = 1 / 60, phase) {
   const events = []
   if (!Number.isFinite(dt) || dt <= 0) return events
   const players = Object.values(w.players)
@@ -1971,16 +1973,20 @@ export function step(w, inputs = {}, dt = 1 / 60) {
   const delta = Math.min(dt, 1) / ticks
   for (let i = 0; i < ticks; i++) {
     advanceTime(w, delta, events, true)
+    phase?.('worldMs')
     // Mages aim before enemies move. After that pass, reuse the final
     // mage positions for both enemy decisions and hostile projectiles.
     const byAim = players.length > 64 ? stationaryTargets(w.enemies, aimRange) : null
     for (const p of players) tickPlayer(w, p, inputs[p.id] || {}, delta, events, i === 0, byAim)
+    phase?.('playersMs')
     if (w.publicRealm) collectDrops(w, inputs, i === 0, events)
+    phase?.('dropsMs')
     // Exclude sheltered beginners from both threat and projectile searches.
     // Nearby veterans remain targetable, even if a beginner is closer.
     const exposed = w.publicRealm ? players.filter((p) => !sheltered(w, p)) : players
     const nearby = exposed.length > 64 ? mageNeighborhood(exposed) : null
     for (const e of w.enemies) tickEnemy(w, e, exposed, delta, events, nearby)
+    phase?.('enemiesMs')
     // Enemy positions are now final. Use a much smaller contact radius.
     if (w.bolts.length) {
       const pass = {
@@ -1996,10 +2002,12 @@ export function step(w, inputs = {}, dt = 1 / 60) {
         ? survivors
         : survivors.filter((b) => b.duel == null || w.players[b.owner]?.duel?.id === b.duel)
     }
+    phase?.('projectilesMs')
     w.enemies = w.enemies.filter(alive)
     tickRifts(w, players, events, spawnBase, damage, gainXP)
     tickExpeditions(w, players, delta, events, damage, spawn)
     tickWar(w, delta, events)
+    phase?.('encountersMs')
   }
   liveMages.delete(w)
   return events

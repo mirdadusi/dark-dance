@@ -21,6 +21,8 @@ import { decodeEffects } from '../src/net/packed.js'
 import { readState } from '../src/net/stream.js'
 import { PUBLIC_CODE, REALM_SIZE } from '../src/server/citizens.js'
 import { intervalMs, readiness, realmMetrics } from '../src/server/realm-ops.js'
+import { simulationTrace } from './simulation-trace.js'
+import { saveRetryDelay } from './realm-scenarios.mjs'
 import { partyStore } from '../src/server/party-store.js'
 import { captureProgress, defend, observeSiege, rallyStart, readDefender, routeFor, scheduledCast } from './realm-route.mjs'
 
@@ -34,7 +36,8 @@ async function serve(dataDir, tls) {
   const backend = '127.0.0.1:' + http.address().port
   const proxy = tls ? await (await import('./loopback-proxy.mjs')).loopbackProxy(dataDir, backend) : null
   const host = proxy?.host ?? backend
-  const ops = process.argv.includes('--soak') ? realmMetrics(PUBLIC_CODE) : null
+  const trace = process.argv.includes('--trace-simulation') ? simulationTrace() : undefined
+  const ops = process.argv.includes('--soak') ? realmMetrics(PUBLIC_CODE, Date.now, trace) : null
   const store = partyStore(dataDir)
   let liveRoom
   const stop = attachRooms(http, {
@@ -73,6 +76,12 @@ async function serve(dataDir, tls) {
     health.add(sample, critical, warnings, process.memoryUsage())
   }
   process.on('message', async (operation) => {
+    if (operation === 'prepareBossRooms' && !tls && ops && !monitor) {
+      const { prepareBossRooms } = await import('./realm-scenarios.mjs')
+      prepareBossRooms(liveRoom.world)
+      process.send('prepared')
+      return
+    }
     if (operation === 'start') {
       lag?.reset()
       previousCPU = reference = process.cpuUsage()
@@ -90,8 +99,10 @@ async function serve(dataDir, tls) {
         clearInterval(monitor)
         observe()
       }
+      const serverHealth = ops ? health.report() : undefined
+      if (trace?.slowest) serverHealth.slowestSimulation = trace.slowest
       process.send({
-        serverHealth: ops ? health.report() : undefined,
+        serverHealth,
         rssMiB: Math.round(process.memoryUsage.rss() / 1048576),
         cpuSec: (cpu.user + cpu.system) / 1e6,
         ...http.realmStatus(),
@@ -130,10 +141,23 @@ async function run(count, seconds, hz) {
   const play = process.argv.includes('--play')
   const stages = process.argv.includes('--stages')
   const soak = independent || process.argv.includes('--soak')
+  const trace = process.argv.includes('--trace-simulation')
+  if (trace) assert.ok(soak && !independent, 'Simulation tracing requires a local --soak rehearsal')
   const runId = soak && randomUUID()
   const mixed = process.argv.includes('--mixed')
   const crowd = process.argv.includes('--crowd')
   const mode = mixed ? 'mixed' : crowd ? 'crowd' : 'distributed'
+  const sceneArgs = process.argv.slice(5).filter(arg => arg.startsWith('--scene'))
+  let scene, kind, scenarioPassed
+  if (sceneArgs.length) {
+    assert.ok(sceneArgs.length === 1 && soak && !tls && !mixed && !crowd && count === capacity,
+      'Use one scenario with a direct local --soak at the disposable seat limit')
+    kind = sceneArgs[0].slice('--scene='.length)
+    const fixtures = await import('./realm-scenarios.mjs')
+    scene = fixtures.localScenario(kind, count, seconds)
+    scenarioPassed = fixtures.scenarioPassed
+  }
+  const destinations = scene?.points ?? WAYPOINTS
   const rehearsal = process.argv.slice(5).filter(arg => arg.startsWith('--siege'))
   if (rehearsal.length) {
     assert.ok(rehearsal.length === 1 && mixed && soak && seconds === 120 && !tls &&
@@ -174,6 +198,7 @@ async function run(count, seconds, hz) {
     ? fork(new URL('./independent-server.mjs', import.meta.url), [dataDir])
     : fork(new URL(import.meta.url), [
         '--server', dataDir, tls ? '--tls' : '--direct', ...(soak ? ['--soak'] : []),
+        ...(trace ? ['--trace-simulation'] : []),
       ])
   const exits = once(child, 'exit')
   const clients = []
@@ -193,7 +218,7 @@ async function run(count, seconds, hz) {
   process.once('SIGINT', cancel)
   process.once('SIGTERM', cancel)
   process.once('SIGHUP', cancel)
-  let destination = routeFor(mode, 0)
+  let destination = scene?.destination ?? routeFor(mode, 0)
   try {
     const [{ host, ca }] = await Promise.race([
       once(child, 'message', { signal: stop.signal }), exits.then(() => [{}]),
@@ -207,7 +232,8 @@ async function run(count, seconds, hz) {
       if (delay > 0) await pause(delay, undefined, { signal: stop.signal })
     }
     const origin = 'https://' + host
-    async function seat(i) {
+    let registrationRetries = 0
+    async function seat(i, attempt = 0, password = randomUUID()) {
       const dest = tls ? 'wss://' + host + '/velthrain/party?stream=2' : 'ws://' + host + '/party?stream=2'
       // The TLS proxy obtains its peer address from a real loopback socket.
       const options = tls
@@ -230,6 +256,7 @@ async function run(count, seconds, hz) {
             if (i % 50 === 0) c.world = m.world
             resolve(m)
           }
+          scene?.message(c, m)
           if (m.type === 'chat') c.chat++
           if (m.type === 'state') {
             assert.equal(m.patch.v, 2)
@@ -269,7 +296,7 @@ async function run(count, seconds, hz) {
                 if (c.hp <= 0 && m.hero.hp > 0) bucket.revivals++
                 if (c.whereBucket !== bucket && ms % 10000 >= 5000) {
                   c.whereBucket = bucket
-                  recordPosition(bucket, m.hero, WAYPOINTS, destination(c.index, ms))
+                  recordPosition(bucket, m.hero, destinations, destination(c.index, ms))
                 }
               }
               if (
@@ -306,10 +333,18 @@ async function run(count, seconds, hz) {
           name: 'Guest' + i,
           action: 'register',
           conduct: true,
-          password: randomUUID(),
+          password,
         }),
       )
       const result = await ready
+      const delay = soak && !tls && i < capacity && saveRetryDelay(result, attempt)
+      if (delay) {
+        ws.close()
+        registrationRetries++
+        progress('Save pending before registration', i, 'retrying after', delay, 'ms')
+        await pause(delay, undefined, { signal: stop.signal })
+        return seat(i, attempt + 1, password)
+      }
       if (i === capacity) {
         assert.equal(result.type, 'error')
         assert.match(result.message, /full/)
@@ -368,8 +403,10 @@ async function run(count, seconds, hz) {
           await pause(50, undefined, { signal: stop.signal })
         }
       }
+      scene?.prepare(clients)
       clients[0].ws.send(JSON.stringify({ type: 'chat', channel: 'world', text: 'All present' }))
-      for (const c of clients)
+      if (kind === 'boss') assert.equal(await command('prepareBossRooms'), 'prepared')
+      else for (const c of clients)
         c.ws.send(JSON.stringify({ type: 'input', action: 'travel:' + destination(c.index, 0) }))
       await pause(1250, undefined, { signal: stop.signal })
       assert.equal(clients.filter((c) => c.online === count).length, count)
@@ -382,7 +419,7 @@ async function run(count, seconds, hz) {
       const start = performance.now(),
         wallStart = Date.now(),
         worldStart = clients[0].time
-      destination = routeFor(mode, worldStart)
+      destination = scene?.destination ?? routeFor(mode, worldStart)
       if (mixed) {
         assert.ok(Math.abs(worldStart % 60 - 30) < 1, 'Missed the scheduled muster')
         progress('Mixed route starts at world second', worldStart.toFixed(2))
@@ -432,7 +469,8 @@ async function run(count, seconds, hz) {
             const departing = mixed && nextLeg < seconds * 1000 && destination(c.index, nextLeg) !== target
             if (mixed) input.cast = scheduledCast(frame, c.index, ms, departing)
             const preparing = departing && nextLeg - ms <= 6500
-            approach(input, c, WAYPOINTS, target, preparing, (frame + c.index) % hz === 0, ms)
+            approach(input, c, destinations, target, preparing, (frame + c.index) % hz === 0, ms)
+            scene?.input(c, input, ms)
             if (mixed) defend(input, c, target)
             if (bucket && c.disengaging && c.waitBucket !== bucket) {
               c.waitBucket = bucket
@@ -504,6 +542,7 @@ async function run(count, seconds, hz) {
       if (soak) {
         Object.assign(result, {
           runId, startedAt: new Date(wallStart).toISOString(),
+          ...(!tls ? { registrationRetries } : {}),
           worldStart, worldEnd: clients[0].time,
           ...(mixed ? { route: 'vigil', rehearsal: rehearsal[0]?.split('=')[1] } : {}),
           seconds, mode, available: report.available, serverHealth: report.serverHealth,
@@ -514,6 +553,10 @@ async function run(count, seconds, hz) {
           } : {}),
         })
         result.issues = workloadIssues(result, independent)
+        if (scene) {
+          result.scenario = scene.result()
+          if (!scenarioPassed(kind, result.scenario, seconds)) result.issues.push('scenario')
+        }
         result.pass = !result.issues.length
       }
       results.push(result)

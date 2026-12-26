@@ -4,7 +4,7 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
 import { height } from '../../world/land.js'
 import { WILDS } from '../../world/places.js'
 import { plinths } from '../../world/ranges.js'
-import { meshFade, ruinVisibility } from './ruin-sightlines.js'
+import { meshFade, stoneVisibility } from './ruin-sightlines.js'
 
 // A little astrolabe set in a pronged basalt crown. Each colour matches the
 // chart and the etched arrival circle. Share both geometry and materials.
@@ -80,7 +80,7 @@ export function* waystones(scene, surface, glyph, halo, camera) {
       const d = Math.hypot(g.x - x, g.z - z)
       g.group.visible = g.seal.visible = d < 42
       if (!g.group.visible) continue
-      const alpha = camera ? ruinVisibility(camera.position, focus, g.bounds) : 1
+      const alpha = camera ? stoneVisibility(camera.position, focus, g.bounds) : 1
       g.group.visible = alpha > 0
       if (!g.group.visible) continue
       for (const fade of g.fade) fade(alpha)

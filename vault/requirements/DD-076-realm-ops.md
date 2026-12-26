@@ -20,6 +20,8 @@ When a delayed public file requires an extra copy, count one logical checkpoint 
 
 A separate disposable reconnect rehearsal may inspect whether closed sockets, listeners and per-peer scene caches remain reachable after repeated returns. Keep that intrusive measurement outside ordinary gameplay, the production dashboard and the timed endurance run.
 
+On request, a local rehearsal can time the parts of an authoritative update. Keep the work from the same callback as the worst server pause together, including all catch-up steps. Preserve the slowest simulation separately even when no pause reaches the existing reporting threshold. Exclude admission, saves and broadcasts from the phase totals. Keep the trace bounded, anonymous and absent from the normal server, public status, saves and game packets.
+
 ## Acceptance criteria
 
 ```gherkin
@@ -57,6 +59,11 @@ Scenario: Identify a slow flush after a different update becomes the largest pau
   Given a gameplay checkpoint that spends most of its time flushing the file
   When a longer simulation and a slower background save follow
   Then the operator can still see the gameplay save phases until the private history expires
+
+Scenario: A long wait can overshadow an expensive fight
+  Given a local trace of two simulation steps during a late fight
+  When another callback waits longer but simulates faster
+  Then the longest gap keeps its own timings and the expensive fight stays identifiable
 ```
 
 Load an existing public save only after a successful bind and before the first simulation interval. A duplicate launch must leave the running world alone. Hosts without a public save still create it on demand. A damaged public save must leave private parties usable.
@@ -73,13 +80,17 @@ An operator can capture the last committed public world and all party checkpoint
 
 ## Decisions
 
-[Private realm monitoring and alert thresholds](../design/realm-ops.md)
+[Private realm monitoring and alert thresholds](../design/realm-ops.md) · [Local simulation timing](../design/simulation-trace.md)
 
 ## Implementation
+
+[Local workload](../../tests/realm-capacity.mjs) · [Step boundaries](../../src/core/sim.js) · [Timing collector](../../tests/simulation-trace.js)
 
 [Host lifecycle](../../server.js) · [Room measurements](../../src/rooms.js) · [Window and publication](../../src/server/realm-ops.js) · [Private dashboard](../../src/server/realm-dashboard.js) · [Local launcher](../../tools/realm-ops.mjs) · [Backup and rehearsal](../../src/server/realm-backup.js)
 
 ## Verification
+
+[Timing isolation, phase attribution and simulation parity](../../tests/simulation-trace.test.js)
 
 [Fresh host restore, rollback and simultaneous reconnects](../evidence/recovery-0336.md) · [Retained session checks](../evidence/recovery-0336.md#do-closed-sessions-stay-in-memory)
 
