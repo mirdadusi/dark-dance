@@ -90,7 +90,7 @@ export function mountGateway(login, connect) {
       : tr('entry.theAshenValeIsUnavailableHere')
     census.classList.toggle('ready', Boolean(available))
     form.hidden = !available
-    if (available && !matchMedia('(pointer:coarse)').matches && document.activeElement === document.body) {
+    if (available && !matchMedia('(pointer:coarse)').matches && document.activeElement === $('#panel')) {
       $(login && $('#accountName').value ? '#pass' : '#accountName').focus({ preventScroll: true })
     }
     if (!available) $('.gateway .onlinePortal').hidden = false

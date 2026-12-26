@@ -39,6 +39,8 @@ async function tap(button) {
 }
 function player() {
   return page.evaluate(() => {
+    // Saving this way disarms the pad. Before a fresh movement or cast,
+    // give the game a neutral sample. Keep held-input tests explicit.
     window.dispatchEvent(new Event('pagehide'))
     return JSON.parse(localStorage.getItem('dd.solo')).world.players.me
   })
@@ -73,9 +75,11 @@ try {
   assert.deepEqual(await page.locator('.skill key').allTextContents(), ['RT', 'LT', 'LB', 'B', 'RB', 'X'])
   assert.ok(await page.isVisible('.skill key'))
   const before = await player()
+  await hold()
   await hold(-1, [1, 0, 0, 0], 5)
   await hold()
   assert.ok((await player()).x > before.x)
+  await hold()
   await hold(-1, [0, 0, 1, 0], 5)
   await hold()
   assert.doesNotMatch(await page.innerText('#bearing'), /000°/)
@@ -96,6 +100,7 @@ try {
   await tap(6)
   assert.ok((await player()).mp < before.mp, 'Fireball must spend mana')
 
+  await hold()
   await hold(7, [1, 0, 0, 0])
   await page.evaluate(() => { window.pad.connected = false })
   await hold()

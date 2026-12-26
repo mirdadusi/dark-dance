@@ -144,6 +144,7 @@ import { inArena } from './world/arena.js'
 import { jumpDelay } from './core/leap.js'
 import { mountRoster } from './client/roster.js'
 import { controls, bindings } from './client/controls.js'
+import { menuFocus } from './client/menu-focus.js'
 import { audio } from './audio/sound.js'
 
 const $ = (s) => document.querySelector(s)
@@ -216,6 +217,7 @@ function save(key, data) {
   }
 }
 localizeShell(document)
+const moveFocus = menuFocus($('#panel'), $('#home'), $('#play'))
 const device = mobileDevice(window)
 const prefs = {
   name: 'Vael',
@@ -309,6 +311,7 @@ function volume(n, sync = true) {
   audio.volume(n)
   if (n && sync) audio.start()
   $('#sound').replaceChildren(createElement(n ? Volume2 : VolumeX))
+  $('#sound').setAttribute('aria-pressed', String(!!n))
   if ($('#volume')) $('#volume').value = n
   save('settings', prefs)
   if (sync) bridge.save(prefs)
@@ -529,20 +532,17 @@ function open(key, returnTo = '') {
     timing.pause()
     profile.pause()
   }
+  const focusMenu = moveFocus(state.panel, key, returnTo)
   state.panel = key
   backTo = returnTo
   control.reset()
   show('#tip', false)
   show('#veil', !!key)
-  $('#home').inert = !!key
   $('#home').classList.toggle('realmFirst', gate(key))
   const panel = $('#panel')
   const entered = $('#accountName')?.value
   panel.replaceChildren()
-  if (!key) {
-    document.activeElement?.blur()
-    return
-  }
+  if (!key) return
   let heading = '',
     body = '',
     mode = ''
@@ -689,6 +689,7 @@ function open(key, returnTo = '') {
       cmd('done', tr('game.understood'), 'framed')
   }
   if (key === 'pause') {
+    mode = 'pause'
     heading = shared() ? tr('game.realmMenu') : online() ? tr('game.partyMenu') : tr('game.paused')
     body =
       (shared()
@@ -970,8 +971,7 @@ function open(key, returnTo = '') {
       ' &nbsp; · &nbsp; ' +
       p.kills +
       ` ${tr('game.slain')} ` +
-      (w.cycle + 1) +
-      ` journeys</p><p><small>${tr('game.beginAHarderJourneyWithYour')}` +
+      `${tr('game.journey')} ${w.cycle + 1}</p><p><small>${tr('game.beginAHarderJourneyWithYour')}` +
       (online() ? ` ${tr('game.thisWillRestartTheWorldFor')}` : '') +
       '</small></p>' +
       cmd('continue', tr('game.keepExploring'), 'primary') +
@@ -1114,6 +1114,7 @@ function open(key, returnTo = '') {
       if (e.key === 'Enter') connect(false)
     }
   }
+  focusMenu()
   if (p) refreshPanel()
 }
 function refreshPanel() {
@@ -1167,7 +1168,7 @@ function refreshPanel() {
           ? tr('game.freeTravelFromThisWaystone')
           : lock
           ? tr('game.noScrollsWalkToAWaystone')
-          : `${tr('game.costs1PassageScroll')} ` + self().scrolls[1] + ' held',
+          : `${tr('game.costs1PassageScroll')} ${tr('game.carried', { count: self().scrolls[1] })}`,
       )
       for (const b of document.querySelectorAll('.route')) b.disabled = lock
     }

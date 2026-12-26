@@ -342,6 +342,21 @@ html[data-startup="error"] #launch .sig {
   }
 }
 
+/* Keep the control clear of the title even on a narrow phone. Dedicated
+   full-screen maps and character previews have separate HUD layouts. */
+@media (any-pointer: coarse) {
+  #panel:is(.gate, .pause, .devicePrefs, .wide) > .close {
+    width: 44px;
+    height: 44px;
+    top: 5px;
+    right: 5px;
+    font-size: 16px;
+  }
+  #panel:is(.pause, .devicePrefs, .wide) > .close + #heading {
+    padding-inline: 34px;
+  }
+}
+
 #panel .graphicsNote {
   display: block;
   margin-top: 6px;

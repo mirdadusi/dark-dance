@@ -7,6 +7,8 @@ status: active
 
 # From specification to a working change
 
+For a release candidate, follow [DD-081](requirements/DD-081-release.md) and [the release checks](design/release-checks.md). Freeze the web build once, verify it again after testing and record a decision per channel with unresolved issues, device feedback and measured limits. Keep private observations, credentials and saves outside the vault.
+
 Whenever a change crosses a process, resource, storage, authority or trust boundary, update the [architecture map](guide/stability.md) and the affected client or server chapter alongside the requirement. Identify the owner, lifetime, failure behavior, test, evidence and rollback. Run `node tools/code-atlas.mjs --audit` and review the source inventory. [DD-027](requirements/DD-027-repository.md) checks its counts and keeps load fixtures and operator commands outside the runtime paths.
 
 Start with the [3D development course](guide/start.md) for your first change. The [architecture walkthrough](guide/architecture.md) and [source map](guide/source-map.md) show which files to open. After a code change run `npm run guide:write`, inspect the Markdown diff and check it with `npm run guide:check`. The VS Code task **Velthrain · Rebuild source map** does the same generation. Run `npm run guide:lab` when changing the bridge exercise.

@@ -57,6 +57,7 @@ button {
 }
 button:focus-visible,
 select:focus-visible,
+#panel :is(summary, a[href], [tabindex="0"]):focus-visible,
 input:focus-visible {
   outline: 2px solid #d5bd85;
   outline-offset: 3px;

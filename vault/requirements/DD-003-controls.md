@@ -33,7 +33,13 @@ A browser scale change during play must release obsolete movement and held spell
 
 On page hide, clear held input even if focus loss never arrives. Ignore gameplay presses while hidden. When the document becomes visible, use its current measurements immediately, including when a solo pause menu is open. Lifting a finger left on the stick must not dismiss the pause menu or activate a menu button. A fresh tap can resume play.
 
+Open Settings from the title or pause menu by keyboard. Focus must enter the dialog and stay there through Tab and Shift+Tab, even at the ends. Hidden controls, collapsed report contents and the world behind the menu must be unreachable. Return from diagnostics to its button in Settings, then to the original Settings button where available. If a button has disappeared, focus the dialog. Preserve the existing rules for leaving a menu, including mandatory decisions after death or victory.
+
+Space and Enter activate a focused HUD button. Movement with WASD or arrows releases button focus so the next Space can cast Blink. Pointer clicks must also leave gameplay shortcuts available. On touch devices the close control in the gateway, pause, Settings and diagnostics must measure at least 44 × 44 CSS pixels. Title sound must expose its on/off state to assistive technology.
+
 ## Decisions
+
+[Keyboard, touch and menu focus](../design/menu-focus.md)
 
 [Browser zoom and control recovery](../design/play-viewport.md)
 
@@ -41,11 +47,15 @@ On page hide, clear held input even if focus loss never arrives. Ignore gameplay
 
 ## Implementation
 
+[Menu focus](../../src/client/menu-focus.js) · [Touch targets](../../src/client/styles/panels.css)
+
 [Visible area](../../src/client/play-viewport.js) · [Touch controls](../../src/client/controls.js) · [World and menu placement](../../src/client/styles/base.css) · [Camera reset](../../src/render/view.js)
 
 [src/net/control-channel.js](../../src/net/control-channel.js) · [src/main.js](../../src/main.js) · [src/rooms.js](../../src/rooms.js)
 
 ## Verification
+
+[Browser walkthrough for keyboard and touch](../../tests/accessibility-browser.mjs) · [Scope and limitations](../design/menu-focus.md#checking-this-change)
 
 On 26 December 2026 the player who reported losing the movement stick after browser zoom confirmed the problem had disappeared on iPad Pro. Keep the [viewport regression](../../tests/viewport-browser.mjs) in future checks.
 

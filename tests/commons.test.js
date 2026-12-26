@@ -10,6 +10,8 @@ import { createServer } from 'node:http'
 import { WebSocket } from 'ws'
 import { attachRooms } from '../src/rooms.js'
 import { PUBLIC_CODE } from '../src/server/citizens.js'
+import { backup } from '../src/server/realm-backup.js'
+import { reviewInbox } from '../src/server/review-inbox.js'
 
 const password = randomUUID()
 const sign = (name, action = 'register', pass = password) => ({
@@ -20,8 +22,9 @@ const sign = (name, action = 'register', pass = password) => ({
   password: pass,
 })
 
-async function world(t, options = {}) {
-  const dataDir = mkdtempSync(join(tmpdir(), 'velthrain-public-'))
+async function world(t, options = {}, archive) {
+  const root = mkdtempSync(join(tmpdir(), 'velthrain-public-'))
+  const dataDir = archive ? join(root, 'worlds') : root
   let http, shutdown
   const stop = () => {
     shutdown()
@@ -33,11 +36,12 @@ async function world(t, options = {}) {
     http.listen(0, '127.0.0.1')
     await once(http, 'listening')
   }
-  await start()
   t.after(() => {
-    stop()
-    rmSync(dataDir, { force: true, recursive: true })
+    if (shutdown) stop()
+    rmSync(root, { force: true, recursive: true })
   })
+  if (archive) backup('stage', { ...archive, stageDir: root })
+  await start()
   async function client(first, validOrigin = true) {
     const host = '127.0.0.1:' + http.address().port
     const ws = new WebSocket('ws://' + host + '/party', validOrigin ? { origin: 'http://' + host } : {})
@@ -476,6 +480,52 @@ test('one-use public recovery survives a restart and invalidates a waiting roste
     assert.ok(!save.includes(secret))
     assert.ok(!save.includes(secret.replaceAll('-', '').toLowerCase()))
   }
+})
+
+test('a staged restore keeps privacy and suspension through recovery and permits deletion after restart', { timeout: 20000 }, async t => {
+  const source = await world(t)
+  const mage = await source.client(sign('Mora'))
+  const witness = await source.client(sign('Lark'))
+  const privacy = { chat: 'off', invites: 'friends' }
+  mage.send({ type: 'privacy', ...privacy })
+  await mage.take('friends', m => m.privacy.chat === 'off')
+  mage.send({ type: 'report', id: witness.id, reason: 'other' })
+  await mage.take('reported')
+  witness.send({ type: 'report', id: mage.id, reason: 'cheating' })
+  await witness.take('reported')
+  const decision = JSON.parse(source.save()).reports.find(r => r.target === mage.id)
+  reviewInbox(source.dataDir).queue('suspend', decision.id)
+  assert.match((await mage.take('error')).message, /suspended/)
+  await witness.close()
+  const issued = await source.client(sign('Mora', 'issueRecovery'))
+  assert.equal(issued.type, 'recovery')
+  const profile = host => JSON.parse(host.save()).roster.find(row => row.hero.id === mage.id).profile
+  const { suspendedUntil } = profile(source)
+  assert.ok(suspendedUntil > Date.now())
+
+  const backupDir = mkdtempSync(join(tmpdir(), 'velthrain-archive-'))
+  t.after(() => rmSync(backupDir, { force: true, recursive: true }))
+  const dirs = { dataDir: source.dataDir, backupDir }
+  const { snapshot } = backup('create', dirs)
+  const staged = await world(t, {}, { ...dirs, snapshot })
+  const replacement = randomUUID()
+  const reset = { ...sign('Mora', 'resetPassword', replacement), recoveryCode: issued.code }
+  assert.equal((await staged.client(reset)).reset, true)
+  await staged.restart()
+  assert.equal((await staged.client(reset)).type, 'error')
+  assert.match((await staged.client(sign('Mora', 'login', replacement))).message, /suspended/)
+  assert.deepEqual(profile(staged).privacy, privacy)
+  assert.equal(profile(staged).suspendedUntil, suspendedUntil)
+  assert.equal(JSON.parse(staged.save()).reports.length, 1)
+  assert.equal((await staged.client(sign('Mora', 'delete'))).type, 'error')
+  assert.equal((await staged.client(sign('Mora', 'delete', replacement))).type, 'accountDeleted')
+
+  await staged.restart()
+  assert.equal((await staged.client(sign('Mora', 'login', replacement))).type, 'error')
+  assert.equal((await staged.client(sign('Lark', 'login'))).id, witness.id)
+  assert.equal(JSON.parse(staged.save()).reports, undefined)
+  assert.ok(!staged.save().includes(mage.id))
+  assert.equal(backup('verify', { backupDir, snapshot }).verified, true)
 })
 
 test('character selection requires proof, reserves no capacity, and rejects concurrent or stale sessions', async (t) => {

@@ -7,6 +7,8 @@ tags: [velthrain, sdd, bdd, tdd]
 
 # Velthrain
 
+**Release checks · 0.37.2** connects [DD-081](../requirements/DD-081-release.md) to [the release procedure](../design/release-checks.md), [menu focus](../design/menu-focus.md), [account safety](../guide/safe-return.md), [the system map](../guide/stability.md#follow-the-0372-checks) and the [decision by platform](../evidence/qualification-0372.md).
+
 **Existing characters and gameplay · 0.37.1** connects [faces and armor](../requirements/DD-005-gear.md), [combat cues](../requirements/DD-004-combat.md), [ground contact](../requirements/DD-049-motion.md), [weather fronts](../requirements/DD-035-moving-sky.md), [public defenses](../requirements/DD-073-field-combat.md) and [progression](../requirements/DD-012-ascent.md) to the [architecture map](../guide/stability.md#follow-the-0371-changes) and [comparative evidence](../evidence/polish-0371.md). The [endurance record](../evidence/stability-0370.md#two-hour-result-and-interrupted-day) belongs to the preceding candidate.
 
 **Stability and performance · 0.37.0** starts with [the system map](../guide/stability.md), [client resource ownership](../guide/client-lifetime.md) and [room architecture](../guide/realm-architecture.md). [Repository boundaries](../requirements/DD-027-repository.md), [portrait memory](../requirements/DD-005-gear.md), [camera clearance](../requirements/DD-074-tree-sightlines.md), [durability](../requirements/DD-075-progress.md) and [continuous observation](../requirements/DD-080-observation.md) connect the [admission decision](../design/admission.md) and [day procedure](../design/day-observation.md) to [candidate evidence](../evidence/stability-0370.md).

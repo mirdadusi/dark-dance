@@ -4,6 +4,12 @@ Velthrain is a dark fantasy action RPG for the browser, Android and iOS. Explore
 
 **[Play online](https://relax.inspaired.tech/velthrain/)** · [Download version 0.31.0](https://github.com/mirdadusi/velthrain/releases/tag/v0.31.0) · [Privacy policy](https://relax.inspaired.tech/velthrain/privacy.html) · [Controls](#controls) · [Hosting](#host-online) · [Licenses and credits](#licenses-and-credits)
 
+## Upgrade and accessibility checks · 0.37.2 candidate
+
+Open Settings with the keyboard and change a preference. Focus stays with the menu and returns to the previous control when you go back. Core touch menus have larger close buttons. The sound toggle reports its state. Czech players now see localized scroll counts and journey numbers.
+
+The [release decision](vault/evidence/qualification-0372.md) covers save recovery, browser updates, moderation, devices and open checks. This candidate keeps the public limit at **200**. The client version in Settings identifies the installed launcher separately from the web game.
+
 ## Characters, combat and weather · 0.37.1 candidate
 
 Walk north from the Vale and watch the rain turn to sleet before the snow settles in. In Norrveil, the snow keeps falling as storms come and go in the lowlands. The blood moon still breaks through.
@@ -713,6 +719,8 @@ Open **G** in multiplayer and either found a clan or join an existing one. The l
 4. Use **1–5** to auto-aim at rivals. Fallen mages return after eight seconds unless revived first. If one side disconnects, they have 25 seconds to reconnect or send a replacement. A completely empty world preserves an active siege for the next session. The winning clan takes the banner and earns a recorded win.
 
 ## Controls
+
+Use **Tab** and **Shift+Tab** to move through a menu. Activate a focused button with **Enter** or **Space**. **Escape** goes back where the menu allows it. After returning to play, move with **WASD** or the arrow keys to return Space to Blink and Enter to chat.
 
 | Key or gesture | Action |
 | --- | --- |

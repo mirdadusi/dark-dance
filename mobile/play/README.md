@@ -4,11 +4,15 @@
 
 ## Update existing closed testers
 
-1. Keep the existing app ID `tech.inspaired.velthrain`, upload key, **Alpha** closed track, countries and enrolled testers. Check the latest used version code before uploading. Build 3200 succeeds 3100. In [Play Console](https://play.google.com/console/), open **Testing → Closed testing → Alpha → Manage track → Create new release**. Upload only `Velthrain-3200-upload.aab`. Add the release notes below for the languages already enabled. Review changes and submit only the intended test update.
-2. Check that the release is available to testers. Verify on a phone already running build 3100 with the enrolled account. Open the [Play listing](https://play.google.com/store/apps/details?id=tech.inspaired.velthrain) and choose **Update**. Stay enrolled in the same test. Preserve the installation and app data. If the device is enrolled in another track, check [Google's track and version rules](https://support.google.com/googleplay/android-developer/answer/9845334?hl=en) before changing any enrollment.
-3. For the hosted gameplay changes, fully close Velthrain and reopen it online. **Settings** shows the game version, web revision and installed client separately. The hosted game remains 0.33.3 while 0.33.5 is a candidate. Android 0.32.0 adds the native launch and retry changes. Verify both client versions, a saved mage and the touch layout after updating. Record the outcome in the [feedback log](closed-test-feedback.md).
+The **0.37.2 web candidate** uses the existing Android launcher. Keep the installation, app data and test enrollment. No Play upload is part of this web update.
 
-### Closed test release notes
+1. Once the candidate is deployed, fully close Velthrain and reopen it online. In **Settings** verify the game version, web revision and installed client separately. A device with build 3200 should show **Game 0.37.2** and **Client Android 0.32.0**. Build 3100 reports **Client Android 0.31.0**.
+2. Open a saved mage, check the touch layout, rotate the device, switch apps and return to the same session. Record the outcome and both versions in the [feedback log](closed-test-feedback.md). Leave out account details.
+3. For an older launcher, first check which release is available to the enrolled account. Open the [Play listing](https://play.google.com/store/apps/details?id=tech.inspaired.velthrain) and choose **Update** if offered. If the device is enrolled in another track, check [Google's track and version rules](https://support.google.com/googleplay/android-developer/answer/9845334?hl=en) before changing any enrollment.
+
+For a **future native change**, check the latest used code in [Play Console](https://play.google.com/console/). The [submission record](closed-test-feedback.md) already lists build 3200 after 3100. Choose a new unused higher version code and keep the existing app ID, upload key, Alpha track, countries and enrolled testers. Verify the signed bundle, current store materials, privacy disclosures and device results before submitting a release.
+
+### Historical closed test notes for Android 0.32.0 (3200)
 
 **English**
 
@@ -30,23 +34,25 @@ The [signing helper](../../tools/sign-play-macos.py) checks the source, signs th
 
 For a **new app only**, an owner who has no existing upload key can add `--create-key` once. The helper creates `upload.p12` and a public certificate in `~/Library/Application Support/Velthrain/Play`. The password is in the login Keychain under service `tech.inspaired.velthrain.play-upload`, account `velthrain-upload`. Make a secure backup of the keystore and recovery material separately. When changing machines, restore the original key and Keychain entry. Use Play Console's upload key reset process if the key is lost. Never create an unrelated replacement and attempt to upload it as an update.
 
-## While verification is pending
+## Account and release checks
 
 - [ ] Follow the prompts on the [Play Console home page](https://play.google.com/console/). Google may ask the account owner to use the Play Console app on a [non-rooted phone running Android 10 or later](https://support.google.com/googleplay/android-developer/answer/14316361?hl=en).
 - [ ] Check that the public operator and contact in the [listing](listing.md) match the developer profile. Confirm who will handle data requests and abuse reports. Keep credentials, tester addresses and identity documents outside the repository.
 - [ ] Review the [store copy and artwork](listing.md) and [Data safety worksheet](data-safety.md). The web game is part of the Android experience. Keep the final disclosures and in-app controls consistent with the hosted version.
 - [ ] Recruit a few testers beyond the required 12 to allow for dropouts. Collect feedback privately. Use Play Console for invitations and tester addresses.
 
-## Prepare an internal test
+## Prepare a native internal test
 
-1. Confirm the application ID `tech.inspaired.velthrain` and [developer verification status](https://developer.android.com/developer-verification) in Play Console. Google treats [package names as permanent](https://support.google.com/googleplay/android-developer/answer/9859152?hl=en). Create Velthrain as a free role-playing game. Confirm the default language, target audience and countries. This build targets Android 16, meeting the [API 36 target for new mobile games](https://developer.android.com/google/play/requirements/target-sdk).
+These steps apply only when distributing a new Android bundle. Reuse the existing app and signing setup.
+
+1. Confirm the application ID `tech.inspaired.velthrain` and [developer verification status](https://developer.android.com/developer-verification) in Play Console. Google treats [package names as permanent](https://support.google.com/googleplay/android-developer/answer/9859152?hl=en). Confirm the free role-playing game listing, default language, target audience and countries. Compare the project’s Android 16 target (API 36) with [current target SDK requirements](https://developer.android.com/google/play/requirements/target-sdk).
 2. Follow the [build instructions](../README.md#google-play-candidate). Rebuild after any change to the client or notices. Increase the Android version code for each subsequent upload.
-3. Enroll in [Play App Signing](https://developer.android.com/studio/publish/app-signing) and keep the upload keystore and recovery material outside the checkout with a private backup. The owner should generate or select a dedicated upload key using the Android Studio signing tools. Never use the debug key, the smoke-test key or a password in a command argument.
-4. Sign locally with the matching upload key. The following commands run from the project root and require the owner to supply their keystore path and alias via the shell environment. The JDK prompts for the password. Use a new output name if a signed file already exists.
+3. Verify the existing [Play App Signing](https://developer.android.com/studio/publish/app-signing) setup. Keep the upload keystore and recovery material outside the checkout with a private backup. Never use the debug key, the smoke-test key or a password in a command argument.
+4. Sign locally with the matching upload key. For manual signing instead of the macOS helper, run these commands from the project root. Supply the verified new build number, keystore path and alias via the shell environment. The JDK prompts for the password. If the output already exists, stop and inspect it.
 
 ```sh
 src=mobile-builds/Velthrain-unsigned.aab
-out=mobile-builds/Velthrain-3200-upload.aab
+out="mobile-builds/Velthrain-${VERSION_CODE:?Set the new Android version code}-upload.aab"
 test ! -e "$out" &&
   jarsigner -keystore "$UPLOAD_KEYSTORE" -signedjar "$out" "$src" "$UPLOAD_ALIAS" &&
   jarsigner -verify -strict -keystore "$UPLOAD_KEYSTORE" "$out" "$UPLOAD_ALIAS" &&

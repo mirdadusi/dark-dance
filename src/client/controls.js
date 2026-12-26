@@ -229,6 +229,10 @@ export function controls(state, open, back, onCast, onStop, onCancelCast) {
       return
     }
     if (e.target.matches('input,select,textarea') || e.target.isContentEditable) return
+    if (e.target.matches('button')) {
+      if (e.code === 'Space' || e.code === 'Enter') return
+      if (playing() && /^(Key[WASD]|Arrow(Left|Right|Up|Down))$/.test(e.code)) e.target.blur()
+    }
     if (!state.world || state.chat) return
     if (e.code === 'KeyU' && playing() && !e.repeat) return open('hideHud')
     if (e.code === 'KeyP' && playing() && !e.repeat) return open('vista')
@@ -276,6 +280,12 @@ export function controls(state, open, back, onCast, onStop, onCancelCast) {
   window.addEventListener('blur', reset)
   // A page put into the back/forward cache may resume the same handlers.
   window.addEventListener('pagehide', reset)
+  // Keep native Space/Enter activation for keyboard users. After a pointer
+  // click, release the HUD button so Blink and chat remain available.
+  play.addEventListener('click', event => {
+    if (event.detail && event.target.closest('button') === document.activeElement)
+      document.activeElement.blur()
+  }, true)
   // An old stick release can synthesize a click on the newly opened pause
   // menu. Touches that started on the menu itself never pass through #play.
   play.addEventListener('touchend', e => {

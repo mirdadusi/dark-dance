@@ -4,6 +4,7 @@ import { createWorld, join, step } from '../src/core/sim.js'
 import { commitClan, changeClan } from '../src/server/party-store.js'
 import { dormantDrops, packDrops, unpackRoster } from '../src/server/drop-pages.js'
 import { rotateRecovery, matchesRecovery } from '../src/server/account-recovery.js'
+import { moderate } from '../src/server/moderation.js'
 import { prepareActor } from '../src/render/actors/actors.js'
 import { runSlices } from '../src/render/slices.js'
 import { textureJobs } from '../src/render/loading.js'
@@ -71,6 +72,23 @@ export const returnSteps = {
     assert.ok(c.next.error)
     assert.equal(c.account.profile.verifier, 'old')
     assert.ok(matchesRecovery(c.first, c.account.profile))
+  },
+  'a recovered account with a report that just reached thirty days'(c) {
+    const account = { hero: { id: 'rye' }, profile: { verifier: 'old' } }
+    c.room = {
+      world: { players: {} },
+      accounts: new Map([['handle', account]]),
+      byId: new Map([['rye', account]]),
+      reports: [{ id: 'case', target: 'rye', at: Date.now() - 30 * 86400_000 }],
+    }
+    assert.ok(rotateRecovery(c.room, 'handle', { verifier: 'new' }, () => true).reset)
+  },
+  'the running realm receives a queued suspension before cleanup'(c) {
+    c.result = moderate(c.room, { action: 'suspend', id: 'case' }, () => true)
+  },
+  'the decision is stale and the account remains unrestricted'(c) {
+    assert.equal(c.result.stale, true)
+    assert.equal(c.room.byId.get('rye').profile.suspendedUntil, undefined)
   },
   'a dark elf with forged armor in the second slot'(c) {
     c.chosen = { slot: 1, appearance: 'woman', darkElf: true, weapon: 7, armor: 7, forged: { armor: { 7: 1 } } }

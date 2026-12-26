@@ -88,4 +88,6 @@ The [0.37.0 two-hour check](evidence/stability-0370.md#two-hour-result-and-inter
 
 ### 0.37.2 · Release checks
 
+**Candidate on hold.** The [decision](evidence/qualification-0372.md) records the local upgrade and rollback results, platform evidence and remaining risks. Follow [DD-081](requirements/DD-081-release.md) and the [runbook](design/release-checks.md). Prioritize the uninterrupted observation, physical tablet and mobile checks, asset review and a verified recovery path. Keep public admission at 200.
+
 Freeze a tested revision and record the actual capacity and supported devices. Verify migration from earlier saves, browser and mobile updates, accessibility, English and Czech UI, account recovery and deletion, privacy, moderation, asset notices and store readiness. Rehearse staged deployment, monitoring, restore and rollback. Require a release decision that lists known limits, open defects, tester feedback and evidence for each platform. Publish only after the relevant release authorization and checks.

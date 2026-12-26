@@ -50,7 +50,7 @@ Follow [Google Play’s preview asset specifications](https://support.google.com
 
 ### Browser previews pending Android checks
 
-These four screenshots show the 0.31.0 production web build running local solo saves in Chrome with a Pixel 5 touch profile, a 960 × 540 viewport, device scale factor 2 and Ultra graphics. Find the drafts in `mobile-builds/store-drafts/` in the local workspace. Before submission, compare with the Android release candidate on a phone. Check that the touch controls, text size and screen edges match. Recapture any scene that differs and update its alt text.
+These four historical screenshots predate the current touch layout. They show the 0.31.0 production web build running local solo saves in Chrome with a Pixel 5 touch profile, a 960 × 540 viewport, device scale factor 2 and Ultra graphics. Find the drafts in `mobile-builds/store-drafts/` in the local workspace. For the next native submission, capture fresh screenshots on the Android release candidate. Check the touch controls, text size and screen edges on a phone and update the alt text.
 
 | Order | Filename | Draft alt text |
 | --- | --- | --- |

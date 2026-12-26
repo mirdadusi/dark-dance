@@ -3,7 +3,7 @@ import { strict as assert } from 'node:assert'
 import pkg from '../../package.json' with { type: 'json' }
 import { spawn } from 'node:child_process'
 import { once } from 'node:events'
-import { existsSync, mkdtempSync, rmSync } from 'node:fs'
+import { existsSync, mkdtempSync, readFileSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { chromium, webkit, devices } from 'playwright'
@@ -13,6 +13,11 @@ import { fileURLToPath } from 'node:url'
 const port = process.env.TEST_PORT || '4982'
 const root = 'http://127.0.0.1:' + port + '/'
 const password = randomBytes(18).toString('base64url')
+const source = path => readFileSync(new URL('../' + path, import.meta.url), 'utf8')
+const iosVersion = source('ios/Info.plist').match(/CFBundleShortVersionString<\/key>\s*<string>([\d.]+)</)[1]
+const androidVersion = source('android/AndroidManifest.xml').match(/android:versionName="([\d.]+)"/)[1]
+const iosAgent = source('ios/Velthrain.swift').match(/VelthrainiOS\/[\d.]+/)[0]
+const androidAgent = source('android/GameActivity.java').match(/VelthrainAndroid\/[\d.]+/)[0]
 const dir = mkdtempSync(join(tmpdir(), 'velthrain-mobile-'))
 const env = {
   ...process.env,
@@ -69,6 +74,14 @@ async function mage(browser, device, suffix, name, login = false) {
   await p.tap('#accountForm button')
   await see(p, '#heroName', name)
   await p.waitForSelector('.scenic #bar')
+  await p.tap('[data-do=pause]')
+  await p.tap('#panel [data-do=settings]')
+  const shell = browser.browserType() === webkit ? 'iOS ' + iosVersion : 'Android ' + androidVersion
+  const build = await p.locator('#clientBuild').innerText()
+  assert.ok(build.includes(`Game ${pkg.version} · Client ${shell}`), build)
+  console.log(device, build)
+  await p.tap('#panel [data-do=done]')
+  await p.tap('#panel .close')
   return p
 }
 try {
@@ -77,8 +90,8 @@ try {
   browsers.push(safari)
   const chrome = await chromium.launch(existsSync(chromium.executablePath()) ? {} : { channel: 'chrome' })
   browsers.push(chrome)
-  const a = await mage(safari, 'iPhone 13', `VelthrainiOS/${pkg.version}`, 'Haven')
-  const b = await mage(chrome, 'Pixel 5', `VelthrainAndroid/${pkg.version}`, 'Stone')
+  const a = await mage(safari, 'iPhone 13', iosAgent, 'Haven')
+  const b = await mage(chrome, 'Pixel 5', androidAgent, 'Stone')
   await see(a, '#party', '2 online')
   console.log('Both players online')
   await a.tap('#chatPin')
@@ -103,7 +116,7 @@ try {
   console.log('Collected quests')
   await a.close()
   await see(b, '#party', '1 online')
-  const c = await mage(chrome, 'Pixel 5', `VelthrainAndroid/${pkg.version}`, 'Haven', true)
+  const c = await mage(chrome, 'Pixel 5', androidAgent, 'Haven', true)
   await see(c, '#interact:not(.walking)', 'Talk to Elder Neris')
   await c.tap('#interact')
   await see(c, '.cityTalk', 'Follow the sound')

@@ -316,11 +316,19 @@ async function directTrade(seller, buyer) {
   assert.equal(await send(buyer, 'confirm'), true)
 }
 
-test('A failed upgrade rolls back before admission and a later crash keeps deletion, rotation and trades',
+// Full history is optional on CI. Exercise each retained baseline with its own
+// worlds and backup directory so a later run cannot reuse an earlier snapshot.
+const baselines = process.env.VELTHRAIN_UPGRADE_DRILL === '1' ? [
+  ['0.35.0', '041e053a645074335da0b73bd1c0ab33cbe2eb2e'],
+  ['0.36.0', 'a80fed5676027bac47e1fad9b0c5dedbc466f7cc'],
+  ['0.37.1', '7c7dfe1de8e41fbba83aa76da6908726d2fada69'],
+] : [['candidate', null]]
+
+for (const [label, revision] of baselines)
+  test('A failed upgrade from ' + label + ' rolls back before admission and a later crash keeps deletion, rotation and trades',
   { timeout: 30000 }, async t => {
     const { root, launch } = fixture(t)
-    const previous = process.env.VELTHRAIN_UPGRADE_DRILL === '1'
-      ? previousRelease(root, '041e053a645074335da0b73bd1c0ab33cbe2eb2e') : game
+    const previous = revision ? previousRelease(root, revision) : game
     const backups = join(root, 'backups')
     mkdirSync(backups, { mode: 0o700 })
     const before = join(root, 'before')
@@ -336,6 +344,7 @@ test('A failed upgrade rolls back before admission and a later crash keeps delet
     assert.equal(listed.complete, 'list')
     await original.stop()
     const old = generation(previous, before, backups)
+    if (revision) assert.equal(old.version, label)
 
     // Start the candidate on a disposable copy. Lose the process during
     // preflight with admission still closed to everyone except the test.
@@ -366,6 +375,7 @@ test('A failed upgrade rolls back before admission and a later crash keeps delet
     const cut = performance.now()
     await candidate.crash()
     const current = generation(game, working, backups)
+    assert.equal(current.version, JSON.parse(readFileSync(join(game, 'package.json'))).version)
     const backupMs = Math.round(performance.now() - cut)
     const rejected = join(root, 'rejected')
     mkdirSync(rejected, { mode: 0o700 })

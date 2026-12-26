@@ -145,11 +145,11 @@ When a release looks stale, compare the running `/health` version with [package.
 
 [GameActivity.java](../../mobile/android/GameActivity.java) and [Velthrain.swift](../../mobile/ios/Velthrain.swift) load the same configured endpoint, `https://relax.inspaired.tech/velthrain/`. A test in a phone browser against a local checkout exercises different server content from an installed app pointed at this address.
 
-The Android package and iOS bundle both use `tech.inspaired.velthrain`. Treat each as a fresh installation when moving from an earlier development build. Sign in to the same realm to recover server characters. A fresh installation can have a separate web view and local storage, so keep any prior test installation until you have checked its solo saves and exported its private party keys.
+Both projects use `tech.inspaired.velthrain`. The current Android and iOS sources declare **0.32.0 (3200)**. An in-place native update from 3100 must use the matching signing identity and distribution channel. Keep the installation and its data when the hosted game changes. Once a new version is deployed, fully close the app, reopen it online and check the game, launcher and web revision in Settings. On a replacement device sign in to the same realm to reach the online characters. Keep the original device for solo saves and export private party keys separately.
 
 1. The native view shows a cover, starts a 35-second timeout and opens the endpoint. Android uses a WebView with DOM storage and JavaScript enabled. iOS uses WKWebView with a persistent data store and the domain declared in [Info.plist](../../mobile/ios/Info.plist).
 2. The native navigation handlers check the game URL. The shipped 0.31.0 clients look for `#panel button, #play:not([hidden])` once at the end of navigation. Chromium can reach that point while the [Czech dictionary](../../src/i18n/index.js) is still downloading. Keep a working loading panel in [index.html](../../index.html) until [main.js](../../src/main.js) opens the initial route. Its [reload handler](../../public/launch.js) runs independently of the game so a failed bundle can be retried under the site's script policy.
-3. The `VelthrainNative` bridge exchanges device preferences. Android transfers a dedicated message port. iOS installs a main-frame script at document start and validates the sending frame. The 0.31 clients identify themselves as `VelthrainAndroid/0.31.0` and `VelthrainiOS/0.31.0`. The deployed page has its own release version.
+3. The `VelthrainNative` bridge exchanges device preferences. Android transfers a dedicated message port. iOS installs a main-frame script at document start and validates the sending frame. The current clients identify themselves as `VelthrainAndroid/0.32.0` and `VelthrainiOS/0.32.0`. The page has its own release version. A player on build 3100 should still see 0.31.0 as their client.
 4. The page listens for `dd-native-settings`. It accepts a quality value of 0.75, 1, 1.25 or 2, a volume from zero through one and a boolean haptics flag. The page can request `sync` or `settings`, save `prefs:1.25:0.45` and request feedback for `cast`, `hit`, `hurt` or `level`. Missing or late bridge support is tolerated. Keep this interface limited to device functions.
 5. [DeviceSettings.java](../../mobile/android/DeviceSettings.java) and [DeviceSettings.swift](../../mobile/ios/DeviceSettings.swift) maintain the native preferences. [Device checks](../../mobile/native.md) describe Apply, Cancel and physical feedback. Hidden pages and unrelated players' events should not trigger vibration.
 6. Android Back dispatches an Escape key event during gameplay. The activity forwards pause and resume, closes the message ports and destroys the web view during teardown. The iOS navigation delegate also handles web content termination. Check each system's actual background and relaunch behavior on hardware.
@@ -165,12 +165,13 @@ Run [the mobile startup test](../../tests/mobile-startup-browser.mjs) with `node
 Start with the following fast checks. They use the installed checkout and require no live account, simulator or public endpoint.
 
 ```sh
+node --test tests/client-build.test.js tests/client-archives.test.js
 node --test --test-concurrency=2 tests/gamepad.test.js tests/mobile-runtime.test.js tests/traffic.test.js tests/rift-sound.test.js tests/housekeeping.test.js
 npm run notices:check
 npm run clean:preview
 ```
 
-These tests exercise controller state, device settings, pixel budgets, input expiry, scheduled audio events and capture selection. They do not execute Java or Swift. A sound test can check timing without proving how a warning sounds through a small speaker.
+The archive tests use Python 3 and tiny local fixtures. They leave any real builds alone. The other tests exercise application identity, privacy links, controller state, device settings, pixel budgets, input expiry, scheduled audio events and capture selection. They do not execute Java or Swift. A sound test can check timing without proving how a warning sounds through a small speaker.
 
 For a **browser integration** run, use a checkout with the project Playwright engines available. Each script below starts its own loopback server and uses temporary world data. Check the indicated port is free. The first, second and fourth examples use development mode to inspect the current sources. The safety script exercises deletion flows with disposable accounts.
 
@@ -181,7 +182,7 @@ For a **browser integration** run, use a checkout with the project Playwright en
 | `node tests/mobile-safety-browser.mjs` | 4973 | The web contract for device settings and the disposable account deletion paths. Use a current web build. |
 | `node mobile/checks/cross-platform.mjs --dev` | 4982 | Chromium and WebKit share a local realm, exchange chat, rotate, accept a quest and sign back in through a different engine. |
 
-Review [the cross-platform check](../../mobile/checks/cross-platform.mjs) before extending it. It supplies test user agents and browser viewports. It cannot certify hardware feedback, native file dialogs, OS Back gestures, signed app installation or store submission. After changing the bridge or layout, repeat the offline launch, rotation, settings round trip, held cast, backgrounding and reconnect on the affected device.
+Run [the cross-platform check](../../mobile/checks/cross-platform.mjs) without `--dev` for the production bundle. It reads the actual WebView identifiers from Java and Swift, checks the Settings display against each platform manifest and compares the hosted version against `package.json`. Taking both version numbers from the web package would hide differences between the installed client and downloaded game. The check uses browser engines and simulated viewports. It cannot certify hardware feedback, native file dialogs, OS Back gestures, signed app installation or store submission. After changing the bridge or layout, repeat the offline launch, rotation, settings round trip, held cast, backgrounding and reconnect on the affected device.
 
 ## 7. Build, inspect and package
 
@@ -203,7 +204,11 @@ npm run clean:preview
 
 The [Android script](../../mobile/android/build.sh) uses SDK platform 36 and direct build tools. [AndroidManifest.xml](../../mobile/android/AndroidManifest.xml) declares minimum SDK 26, target 36 and the Internet permission. For a bundle supply the configured `BUNDLETOOL_JAR`. The [iOS script](../../mobile/ios/build.sh) uses Xcode, verifies the app-bound domain and checks [PrivacyInfo.xcprivacy](../../mobile/ios/PrivacyInfo.xcprivacy). Both scripts use temporary build trees and support an absolute `DD_BUILD_DIR`. Read [mobile setup](../../mobile/README.md) for the expected tools.
 
-The game ZIP contains an explicit list of files including the built game, editable sources, documentation, tests, selected screenshots, launchers and `node_modules/ws`. It adds the Android debug APK and iOS simulator archive **only when already present** at their default paths. It does not rebuild those wrappers. Check their versions before packaging. The filter excludes common credential, save and build formats. Inspect the archive contents before distribution and keep private files outside the project.
+The game ZIP contains an explicit list of files including the built game, editable sources, documentation, tests, selected screenshots, launchers and `node_modules/ws`. The filter excludes common credential, save and build formats. Inspect the archive contents before distribution and keep private files outside the project.
+
+Run `node tools/package.mjs --check-clients` to inspect the optional Android debug APK and iOS simulator ZIP under `mobile-builds/` without building or writing an archive. An absent file is omitted. For a web release, `node tools/package.mjs --check-clients --web-only` skips both, and `npm run package -- --web-only` builds the project ZIP with neither binary. The Play upload AAB is always excluded.
+
+During normal packaging the [archive check](../../mobile/checks/archives.py) examines the staged files again. It uses Python 3, plus Android SDK `aapt2` when an APK is present. It compares identifiers, native versions, build numbers, WebView markers, privacy settings and the three notice files with the checkout. If a binary is stale, rebuild that test launcher or choose a web-only package. The check covers metadata and content. Use each native build script and its signing checks for new artifacts, then test on real hardware before distribution.
 
 ### Credits and dependency changes
 

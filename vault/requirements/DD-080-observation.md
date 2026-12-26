@@ -26,6 +26,8 @@ Scenario: Keep the two-hour and day results distinct
 
 ## Decisions
 
+In 0.37.2 a Mac may wait for power before starting the first rehearsal. A deadline, cancellation or changed source prevents launch. After a run starts, a power interruption still invalidates it. The [release check](DD-081-release.md) verifies the matching source, Node version and three ordered runs.
+
 Starting with 0.37.1 the local supervisor records separate reasons for loss of external power on macOS and insufficient disk space. Keep the same thresholds and start again from the beginning after either interruption.
 
 [Continuous observation](../design/day-observation.md) · [Component boundaries](../guide/stability.md)

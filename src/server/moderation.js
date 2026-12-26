@@ -5,6 +5,7 @@ import { randomBytes } from 'node:crypto'
 const reasons = ['harassment', 'hate', 'spam', 'cheating', 'other']
 const hour = 3600_000
 const lifetime = 30 * 24 * hour
+const inReviewWindow = (entry, now) => now - entry.at < lifetime
 const maxPending = 512
 const perHour = 5
 const timestamp = (n) => Number.isSafeInteger(n) && n > 0 && n <= 8.64e15
@@ -53,7 +54,7 @@ export function validReports(reports, heroes) {
 export function pruneSafety(room, now = Date.now()) {
   let changed = false
   const reports = room.reports ?? []
-  const pending = reports.filter((r) => now - r.at < lifetime)
+  const pending = reports.filter((r) => inReviewWindow(r, now))
   if (pending.length !== reports.length) {
     room.reports = pending
     changed = true
@@ -85,20 +86,21 @@ export function reportPlayer(peer, data, checkpoint) {
   let message
   if (messageId !== undefined) {
     const source = peer.received?.find((m) => m.messageId === messageId && m.id === target)
-    if (!source || at - source.at >= lifetime) return error('That message is no longer available to report.')
+    if (!source || !inReviewWindow(source, at)) return error('That message is no longer available to report.')
     message = { messageId, channel: source.channel, text: source.text, at: source.at }
   }
   const { profile } = room.byId.get(reporter)
-  const previous = room.reports
-  const reports = previous ?? []
   const times = profile.reportTimes
   const recent = (times ?? []).filter((t) => at - t < hour)
   if (recent.length >= perHour) return error('Report limit reached. Try again later.')
+  const previous = room.reports
+  const reports = (previous ?? []).filter((r) => inReviewWindow(r, at))
   if (reports.some((r) => r.reporter === reporter && r.target === target && r.message?.messageId === messageId))
     return error('Already reported for review.')
   if (reports.length >= maxPending) return error('The review queue is full. Block the mage and try again later.')
   const id = randomBytes(12).toString('hex')
-  room.reports = [...reports, { id, reporter, target, reason, at, message }]
+  reports.push({ id, reporter, target, reason, at, message })
+  room.reports = reports
   profile.reportTimes = [...recent, at]
   if (!checkpoint(room)) {
     room.reports = previous
@@ -112,7 +114,9 @@ export function reportPlayer(peer, data, checkpoint) {
 // both the case and the command in place so the server can retry.
 export function moderate(room, decision, checkpoint) {
   const { action, id } = decision
-  const report = room.reports?.find((r) => r.id === id)
+  // A queued decision can outlive its case between periodic cleanup passes.
+  const now = Date.now()
+  const report = room.reports?.find((r) => r.id === id && inReviewWindow(r, now))
   const restoring = action === 'restore'
   if (!restoring && (!report || !['mute', 'suspend', 'dismiss'].includes(action))) return { stale: true }
   const target = restoring ? id : report.target
@@ -122,8 +126,8 @@ export function moderate(room, decision, checkpoint) {
   const before = room.reports
   if (!restoring) room.reports = before.filter((r) => r.id !== id)
   record.profile = { ...profile }
-  if (action === 'mute') record.profile.mutedUntil = Date.now() + 24 * hour
-  if (action === 'suspend') record.profile.suspendedUntil = Date.now() + 7 * 24 * hour
+  if (action === 'mute') record.profile.mutedUntil = now + 24 * hour
+  if (action === 'suspend') record.profile.suspendedUntil = now + 7 * 24 * hour
   if (restoring) {
     delete record.profile.mutedUntil
     delete record.profile.suspendedUntil

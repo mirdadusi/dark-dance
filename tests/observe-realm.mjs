@@ -1,11 +1,12 @@
 // Both the game and generator bind only to loopback. The sequence stops at
 // the first failed measurement, missing checkpoint or changed candidate.
-import { createHash } from 'node:crypto'
+import { fingerprint } from '../tools/release-check.mjs'
 import { spawn, execFileSync } from 'node:child_process'
 import { once } from 'node:events'
-import { closeSync, existsSync, mkdirSync, mkdtempSync, openSync, readFileSync, readdirSync, statSync, writeFileSync } from 'node:fs'
+import { closeSync, existsSync, mkdirSync, mkdtempSync, openSync, statSync, writeFileSync } from 'node:fs'
 import { join, resolve } from 'node:path'
 import { tmpdir } from 'node:os'
+import { setTimeout as sleep } from 'node:timers/promises'
 import { fileURLToPath } from 'node:url'
 import { dayReport } from '../tools/day-report.mjs'
 import { freeSpace } from '../tools/realm-observation.mjs'
@@ -19,14 +20,6 @@ export function spareMiB(evidenceBytes, worldBytes) {
   return Math.max(2144, 2048 + Math.ceil((12 * evidenceBytes + 14 * worldBytes) / 1048576))
 }
 
-function fingerprint() {
-  const digest = createHash('sha256')
-  const sources = ['package.json', 'package-lock.json', ...['src', 'tests', 'tools'].flatMap(dir =>
-    readdirSync(join(root, dir), { recursive: true }).filter(f => /\.(m?js|json)$/.test(f)).map(f => join(dir, f)))]
-  for (const name of sources.sort()) digest.update(name + '\0').update(readFileSync(join(root, name))).update('\0')
-  return digest.digest('hex')
-}
-
 function onPower() {
   if (process.platform !== 'darwin') return true
   return /AC Power/.test(execFileSync('/usr/bin/pmset', ['-g', 'batt'], { encoding: 'utf8', timeout: 5000 }).split('\n')[0])
@@ -37,20 +30,38 @@ export function resourceIssue(pluggedIn, freeMiB, reserve) {
   if (!Number.isFinite(freeMiB) || freeMiB < reserve) return 'disk-reserve'
 }
 
-async function run(sequence) {
+// Wait only before the very first stage. Sleep counts towards the wall-clock
+// deadline. Never join two pieces of an interrupted run.
+export async function waitForPower({ signal, power = onPower, clock = Date.now, pause = sleep, unchanged }) {
+  const deadline = clock() + 86400000
+  for (;;) {
+    signal.throwIfAborted()
+    if (clock() >= deadline) throw Error('Power wait expired')
+    if (power()) {
+      if (!unchanged()) throw Error('Source changed while waiting')
+      return
+    }
+    await pause(60000, undefined, { signal })
+  }
+}
+
+async function run(sequence, wait) {
   const target = { '--rehearsal': 120, '--through-two-hours': 7200, '--through-day': 86400 }[sequence]
   if (!Number.isInteger(target)) throw Error('Choose --rehearsal, --through-two-hours or --through-day')
   const parent = join(root, 'test-results')
   mkdirSync(parent, { recursive: true })
   const directory = mkdtempSync(join(parent, 'observation-'))
   console.log(directory)
-  const fingerprintAtStart = fingerprint()
+  const fingerprintAtStart = fingerprint(root)
+  const runs = []
   const status = (state, seconds, reason) => writeFileSync(join(directory, 'status.json'), JSON.stringify({
-    state, seconds, reason, at: new Date().toISOString(), pid: process.pid, node: process.version, fingerprint: fingerprintAtStart,
+    state, seconds, reason, at: new Date().toISOString(), pid: process.pid, node: process.version, fingerprint: fingerprintAtStart, runs,
   }) + '\n', { mode: 0o600 })
-  let child, interrupted, reserve = 2144, current
+  const controller = new AbortController()
+  let child, awake, interrupted, reserve = 2144, current
   function cancel(reason) {
     interrupted ??= Error(reason || 'Cancelled')
+    controller.abort()
     child?.kill('SIGTERM')
   }
   for (const name of ['SIGINT', 'SIGTERM', 'SIGHUP']) process.once(name, cancel)
@@ -59,9 +70,19 @@ async function run(sequence) {
     if (interrupted) throw interrupted
     const issue = resources()
     if (issue) throw Error(issue)
-    if (fingerprint() !== fingerprintAtStart) throw Error('Source changed during observation')
+    if (fingerprint(root) !== fingerprintAtStart) throw Error('Source changed during observation')
   }
   try {
+    if (wait) {
+      if (process.platform !== 'darwin' || wait !== '--wait-for-power')
+        throw Error('Only --wait-for-power on macOS is supported')
+      status('waiting-for-power', 120)
+      await waitForPower({ signal: controller.signal, unchanged: () => fingerprint(root) === fingerprintAtStart })
+      check()
+      awake = spawn('/usr/bin/caffeinate', ['-i', '-w', String(process.pid)], { stdio: 'ignore' })
+      awake.once('error', () => cancel('Cannot prevent idle sleep'))
+      awake.once('exit', () => cancel('Idle sleep protection ended'))
+    }
     for (const seconds of [120, 7200, 86400]) {
       current = seconds
       check()
@@ -96,6 +117,7 @@ async function run(sequence) {
       check()
       const report = dayReport(watch, play, seconds === 86400 ? '--require-day' :
         seconds === 7200 ? '--require-two-hours' : '--rehearsal')
+      runs.push(report.runId)
       writeFileSync(path('report.json'), JSON.stringify(report, null, 2) + '\n', { flag: 'wx', mode: 0o600 })
       console.log('Verified', seconds, 'seconds and', report.restored, 'restored accounts')
       if (target === seconds) break
@@ -104,11 +126,14 @@ async function run(sequence) {
     }
     status('passed', target)
   } catch (error) {
-    const reason = ['off-ac-power', 'disk-reserve'].includes(error.message) ? error.message : undefined
+    const reason = ['off-ac-power', 'disk-reserve', 'Power wait expired', 'Source changed while waiting']
+      .includes(error.message) ? error.message : undefined
     status('failed', current, reason)
     throw error
+  } finally {
+    awake?.kill()
   }
 }
 
 if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url))
-  await run(process.argv[2] ?? '--rehearsal')
+  await run(process.argv[2] ?? '--rehearsal', process.argv[3])

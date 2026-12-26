@@ -20,7 +20,7 @@ export function dayReport(watch, play, kind) {
   if (!seconds) throw Error('Choose --require-day, --require-two-hours or --rehearsal (at most ten minutes)')
   const result = readObservation(lines(watch), row, restart, seconds)
   return {
-    ...result, startedAt: row.startedAt, restored: restart.matchingProgress, clockPercent: row.clockPercent,
+    ...result, runId: row.runId, startedAt: row.startedAt, restored: restart.matchingProgress, clockPercent: row.clockPercent,
     sieges: siegeReport(row).seen.length, registrationRetries: row.registrationRetries,
     worstP95Ms: row.delivery.worstClientP95Ms, worstP99Ms: row.delivery.worstClientP99Ms,
     worstGapMs: row.delivery.worstGapMs, peakMiB: row.peakMiB,

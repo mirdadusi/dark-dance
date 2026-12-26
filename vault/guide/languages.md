@@ -29,6 +29,10 @@ For a third language, copy the structure of [the Czech registration](../../src/i
 
 Run `npm run check:i18n`, then build and run `node tests/languages-browser.mjs`. That test signs up two disposable users named Friends and World and sends text that resembles game UI. The users must see their own language while both see the original chat. Use `WEBKIT_BIN` for the WebKit run. Set `DD_CAPTURES=1` for review images under test-results.
 
+## Verify the names players hear
+
+After building, run `node tests/accessibility-browser.mjs` with Chromium and again with `WEBKIT_BIN` pointing to the installed Playwright WebKit executable. This local walkthrough queries controls by role and language, exercises the English keyboard route and the Czech touch layout, and verifies that the sound button exposes its current state. Keep button names stable while their pressed state changes. [Menu focus](../design/menu-focus.md) explains how a returning player gets back to the control that opened a dialog and which checks need a real device.
+
 ## Follow one frame
 
 An animation frame on a 60 Hz display has about 16.7 ms. Geometry creation, shader linking, image decoding, GPU uploads and scene presentation have different costs. A fast simulation can still miss a frame. In [the frame probe](../../tests/frame-profile.mjs), compare browser animation gaps from registration through the first six seconds against the separate stream of visible world draws. The latter excludes the loading screen. Check entry time as well. A short animation gap can coexist with slow total loading.

@@ -23,7 +23,7 @@ Match the case ID, target, reason and any reported message. A player report with
 
 Replace placeholders with the case's `id` or the `player` value under `active`. With Compose, prefix each command with `docker compose exec game`. Suspended players can still delete their own account with their password.
 
-The CLI queues one decision at a time in `ashen-vale.dd-world.json.review`. The running server normally processes it within a second. Run `list` again to verify that the case has closed and check active restrictions. If a command remains pending, check the game process, volume, permissions, hard link support and available disk space. The server retries failed saves. Keep a single game server writer per data directory.
+The CLI queues one decision at a time in `ashen-vale.dd-world.json.review`. The running server normally processes it within a second. It checks the report age again when applying a decision, including after a failed save. If 30 days have elapsed since filing, the server discards the queued decision and leaves existing restrictions unchanged. Run `list` again to verify that the case has closed and check active restrictions. If a command remains pending, check the game process, volume, permissions, hard link support and available disk space. The server retries failed saves. Keep a single game server writer per data directory.
 
 ## Data handling
 

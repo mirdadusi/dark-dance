@@ -101,6 +101,27 @@ test('report quotas survive reconnect, review retries after a failed save and ol
   assert.deepEqual(back.reports, [])
 })
 
+test('the 30-day deadline applies between cleanup passes, even to decisions queued before expiry', t => {
+  const { room, store, peers: [a, b, c], save } = setup(t)
+  t.mock.timers.enable({ apis: ['Date'], now: Date.now() })
+  const report = { id: b.id, reason: 'spam' }
+  assert.equal(reportPlayer(a, report, save).type, 'reported')
+  assert.equal(reportPlayer(c, report, save).type, 'reported')
+  const [delayed, timely] = room.reports
+  t.mock.timers.tick(30 * 86400_000 - 1)
+  assert.match(reportPlayer(a, report, save).message, /Already/)
+  assert.equal(moderate(room, { id: timely.id, action: 'mute' }, save).target, b.id)
+  const muteUntil = room.byId.get(b.id).profile.mutedUntil
+  t.mock.timers.tick(1)
+  assert.equal(moderate(room, { id: delayed.id, action: 'suspend' }, save).stale, true)
+  assert.equal(reportPlayer(a, report, save).type, 'reported')
+  const restored = store.realm()
+  assert.equal(restored.reports.length, 1)
+  assert.notEqual(restored.reports[0].id, delayed.id)
+  assert.equal(restored.accounts.get(b.hash).profile.suspendedUntil, undefined)
+  assert.equal(restored.accounts.get(b.hash).profile.mutedUntil, muteUntil)
+})
+
 test('full realms allow reauthentication for deletion and invalidate sign-ins racing deletion', async (t) => {
   const { room, save } = setup(t)
   const authenticate = admitCitizens()

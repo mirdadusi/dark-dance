@@ -187,6 +187,8 @@ Check the destination mount before writing. Run away from upgrades and peak play
 
 ### Local rehearsal targets
 
+Use `npm run test:upgrade` with local Git history to check each previous version separately. The [release procedure](release-checks.md#rehearse-switching-versions) also switches a private browser origin between two production builds. See [0.37.2](../evidence/qualification-0372.md) for measured local times.
+
 For a process failure with the committed files intact, the rehearsal allows **zero missing confirmed account or inventory changes**. Aim to bring up a replacement listener, complete the sign-in and reconciliation checks, or prove a pre-admission rollback in **30 seconds** per exercise on the small local fixture. Record measured durations separately. A routine position change may roll back to the last periodic save. The normal three-second interval can extend during storage trouble.
 
 For host loss the latest usable copy sets the loss window. Measure from its recorded capture time through the last known write. A six-hour schedule alone cannot guarantee a six-hour loss bound. No off-host recovery time or loss guarantee has been demonstrated. Keep the realm closed when a later deletion, credential change, payout or trade cannot be ruled out or resolved. See the [disposable rehearsal](../evidence/recovery-0360.md) before proposing a service target.

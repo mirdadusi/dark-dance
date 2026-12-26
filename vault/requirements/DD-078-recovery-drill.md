@@ -33,4 +33,6 @@ Scenario: Reject an older recovery point instead of undoing a deletion
 
 ## Verification
 
+Run the [pinned upgrade tests](../design/release-checks.md#rehearse-switching-versions) for the previous recovery baseline, deployed release and immediately preceding candidate. A current-version restart cannot replace those results. See [0.37.2](../evidence/qualification-0372.md).
+
 [Deletion example](../../tests/restore-steps.js) · [Safety checks](../../tests/realm-backup.test.js) · [Process recovery](../../tests/recovery-drill.test.js) · [Unavailable storage](../../tests/economy-recovery.test.js) · [Measured rehearsal](../evidence/recovery-0360.md)

@@ -1,6 +1,6 @@
 # Velthrain · Google Play review worksheet
 
-Internal draft for `tech.inspaired.velthrain`. This source review covers the Android client and the 0.32.0 game it loads. Recheck the live service, service providers and final bundle before submitting any declarations.
+Internal draft for `tech.inspaired.velthrain`. Android 0.32.0 (3200) loads an independently versioned game. For the 0.37.2 web candidate, compare the [policy](../../public/privacy.html) with the hosted game and server, including optional diagnostic uploads and the expiry of moderation reports. Recheck current declarations, provider arrangements and the final bundle before any submission. This worksheet records local review and historical decisions.
 
 ## Optional developer reports
 

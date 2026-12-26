@@ -129,3 +129,22 @@ test('a synthetic continuous day reconciles all 144 intervals, 120 attacks and 1
   records.splice(121, 1)
   assert.throws(() => readObservation(records, row, restart, seconds), /interval/)
 })
+
+test('waiting for external power cannot launch after the deadline, cancellation or a code change', async () => {
+  const { waitForPower } = await import('./observe-realm.mjs')
+  const controller = new AbortController()
+  let now = 0, plugged = false, unchanged = true
+  const options = { signal: controller.signal, power: () => plugged, clock: () => now,
+    pause: async () => { now += 60_000 }, unchanged: () => unchanged }
+  await assert.rejects(waitForPower(options), /expired/)
+  assert.equal(now, 86400000)
+  unchanged = false
+  plugged = true
+  await assert.rejects(waitForPower(options), /Source changed/)
+  unchanged = true
+  await waitForPower(options)
+  plugged = false
+  await waitForPower({ ...options, pause: async () => { plugged = true } })
+  controller.abort()
+  await assert.rejects(waitForPower(options), /aborted/i)
+})

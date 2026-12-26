@@ -1,5 +1,6 @@
 import { inspectionSteps } from './inspection-steps.js'
 import { strikeSteps } from './strike-steps.js'
+import { releaseSteps } from './release-steps.js'
 import { observationSteps } from './observation-steps.js'
 import { restoreSteps } from './restore-steps.js'
 import { contactSteps } from './contact-steps.js'
@@ -67,6 +68,7 @@ const steps = {
   ...strikeSteps,
   ...inspectionSteps,
   ...observationSteps,
+  ...releaseSteps,
   ...restoreSteps,
   ...contactSteps,
   ...gatewaySteps,

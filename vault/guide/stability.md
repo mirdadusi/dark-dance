@@ -5,7 +5,7 @@ area: Engineering
 status: active
 ---
 
-# Architecture and stability · 0.37.1
+# Architecture and stability · 0.37.2
 
 Start here to follow a failure through the whole game. For a first programming exercise use [one action](architecture.md). For exact imports and callers use the [generated map](source-map.md). See the [0.37.1 comparisons](../evidence/polish-0371.md) and [0.37.0 endurance record](../evidence/stability-0370.md) for measurements and outstanding checks.
 
@@ -55,7 +55,7 @@ A network round trip crosses a proxy in production. The application sees a stati
 | Is an actor using too much memory? | The renderer owns the live rig and frame state. Caches own shared geometry and textures. Each graphics context tracks its own resources. | [Client lifetimes](client-lifetime.md), [rig construction](../design/ADR-002-rigs.md), [mirror replay](../../tests/inspection-browser.mjs) |
 | Why was an impact heard before a picture appeared? | The client consumes gameplay events into sound, motion, feedback and particles on different schedules. Only rule state determines the hit. | [Audio](../../src/audio/sound.js), [motion](../../src/render/motion), [spell effects](../design/spell-work.md), [startup check](../../tests/audio-start.test.js) |
 | Which language and settings survive reopening? | The page chooses a locale and reads preferences locally. Stable IDs identify gameplay entities on the wire. | [Languages](languages.md), [graphics settings](../../src/client/graphics-settings.js), [catalog checks](../../tests/languages.test.js) |
-| Who can view chat, reports and diagnostics? | The host applies moderation. Optional diagnostic intake has a separate storage and review path. | [Operator policy](../../src/server/MODERATION.md), [moderation tests](../../tests/moderation.test.js), [diagnostic fields](diagnostic-reports.md), [intake checks](../../tests/diagnostic-server.test.js) |
+| Who can view chat, reports and diagnostics? | The host checks a private moderation decision against the current case and its 30-day deadline. Optional diagnostic intake has a separate storage and review path. | [Operator policy](../../src/server/MODERATION.md), [account recovery and restrictions](safe-return.md#recover-a-restricted-account), [moderation tests](../../tests/moderation.test.js), [diagnostic fields](diagnostic-reports.md), [intake checks](../../tests/diagnostic-server.test.js) |
 | Which release is running? | Native wrappers load the hosted game. The HTML, worker and versioned assets have different cache lifetimes. | [Platform guide](platforms.md), [worker](../../public/vale-worker.js), [cache update test](../../tests/cache-browser.mjs), [notices](../../THIRD_PARTY_NOTICES.md) |
 
 ## Time and pressure
@@ -86,6 +86,18 @@ The diagram shows dependencies. Delivery and a new sign-in can finish in either 
 
 The [operator dashboard](../design/realm-ops.md) measures server behavior in five-second windows. The [continuous recorder](../design/day-observation.md) additionally measures each client's arrivals and compares client time with the world clock. A short render frame cannot establish server health. Similarly, a steady server clock can coexist with a client spending too long compiling shaders. Use [frame timing](frame-time.md) to isolate the slow path. Keep synchronized write timings separate from background write duration and actual simulation cost.
 
+## Follow the 0.37.2 checks
+
+| Question | Ownership and evidence |
+|---|---|
+| Where does Tab go after a redraw? | [Menu navigation](../design/menu-focus.md) stores IDs and commands, scopes focus to the dialog and restores it when the panel changes. The controller handles movement separately. |
+| Can an expired report still lead to suspension? | [Moderation](../../src/server/moderation.js) checks the case at the point of action. The [staged restore exercise](../../tests/commons.test.js) covers credentials, suspension, privacy and deletion after restart. |
+| Which game is running? | [Launchers](platforms.md) report their own versions. The web entry identifies the browser build. The host exposes a health version. Compare all three during updates. |
+| Is the earlier observation still relevant? | The [release tool](../../tools/release-check.mjs) and [supervisor](../../tests/observe-realm.mjs) use one source digest. The tool separately verifies the built browser files and reads the three original observations. |
+| Which state can we restore? | [Recovery](../design/realm-ops.md#stage-a-recovery-copy) isolates each generation. Test the previous program only before admitting new progress. Preserve all later committed changes when recovering. |
+
+Follow [one full staged switch](../design/release-checks.md#rehearse-switching-versions) and consult the [decision](../evidence/qualification-0372.md) before acting on a result.
+
 ## Follow the 0.37.1 changes
 
 | What the player sees | Owner and lifetime | How to check it |
@@ -107,7 +119,7 @@ These changes leave wire formats, profile imports and native launchers intact. O
 
 ## Architecture review and change discipline
 
-The [source audit](../../tools/code-atlas.mjs) found 464 source entries in this revision. The browser reaches 429 and the host reaches 126, including 95 shared by both. The simulation reaches 90. Four additional operator entry points run independently. There were no unreachable source entries or import cycles. These counts describe the source graph. They do not measure installed bytes, loaded chunks or per-frame CPU. Literal dynamic imports and worker URLs can be followed. A generated path, native bridge, shader include or server message needs a separate runtime check.
+The [source audit](../../tools/code-atlas.mjs) found 465 source entries in this revision. The browser reaches 430 and the host reaches 126, including 95 shared by both. The simulation reaches 90. Four additional operator entry points run independently. There were no unreachable source entries or import cycles. These counts describe the source graph. They do not measure installed bytes, loaded chunks or per-frame CPU. Literal dynamic imports and worker URLs can be followed. A generated path, native bridge, shader include or server message needs a separate runtime check.
 
 Run `node tools/code-atlas.mjs --audit` and then `node tools/code-atlas.mjs src/server/progress-commit.js` to find consumers before editing. The [boundary examples](../../tests/dhoram-steps.js) check that browser modules cannot import server code, rules cannot import a rendering adapter and server rooms cannot pull in the browser. The [Vaultbench workflow](../workflow.md) links an observable requirement, failing example, design decision, code and regression. Update this guide and the owning table whenever a resource, trust boundary, schema or lifetime changes.
 
@@ -115,7 +127,7 @@ Three constraints remain relevant. The UI and rules still have large composition
 
 ## Deployment and rollback
 
-1. Use a disposable world to verify the candidate and an older checkpoint. Check assets, locale placeholders, source map, requirements, behavior, runtime and browser suites before considering deployment. Review [the compatibility matrix](../evidence/stability-0370.md) for missing hardware evidence.
+1. Use a disposable world to verify the candidate and an older checkpoint. Check assets, locale placeholders, source map, requirements, behavior, runtime and browser suites before considering deployment. Review [the platform decisions](../evidence/qualification-0372.md#platform-decisions) for missing hardware evidence.
 2. For an authorized web rollout, confirm included storage and traffic, retain a working previous release and check for active players before stopping the writer. Back up the final committed files privately. Run the new loader on the copy. Never put saves, credentials or tester reports in the public build.
 3. Check the version and realm status, registration and return paths on an isolated service, a cached browser reopening online, and fresh operator samples. On an incompatible startup, close admission, preserve both revisions and follow [staged recovery](../design/realm-ops.md#stage-a-recovery-copy). Reconcile newer sales, credentials and deletions before reopening an older save.
 4. A native package, a store promotion, a higher admission limit and an independent encrypted load have separate prerequisites. A passing local test cannot authorize any of them.

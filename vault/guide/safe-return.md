@@ -17,6 +17,14 @@ For a forgotten password, sign out everywhere and choose **Use saved code**. On 
 
 Follow [DD-066](../requirements/DD-066-offline-recovery.md) through the [form](../../src/client/recovery-ui.js), [account checks](../../src/server/citizens.js) and [rotation](../../src/server/account-recovery.js). Both IP and account limits apply. A valid password or recovery code is required. The server persists a digest of a random 160-bit code. It rechecks credentials after asynchronous work and rejects a reset during play. Changing credentials and checkpointing must finish together. A failed write restores the previous profile. A previously opened character picker must reauthenticate after a reset.
 
+## Recover a restricted account
+
+A suspension blocks play across every character slot. A signed-out owner can still request a code, recover the account and confirm deletion with the current password. Recovery preserves chat and invitation choices and the original restriction deadline. [Deleting the account](../../src/server/account-deletion.js) removes all its slots and reports involving the owner from the active checkpoint.
+
+The [owner's CLI](../../src/server/MODERATION.md) lists open cases and queues one decision. Only the running host can change the realm. It checks the age of the report again when applying the decision. At exactly 30 days the decision becomes stale. A fresh report can use the space immediately, even before the next cleanup. The once-a-minute cleanup and startup pass remove expired records. A successful new report also drops expired cases from the same checkpoint. A failed write restores the prior data.
+
+Run `node --test tests/commons.test.js tests/moderation.test.js` with [DD-066](../requirements/DD-066-offline-recovery.md). The deadline test advances the host clock by the final millisecond. The staged restore test uses two disposable accounts, applies a queued suspension and takes a verified backup. On a separate copy it rotates credentials, restarts, checks privacy and the original suspension, then deletes the account and restarts again. The other player can sign in. The original archive still contains the earlier account. Follow [staged recovery](../design/realm-ops.md#stage-a-recovery-copy) and reconcile later deletions, credential changes and restrictions before admitting players after a rollback.
+
 ## Keep a castle and a full roster
 
 1. Reproduce [DD-064](../requirements/DD-064-clan-save.md) with the last member of a clan that owns a castle. The [room](../../src/rooms.js) must save the mutation before announcing success. On failure, verify the member, ownership and current siege in memory and again after restart. Retry once.
