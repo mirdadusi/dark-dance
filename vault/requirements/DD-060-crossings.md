@@ -37,9 +37,21 @@ Scenario: Meet an elder on the first frame
   Given a mage still at Sanctuary and two unvisited waterfall terraces
   When the map highlights Veilfall twice before the mage arrives
   Then finish only the Veilfall elder before arrival and reuse that actor on return
+
+Scenario: Preview a waterfall while the terrain worker is occupied
+  Given a waterfall destination with its ground tile waiting on the worker
+  When the browser prepares the destination in slices
+  Then the waterfall can finish before the terrain reply and cancellation releases the tile
+
+Scenario: Focusing a waystone scrolls the map under a stationary cursor
+  Given the map is preparing a focused destination
+  When scrolling places another button under the stationary pointer
+  Then keep the focused job until deliberate movement or a press chooses another waystone
 ```
 
 ## Decisions
+
+Keep the waterfall and ground as separate jobs under one destination, with the same time budget and cancellation rules. A terrain wait must not block ready artwork.
 
 For 0.34.6, prepare the existing river elder while a player considers a waterfall or approaches on foot. Keep the actor detached until the mage actually arrives. A sudden arrival may finish pending work. A cancelled preview must release incomplete work unless the approach still needs it. See [river elders](../design/travel-preparation.md#preparing-river-elders).
 
@@ -51,7 +63,7 @@ On first entry and return keep 23 moving sheets at Veilfall and 25 at Wyrmwater.
 
 ## Implementation
 
-[Waterfalls](../../src/render/world/cascade.js) · [Travel targets](../../src/client/travel-preview.js) · [Cavern geometry](../../src/render/world/cavern-batch.js) · [Architecture](../../src/render/world/architecture.js)
+[Destination scheduler](../../src/render/travel-jobs.js) · [Waterfalls](../../src/render/world/cascade.js) · [Travel targets](../../src/client/travel-preview.js) · [Cavern geometry](../../src/render/world/cavern-batch.js) · [Architecture](../../src/render/world/architecture.js)
 
 [render/slices.js](../../src/render/slices.js) · [render/realm.js](../../src/render/realm.js) · [render/terrain-cache.js](../../src/render/terrain-cache.js) · [render/world/grotto.js](../../src/render/world/grotto.js)
 

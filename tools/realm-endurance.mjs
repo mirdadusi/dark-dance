@@ -133,7 +133,7 @@ const maxSamples = 122 // five-second samples plus timer drift and the final par
 
 // Keep only one ten-minute interval of observations. The client generator
 // and the registration phase are outside the measured process and interval.
-function serverMemory() {
+function serverMemory(intervals) {
   const series = [], current = []
   function summarize() {
     const samples = current.length
@@ -149,7 +149,7 @@ function serverMemory() {
     add(elapsedMs, memory) {
       // Include a sample exactly on the ten-minute boundary in the preceding
       // interval. The last observation can arrive just after the two-hour mark.
-      if (current.length && series.length < 11 && elapsedMs > (series.length + 1) * 600000) {
+      if (current.length && series.length < intervals - 1 && elapsedMs > (series.length + 1) * 600000) {
         series.push(summarize())
         current.length = 0
       }
@@ -188,9 +188,9 @@ export function memoryTrend(health) {
 
 // Feed the same five-second samples as the operator dashboard. Keep a
 // bounded aggregate so a green final window cannot hide a prior outage.
-export function healthRollup() {
+export function healthRollup(intervals = 12) {
   const critical = new Set(), warnings = new Set()
-  const memory = serverMemory()
+  const memory = serverMemory(intervals)
   const summary = {
     elapsedMs: 0, longestWindowMs: 0,
     windows: 0, steps: 0, saves: 0, progressSaves: 0, extraWrites: 0, failures: 0, deliveries: 0, skipped: 0, peakBytes: 0,
@@ -311,12 +311,12 @@ export function siegeReport(row) {
   const { worldStart, worldEnd, seconds, mode, activity, rehearsal } = row
   const seen = [], missing = []
   const valid = row.route === 'vigil' && mode === 'mixed' && Array.isArray(activity) &&
-    Number.isInteger(seconds) && seconds > 0 && seconds <= 7200 &&
+    Number.isInteger(seconds) && seconds > 0 && (seconds <= 7200 || seconds === 86400) &&
     Number.isFinite(worldStart) && worldStart >= 0 && Math.abs(worldStart % 60 - 30) < 1 &&
     Number.isFinite(worldEnd) && Math.abs(worldEnd - worldStart - seconds) <= .01 * seconds + .2 &&
     (rehearsal === undefined || (seconds === 120 && ['rookhaven', 'alderwick'].includes(rehearsal)))
   if (!valid) return { ok: false, seen, missing }
-  for (let day = 1; day <= 10; day++) {
+  for (let day = 1; day <= (seconds === 86400 ? 120 : 10); day++) {
     const time = 427.5 + (day - 1) * 720 - worldStart
     if (time < 0 || time >= seconds) continue
     const city = day % 2 ? 'Rookhaven' : 'Alderwick'
@@ -327,19 +327,21 @@ export function siegeReport(row) {
     else missing.push(day)
   }
   const ok = missing.length === 0 && (seconds !== 7200 || seen.length === 10) &&
+    (seconds !== 86400 || seen.length === 120) &&
     (!rehearsal || seen[0]?.toLowerCase() === rehearsal)
   return { ok, seen, missing }
 }
 
 export const independentTransport = 'independent WSS + Caddy over SSH'
 
-export function workloadIssues(row, independent = false) {
+export function workloadIssues(row, independent = false, observation = false) {
   const { count, seconds, mode, serverHealth: health } = row
   const mixed = mode === 'mixed'
   const activity = activityReport(row)
   const checks = {
     population: Number.isInteger(count) && count >= 2 && count <= 1000,
-    duration: Number.isInteger(seconds) && seconds >= (independent ? 60 : 10) && seconds <= (independent ? 600 : 7200) &&
+    duration: Number.isInteger(seconds) && seconds >= (independent ? 60 : 10) &&
+      (seconds <= (independent ? 600 : 7200) || (observation && !independent && seconds === 86400)) &&
       seconds % (mixed ? 60 : 10) === 0 && Number.isFinite(row.elapsed) &&
       row.elapsed >= seconds - .01 && row.elapsed < seconds + 1,
     workload: ['crowd', 'distributed', 'mixed'].includes(mode) && row.input === 'client',

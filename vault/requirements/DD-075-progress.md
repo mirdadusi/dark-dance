@@ -20,9 +20,16 @@ A synchronous write may take longer than the ordinary three-second save interval
 
 Gameplay writes and disk flushes must leave the host free to advance other rooms, process sockets and monitor health. Keep the private party waiting. A public room may simulate up to four more steps without broadcasting until its first immutable capture is durable. If a second step grants progress, save the follow-up before releasing either result. Stop advancing at that boundary. One logical commit per room may be in flight. A shared public room may make one extra physical copy of exactly the same bytes after a delay. A late copy must never publish over a later generation. Never accept a pending promise as proof of publication. A failed operation clears queued gameplay input, retains the exact batch and retries under the original ID. Shutdown must fence late callbacks. Explicit account and trade transactions retain their own commit boundary.
 
+A brief gameplay save should not force an arriving player to sign in twice. Let registration, sign-in or a character choice finish once the entire current reward batch commits. Bound the wait by the room's existing 300 ms pause threshold. Reject a slow, failed, replaced or overloaded save with the existing saving response. Recheck the live socket, account and capacity after waiting. Never replay a credential change or a return ticket.
+
 ## Acceptance criteria
 
 ```gherkin
+Scenario: Admission waits for the entire reward batch
+  Given a public reward whose write has not yet finished
+  When an arriving mage waits during two consecutive reward writes
+  Then admission opens once after both rewards are durable
+
 Scenario: A second reward while the Vale is saving
   Given a public reward whose write has not yet finished
   When the next simulated step earns another reward
@@ -81,15 +88,15 @@ Scenario: Permanent character choices survive a failed save
 
 ## Decisions
 
-[Progress and recovery](../design/progress-commit.md) · [Contested transfers](../design/economy-recovery.md)
+[Progress and recovery](../design/progress-commit.md) · [Admission during a save](../design/admission.md) · [Contested transfers](../design/economy-recovery.md)
 
 ## Implementation
 
-[Commit rules](../../src/server/progress-commit.js) · [Choice and hint signals](../../src/core/progress.js) · [Room loop](../../src/rooms.js) · [Storage](../../src/server/party-store.js) · [Offline row cache](../../src/server/roster-pages.js)
+[Commit rules](../../src/server/progress-commit.js) · [Authentication](../../src/server/citizens.js) · [Character choice](../../src/server/characters.js) · [Choice and hint signals](../../src/core/progress.js) · [Room loop](../../src/rooms.js) · [Storage](../../src/server/party-store.js) · [Offline row cache](../../src/server/roster-pages.js)
 
 ## Verification
 
-[Delayed public writes](../../tests/public-persistence.test.js) · [200-player fault injection](../evidence/public-0336.md) · [Market and trade recovery](../evidence/economy-0336.md)
+[Admission proof and rotation](../../tests/recovery.test.js) · [Delayed public writes](../../tests/public-persistence.test.js) · [200-player fault injection](../evidence/public-0336.md) · [Market and trade recovery](../evidence/economy-0336.md)
 
 [Roster equivalence and failure checks](../../tests/roster-progress.test.js) · [Commit examples](../../tests/progress-steps.js) · [Puzzle feedback and character choices](../../tests/progress-signals.test.js) · [Two real clients](../../tests/rifts.test.js) · [Crash boundaries](../../tests/progress-crash.test.js) · [Resume attempts](../../tests/reconnect.test.js)
 

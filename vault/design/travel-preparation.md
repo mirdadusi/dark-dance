@@ -11,10 +11,24 @@ status: active
 
 ## Who owns the decision
 
-1. The [HUD](../../src/main.js) sees a relevant nearby prompt, focus, pointer entry, press or action. The [travel resolver](../../src/client/travel-preview.js) looks up a landing in the existing room, scroll, hunt and expedition data. Consecutive hints at the same coordinates share one request. A new play session resets the hint.
+1. The [HUD](../../src/main.js) sees a relevant nearby prompt, focus, mouse or pen motion, press or action. The [travel resolver](../../src/client/travel-preview.js) looks up a landing in the existing room, scroll, hunt and expedition data. Consecutive hints at the same coordinates share one request. A new play session resets the hint.
 2. The [view](../../src/render/view.js) can prepare the grotto and the [realm](../../src/render/realm.js) in parallel. This prepares artwork only. The command still goes through the ordinary simulation rules for distance, combat, unlocks, inventory and floor transitions. There is no client permission to move and no preview packet. A rejected request can leave useful cached artwork.
-3. The realm alternates between architecture, outdoor ground and forest work. While a worker is busy, other generators can run. When only a pending tile remains, yield to the event loop until reply or deadline. See the [tile ownership and fallback rules](terrain-streaming.md).
+3. The [destination scheduler](../../src/render/travel-jobs.js) alternates between architecture, outdoor ground, waterfall and forest work. While a worker is busy, other generators can run. When only a pending tile remains, yield to the event loop until reply or deadline. See the [tile ownership and fallback rules](terrain-streaming.md).
 4. On arrival, use the actual coordinates. If a teleport beats a job, the same iterator can run to completion. The first draw can still be slow on an unannounced jump. A mesh with missing triangles or a delayed command would be a worse failure. A superseding destination retires old work at a yield boundary. Leaving play closes pending previews and invalidates queued shader callbacks.
+
+## Focus and scroll
+
+The [map input adapter](../../src/client/travel-preview.js) listens for focus, movement and presses on panel buttons. Focusing a waystone can scroll the list into view. The browser may then report a pointer entering an entirely different button under the stationary cursor. In the compact layout this event replaced Veilfall with another destination nine milliseconds after focus. The original job was cancelled and the correct one restarted only on activation.
+
+Ignore pointer entry and zero-motion events. Keep explicit focus, pressure on a button and movement of a mouse or pen. A finger scrolling across other buttons cannot select a new preview by movement alone. Repeated hints for the same coordinates share one request. The [example](../../tests/crossing-steps.js) checks an intervening hover, a stationary move and touch scrolling followed by a deliberate change. The server still receives the chosen travel command through the same action path.
+
+## Scheduling a waterfall preview
+
+In 0.36.0 the landscape preview requested terrain and then waterfall geometry in sequence. When the tile generator yielded a worker wait, the cataract could not start even if the remaining CPU budget was free. The [blocked tile example](../../tests/crossing-steps.js) got zero completed waterfalls before the reply.
+
+In 0.37.0 create the waterfall iterator alongside the tile iterator for an outdoor preview. Step them independently with the building and forest iterators. Only the terrain iterator can yield a worker wait. When it alone remains, the outer scheduler can wait up to the existing deadline. All four jobs still share a two-millisecond slice, one cancellation owner and the ordinary synchronous arrival fallback. Closing the preview runs each outstanding generator's cleanup. The blocked tile example now finishes the waterfall and releases the waiting tile when cancelled. Indoor previews skip all three outdoor jobs. If another builder starts issuing asynchronous waits, extend the scheduler to track each wait independently.
+
+The order for a real arrival stays unchanged. Measurements must distinguish focus before using a map control from a server placing a mage directly in a destination with no warning. See the [candidate measurements](../evidence/stability-0370.md).
 
 ## Slices, ownership and memory
 

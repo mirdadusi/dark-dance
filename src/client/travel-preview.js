@@ -44,3 +44,16 @@ export function previewTravel(prime) {
     prime(dest)
   }
 }
+
+export function bindTravelPreview(panel, choose) {
+  // Focusing a waystone scrolls the panel. A stationary mouse can enter
+  // an unrelated button as the map slides under it. Only a moving mouse
+  // or pen can replace that focus by hovering. Touch scrolls keep the tap.
+  for (const event of ['pointermove', 'focusin', 'pointerdown']) {
+    panel.addEventListener(event, e => {
+      if (event === 'pointermove' && (e.pointerType === 'touch' || !(e.movementX || e.movementY))) return
+      const button = e.target.closest('[data-do]')
+      if (button && !button.contains(e.relatedTarget)) choose(button.dataset.do)
+    })
+  }
+}

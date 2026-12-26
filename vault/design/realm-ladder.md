@@ -38,7 +38,7 @@ On 26 December 2026 UTC, eight local sockets completed one trade in each town in
 
 ## Save contention before the timer
 
-While a gameplay checkpoint is pending, registration can be refused with the explicit reason `saving` before account creation. For direct loopback setup only, the fixture logs the refusal and retries the same registration after 250 ms, then 500 ms. The summary records the count in `registrationRetries`. Any further refusal, different error, ambiguous disconnect or failure of the extra-seat check fails setup. No retries occur during measured play. Keep failed attempts alongside repeats and report them separately. Admission behavior in the live game is unchanged.
+As of 0.37.0 [ordinary short waits](admission.md) stay on one socket. While a gameplay checkpoint is paused or the waiting limit is reached, registration can still be refused with the explicit reason `saving` before account creation. For direct loopback setup only, the fixture logs the refusal and retries the same registration after 250 ms, then 500 ms. The summary records the count in `registrationRetries`. Any further refusal, different error, ambiguous disconnect or failure of the extra-seat check fails setup. No retries occur during measured play. Keep failed attempts alongside repeats and report them separately. This fixture retry policy applies only to the loopback runner.
 
 ## What qualifies
 

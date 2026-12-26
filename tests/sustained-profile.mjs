@@ -35,6 +35,28 @@ export function watchPresses() {
 // Fixed storage for the whole run. Keep exact spikes separately from the
 // tenth-millisecond buckets, which saturate at one second.
 const round = value => Math.round(value * 10) / 10
+
+// Keep receipt as time zero for both peaks, even when the previous draw
+// predates this stop. A first submission can also occur outside rAF.
+export function peakGaps({ framePeak, drawPeak, start, tasks }) {
+  const relative = time => round(time - start)
+  const { before, after } = drawPeak
+  const end = before.callback?.end, begin = after.callback?.start
+  return {
+    framePeakMs: framePeak.map(relative),
+    drawPeak: {
+      fromMs: relative(before.at), toMs: relative(after.at),
+      tailMs: end == null ? null : round(end - before.at),
+      betweenMs: end == null || begin == null ? null : round(begin - end),
+      leadMs: begin == null ? null : round(after.at - begin),
+      links: after.links - before.links,
+      created: after.created - before.created,
+      deleted: after.deleted - before.deleted,
+      longTasks: tasks.filter(([at, ms]) => at < after.at && at + ms > before.at).length,
+    },
+  }
+}
+
 function histogram() {
   const bins = new Uint32Array(10001)
   let count = 0, total = 0, max = 0, freezes250 = 0
@@ -148,6 +170,8 @@ export async function runSustained({ page, device, socket, room, mage, peer, sec
       assert.deepEqual(errors, [])
       assert.equal(row.zone, zone, site)
       assert.ok(row.frames.length > 3 && row.draws.length > 3 && Number.isFinite(row.firstDrawMs), site + ' stalled')
+      assert.equal(row.drawPeak.gap, Math.max(...row.draws))
+      assert.equal(row.framePeak[1] - row.framePeak[0], Math.max(...row.frames))
       assert.ok(row.presses.length && casts > before, site + ' missed spell input')
       if (!adaptive) assert.deepEqual(row.buffer, desktop ? [2880, 1800] : [822, 494], site + ' quality')
       frames.add(row.frames)
@@ -159,11 +183,12 @@ export async function runSustained({ page, device, socket, room, mage, peer, sec
       peakMiB = Math.max(peakMiB, endMiB)
       console.log(JSON.stringify({ circuit, site, firstDrawMs: round(row.firstDrawMs),
         frameMax: round(Math.max(...row.frames)), drawMax: round(Math.max(...row.draws)),
+        receiptMs: round(row.start - startPage), ...peakGaps(row),
         buffer: row.buffer, liveBuffers, heapMiB: endMiB, casts: casts - before, newLinks: row.links - links,
         linksAfterReceipt: row.links - row.linksAtReceipt,
         serverMax: round(peakStep), dispatchMax: round(peakDispatch),
         pressAt: row.presses.map(p => round(p.at - startPage)),
-        longTasks: row.tasks.filter(([at]) => at >= startPage).map(([at, ms]) => [round(at - startPage), ms]) }))
+        longTasks: row.tasks.filter(([at, ms]) => at + ms > startPage).map(([at, ms]) => [round(at - startPage), ms]) }))
       links = row.links
     }
   }

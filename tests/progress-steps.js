@@ -19,6 +19,23 @@ export const progressSteps = {
     const result = commitProgress(c.room, [{ type: 'gold' }], c.run, e => c.confirmed.push(e))
     assert.equal(result, false)
   },
+  async 'an arriving mage waits during two consecutive reward writes'(c) {
+    c.arrivals = []
+    c.wait = progress.waitForAdmission(c.room).then(ok => c.arrivals.push(ok))
+    progress.advancePending(c.room, 1, () => [{ type: 'loot' }])
+    c.writes[0].resolve(true)
+    await Promise.resolve()
+    assert.equal(c.writes.length, 2)
+    assert.deepEqual(c.arrivals, [])
+    c.writes[1].resolve(true)
+    await c.wait
+  },
+  'admission opens once after both rewards are durable'(c) {
+    assert.deepEqual(c.arrivals, [true])
+    assert.equal(c.confirmed.length, 1)
+    assert.equal(c.confirmed[0].length, 2)
+    assert.ok(!progress.progressPending(c.room))
+  },
   'the next simulated step earns another reward'(c) {
     assert.equal(progress.advancePending(c.room, 1, () => [{ type: 'loot' }]), 1)
     assert.equal(progress.advancePending(c.room, 1, () => assert.fail('extra step')), 0)

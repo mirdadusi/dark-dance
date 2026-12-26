@@ -21,6 +21,8 @@ Do not grant admission, consume a return ticket, mutate social or economic state
 
 The [room loop](../../src/rooms.js) accepts the usual bounded inputs during a short wait. It can defer up to eight other messages per connected player in arrival order. At the first simulation update after 300 ms of waiting it shows a pause notice, clears pending commands and stops buffering. A paused room resumes without replaying missed actions. A short wait can accrue up to four steps. Each later update still advances at most four steps. Other parties have their own pending records. The public Vale is a single room, so a delayed Vale checkpoint can still delay everyone in the Vale.
 
+During a short wait, [public sign-in, registration and character selection](admission.md) can stay on the original socket until the whole batch commits. The same 300 ms deadline applies to that batch. The room still refuses entry if storage pauses or fails.
+
 ## Public simulation and a delayed file
 
 Keep two boundaries distinct. Simulation can advance from an immutable capture. Network publication must wait for durable progress. Advance at most four additional public steps while a write is pending, stopping at the first new durable result. Hold the events and acknowledgements. When the first succeeds, commit any new progress with a fresh ID before showing both results together. Do not advance again during that follow-up or while recovering from an error. On failure retain the whole unpublished event list and retry the current authoritative state without repeating any action. Limit catch-up to four steps. Earlier steps already simulated never run twice.

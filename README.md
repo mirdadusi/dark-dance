@@ -1,14 +1,20 @@
-# Velthrain · Finding your way
+# Velthrain · Stability and performance
 
 Velthrain is a dark fantasy action RPG for the browser, Android and iOS. Explore the Vale as a mage, learn one of six schools of magic and defend the cities when the blood moon rises. Play solo, invite a private party or meet other players in one persistent world.
 
 **[Play online](https://relax.inspaired.tech/velthrain/)** · [Download version 0.31.0](https://github.com/mirdadusi/velthrain/releases/tag/v0.31.0) · [Privacy policy](https://relax.inspaired.tech/velthrain/privacy.html) · [Controls](#controls) · [Hosting](#host-online) · [Licenses and credits](#licenses-and-credits)
 
+## Stability and performance · 0.37.0 candidate
+
+The camera keeps its distance when you approach a wall with a clear view behind you. Scrolling the map to a focused waystone keeps its travel preview ready. Inspecting different robes releases graphics buffers when the last wearer and cache let go. Short gameplay saves can finish while you sign in or choose a mage. A longer or failed save still protects the world by blocking admission.
+
+The current public limit is **200 simultaneous players**. This stage leaves graphics quality, saves, progression and native packages intact. Follow the [architecture guide](vault/guide/stability.md), [testing record](vault/evidence/stability-0370.md) and [continuous observation procedure](vault/design/day-observation.md).
+
 ## Finding your way · 0.36.0
 
 When you walk into a tree, a boulder or a building, you can still see what stopped you. Turn the camera behind it and the upper part fades so you can follow your mage. The roots, rock or wall remain visible at your feet. You can move sideways or back away.
 
-Reopen the game online and check for **0.36.0** in Settings. The public realm still admits **200 simultaneous players**. See the [camera and load checks](vault/evidence/reliability-0360.md) and [save recovery rehearsal](vault/evidence/recovery-0360.md).
+See the [camera and load checks](vault/evidence/reliability-0360.md) and [save recovery rehearsal](vault/evidence/recovery-0360.md).
 
 ## Multiplayer and world travel · 0.35.0
 

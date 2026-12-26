@@ -2,7 +2,7 @@
 // The invitation code identifies a world. A private key identifies one mage.
 import {
   advancePending, appendProgress, commitProgress, discardCommands, pauseNotice, progressPending,
-  retryProgress, SAVE_MS, writeCheckpoint,
+  retryProgress, SAVE_MS, writeCheckpoint, PROGRESS_PAUSE_MS, waitForAdmission,
 } from './server/progress-commit.js'
 import { deliveryDue, realmClock, STEP_MS } from './server/realm-clock.js'
 import { encounter, sceneZone } from './server/world-zones.js'
@@ -355,7 +355,12 @@ export function attachRooms(
     if (!realmEnabled || !peer.safeOrigin) return reject(ws, 'Join the Ashen Vale on inspaired.tech.')
     if (restoreFailed) return reject(ws, 'The shared world could not be opened. Try again later.')
     openRealm()
-    if (progressPending(realm)) return reject(ws, pauseNotice, 'saving')
+    if (progressPending(realm)) {
+      if ((data.action !== 'login' && data.action !== 'register') || !await waitForAdmission(realm))
+        return reject(ws, pauseNotice, 'saving')
+      if (stopped || ws.readyState !== WebSocket.OPEN) return
+      if (progressPending(realm)) return reject(ws, pauseNotice, 'saving')
+    }
     const accountOnly = ['delete', 'issueRecovery', 'resetPassword'].includes(data.action)
     if (!accountOnly && data.stream !== 2 && realm.members.size >= 64)
       return reject(ws, 'Refresh the game to join a busy realm.')
@@ -599,6 +604,17 @@ export function attachRooms(
         })
         return
       }
+      if (peer.choice && data?.type === 'character' && progressPending(realm)) {
+        const choice = peer.choice
+        peer.authorizing = true
+        waitForAdmission(realm).then(ok => {
+          peer.authorizing = false
+          if (stopped || ws.readyState !== WebSocket.OPEN || peer.choice !== choice) return
+          if (!ok) return reject(ws, pauseNotice, 'saving')
+          handle(data)
+        }).catch(() => reject(ws, 'Sign in again.'))
+        return
+      }
       handle(data)
     })
     function handle(data) {
@@ -718,7 +734,7 @@ export function attachRooms(
         if (room === realm) room.at = now
         const pending = room.savingProgress
         if (pending) {
-          if (!pending.paused && performance.now() - pending.started >= 300) {
+          if (!pending.paused && performance.now() - pending.started >= PROGRESS_PAUSE_MS) {
             pending.paused = true
             pending.deferred = pending.counts = null
             discardCommands(room)

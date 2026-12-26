@@ -38,6 +38,28 @@ async function account(t) {
   return { room, issue, request, reset, hash, save, open, id, connect }
 }
 
+test('A save that begins during password derivation cannot revive a revoked proof', async t => {
+  const { room, issue, request, hash } = await account(t)
+  for (const rotate of [false, true]) {
+    const attempt = request({ action: 'login', password: issue.password, characters: true })
+    // Model a write that is still in its first millisecond when the proof
+    // returns. No assumption about password hashing speed on this host.
+    const queued = Promise.withResolvers(), disk = Promise.withResolvers()
+    room.savingProgress = {
+      get started() { return performance.now() },
+      get done() { queued.resolve('waiting'); return disk.promise },
+    }
+    assert.equal(await Promise.race([queued.promise, attempt]), 'waiting')
+    if (rotate) room.accounts.get(hash).profile.verifier = '00'.repeat(32)
+    room.savingProgress = null
+    disk.resolve(true)
+    const result = await attempt
+    if (rotate) assert.match(result.error, /password/)
+    else assert.equal(result.characters, true)
+    assert.equal(Object.keys(room.world.players).length, 0)
+  }
+})
+
 test('recovery requires the original name and either the password or an unused code, even across a race', async t => {
   const { room, issue, request, reset, hash } = await account(t)
   const first = room.accounts.get(hash)

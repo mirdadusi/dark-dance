@@ -76,4 +76,14 @@ Rehearse loss of a process, disk exhaustion, interrupted upgrades and host loss 
 
 ## 0.37 · Production release candidate
 
+### 0.37.0 · Stability and performance
+
+The [first stage](evidence/stability-0370.md) covers [server and client architecture](guide/stability.md), camera clearance, portrait resource disposal, save-aware admission, cross-browser controls and the [continuous observation procedure](design/day-observation.md). Require a clean two-hour result before starting the uninterrupted 24-hour run. Keep public admission at 200. Record stalls, failed runs, thermal behavior and physical device gaps even when the average frame rate looks good.
+
+### 0.37.1 · Existing content and gameplay
+
+Refine existing character faces, armor, creature motion, combat, environmental transitions and the balance of encounters, progression, equipment and cooperative rewards. Compare the same camera routes, graphics settings, animation beats and saved builds. Preserve high detail and the device budgets established in the first stage.
+
+### 0.37.2 · Release checks
+
 Freeze a tested revision and record the actual capacity and supported devices. Verify migration from earlier saves, browser and mobile updates, accessibility, English and Czech UI, account recovery and deletion, privacy, moderation, asset notices and store readiness. Rehearse staged deployment, monitoring, restore and rollback. Require a release decision that lists known limits, open defects, tester feedback and evidence for each platform. Publish only after the relevant release authorization and checks.

@@ -76,7 +76,7 @@ import { SCROLL_CAP, scrolls } from './core/rewards.js'
 import { esc, interaction, objective, equipment, trader, book, refreshBook, atlas, dominion } from './client/expansion.js'
 import { districtAt } from './world/plan.js'
 import { LIMIT, VILLAGES, INTERIORS, ROOMS, buildingAt, interiorAt, regionAt } from './world/places.js'
-import { previewTravel } from './client/travel-preview.js'
+import { previewTravel, bindTravelPreview } from './client/travel-preview.js'
 import { hueColors } from './render/palette.js'
 import {
   createElement,
@@ -1695,12 +1695,7 @@ function guide(id) {
 }
 const stageTravel = previewTravel(dest => state.view?.prime(dest).catch(error => console.warn('Travel preview', error)))
 let lastPrompt
-for (const event of ['pointerover','focusin','pointerdown']) {
-  $('#panel').addEventListener(event, e => {
-    const button = e.target.closest('[data-do]')
-    if (button && !button.contains(e.relatedTarget)) stageTravel(button.dataset.do, self())
-  })
-}
+bindTravelPreview($('#panel'), action => stageTravel(action, self()))
 function act(action) {
   stageTravel(action, self())
   const tuning = state.panel === 'resonance' && (action === 'bell:17' || action === 'bell:18')

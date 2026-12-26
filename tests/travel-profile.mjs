@@ -120,6 +120,31 @@ function observe({ quality, sustained, adaptive }) {
   const counts = { links: 0, createdBuffers: 0, deletedBuffers: 0, liveBuffers: 0, peakLiveBuffers: 0 }
   const buffers = new WeakSet()
   let lastFrame, lastDraw, lastCovered, drawn, sample
+  let callback, previous
+  const request = window.requestAnimationFrame.bind(window)
+  if (sustained) {
+    // Measure the callback containing the first world draw. Its browser
+    // timestamp can precede actual dispatch. Keep the native request ID
+    // and reuse one wrapper per callback, including on repeated frames.
+    const wrappers = new WeakMap()
+    window.requestAnimationFrame = function (fn) {
+      if (typeof fn !== 'function') return request(fn)
+      let timed = wrappers.get(fn)
+      if (!timed) {
+        timed = function (stamp) {
+          callback = { start: performance.now() }
+          try {
+            return fn.call(this, stamp)
+          } finally {
+            callback.end = performance.now()
+            callback = undefined
+          }
+        }
+        wrappers.set(fn, timed)
+      }
+      return request(timed)
+    }
+  }
   const gl = WebGL2RenderingContext.prototype
   function watch(method, record) {
     const original = gl[method]
@@ -148,6 +173,13 @@ function observe({ quality, sustained, adaptive }) {
       if (!drawn && this.canvas.id === 'realm') {
         drawn = true
         const now = performance.now()
+        if (sustained) {
+          const current = { at: now, callback, links: counts.links,
+            created: counts.createdBuffers, deleted: counts.deletedBuffers }
+          if (sample && previous && (!sample.drawPeak || now - previous.at > sample.drawPeak.gap))
+            sample.drawPeak = { before: previous, after: current, gap: now - previous.at }
+          previous = current
+        }
         // The covered renderer intentionally skips draws. Distinguish an
         // interval across the panel boundary from two visible gameplay draws.
         const covered = !document.getElementById('veil').hidden
@@ -165,14 +197,19 @@ function observe({ quality, sustained, adaptive }) {
     }
   }
   function tick(time) {
-    if (sample) sample.frames.push(time - lastFrame)
+    if (sample) {
+      const gap = time - lastFrame
+      sample.frames.push(gap)
+      if (sustained && (!sample.framePeak || gap > sample.framePeak[1] - sample.framePeak[0]))
+        sample.framePeak = [lastFrame, time]
+    }
     lastFrame = time
     drawn = false
-    requestAnimationFrame(tick)
+    request(tick)
   }
-  requestAnimationFrame(tick)
-  // Start before the client decodes each state. The fixture sends exactly
-  // one packet per cut, with no background simulation or input responses.
+  request(tick)
+  // Start before decoding the first state of a stop. Only the sustained
+  // route continues sending states during the same measurement.
   window.WebSocket = class extends WebSocket {
     constructor(...args) {
       super(...args)

@@ -87,6 +87,53 @@ test('expanded castles and the cathedral register their facades at the actual ga
   }
 })
 
+test('the swept lens grows from the mage and sees obstructions on either side of a cell boundary', () => {
+  for (const border of [-32, 0, 16]) for (const sign of [-1, 1]) for (const swap of [true, false]) {
+    // Both ends of the ray lie in the same column. Only the lens margin
+    // overlaps the neighbouring column containing the building.
+    const point = (a, b) => swap ? [b, a] : [a, b]
+    const [x, z] = point(border + sign * 1.125, 20)
+    const check = lensClearance([add => add({ x, z, r: 1 })])
+    const probe = (side, rise = 0) => check(...point(border - sign * side, 14), ...point(0, 8), rise)
+    const extent = Math.max(.25 / .48, 5 / (8 + .48))
+    near(probe(.125), .8 + .2 * extent)
+    near(probe(.4), 1)
+    near(probe(.125, 6), 1) // above the 2.45 m cover
+    near(check(...point(border + sign * .125, 20), ...point(-sign * 6, 0), 0), 1)
+    near(check(x, z, ...point(-sign * 6, 0), 0), 0)
+  }
+})
+
+test('indexed camera sweeps match clipping every building plane across corners and cell seams', () => {
+  // Independent reference. Clip the interval against all four planes
+  // even when one edge of the widening segment is parallel to a wall.
+  function cross(box, x, z, dx, dz, rise, margin) {
+    let start = 0, end = 1
+    for (const [gap, speed] of [
+      [x - box.x - box.r, margin - dx], [box.x - x - box.r, margin + dx],
+      [z - box.z - box.r, margin - dz], [box.z - z - box.r, margin + dz],
+      [-2.45, -rise],
+    ]) {
+      if (speed > 0) start = Math.max(start, gap / speed)
+      else if (speed < 0) end = Math.min(end, gap / speed)
+      else if (gap > 0) return 1
+    }
+    return end > start ? start : 1
+  }
+  const boxes = Array.from({ length: 32 }, (_, i) =>
+    ({ x: Math.sin(2 * i) * 18, z: Math.cos(3 * i) * 17, r: 1 }))
+  const check = lensClearance([add => boxes.forEach(add)])
+  for (let i = 0; i < 1024; i++) {
+    const x = Math.sin(i) * 20, z = Math.cos(5 * i) * 20
+    const dx = i % 7 ? Math.cos(i * 3) * 7 : .16
+    const dz = i % 5 ? Math.sin(i * 4) * 7 : -.48
+    const rise = 6 * Math.sin(i * 2)
+    const first = Math.min(...boxes.map(box =>
+      .8 * cross(box, x, z, dx, dz, rise, .16) + .2 * cross(box, x, z, dx, dz, rise, .48)))
+    near(check(x, z, dx, dz, rise), first)
+  }
+})
+
 test('looking down the palace stairs keeps the landing below the mage’s boots', () => {
   const rig = cameraRig()
   const ground = (_, z) => palaceHeight(z)

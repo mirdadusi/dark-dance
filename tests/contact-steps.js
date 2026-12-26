@@ -5,6 +5,10 @@ import { actorRadius, terrainHeight, walkable } from '../src/world/land.js'
 import { instanceCover } from '../src/render/world/tree-sightlines.js'
 import { masonryKit } from '../src/render/world/masonry.js'
 import { contactRoute } from './contact-route.js'
+import { lensClearance } from '../src/render/lens-clearance.js'
+import { cameraRig } from '../src/render/camera.js'
+import { VILLAGES } from '../src/world/places.js'
+import { marketHouses } from '../src/world/plan.js'
 
 function projection(item) {
   const { x, z, s, w, h, d } = item
@@ -33,6 +37,40 @@ function projection(item) {
 }
 
 export const contactSteps = {
+  'a shoulder camera looking toward a clear stretch of Rookhaven wall'(c) {
+    const [x, z, , depth] = marketHouses[0][1]
+    c.x = VILLAGES[0].x + x
+    c.face = VILLAGES[0].z + z - depth * .5
+    c.check = lensClearance()
+  },
+  'the mage walks all the way to the wall in both screen orientations'(c) {
+    c.runs = []
+    for (const aspect of [16 / 9, 3 / 4]) for (const zoom of [.8, 1, 1.25]) {
+      const rig = cameraRig(c.check)
+      const q = zoom * (aspect < 1 ? 1.13 : 1)
+      const pose = (gap, jumped) => {
+        const z = c.face - gap - .001 // the travel solver stops within 1 mm
+        assert.ok(walkable(c.x, z))
+        const p = rig.pose(c.x, 0, z, q, aspect, 1, 0, 0, () => 0, false, 1 / 60, jumped)
+        return { range: Math.abs(p.eyeZ - z), shoulder: Math.abs(p.eyeX - c.x) }
+      }
+      rig.orbit(Math.PI, 0, true)
+      const approach = Array.from({ length: 26 }, (_, i) => pose(actorRadius + (25 - i) * .04, i === 0))
+      rig.orbit(Math.PI, 0, true)
+      const blocked = pose(actorRadius, true)
+      c.runs.push({ approach, blocked, aspect, q })
+    }
+  },
+  'the camera holds its distance and shoulder offset until turned through the wall'({ runs }) {
+    for (const { approach, blocked, aspect, q } of runs) {
+      const desired = Math.min(7.65 * q, 10.8)
+      for (const { range, shoulder } of approach) {
+        assert.ok(Math.abs(range - desired) < 1e-6, `range ${range} expected ${desired}`)
+        assert.ok(Math.abs(shoulder - desired * Math.min(.167, aspect * .118)) < 1e-6)
+      }
+      assert.ok(Math.abs(blocked.range - 4.35) < 1e-6)
+    }
+  },
   'a walking route to a Vale fir, a boulder and a Rookhaven wall'(c) {
     c.route = contactRoute()
   },

@@ -1,4 +1,4 @@
-import { pauseNotice, progressPending } from './progress-commit.js'
+import { pauseNotice, progressPending, waitForAdmission } from './progress-commit.js'
 import { mageLook } from '../core/lineage.js'
 // Public characters have a separate admission path. A party code, invite or
 // private mage file can never authenticate a citizen of the shared world.
@@ -97,6 +97,10 @@ export function admitCitizens(capacity = REALM_SIZE) {
     } finally {
       busy--
     }
+    // A different gameplay save can begin during password derivation.
+    // Wait with the original proof and recheck all mutable state below.
+    if ((create || data.action === 'login') && progressPending(room) && !await waitForAdmission(room))
+      return { error: pauseNotice, reason: 'saving' }
     if (peer.ws.readyState !== 1 || (peer.room && (!deleting || peer.hash !== previous)))
       return { error: 'Connection closed.' }
     // Authentication can finish during a pending gameplay write.

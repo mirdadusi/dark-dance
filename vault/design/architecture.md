@@ -7,6 +7,8 @@ status: active
 
 # How Velthrain runs
 
+The [0.37 system map](../guide/stability.md) links current browser, worker and service boundaries, [graphics resource ownership](../guide/client-lifetime.md), [admission and persistence](../guide/realm-architecture.md) and [continuous measurement](day-observation.md).
+
 For the reorganized source tree, start with the [0.22 walkthrough and review](../guide/architecture.md). Use the [source map](../guide/source-map.md) to find imports and test coverage. The [Dhoram design](dhoram.md) explains the fifth playable expedition and [timed ward tutorial](../guide/encounters.md) covers the common Selka and Dhoram machinery.
 
 Solo and multiplayer call one deterministic simulation. Each online room has one authoritative writer. The server owns membership, position, damage, loot and checkpoints. Browser and mobile views convert the resulting world and events into poses, particles, sound and UI.

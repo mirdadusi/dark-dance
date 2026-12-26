@@ -9,6 +9,8 @@ status: active
 
 [Start here](start.md) · [Code index](source-map.md) · [Previous architecture decisions](../design/architecture.md)
 
+For 0.37.0 start with the [architecture map and failure paths](stability.md). Follow [resource lifetimes on the client](client-lifetime.md) and [what the server owns](realm-architecture.md) from there. The repository review below preserves its original version and measurements.
+
 Imagine pressing **T** at a bell. Your fingers mean “try to ring it”. Only the process running the rules knows whether it is still your turn. The animation shows that decision. This distinction matters as soon as a second player is involved.
 
 ## Where the game starts

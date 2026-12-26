@@ -8,6 +8,8 @@ status: active
 
 # Sustained active population
 
+For continuous local observation follow [DD-080](DD-080-observation.md) and its [day procedure](../design/day-observation.md). Keep the two-hour and day reports distinct. Require all 120 scheduled sieges for the day, a single host, one population and a verified shutdown. Retain the independent encrypted requirement for admission decisions.
+
 A thousand registered accounts do not demonstrate a playable realm. Require 60 seconds with 1,000 active clients using the target encrypted path, at least 99% simulation speed, at least eight updates per player per second, a 95th percentile update gap below 200 ms, the requested sampling rate, chat, movement, casts, clean disconnect accounting and a complete save reload. Repeat the test from a separate generator before increasing public admission. During every complete ten-second interval at least 950 clients must move and at least 950 must cast successfully.
 
 For the current 200-player admission limit, first exercise the release candidate on a disposable loopback realm. Use a two-hour mixed run for local endurance evidence. Each receiver in each workload must average at least eight updates per second with p95 delivery below 200 ms. Record p99 and the longest gap. Fail any interruption of a second or longer. Check actual arrivals, movement and casts in every complete ten-second interval. A shorter replay exercises the harness. Only a separate, representative encrypted trial can justify changing public capacity.

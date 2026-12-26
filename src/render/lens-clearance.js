@@ -11,32 +11,32 @@ import { registerBuildings } from '../world/plan.js'
 import { registerHouses } from '../world/houses.js'
 
 const { abs, max, min } = Math
+const cell = x => Math.floor(x / 16)
+const outerMargin = .48
 
-// Intersect a swept lens against a building footprint. A near miss reduces
-// the offset progressively so grazing an eave doesn't snap the camera.
+// The probe starts at a point on the mage and expands to the lens width.
+// A constant margin can reach 48 cm behind the mage into the wall they're
+// facing, shortening a completely clear camera path on the street.
 function cast(box, x, z, dx, dz, rise, margin) {
-  const x0 = box.x - x
-  const z0 = box.z - z
-  const w = box.w + margin
-  const d = box.d + margin
+  const u = box.x - x
+  const v = box.z - z
   let enter = 0,
     exit = 1
-  if (abs(dx) < 1e-6) {
-    if (abs(x0) > w) return 1
-  } else {
-    const a = (x0 - w) / dx,
-      b = (x0 + w) / dx
-    enter = max(enter, min(a, b))
-    exit = min(exit, max(a, b))
+  // Solve |u - dx*t| <= w + margin*t, then intersect with the Z interval.
+  // An outside start can enter only if the leading edge reaches the wall.
+  if (abs(u) > box.w) {
+    const gap = abs(u) - box.w, speed = (u > 0 ? dx : -dx) + margin
+    if (speed <= gap) return 1
+    enter = gap / speed
   }
-  if (abs(dz) < 1e-6) {
-    if (abs(z0) > d) return 1
-  } else {
-    const a = (z0 - d) / dz,
-      b = (z0 + d) / dz
-    enter = max(enter, min(a, b))
-    exit = min(exit, max(a, b))
+  if (abs(v) > box.d) {
+    const gap = abs(v) - box.d, speed = (v > 0 ? dz : -dz) + margin
+    if (speed <= gap) return 1
+    enter = max(enter, gap / speed)
   }
+  // An exit needs the trailing edge to outrun the widening probe.
+  if (abs(dx) > margin) exit = min(exit, (box.w + (dx > 0 ? u : -u)) / (abs(dx) - margin))
+  if (abs(dz) > margin) exit = min(exit, (box.d + (dz > 0 ? v : -v)) / (abs(dz) - margin))
   if (exit <= enter || rise * enter > box.height) return 1
   return enter
 }
@@ -56,24 +56,43 @@ export function lensClearance(
     (add) => othrysObstacles.forEach(add),
   ],
 ) {
-  const objects = []
+  // The maximum 10.8 m boom and its shoulder offset span at most four
+  // cells. Register each static footprint once per touched cell, including
+  // its widest probe margin. No per-frame candidate lists or visited sets.
+  const columns = new Map()
   function add({ x, z, r, halfX = 0, halfZ = 0 }) {
     const w = halfX + r,
       d = halfZ + r
     // Luminous details, tables, narrow rails and lamp posts only use the
     // cutaway. Don't let a chain of little objects pump the zoom in and out.
     if (min(w, d) < 0.53 || max(w, d) < 0.69) return
-    objects.push({ x, z, w, d, height: min(w, d) < 1.25 ? 2.45 : max(w, d) > 4 ? 38 : 10 })
+    const box = { x, z, w, d, height: min(w, d) < 1.25 ? 2.45 : max(w, d) > 4 ? 38 : 10 }
+    for (let i = cell(x - w - outerMargin); i <= cell(x + w + outerMargin); i++) {
+      if (!columns.has(i)) columns.set(i, new Map())
+      const column = columns.get(i)
+      for (let j = cell(z - d - outerMargin); j <= cell(z + d + outerMargin); j++) {
+        if (!column.has(j)) column.set(j, [])
+        column.get(j).push(box)
+      }
+    }
   }
   register.forEach((fn) => fn(add))
   return (x, z, dx, dz, rise) => {
     let fraction = 1
-    for (const box of objects) {
-      if (abs(box.x - x) > box.w + abs(dx) + 1 || abs(box.z - z) > box.d + abs(dz) + 1) continue
-      const outer = cast(box, x, z, dx, dz, rise, 0.48)
-      if (outer === 1) continue
-      const inner = cast(box, x, z, dx, dz, rise, 0.16)
-      fraction = min(fraction, inner * 0.8 + outer * 0.2)
+    const endX = cell(max(x, x + dx)), endZ = cell(max(z, z + dz))
+    for (let i = cell(min(x, x + dx)); i <= endX; i++) {
+      const column = columns.get(i)
+      if (!column) continue
+      for (let j = cell(min(z, z + dz)); j <= endZ; j++) {
+        const boxes = column.get(j)
+        if (!boxes) continue
+        for (const box of boxes) {
+          const outer = cast(box, x, z, dx, dz, rise, outerMargin)
+          if (outer === 1) continue
+          const inner = cast(box, x, z, dx, dz, rise, 0.16)
+          fraction = min(fraction, inner * 0.8 + outer * 0.2)
+        }
+      }
     }
     return fraction
   }

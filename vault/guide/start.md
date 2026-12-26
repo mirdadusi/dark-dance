@@ -7,6 +7,8 @@ status: active
 
 # Velthrain · Your first 3D game
 
+**New to the codebase?** Find your symptom in the [architecture guide](stability.md#find-the-owner-of-a-change). Trace an outfit through [the graphics cache](client-lifetime.md) or a potion through [the room and its save](realm-architecture.md). Each path includes a practical test.
+
 You can start with ordinary JavaScript. Imagine a small tabletop with a paper map, a clock and a list of pieces. In Velthrain, the map is numeric, the clock advances in steps, and each piece has an entry in memory. The game decides where the pieces may go before drawing them. You can learn that half of the game with no graphics hardware at all.
 
 **A small first project.** [Turn the meridian needle](lethra.md) in a temporary world. Follow the button through the simulation and save file to the compass on the screen and the brass marker in Halion.

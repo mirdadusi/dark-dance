@@ -127,6 +127,21 @@ export const dhoramSteps = {
   'the production modules in the source tree'(c) {
     c.graph = inventory()
   },
+  'the browser and server entry points are followed'(c) {
+    c.paths = ['src/main.js', 'server.js'].map(root => reachable(c.graph, root))
+  },
+  'the architecture inventory matches and neither path imports load tests or operator commands'({ paths, graph }) {
+    const audit = runtimeAudit(graph)
+    const guide = readFileSync(new URL('../vault/guide/stability.md', import.meta.url), 'utf8')
+    const counts = guide.match(/found (\d+) source entries.*?browser reaches (\d+) and the host reaches (\d+), including (\d+) shared.*?simulation reaches (\d+)/)
+    assert.deepEqual(counts?.slice(1).map(Number),
+      [audit.total, audit.browser, audit.host, audit.shared, audit.simulation], 'Update the architecture inventory')
+    for (const path of paths) {
+      for (const file of path) assert.doesNotMatch(file, /^(tests|tools)\//)
+      for (const cmd of ['moderate', 'diagnostic-review', 'realm-backup', 'realm-dashboard'])
+        assert.ok(!path.has('src/server/' + cmd + '.js'), cmd)
+    }
+  },
   'the developer opens the generated source map'(c) {
     c.map = readFileSync(new URL('../vault/guide/source-map.md', import.meta.url), 'utf8')
   },

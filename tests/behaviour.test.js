@@ -1,3 +1,5 @@
+import { inspectionSteps } from './inspection-steps.js'
+import { observationSteps } from './observation-steps.js'
 import { restoreSteps } from './restore-steps.js'
 import { contactSteps } from './contact-steps.js'
 import { gatewaySteps } from './gateway-steps.js'
@@ -61,6 +63,8 @@ function receive(peer, encode) {
 }
 
 const steps = {
+  ...inspectionSteps,
+  ...observationSteps,
   ...restoreSteps,
   ...contactSteps,
   ...gatewaySteps,

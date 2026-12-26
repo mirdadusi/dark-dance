@@ -44,3 +44,21 @@ Each line is one JSON record. Keep captures under `test-results/` and publish on
 * `pressToSendMs` runs from the browser's pointer handler to the outgoing cast command. The per-site `dispatchMax` includes Playwright waiting for a button and completing a tap or click. `pressAt` and browser long tasks use milliseconds relative to the stop's start. A long task gives a start offset and duration. Compare these with the slowest simulation and packet construction time (`serverMax`) before blaming input.
 * `newLinks` counts newly linked programs since the previous stop. The switched run first reports the menu change and 500 ms after closing it as a separate transition. Use that result as the starting count for the first stop. `linksAfterReceipt` counts links from the first incoming state until the end of a stop, including speculative work. `liveBuffers` counts created WebGL buffers less explicit deletions. Compare corresponding stops on later circuits after the first visit has filled caches.
 * Heap figures are Chromium's reported used JavaScript heap, sampled at the beginning and after each stop without forced collection. They exclude driver storage. A rising peak alone cannot establish a leak. Inspect repeated low points, buffer counts, interval tails and the [tile and room lifetimes](travel-preparation.md) together.
+
+## Locate the longest gap
+
+Each destination reports two independent peaks. `framePeakMs` holds the browser's two animation timestamps spanning `frameMax`. `drawPeak.fromMs` and `drawPeak.toMs` mark the first world draw submissions spanning `drawMax`. The two peaks can fall on different frames. Browser animation timestamps can also precede callback execution. The harness checks each interval against the maximum in its own set of samples.
+
+Both peaks use the first incoming state after the stop begins as time zero, before decoding. A negative endpoint means that the interval began or ended before receipt. A gap crossing zero can include the preceding location. To place a spell press or a long task on this timeline, subtract `receiptMs` from its start offset. Compare the result with `firstDrawMs` to distinguish arrival from a later hitch.
+
+For sustained runs only, the [browser probe](../../tests/travel-profile.mjs) measures actual entry to and return from animation callbacks. The [summary](../../tests/sustained-profile.mjs) divides the longest draw interval into three elapsed times.
+
+| Field in `drawPeak` | Boundaries | What to inspect |
+| --- | --- | --- |
+| `tailMs` | Earlier submission to return from its callback | The rest of that render pass and any synchronous waits inside it |
+| `betweenMs` | Earlier callback return to entry into the next callback containing a measured draw | Other tasks, frames with no draw, browser scheduling and possible waits |
+| `leadMs` | Later callback entry to its first submission | Updates and preparation before drawing |
+
+These add up to `drawMax` within rounding. A draw outside a measured callback leaves affected segments `null`. For example, a 260 ms gap with a 7 ms tail, 238 ms between callbacks and a 15 ms lead warrants inspecting the browser timeline between callbacks. That interval alone cannot establish idle time or a GPU stall.
+
+`drawPeak.links`, `created` and `deleted` count program links, buffer creations and explicit buffer deletions between the two submissions. `drawPeak.longTasks` counts overlapping long tasks reported by the browser at readout. Reports can arrive late and short tasks can accumulate. Use these counts to narrow a replay, then trace the recurring interval before changing the renderer. The probe retains only the winning endpoints and the preceding draw alongside the existing interval samples. It never waits for GPU completion.

@@ -1,3 +1,4 @@
+import { destinationWork } from './travel-jobs.js'
 import * as T from 'three'
 import { mergeGeometries, mergeVertices } from 'three/addons/utils/BufferGeometryUtils.js'
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js'
@@ -297,10 +298,8 @@ function* landscape(scene, sky, warm, settings, camera) {
     yield* movePatch.prepare(x, z)
     yield* falls.prepare(x, z)
   }
-  update.prime = function* (x, z) {
-    yield* movePatch.prime(x, z)
-    yield* falls.prepare(x, z)
-  }
+  update.prime = movePatch.prime
+  update.primeFalls = falls.prepare
   return update
 }
 
@@ -764,33 +763,6 @@ function* realmSteps(scene, camera, sky, warm, settings) {
   // Map hover, touch and the travel command all share the same job. Changing
   // destinations cancels old work between slices, never halfway through a mesh.
   let preview, ready
-  function* prime(request) {
-    const { x, z } = request
-    const tasks = [buildings.prime(x, z)]
-    if (interiorAt(x) === -1) tasks.push(land.prime(x, z), forest.prime(x, z))
-    let waiting
-    try {
-      while (preview === request && tasks.length) {
-        const job = tasks.shift()
-        // While the ground worker runs, spend the slice on buildings and
-        // trees. Park the whole preview only when terrain is the last task.
-        if (job === waiting?.job && waiting.pending()) {
-          tasks.push(job)
-          if (tasks.length === 1) {
-            yield waiting
-            waiting = undefined
-          }
-          continue
-        }
-        const step = job.next()
-        if (!step.done) tasks.push(job)
-        if (step.value?.wait) waiting = { job, ...step.value }
-        yield
-      }
-    } finally {
-      for (const task of tasks) task.return()
-    }
-  }
   update.cover = buildings.cover
   update.lightingSamples = land.lightingSamples
   update.cancelPreview = () => {
@@ -803,7 +775,7 @@ function* realmSteps(scene, camera, sky, warm, settings) {
     if (!Number.isFinite(x) || !Number.isFinite(z)) return Promise.resolve()
     if (preview?.x === x && preview.z === z) return preview.promise
     const request = (preview = { x, z })
-    request.work = prime(request)
+    request.work = destinationWork(request, interiorAt(x) === -1, buildings, land, forest, () => preview === request)
     request.promise = runSlices(request.work, 2).finally(() => {
       if (preview === request) preview = null
     })

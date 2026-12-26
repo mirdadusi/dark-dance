@@ -1,11 +1,11 @@
 // Local-only end-to-end capacity check. The host and simulated clients are
 // separate processes. Exercise real admission, WebSockets and atomic saves.
 import assert from 'node:assert/strict'
-import { once } from 'node:events'
+import { EventEmitter, once } from 'node:events'
 import { fork } from 'node:child_process'
-import { mkdtempSync, rmSync, statfsSync } from 'node:fs'
+import { mkdtempSync, readdirSync, rmSync, statfsSync, statSync } from 'node:fs'
 import { tmpdir } from 'node:os'
-import { join } from 'node:path'
+import { dirname, join } from 'node:path'
 import { randomUUID, X509Certificate } from 'node:crypto'
 import { createServer } from 'node:http'
 import { setTimeout as pause } from 'node:timers/promises'
@@ -16,6 +16,7 @@ import {
   approach, deliveryMeter, healthRollup, independentTransport, recordPosition, workload, workloadIssues,
 } from '../tools/realm-endurance.mjs'
 import { controlChannel } from '../src/net/control-channel.js'
+import { observe as startObservation, processSample, freeSpace } from '../tools/realm-observation.mjs'
 import { attachRooms } from '../src/rooms.js'
 import { decodeEffects } from '../src/net/packed.js'
 import { readState } from '../src/net/stream.js'
@@ -56,7 +57,9 @@ async function serve(dataDir, tls) {
   const lag = ops && monitorEventLoopDelay({ resolution: 20 })
   lag?.enable()
   let reference = process.cpuUsage(), previousCPU = reference
-  const health = healthRollup()
+  const watching = process.argv.includes('--watch')
+  const health = healthRollup(process.argv.includes('--day') ? 144 : 12)
+  let ms = 0, steps = 0
   let monitor
   function observe() {
     const sample = ops.sample(http.realmStatus())
@@ -73,7 +76,23 @@ async function serve(dataDir, tls) {
       sample.freeMiB = null
     }
     const { critical, warnings } = readiness(sample)
-    health.add(sample, critical, warnings, process.memoryUsage())
+    const memory = process.memoryUsage()
+    // A final sample may fall in the same millisecond as the timer.
+    if (watching && !sample.elapsedMs && !sample.steps && !sample.attempts) return
+    health.add(sample, critical, warnings, memory)
+    if (watching) {
+      ms += sample.elapsedMs
+      steps += sample.steps
+      const { online, freeMiB, skipped, disconnects, reconnects, failures, peakBytes, progress, background, barrier } = sample
+      const worldBytes = readdirSync(dataDir).filter(name => name.endsWith('.dd-world.json'))
+        .reduce((sum, name) => sum + statSync(join(dataDir, name)).size, 0)
+      process.send({ pulse: {
+        ms, steps, host: process.pid, online, freeMiB, skipped, disconnects, reconnects, failures, critical, warnings,
+        server: processSample(sample.cpuPct, memory), queue: peakBytes, worldBytes,
+        writes: progress.count + background.count + barrier.count,
+        saveMs: Math.max(progress.max, background.max, barrier.max),
+      } })
+    }
   }
   process.on('message', async (operation) => {
     if (operation === 'prepareBossRooms' && !tls && ops && !monitor) {
@@ -167,7 +186,14 @@ async function run(count, seconds, hz) {
   // Preserve the traditional log in short capacity runs. Soak stdout
   // contains only the measurement and restore JSON rows.
   const progress = soak ? console.error : console.log
-  assert.ok(Number.isInteger(seconds) && seconds >= 10 && seconds <= (soak ? 7200 : 600))
+  const watches = process.argv.slice(5).filter(arg => arg.startsWith('--observe'))
+  const file = watches[0]?.match(/^--observe=(.+)$/)?.[1]
+  if (watches.length) {
+    assert.ok(watches.length === 1 && file && mixed && soak && !tls && count === 200 && capacity === count,
+      'Observation requires 200 local players and seats with --play --soak --mixed --observe=NEW_FILE')
+    assert.ok(Math.min(freeSpace(dirname(file)), freeSpace(tmpdir())) >= 2144, 'Insufficient disk reserve')
+  }
+  assert.ok(Number.isInteger(seconds) && seconds >= 10 && (seconds <= (soak ? 7200 : 600) || (file && seconds === 86400)))
   if (independent)
     assert.ok(count === capacity && seconds >= 60 && seconds <= 600,
       'Use one independent run at the fixture seat limit for 60–600 seconds')
@@ -199,6 +225,8 @@ async function run(count, seconds, hz) {
     : fork(new URL(import.meta.url), [
         '--server', dataDir, tls ? '--tls' : '--direct', ...(soak ? ['--soak'] : []),
         ...(trace ? ['--trace-simulation'] : []),
+        ...(file ? ['--watch'] : []),
+        ...(seconds === 86400 ? ['--day'] : []),
       ])
   const exits = once(child, 'exit')
   const clients = []
@@ -209,7 +237,7 @@ async function run(count, seconds, hz) {
     live = false,
     totalBytes = 0,
     unexpected = 0
-  let delivery, phases
+  let delivery, phases, observation, lastPulse
   const stop = new AbortController()
   child.on('exit', () => {
     if (!closing) stop.abort(Error('Isolated server stopped unexpectedly'))
@@ -224,6 +252,16 @@ async function run(count, seconds, hz) {
       once(child, 'message', { signal: stop.signal }), exits.then(() => [{}]),
     ])
     if (!host) throw Error('Local test server exited before listening.')
+    // A heartbeat can arrive while a control reply is in flight.
+    const replies = new EventEmitter()
+    child.on('message', data => {
+      if (!data?.pulse) return replies.emit('reply', data)
+      try {
+        observation.pulse(data.pulse)
+        lastPulse = performance.now()
+      }
+      catch (error) { stop.abort(error) }
+    })
     if (independent) {
       // The remote fixture issues a new certificate at startup. A small
       // clock difference can put its start in the generator's future.
@@ -275,6 +313,13 @@ async function run(count, seconds, hz) {
               totalBytes += buffer.length
               const now = performance.now()
               const ms = now - windowStart
+              if (observation) {
+                if (ms >= seconds * 1000 || stop.signal.aborted) return
+                try {
+                  observation.advance(ms, clients[0].time, windows)
+                  observation.receive(c.index, ms, c.lastFrame ?? 0)
+                } catch (error) { stop.abort(error); return }
+              }
               delivery.receive(c.index, ms)
               if (mixed && ms < seconds * 1000)
                 phases[workload(mode, ms)].receive(c.index, ms, c.lastFrame ?? 0)
@@ -354,7 +399,10 @@ async function run(count, seconds, hz) {
         assert.equal(result.capacity, capacity)
         clients.push(c)
         ws.on('close', () => {
-          if (!closing) unexpected++
+          if (!closing) {
+            unexpected++
+            if (file) stop.abort(Error('Client disconnected during observation'))
+          }
         })
       }
     }
@@ -375,7 +423,7 @@ async function run(count, seconds, hz) {
     const command = async (op) => {
       const signal = AbortSignal.any([stop.signal, AbortSignal.timeout(30000)])
       signal.throwIfAborted()
-      const pending = once(child, 'message', { signal })
+      const pending = once(replies, 'reply', { signal })
       child.send(op)
       return (await pending)[0]
     }
@@ -434,11 +482,19 @@ async function run(count, seconds, hz) {
           disengaged: 0, castRequests: 0, travelRequests: 0,
         } : { moved: 0, cast: 0 })
       windowStart = start
+      if (file) {
+        observation = startObservation(file, runId, seconds, child.pid, worldStart)
+        lastPulse = start
+      }
       live = true
       let frame = 0, packets = 0, nextProgress = 60
       playing = setInterval(() => {
         const now = performance.now()
         const ms = now - start
+        if (observation && now - lastPulse >= 6000) {
+          stop.abort(Error('No server heartbeat for six seconds'))
+          return
+        }
         if (soak && Math.abs(Date.now() - wallStart - ms) >= 1000) {
           stop.abort(Error('Wall and monotonic clocks diverged by at least one second'))
           return
@@ -493,6 +549,7 @@ async function run(count, seconds, hz) {
       clearInterval(playing)
       live = false
       const elapsed = (performance.now() - start) / 1000
+      observation?.advance(seconds * 1000, clients[0].time, windows)
       if (mixed) progress('Received own casts', windows.reduce((n, w) => n + w.castsObserved, 0),
         'jump requests', windows.reduce((n, w) => n + (w.jumpRequests ?? 0), 0))
       const ratio = (clients[0].time - worldStart) / elapsed
@@ -504,6 +561,7 @@ async function run(count, seconds, hz) {
       const moved = clients.filter((c) => c.moved).length
       const spent = process.cpuUsage(cpu)
       const report = await command('sample')
+      stop.signal.throwIfAborted()
       const result = {
         packed,
         transport: independent ? independentTransport : tls ? 'loopback WSS + Caddy' : 'direct WS',
@@ -552,7 +610,7 @@ async function run(count, seconds, hz) {
             crowd: phases.crowd.finish(seconds * 500, false),
           } : {}),
         })
-        result.issues = workloadIssues(result, independent)
+        result.issues = workloadIssues(result, independent, !!observation)
         if (scene) {
           result.scenario = scene.result()
           if (!scenarioPassed(kind, result.scenario, seconds)) result.issues.push('scenario')
@@ -593,7 +651,9 @@ async function run(count, seconds, hz) {
     if (play && process.argv.includes('--compare')) await measure(count, seconds, hz, false)
     closing = true
     const { loadedIds, ...report } = await command('save')
-    const [exitCode] = await exits
+    const [exitCode] = await Promise.race([exits, pause(30000, undefined, { ref: false }).then(() => {
+      throw Error('Timed out waiting for fixture shutdown')
+    })])
     stop.signal.throwIfAborted()
     if (soak) assert.equal(exitCode, 0, 'Isolated server did not exit cleanly')
     const restored = independent ? loadedIds : Array.from(partyStore(dataDir).realm().accounts.values(), e => e.hero.id)
@@ -620,10 +680,13 @@ async function run(count, seconds, hz) {
     process.off('SIGINT', cancel)
     process.off('SIGTERM', cancel)
     process.off('SIGHUP', cancel)
-    if (child.connected) child.disconnect()
-    await exits
     for (const c of clients) c.ws.terminate()
+    if (child.connected) child.disconnect()
+    // Escalate only for this process's disposable loopback fixture.
+    const timeout = setTimeout(() => child.kill('SIGKILL'), 10000).unref()
+    try { await exits } finally { clearTimeout(timeout) }
     rmSync(dataDir, { recursive: true, force: true })
+    observation?.close()
   }
 }
 if (process.argv[2] === '--server') await serve(process.argv[3], process.argv[4] === '--tls')

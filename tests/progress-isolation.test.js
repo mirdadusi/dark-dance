@@ -11,11 +11,12 @@ import { test } from 'node:test'
 import { WebSocket } from 'ws'
 import { attachRooms } from '../src/rooms.js'
 import { admitCitizens, indexCitizens } from '../src/server/citizens.js'
+import { commitProgress, PROGRESS_PAUSE_MS, waitForAdmission } from '../src/server/progress-commit.js'
 import { enterParty, partyStore } from '../src/server/party-store.js'
 
 // Hold one real file during its flush. No sleeps, patched game clock or
 // network delay. Other files use the normal path, including shutdown saves.
-async function fixture(t, publicRealm = false) {
+async function fixture(t, publicRealm = false, rosters = false) {
   const dir = mkdtempSync(join(tmpdir(), 'velthrain-isolation-'))
   const store = partyStore(dir)
   const server = createServer()
@@ -59,9 +60,13 @@ async function fixture(t, publicRealm = false) {
     const { id, hash } = await admitCitizens()(room, { ip: '192.0.2.1', ws: { readyState: 1 } },
       { ...account, action: 'register' }, () => true)
     Object.assign(room.world.players[id], { hp: 10, potions: 3 })
+    const alternate = { name: 'Runa', password: randomUUID(), conduct: true }
+    if (rosters)
+      await admitCitizens()(room, { ip: '192.0.2.2', ws: { readyState: 1 } },
+        { ...alternate, action: 'register' }, () => true)
     store.save(room)
     return {
-      code: room.code, id, account,
+      code: room.code, id, account, alternate,
       read: () => store.realm().accounts.get(hash).hero,
     }
   }
@@ -128,12 +133,23 @@ async function fixture(t, publicRealm = false) {
 
   const owner = await connect(first)
   const witness = publicRealm ? undefined : await connect(first, first.observer)
+  const choices = []
+  if (rosters) {
+    for (let i = 0; i < 2; i++) {
+      const ws = new WebSocket('ws://' + host + '/party', { origin: 'http://' + host, perMessageDeflate: false })
+      sockets.push(ws)
+      await once(ws, 'open')
+      ws.send(JSON.stringify({ type: 'account', ...first.alternate, action: 'login', characters: true, stream: 2 }))
+      assert.equal(JSON.parse((await once(ws, 'message'))[0]).type, 'characters')
+      choices.push(ws)
+    }
+  }
   owner.action('potion')
   assert.equal(await Promise.race([flushing.promise, owner.changed]), 'pending',
     'The game must hold the potion until the asynchronous flush succeeds')
   assert.equal(first.read().potions, 3)
   assert.ok(attempts[0].id)
-  return { first, second, owner, witness, connect, stop, attempts, release: release.resolve }
+  return { first, second, owner, witness, connect, stop, attempts, host, choices, release: release.resolve }
 }
 
 function unpublished(...players) {
@@ -209,6 +225,100 @@ test('Shutdown protects an unfinished reward from a late write after restart', {
   release(true)
   assert.equal(await attempts[0].promise, false)
   assert.equal(first.read().potions, 1)
+})
+
+test('Registration on one socket survives a short public save without a second request', { timeout: 10000 }, async t => {
+  const { host, first, owner, release } = await fixture(t, true)
+  const ws = new WebSocket('ws://' + host + '/party', { origin: 'http://' + host, perMessageDeflate: false })
+  t.after(() => ws.terminate())
+  await once(ws, 'open')
+  const reply = once(ws, 'message').then(([raw]) => JSON.parse(raw))
+  ws.send(JSON.stringify({
+    type: 'account', action: 'register', name: 'Lark', password: randomUUID(), conduct: true, stream: 2,
+  }))
+  // The pong is ordered after the account request on this same connection.
+  const received = once(ws, 'pong').then(() => 'waiting')
+  ws.ping()
+  assert.equal(await Promise.race([received, reply]), 'waiting')
+  assert.equal(first.read().potions, 3)
+  release(true)
+  const welcome = await reply
+  assert.equal(welcome.type, 'welcome')
+  assert.equal(welcome.accountName, 'Lark')
+  await owner.changed
+  assert.equal(first.read().potions, 2)
+  assert.equal(owner.frames.reduce((total, f) => total + f.uses, 0), 1)
+})
+
+test('A closed roster cannot take a waiting character away from its replacement', { timeout: 10000 }, async t => {
+  const { choices, release } = await fixture(t, true, true)
+  const [closed, current] = choices
+  for (const ws of choices) {
+    const seen = Promise.race([once(ws, 'pong').then(() => true), once(ws, 'message').then(() => false)])
+    ws.send(JSON.stringify({ type: 'character', action: 'enter', slot: 0 }))
+    ws.ping()
+    assert.equal(await seen, true)
+  }
+  closed.close()
+  await once(closed, 'close')
+  const reply = once(current, 'message')
+  release(true)
+  const welcome = JSON.parse((await reply)[0])
+  assert.equal(welcome.type, 'welcome')
+  assert.equal(welcome.accountName, 'Runa')
+})
+
+test('A slow public write refuses the original registration and never replays it on success', { timeout: 10000 }, async t => {
+  const { host, owner, release } = await fixture(t, true)
+  const name = 'Rook'
+  const password = randomUUID()
+  const send = async () => {
+    const ws = new WebSocket('ws://' + host + '/party', { origin: 'http://' + host, perMessageDeflate: false })
+    t.after(() => ws.terminate())
+    await once(ws, 'open')
+    ws.send(JSON.stringify({ type: 'account', action: 'register', name, password, conduct: true, stream: 2 }))
+    return JSON.parse((await once(ws, 'message'))[0])
+  }
+  assert.equal((await send()).reason, 'saving')
+  await owner.paused
+  assert.equal((await send()).reason, 'saving')
+  release(true)
+  await owner.changed
+  assert.equal((await send()).accountName, name)
+})
+
+test('An admission can wait for one batch only and does not outlive its storage deadline', async () => {
+  const room = { members: new Set() }
+  const begin = () => {
+    const gate = Promise.withResolvers()
+    commitProgress(room, [{ type: 'gold' }], () => gate.promise, () => {})
+    return gate
+  }
+  const gate = begin()
+  const waits = Array.from({ length: 8 }, () => waitForAdmission(room))
+  assert.equal(await waitForAdmission(room), false)
+  gate.resolve(true)
+  assert.ok((await Promise.all(waits)).every(Boolean))
+
+  const old = begin()
+  const stale = waitForAdmission(room)
+  room.savingProgress = null // shutdown superseded the old write
+  old.resolve(true)
+  assert.equal(await stale, false)
+
+  const slow = begin()
+  const onTime = waitForAdmission(room)
+  room.savingProgress.started -= PROGRESS_PAUSE_MS
+  assert.equal(await waitForAdmission(room), false)
+  room.savingProgress.paused = true
+  slow.resolve(true)
+  assert.equal(await onTime, false)
+
+  const failed = begin()
+  const blocked = waitForAdmission(room)
+  failed.reject(Error('write failed'))
+  assert.equal(await blocked, false)
+  assert.equal(await waitForAdmission(room), false)
 })
 
 test('A public return ticket survives a pending save and rotates once on recovery', { timeout: 10000 }, async t => {

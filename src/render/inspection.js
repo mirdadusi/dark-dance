@@ -13,6 +13,15 @@ export function inspectionGeometry(geometry, framing) {
   detail.setIndex(geometry.index)
   for (const [name, attribute] of Object.entries(geometry.attributes)) detail.setAttribute(name, attribute)
   detail.setDrawRange(0, count)
+  // The mirror can be the only renderer to upload these attributes. Its
+  // VAO belongs to the cropped geometry and survives a WeakMap eviction.
+  // Wait for the owner's disposal so another wearer can keep using them.
+  function retire() {
+    geometry.removeEventListener('dispose', retire)
+    views.delete(geometry)
+    detail.dispose()
+  }
+  geometry.addEventListener('dispose', retire)
   views.set(geometry, detail)
   return detail
 }

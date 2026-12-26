@@ -65,6 +65,29 @@ export function progressPending(room) {
   return !!(room.savingProgress || room.blockedProgress)
 }
 
+// Only an ordinary short gameplay write may delay a new public login.
+// Eight arrivals per batch bound the number of listeners even if the
+// underlying disk promise never settles. Never follow a replacement batch.
+export const PROGRESS_PAUSE_MS = 300
+export async function waitForAdmission(room) {
+  const pending = room.savingProgress
+  if (!pending || room.blockedProgress || pending.paused) return false
+  const deadline = pending.started + PROGRESS_PAUSE_MS
+  const left = deadline - performance.now()
+  if (!(left > 0) || pending.arrivals >= 8) return false
+  pending.arrivals = (pending.arrivals ?? 0) + 1
+  let timer
+  try {
+    const timeout = new Promise(resolve => {
+      timer = setTimeout(resolve, Math.ceil(left), false)
+    })
+    const published = await Promise.race([pending.done, timeout])
+    return published === true && !pending.paused && performance.now() < deadline && !progressPending(room)
+  } finally {
+    clearTimeout(timer)
+  }
+}
+
 export function discardCommands(room) {
   for (const peer of room.members) {
     peer.input = {}
@@ -91,6 +114,7 @@ function attempt(room, events, checkpoint, settled) {
       room.blockedProgress = ok ? null : events
       if (!ok) discardCommands(room)
       settled(ok ? events : null, error, pending)
+      return ok
     }
     pending.done = Promise.resolve(result).then(published => {
       if (room.savingProgress !== pending || published !== true || !pending.followUp) return published
