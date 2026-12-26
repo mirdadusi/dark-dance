@@ -62,7 +62,7 @@ Proposed sustained objectives are 30 fps on Redmi Pad SE, 45–60 on modern Andr
 
 ## 0.35 · Networking and world partitioning
 
-[0.35.0](evidence/networking-0350.md) keeps one simulation per world. [DD-077](requirements/DD-077-zones.md) covers doorway transfers, invitation worlds and recovery. The [delivery gateway](design/delivery-gateway.md) handles slow readers. The [replay](design/network-profile.md) compares five workloads. Keep the 200-player admission limit through the next capacity checks.
+[0.35.0 is live](evidence/networking-0350.md#live-rollout) with one simulation per world. [DD-077](requirements/DD-077-zones.md) covers doorway transfers, invitation worlds and recovery. The [delivery gateway](design/delivery-gateway.md) handles slow readers. The [replay](design/network-profile.md) compares five workloads. The [four short local runs](evidence/networking-0350.md#200-connected-clients-on-loopback) passed at 200. Investigate the 893.2 ms peak at Alderwick alongside the 271.8 ms repeat. Keep the 200-player admission limit through the next capacity checks.
 
 Profile shared encoding, spatial interest, bandwidth priorities and slow receivers against [the delivery contract](requirements/DD-008-delivery.md). Separate gateway, realm ownership, world zones, cooperative dungeon instances and sieges behind testable interfaces. Split processes only where measurements justify it. Exercise cross-zone travel, party transfer, lost handoff, reconnect and a slow consumer. Require one authoritative owner per mage, no duplicated rewards, correct visibility, compatible clients and bounded queues.
 
