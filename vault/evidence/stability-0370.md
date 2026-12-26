@@ -58,3 +58,9 @@ The [continuous procedure](../design/day-observation.md) requires its own rehear
 ## Candidate verification
 
 After the map fix, all 1,299 repository tests passed with no skips. The separate Vaultbench behavior run passed 226 examples, which are also covered by the repository suite. Both browser lists above passed again. The production web build, localization, generated source map and Vaultbench consistency checks passed. The [module audit](../guide/stability.md) found 464 source files, including 429 reachable from the browser and 126 from the host, with 95 in both. The remaining four belong to operator commands. It reported no cycles or unreachable modules.
+
+## Supervised rehearsal
+
+[Candidate b03192f](https://github.com/mirdadusi/velthrain/commit/b03192f47ae21cafe45026a4b9739a9db729b845) began measured play at 10:26:37 UTC on 26 December. The 120-second rehearsal passed. All 200 sockets stayed connected, seat 201 was refused, the group encountered the Alderwick siege and the final save restored all 200 heroes and progress records. The monitor recorded 24 samples, 239,200 deliveries, 197 successful saves, zero critical alerts and no registration retries. Clock speed was 99.7%. The worst receiver p95 was 106.1 ms, p99 was 112.7 ms and the longest gap was **433.7 ms**.
+
+Two samples near the first minute carried warnings for clock speed, late ticks and event loop delay. The slowest measured server update took 126.8 ms, of which 123.6 ms was broadcast. The slowest progress save spent 366.9 ms flushing in the writer. These are separate observations. The trace cannot attribute the full delivery gap to either operation. Check both again in longer runs. The supervisor advanced to the two-hour stage at 10:28:37 UTC. Only a separate verified report for each duration can qualify the longer stages.
