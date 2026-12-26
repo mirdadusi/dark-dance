@@ -2,7 +2,7 @@
 
 Android, iPhone and iPad build **3200** retain the application identifier `tech.inspaired.velthrain` from build 3100. Update in place through the same distribution channel to preserve local saves and preferences. Removing the app can erase solo progress. The app’s settings show the downloaded game version and the installed native client version separately.
 
-The hosted game can update independently. To load **0.34.6**, close the game and reopen it online. Check the downloaded version in Settings. Keep the existing installation and local data. Try [switching apps and travelling](../vault/evidence/exploration-0346.md) on your usual graphics preset. If a browser zoom or changing tabs interrupts movement, lift your fingers and press the stick again. **Menu → Restore camera and controls** restores the view without signing out. The native version can stay at 0.32.0.
+The hosted game can update independently. To load **0.35.0**, close the game and reopen it online. Check the downloaded version in Settings. Keep the existing installation and local data. Try [switching apps and travelling](../vault/evidence/exploration-0346.md) on your usual graphics preset. If a browser zoom or changing tabs interrupts movement, lift your fingers and press the stick again. **Menu → Restore camera and controls** restores the view without signing out. The native version can stay at 0.32.0.
 
 For a tablet check, open **Settings → Game diagnostics → Local performance test**, start measuring and return to the world. Follow the [one-minute route](../vault/guide/frame-time.md#measure-one-minute-on-a-tablet). The [city and combat results](../vault/evidence/visibility-0341.md) were measured on a Mac. A physical Redmi Pad SE check is still pending.
 

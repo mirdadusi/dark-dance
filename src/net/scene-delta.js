@@ -48,6 +48,20 @@ const join = (a, b) => (a && b ? a + ',' + b : a || b)
 const empty = { players: '', foes: '', shots: '', gone: '' }
 const none = new Set()
 
+function rowFields(visible, own) {
+  return (
+    ',"gone":[' +
+    join(visible.gone, own.gone) +
+    '],"players":[' +
+    join(visible.players, own.players) +
+    '],"enemies":[' +
+    visible.foes +
+    '],"bolts":[' +
+    join(visible.shots, own.shots) +
+    ']}}'
+  )
+}
+
 // The public cache excludes private inventories, drops and private events.
 // The owner's own public row, if present, is replaced by readState as usual.
 export function sceneDelta(scene, shots, actions) {
@@ -60,6 +74,7 @@ export function sceneDelta(scene, shots, actions) {
   }
   let plainEvents, compactEvents
   const base = ids(players, scene.foes, missiles)
+  const publicRows = Object.freeze({ base, local: none })
   const plainCache = new Map(),
     compactCache = new Map()
   return (peer, extra, privateEvents, world) => {
@@ -93,7 +108,10 @@ export function sceneDelta(scene, shots, actions) {
       }
     }
     if (local === none && prior?.local.size) own = project(none, prior.local, [], [], [])
-    peer.rows = { base, local }
+    // Replace membership wholesale. A peer can return to public membership
+    // on the same frame that still carries its own local removals.
+    peer.rows = local === none ? publicRows : { base, local }
+    const fields = own === empty ? (visible.fields ??= rowFields(visible, empty)) : rowFields(visible, own)
     if (privateEvents) (extras ??= []).push(...privateEvents)
     const added = extras ? JSON.stringify(packed ? extras.map(visualEvent) : extras).slice(1, -1) : ''
     return (
@@ -103,15 +121,7 @@ export function sceneDelta(scene, shots, actions) {
       !prior +
       ',"world":' +
       world +
-      ',"gone":[' +
-      join(visible.gone, own.gone) +
-      '],"players":[' +
-      join(visible.players, own.players) +
-      '],"enemies":[' +
-      visible.foes +
-      '],"bolts":[' +
-      join(visible.shots, own.shots) +
-      ']}}'
+      fields
     )
   }
 }

@@ -4,7 +4,7 @@ import './community.css'
 import { conduct } from './safety-ui.js'
 import { mageChoice } from './mage-choice.js'
 import { esc } from './expansion.js'
-import { ROOMS, interiorAt, VILLAGES } from '../world/places.js'
+import { playerPresence, visibleCompany } from './presence.js'
 import { isLocal, publicGame } from '../net/online.js'
 
 const $ = (s) => document.querySelector(s)
@@ -122,13 +122,6 @@ export function mountGateway(login, connect) {
       characters: choose,
     })
   }
-}
-
-function whereabouts(p) {
-  if (!p) return tr('entry.offline')
-  const inside = ROOMS[interiorAt(p.x)]
-  const village = VILLAGES.find((v) => Math.hypot(p.x - v.x, p.z - v.z) < 11)
-  return inside?.name || village?.name || (Math.hypot(p.x, p.z) < 6 ? 'Sanctuary' : 'The Ashen Vale')
 }
 
 export function community(state, send, toast, reset, report) {
@@ -311,26 +304,27 @@ export function community(state, send, toast, reset, report) {
   function paint() {
     const rows = $('#companyRows')
     if (!rows) return
-    const players = world().players,
-      online = Object.values(players)
+    const players = world().players
+    const nearby = visibleCompany(players, state.me, roster.blocked)
     const buttons = (id, list) =>
       list
         .map(([act, name]) =>
           entry(act, confirm === act + id ? `${tr('entry.confirm')} ` + name.toLowerCase() : name, id),
         )
         .join('')
-    function line(p, list) {
+    function line(p, list, friend) {
       const live = players[p.id]
-      return `<div class="person"><div class="presence ${live ? 'here' : ''}"></div>
-        <div><b>${esc(p.name)}</b><small>${tr('entry.lv')} ${live?.level || p.level} · ${esc(
-        whereabouts(live),
-      )}</small></div>
+      const { online, label } = playerPresence(friend, live)
+      return `<div class="person"><div class="presence ${online ? 'here' : ''}"></div>
+        <div><b>${esc(p.name)}</b><small>${tr('entry.lv')} ${live?.level || p.level} · ${esc(label)}</small></div>
         <div>${buttons(p.id, [...list, ['report', tr('entry.report')]])}</div></div>`
     }
     const known = (id) =>
       ['friends', 'requests', 'blocked', 'sent'].some((k) => roster[k].some((p) => p.id === id))
     const group = (title, arr, actions) =>
-      arr.length ? ' <h3>' + title + '</h3>' + arr.map((p) => line(p, actions)).join('') : ''
+      arr.length
+        ? ' <h3>' + title + '</h3>' + arr.map((p) => line(p, actions, arr === roster.friends ? p : null)).join('')
+        : ''
     let contents = ''
     if (mode === 'friends') {
       contents =
@@ -342,8 +336,7 @@ export function community(state, send, toast, reset, report) {
         group(tr('entry.sent'), roster.sent, [['cancel', tr('entry.cancel')]])
       if (!contents) contents = `<p>${tr('entry.findAMageByNameOr')}</p>`
     } else if (mode === 'realm') {
-      for (const p of online) {
-        if (p.id === state.me || roster.blocked.some((m) => m.id === p.id)) continue
+      for (const p of nearby) {
         contents += line(p, [
           ...(!known(p.id) ? [['request', tr('entry.add')]] : []),
           ['block', tr('entry.block')],
@@ -361,7 +354,7 @@ export function community(state, send, toast, reset, report) {
         `<p>${tr('entry.blockAMageInTheRealm')}</p>`
     const tabs =
       tab('friends', `${tr('entry.friends2')} ` + roster.friends.length, mode === 'friends') +
-      tab('realm', `${tr('entry.realm')} ` + online.length, mode === 'realm') +
+      tab('realm', `${tr('entry.nearby')} ` + nearby.length, mode === 'realm') +
       tab('blocked', tr('entry.blocked'), mode === 'blocked')
     if (last === tabs + contents) return
     last = tabs + contents

@@ -173,13 +173,19 @@ export function admitCitizens(capacity = REALM_SIZE) {
   return authenticate
 }
 
+const unavailable = ws => ws.readyState !== 1 || ws.bufferedAmount >= 256 * 1024
+
 export function sendPeer(peer, data) {
-  if (peer.ws.readyState !== 1 || peer.ws.bufferedAmount >= 256 * 1024) return false
+  if (unavailable(peer.ws)) return false
   peer.ws.send(JSON.stringify(data))
   return true
 }
 
 export function sendFriends(peer, message = '') {
+  if (unavailable(peer.ws)) {
+    peer.friendsPending = true
+    return
+  }
   const { room, id } = peer
   const { profile } = room.byId.get(id)
   function person(key) {
@@ -188,7 +194,7 @@ export function sendFriends(peer, message = '') {
   }
   const sent = []
   for (const [key, record] of room.byId) if (record.profile.requests.includes(id)) sent.push(person(key))
-  sendPeer(peer, {
+  peer.friendsPending = !sendPeer(peer, {
     type: 'friends',
     friends: profile.friends.map(person),
     requests: profile.requests.map(person),
@@ -197,6 +203,12 @@ export function sendFriends(peer, message = '') {
     sent,
     message,
   })
+}
+
+// Coalesce missed changes into one current roster on the next writable
+// state. Never queue private notifications or keep an old profile snapshot.
+export function retryFriends(peer) {
+  if (peer.friendsPending && peer.room) sendFriends(peer)
 }
 
 export function presence(room, id) {

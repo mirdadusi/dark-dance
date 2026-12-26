@@ -3,9 +3,9 @@
 import { personal } from '../net/hero-snapshot.js'
 import { sceneDelta } from '../net/scene-delta.js'
 import { inRift, rifts } from '../expeditions/rifts/rifts.js'
-import { expeditionAt } from '../expeditions/regions.js'
+import { beginBroadcast } from '../net/continuity.js'
+import { sceneZone, siegePriority, worldZones } from './world-zones.js'
 import { publicScope, regionFrames, regionState } from './region-stream.js'
-import { floorAt } from '../expeditions/abyss/abyss-plan.js'
 import { tradePartner } from './trade.js'
 
 export const privateEvent = new Set([
@@ -40,7 +40,7 @@ export const visibleEffect = (e, near) => globalEvents.has(e.type) || !Number.is
 // A caster may change rooms while a bolt is flying or two ticks are being
 // combined for delivery. Detached effects still belong to their original room.
 const withOwner = (e, owner) =>
-  owner && (!Number.isFinite(e.x) || expeditionAt(e.x) === expeditionAt(owner.x))
+  owner && (!Number.isFinite(e.x) || sceneZone(e.x) === sceneZone(owner.x))
 const nearbyLimit = 12
 const tile = 6
 const stride = 4096
@@ -64,7 +64,7 @@ function nearbyMages(byCell, key, center, kept) {
       const bucket = byCell.get(key + offset)
       if (!bucket) continue
       for (const r of bucket) {
-        const d = distance(r.row, center)
+        const d = distance(r, center)
         if (d > localRange) continue
         // A previous neighbour gets a small preference inside the range.
         // Score once, then insert after ties without growing past the cap.
@@ -182,7 +182,7 @@ export function publicBolt(b) {
 
 // Replicas are materialized only for rows that somebody can see. Do not
 // copy or serialize all 1,000 private mages in a densely packed village.
-// The row used by the spatial index is always the public projection.
+// Only sanitized rows may enter the encoder, even for legacy receivers.
 function encode(next, previous, row, shot = false) {
   const { id } = row
   return {
@@ -274,19 +274,22 @@ export function realmBroadcast(room, events) {
   const scopedFrame = regionFrames(room.world, world, globals)
   const next = new Map(),
     prior = room.spatialRows
-  const mages = new Map()
+  const continuous = beginBroadcast(room)
+  const zones = worldZones(heroes, enemies, crowded && group)
   const lastVisible = room.visibleCells
   room.visibleCells = new Map()
-  const byCell = new Map(),
-    views = new Map()
-  for (const p of heroes) {
-    const row = encode(next, prior, publicMage(p))
-    mages.set(p.id, row)
-    append(byCell, group(p), row)
+  // The host sends synchronously before the next step. Keep source actors
+  // inside the index and project each requested public row just once.
+  const projected = new Map()
+  function publicRow(actor, project) {
+    let row = projected.get(actor)
+    if (!row) {
+      row = encode(next, prior, project(actor))
+      projected.set(actor, row)
+    }
+    return row
   }
-  // The host sends all views synchronously before the next simulation step.
-  // Cache public rows by index for this broadcast only, once a cell needs them.
-  const foes = new Array(enemies.length)
+  const mageRow = p => publicRow(p, publicMage)
   const shots = new Map(),
     dangers = []
   for (const b of bolts) {
@@ -304,67 +307,71 @@ export function realmBroadcast(room, events) {
     if (privateEvent.has(e.type)) append(personalEvents, e.id, e)
     else if (!spatialEvents.has(e.type) && !globalEvents.has(e.type) && withOwner(e, players[e.id]))
       append(actions, e.id, e)
-    else effects.push(e)
+    else {
+      effects.push(e)
+      // The level-up flash stays on the road. Its owner also needs the
+      // unlock notice if they crossed a door during this broadcast batch.
+      if (e.type === 'level' && players[e.id]) append(personalEvents, e.id, e)
+    }
   }
-  function nearby(hero) {
-    // A small realm still has separate rooms. Do not mix the kiln's
-    // hostile spells or mirror hounds into a party's view of the court.
-    const region = expeditionAt(hero.x)
-    const k = crowded ? group(hero) : region
-    if (views.has(k)) return views.get(k)
-    const a = Math.floor(hero.x / tile),
-      b = Math.floor(hero.z / tile)
-    const center = { x: (a + 0.5) * tile, z: (b + 0.5) * tile }
-    const near = (p) => crowded ? distance(p, center) <= localRange : expeditionAt(p.x) === region
+  function nearby(hero, zone) {
+    const k = crowded ? group(hero) : 0
+    if (zone.views.has(k)) return zone.views.get(k)
+    const center = {
+      x: (Math.floor(hero.x / tile) + 0.5) * tile,
+      z: (Math.floor(hero.z / tile) + 0.5) * tile,
+    }
+    const inRange = (p) => !crowded || distance(p, center) <= localRange
+    const near = (p) => sceneZone(p.x) === zone.key && inRange(p)
     let list
     if (crowded) {
-      list = nearbyMages(byCell, k, center, lastVisible?.get(k))
-      room.visibleCells.set(k, new Set(list.map((r) => r.id)))
-    } else {
-      list = []
-      for (const mage of mages.values()) if (near(mage.row)) list.push(mage)
-    }
-    const floor = floorAt(hero.x)
+      list = nearbyMages(zone.cells, k, center, lastVisible?.get(k)).map(mageRow)
+      room.visibleCells.set(k, new Set(list.map(r => r.id)))
+    } else list = Array.from(zone.mages.values(), mageRow)
     const visibleFoes = []
-    for (let i = 0; i < enemies.length; i++) {
-      const e = enemies[i]
-      if (
-        near(e) ||
-        (region ? expeditionAt(e.x) === region : (e.kind === 'warden' || e.site >= 0) && !expeditionAt(e.x)) ||
-        (floor && floor.i === e.abyss)
-      ) visibleFoes.push(foes[i] ??= encode(next, prior, publicEnemy(e)))
+    for (const e of zone.foes) {
+      // Keep every guardian on an interior map, including the far seals.
+      if (zone.key || inRange(e) || e.kind === 'warden' || e.site >= 0)
+        visibleFoes.push(publicRow(e, publicEnemy))
     }
     const scene = {
       list,
-      region,
+      region: zone.region,
       foes: visibleFoes,
-      dangers: dangers.filter((s) => near(s.row)),
-      effects: effects.filter((e) => visibleEffect(e, near)),
+      dangers: dangers.filter(s => near(s.row)),
+      effects: effects.filter(e => visibleEffect(e, near)),
     }
     scene.delta = sceneDelta(scene, shots, actions)
-    views.set(k, scene)
+    zone.views.set(k, scene)
     return scene
   }
   return (peer, legacy = false) => {
     const hero = players[peer.id]
-    const scene = nearby(hero)
+    const zone = zones.get(sceneZone(hero.x))
+    const scene = nearby(hero, zone)
     let extra
     const include = (id) => {
-      const row = mages.get(id)
+      if (id === peer.id && !legacy) return
+      const actor = zone.mages.get(id)
+      const row = actor && mageRow(actor)
       if (row && !scene.list.includes(row) && !extra?.includes(row)) (extra ??= []).push(row)
     }
     if (crowded) {
-      include(peer.id)
+      // Outside the shared twelve only the owner's shots and effects need
+      // its ID. Full legacy envelopes still require a sanitized public row.
+      if (legacy) include(peer.id)
+      else if ((shots.has(peer.id) || actions.has(peer.id)) && !scene.list.includes(projected.get(hero)))
+        extra = [{ id: peer.id }]
       if (hero.duel) include(hero.duel.peer)
       include(tradePartner(room, peer.id))
       // The relay light is attached to its carrier, even in a dense party.
       if (scene.region?.key === 'norrveil' && scene.region.zone === 2) {
         const carrier = room.world.norrveil.lantern.carrier
-        if (carrier && expeditionAt(players[carrier]?.x) === scene.region) include(carrier)
+        if (carrier) include(carrier)
       }
       for (const id of room.byId.get(peer.id).profile.friends)
         if (players[id] && distance(hero, players[id]) <= localRange) include(id)
-      if (world.war?.roster?.includes(peer.id)) for (const id of world.war.roster) include(id)
+      siegePriority(world.war, peer.id, include)
     }
     // A previous-generation tab may already be playing when the crowd
     // grows. Still bound its view, with the older full-frame envelope.
@@ -394,6 +401,7 @@ export function realmBroadcast(room, events) {
         },
       })
     }
+    if (!continuous(peer)) peer.rows = null
     if (!peer.rows) peer.cold = null
     const globalsJSON = scopedFrame(peer, scene.region)
     const drops = ownDrops.get(peer.id)

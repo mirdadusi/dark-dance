@@ -33,25 +33,31 @@ export function publicScope(world, region) {
 }
 
 export function regionFrames(source, shared, delta) {
-  const full = new Map(),
-    updates = new Map()
-  function frame(cache, region, base) {
-    // Rooms are stable records from the geographic catalog. Cache each
-    // scoped projection once per broadcast, including its initial reset.
-    if (!cache.has(region)) {
-      const field = region && JSON.stringify(regionState(source, region))
-      cache.set(region, field ? append(base, region.key, field) : base)
-    }
-    return cache.get(region)
-  }
+  const rooms = new Map()
   let reset
   return (peer, region) => {
-    const key = region?.key
-    const old = peer.regionKey
-    peer.regionKey = key
-    if (!peer.rows) return frame(full, region, (reset ??= JSON.stringify(shared)))
-    const json = frame(updates, region, delta)
-    return old && key !== old ? append(json, old, 'null') : json
+    const old = peer.region
+    const full = !peer.rows
+    const base = full ? (reset ??= JSON.stringify(shared)) : delta
+    if (!region) {
+      if (!old) return base
+      peer.region = peer.regionJSON = null
+      return full ? base : append(base, old.key, 'null')
+    }
+
+    // The catalog record identifies a room, including sibling zones with
+    // identical clocks. Compare only the immutable, scoped wire value.
+    let room = rooms.get(region)
+    if (!room) {
+      room = { field: JSON.stringify(regionState(source, region)) ?? 'null' }
+      rooms.set(region, room)
+    }
+    if (!full && old === region && peer.regionJSON === room.field) return base
+    peer.region = region
+    peer.regionJSON = room.field
+    if (full) return (room.full ??= append(base, region.key, room.field))
+    const json = (room.update ??= append(base, region.key, room.field))
+    return old && old.key !== region.key ? append(json, old.key, 'null') : json
   }
 }
 function append(json, key, encoded) {

@@ -1,16 +1,22 @@
-# Velthrain · Rendering and responsiveness
+# Velthrain · Multiplayer and world travel
 
 Velthrain is a dark fantasy action RPG for the browser, Android and iOS. Explore the Vale as a mage, learn one of six schools of magic and defend the cities when the blood moon rises. Play solo, invite a private party or meet other players in one persistent world.
 
 **[Play online](https://relax.inspaired.tech/velthrain/)** · [Download version 0.31.0](https://github.com/mirdadusi/velthrain/releases/tag/v0.31.0) · [Privacy policy](https://relax.inspaired.tech/velthrain/privacy.html) · [Controls](#controls) · [Hosting](#host-online) · [Licenses and credits](#licenses-and-credits)
+
+## Multiplayer and world travel · 0.35.0
+
+Enter the Ashen Crypt together to fight the same guardians. If you wait outside, you keep seeing spells on the road. Your friend still appears online in Company when their mage leaves view. **Nearby** counts the other visible, unblocked mages.
+
+When a slow connection catches up, the server restores the current fight, gear and personal loot. A connection that stays backed up for five seconds disconnects to let you reconnect. Private parties still share their roster across doors. The public limit remains **200 simultaneous players**.
+
+Reopen online and check for **0.35.0** in Settings. See the [network measurements and limits](vault/evidence/networking-0350.md).
 
 ## Returning to the game and exploring · 0.34.6
 
 When you return to a magnified tab, the game checks where the controls belong before your first touch. Lift your fingers and press the stick again. Solo play pauses while the tab is hidden. In an online game, the world continues.
 
 Changing the lighting in Settings prepares shaders for the road ahead. Highlighting a waterfall on the map prepares the elder and nearby ground without spending a scroll. See the [exploration tests and device limitations](vault/evidence/exploration-0346.md).
-
-Reopen the game online and check for **0.34.6** in Settings.
 
 ## Tablet controls and graphics recovery · 0.34.5
 

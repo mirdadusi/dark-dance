@@ -1,4 +1,5 @@
 import { partyFrames, partyView } from './hero-snapshot.js'
+import { beginBroadcast } from './continuity.js'
 
 // Invitation parties share the entire map and party roster. Unlike a public
 // cell they must keep distant objects, all drops and exact simulation values.
@@ -43,6 +44,7 @@ function delta(view, prior) {
 }
 
 export function partyBroadcast(room, events) {
+  const continuous = beginBroadcast(room)
   const { world } = room
   if (![...room.members].some(p => p.partyStream === 3)) {
     room.partyRows = null
@@ -55,7 +57,7 @@ export function partyBroadcast(room, events) {
   room.partyRows = next
   let full
   return peer => {
-    if (peer.partyStream !== 3 || !peer.synced || !packet) {
+    if (peer.partyStream !== 3 || !continuous(peer) || !peer.synced || !packet) {
       peer.synced = peer.partyStream === 3
       return (full ??= partyFrames(world, events))(peer.id)
     }

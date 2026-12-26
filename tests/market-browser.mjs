@@ -46,6 +46,10 @@ async function account(name, mobile = false) {
   await page.check('#conduct')
   await page.click('#accountForm button[type=submit]')
   await page.waitForSelector('#play.citizen')
+  // The account is attached before the world finishes loading. Keyboard
+  // shortcuts deliberately ignore input until arrival has completed.
+  await page.waitForSelector('#loading', { state: 'hidden' })
+  await page.locator('#heroName').filter({ hasText: name }).waitFor()
   if (mobile) await page.click('#communityTools [data-do=market]')
   else await page.keyboard.press('l')
   await page.waitForSelector('.marketNav button[data-market=browse]:enabled')

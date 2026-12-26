@@ -7,6 +7,8 @@ tags: [velthrain, sdd, bdd, tdd]
 
 # Velthrain
 
+**Multiplayer and world travel · 0.35.0** links [DD-077](../requirements/DD-077-zones.md), [public frames](../requirements/DD-002-frames.md) and [delivery](../requirements/DD-008-delivery.md) to [world ownership](../design/world-zones.md), [slow connections](../design/delivery-gateway.md), the [paired profile](../design/network-profile.md), [measurements](../evidence/networking-0350.md) and the [developer walkthrough](../guide/network.md).
+
 **Extended exploration · 0.34.6** connects [tablet controls](../requirements/DD-003-controls.md), [lighting](../requirements/DD-051-lights.md), [terrain](../requirements/DD-054-streaming.md) and [waterfall travel](../requirements/DD-060-crossings.md) with the [sustained browser test](../design/sustained-play.md) and [measurements](../evidence/exploration-0346.md).
 
 **Tablet recovery and light · 0.34.5** connects [DD-003](../requirements/DD-003-controls.md) to [tablet controls](../design/play-viewport.md), [DD-050](../requirements/DD-050-displays.md) to [adaptive recovery](../design/adaptive-recovery.md), [DD-035](../requirements/DD-035-moving-sky.md) to [mist and sky](../design/moving-sky.md), [DD-051](../requirements/DD-051-lights.md) to [shadow scheduling](../design/shadow-target.md), [DD-072](../requirements/DD-072-puddles.md) to [water geometry](../design/puddles.md) and [DD-070](../requirements/DD-070-responsiveness.md) to [Winter Crown](../design/spell-work.md). See the [results and hardware limits](../evidence/viewport-0345.md).

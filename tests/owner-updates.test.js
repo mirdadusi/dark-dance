@@ -103,3 +103,23 @@ test('layout changes and disappearing values clear old fields even with stable k
   assert.equal(update().gust, 0)
   assert.equal(update().gust, undefined)
 })
+
+test('packed owner statuses omit repeats, report exact recovery and keep mutable echoes', () => {
+  const { update, hero, owner, plain } = fixture()
+  assert.ok(!('rescue' in update()))
+  assert.equal(plain.packet.hero.rescue, 0)
+  Object.assign(hero, { rescue: 1 / 7, signatureCd: 2, echo: { remaining: 3, timer: 1 } })
+  assert.equal(update().rescue, 1 / 7)
+  hero.echo.remaining--
+  const changed = update()
+  assert.ok(!('signatureCd' in changed))
+  assert.equal(changed.echo.remaining, 2)
+  Object.assign(hero, { rescue: 0, signatureCd: 0, echo: null })
+  const clear = update()
+  assert.equal(clear.rescue, 0)
+  assert.equal(clear.signatureCd, 0)
+  assert.equal(clear.echo, null)
+  assert.ok(!('echo' in update()))
+  owner.rows = null
+  assert.deepEqual(update(), wire(hero))
+})

@@ -30,7 +30,17 @@ Previously any gold or XP change sent the entire hero again. Stream 2 already in
 
 A merge cannot remove an old field. Send the complete hero on a change of identity or layout, including a field that becomes undefined and disappears during JSON encoding. A new socket starts without a baseline. If the server skips delivery it clears the recipient's rows and the next projection resets both private and public state. Plain clients still receive the complete hero on a private change. Neither prediction nor movement acknowledgements participate in this comparison.
 
+Compact owners also remember a few scalar status timers. Omit a repeated timer on an id-less update. Send every changed value including zero, and retain position, yaw, health, mana, combat, spell cooldowns and the potion timer in every packet. An echo can change internally, so send it while active and signal its end once with an explicit null. Full owners replace this baseline too.
+
 The producer keys the projection cache by scene, encoding and previous public membership. Only the public part can be shared. The client expands effects before audio, particles or pose selection. Actor state is reconstructed separately. Keep tuple ordering synchronized in the [codec](../../src/net/packed.js). Extend the negotiation marker if an incompatible layout is needed. A new combat effect should remain an object until a round-trip test covers the new layout.
+
+### Expedition clocks and shared delivery
+
+The [room filter](../../src/server/region-stream.js) masks hidden encounters before encoding. During one broadcast it serializes each requested room once. Each socket remembers the exact room from the [geographic catalog](../../src/expeditions/regions.js) and its last encoded value. This keeps the comparison independent of mutable simulation objects. A continuous receiver in that room can reuse the previous value when the field is absent. Any change to a visible clock, participant or station sends the whole field at the existing precision.
+
+On crossing a room boundary, resend the field even when both rooms share a continent key and identical sleeping clocks. A delta leaving a continent also sets its old key to `null` once. A reset replaces the world and sends the current scoped encounter in full. Skipping a write invalidates the receiver's baseline. Earlier full-frame clients continue to receive their scoped encounter every time. Nothing about delivery history goes into a save.
+
+The [cell encoder](../../src/net/scene-delta.js) builds the common portion containing removals, players, enemies and bolts once per public projection. Receivers without extra rows can share their new membership record. A departing friend can still need a removal for only one viewer on that frame. Assemble those rows separately, along with each viewer's world fields, private events, owner state and loot.
 
 ## Consequences
 
@@ -42,4 +52,6 @@ The [projection profile](../../tests/replica-profile.mjs) can compare `--plain` 
 
 ## Verification
 
-[DD-008](../requirements/DD-008-delivery.md) · [Compatibility tests](../../tests/packed.test.js) · [Lineage and room changes](../../tests/orsava.test.js) · [Release measurements](../evidence/drowned-horizon.md) · [Private owner comparison](../evidence/owner-0334.md)
+[DD-008](../requirements/DD-008-delivery.md) · [DD-077](../requirements/DD-077-zones.md) · [Compatibility tests](../../tests/packed.test.js) · [Lineage and room changes](../../tests/orsava.test.js) · [Release measurements](../evidence/drowned-horizon.md) · [Private owner comparison](../evidence/owner-0334.md)
+
+The [two-receiver example](../../tests/region-steps.js) keeps the Forge at 1.25 seconds while a hidden fight changes and a neighbour resets. The continuous receiver's packed JSON takes 306 bytes. Restoring the previous unchanged Othrys field to the same message gives 590 bytes. This 284-byte difference covers one application message before transport framing. [Receiver history tests](../../tests/region-stream.test.js) check changing clocks, crossing between rooms, a mixed reset and delta, and a friend leaving only one viewer's list. These local checks do not establish live server capacity or device frame rate.

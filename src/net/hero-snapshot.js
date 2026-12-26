@@ -112,6 +112,14 @@ export function personal(p, peer) {
   const reportFlight = p.gust || peer.riding
   peer.riding = !!p.gust
   const updates = changed(p, peer)
+  // The reader merges an id-less hero with its preceding private view.
+  // Keep the movement and spell controls available on every packet. Store
+  // only status scalars. An active echo can mutate in place between steps.
+  const prior = peer.packed && peer.cold.status
+  if (peer.packed) {
+    const { hurt, safe, rescue, signatureCd, weaveUntil, frozen, respawn } = p
+    peer.cold.status = { hurt, safe, rescue, signatureCd, weaveUntil, frozen, respawn, idle: p.echo === null }
+  }
   if (updates === p) return p
   const {
     x,
@@ -138,16 +146,16 @@ export function personal(p, peer) {
     hp,
     mp,
     combat,
-    hurt,
-    safe,
-    rescue,
+    hurt: prior && hurt === prior.hurt ? undefined : hurt,
+    safe: prior && safe === prior.safe ? undefined : safe,
+    rescue: prior && rescue === prior.rescue ? undefined : rescue,
     cd,
     potionCd,
-    signatureCd,
-    weaveUntil,
-    frozen,
-    respawn,
-    echo,
+    signatureCd: prior && signatureCd === prior.signatureCd ? undefined : signatureCd,
+    weaveUntil: prior && weaveUntil === prior.weaveUntil ? undefined : weaveUntil,
+    frozen: prior && frozen === prior.frozen ? undefined : frozen,
+    respawn: prior && respawn === prior.respawn ? undefined : respawn,
+    echo: prior?.idle && echo === null ? undefined : echo,
   }
   if (reportFlight) fields.gust = p.gust
   return updates ? { ...fields, ...updates } : fields

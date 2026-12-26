@@ -5,7 +5,8 @@ import {
   retryProgress, SAVE_MS, writeCheckpoint,
 } from './server/progress-commit.js'
 import { deliveryDue, realmClock, STEP_MS } from './server/realm-clock.js'
-import { expeditionAt } from './expeditions/regions.js'
+import { encounter, sceneZone } from './server/world-zones.js'
+import { MageOwners } from './server/realm-ownership.js'
 import { publicScope } from './server/region-stream.js'
 import { streamFrame } from './net/stream.js'
 import { realmBroadcast, privateEvent, publicMage, publicEnemy, publicBolt, visibleEffect, worldNews } from './server/realm-stream.js'
@@ -30,6 +31,7 @@ import {
   privacy,
   PUBLIC_CODE,
   REALM_SIZE,
+  retryFriends,
   sendPeer,
 } from './server/citizens.js'
 import { advanceTime, step } from './core/sim.js'
@@ -37,12 +39,12 @@ import { dueling, endDuel } from './core/arena.js'
 import { partyView } from './net/hero-snapshot.js'
 import { partyBroadcast } from './net/party-stream.js'
 import { returnTickets } from './server/return-tickets.js'
-import { acceptInput, inputForStep, withAck } from './server/realm-input.js'
+import { acceptInput, inputForStep } from './server/realm-input.js'
+import { canDeliver, MAX_BUFFER, sendState, sendWelcome } from './server/delivery-gateway.js'
 import { commitClan, depart, enterParty, partyStore } from './server/party-store.js'
 
 const ROOM_LIMIT = 24
 const PARTY_SIZE = 8
-const MAX_BUFFER = 256 * 1024
 
 function reject(ws, message, reason) {
   if (ws.readyState === WebSocket.OPEN) {
@@ -59,12 +61,13 @@ function notice(ws, message) {
 
 // Encode the large battlefield once per tick. Clients merge their own
 // inventory and drops into the map. Only equipped gear is public.
-const outsideExpeditions = (a) => !expeditionAt(a.x)
+const outdoors = (a) => !sceneZone(a.x)
 function battlefield(world, id) {
   const players = Object.create(null)
   const me = world.players[id]
-  const region = me ? expeditionAt(me.x) : null
-  const local = region ? (a) => expeditionAt(a.x) === region : outsideExpeditions
+  const zone = me ? sceneZone(me.x) : null
+  const region = encounter(zone)
+  const local = zone ? (a) => sceneZone(a.x) === zone : outdoors
   const all = Object.values(world.players)
   let count = 0
   for (const p of all) {
@@ -154,29 +157,26 @@ function withoutPrivateEvents(events, id) {
 }
 
 function broadcast(room, events, ops) {
-  const start = ops?.broadcast ? performance.now() : 0
+  const start = performance.now()
   const shared = room.world.publicRealm
   const visible = room.pending ? room.pending.concat(events) : events
   room.pending = null
   room.pendingSteps = 0
-  const modern = shared && realmBroadcast(room, visible)
-  const party = shared ? null : partyBroadcast(room, events)
+  let modern, party
   let view, frame, packet
   let separated
   for (const peer of room.members) {
-    const { ws } = peer
-    const deferred = ws.readyState !== WebSocket.OPEN || ws.bufferedAmount >= MAX_BUFFER
-    ops?.delivery(ws.bufferedAmount, deferred)
-    if (deferred) {
-      peer.synced = false
-      peer.rows = null
+    if (!canDeliver(peer, start, ops)) continue
+    if (!shared) {
+      party ??= partyBroadcast(room, events)
+      sendState(peer, party(peer), ops)
       continue
     }
-    if (!shared) ws.send(withAck(peer, party(peer)))
-    else if (peer.stream === 2) ws.send(withAck(peer, modern(peer)), { compress: false })
-    else if (room.members.size > 64 || (separated ??= Object.values(room.world.players).some(p => expeditionAt(p.x)))) {
+    modern ??= realmBroadcast(room, visible)
+    if (peer.stream === 2) sendState(peer, modern(peer), ops)
+    else if (room.members.size > 64 || (separated ??= Object.values(room.world.players).some(p => sceneZone(p.x)))) {
       peer.synced = false
-      ws.send(modern(peer, true))
+      sendState(peer, modern(peer, true), ops)
     } else {
       // Only older clients negotiate the original full-map stream.
       if (!view) {
@@ -189,16 +189,17 @@ function broadcast(room, events, ops) {
         hero: room.world.players[peer.id],
         drops: room.world.drops.filter((d) => d.owner === peer.id),
         events: visible.filter((e) =>
-          privateEvent.has(e.type) ? e.id === peer.id : visibleEffect(e, outsideExpeditions),
+          privateEvent.has(e.type) ? e.id === peer.id : (e.type === 'level' && e.id === peer.id) || visibleEffect(e, outdoors),
         ),
       }
       const suffix =
         peer.stream && peer.synced
           ? ',"patch":' + frame.patch
           : ',"world":' + (packet ??= JSON.stringify(view))
-      ws.send(JSON.stringify(personal).slice(0, -1) + suffix + '}')
       peer.synced = true
+      sendState(peer, JSON.stringify(personal).slice(0, -1) + suffix + '}', ops)
     }
+    if (peer.friendsPending) retryFriends(peer)
   }
   ops?.broadcast?.(performance.now() - start)
 }
@@ -335,7 +336,7 @@ export function attachRooms(
   function openRealm() {
     if (realm) return
     const candidate = store.realm()
-    candidate.members = new Set()
+    candidate.members = new MageOwners()
     indexCitizens(candidate)
     const changed = pruneSafety(candidate)
     candidate.at = Date.now()
@@ -410,22 +411,20 @@ export function attachRooms(
     const account = realm.accounts.get(hash)
     const accountName = loginName(account)
     const characterSlot = activeSlot(account)
+    peer.id = id
+    if (!realm.members.claim(peer)) return reject(ws, 'This mage is already playing.')
     const ticket = returns.issue(hash, characterSlot, data.stream === 2 && data.reconnect === 1)
     Object.assign(peer, {
       room: realm,
-      id,
       hash,
       packed: data.stream === 2 && data.packed === 1,
       stream: data.stream === 2 ? 2 : data.stream === 1,
     })
-    realm.members.add(peer)
     const world = battlefield(realm.world, id)
     world.players[id] = realm.world.players[id]
     world.drops = realm.world.drops.filter((d) => d.owner === id)
-    ws.send(
-      JSON.stringify({ type: 'welcome', code: PUBLIC_CODE, id, world, capacity, accountName, characterSlot, ticket }),
-      { compress: false },
-    )
+    const packet = JSON.stringify({ type: 'welcome', code: PUBLIC_CODE, id, world, capacity, accountName, characterSlot, ticket })
+    if (!sendWelcome(peer, packet)) return
     presence(realm, id)
   }
 
@@ -473,7 +472,7 @@ export function attachRooms(
       if (!room && code) return reject(ws, 'Party not found. Check the five-letter code.')
       if (!room) return reject(ws, 'No room for new worlds. Ask the host for space.')
       if (!code && (hostKey || peer.privateInvite)) room.invite = randomBytes(32).toString('base64url')
-      room.members = new Set()
+      room.members = new MageOwners()
       room.nextSave = Date.now() + SAVE_MS
     }
 
@@ -489,13 +488,14 @@ export function attachRooms(
       delete room.world.players[id]
       return reject(ws, 'The server could not save a new mage. Try again later.')
     }
-    peer.room = room
     peer.id = id
+    if (!room.members.claim(peer)) return reject(ws, 'This mage is already playing.', 'inUse')
+    peer.room = room
     peer.hash = hash
     peer.partyStream = data.partyStream === 3 ? 3 : 0
-    room.members.add(peer)
     rooms.set(room.code, room)
-    ws.send(
+    sendWelcome(
+      peer,
       JSON.stringify({
         type: 'welcome',
         code: room.code,
@@ -506,9 +506,6 @@ export function attachRooms(
         publicOrigin: getOrigin?.(),
         capacity: PARTY_SIZE,
       }),
-      {
-        compress: false,
-      },
     )
   }
 
@@ -594,13 +591,14 @@ export function attachRooms(
         counts.set(peer, count + 1)
         const deferred = pending.deferred ??= []
         deferred.push(() => {
-          if (peer.room === room && ws.readyState === WebSocket.OPEN) handle(data)
+          if (peer.room === room && room.members.has(peer) && ws.readyState === WebSocket.OPEN) handle(data)
         })
         return
       }
       handle(data)
     })
     function handle(data) {
+      if (peer.room && !peer.room.members.has(peer)) return
       if (peer.choice) {
         if (progressPending(realm)) return reject(ws, pauseNotice, 'saving')
         if (data?.type !== 'character' || ++changes > 5) return reject(ws, 'Choose one character at a time.')
@@ -674,10 +672,10 @@ export function attachRooms(
       clearTimeout(peer.choiceTimeout)
       choosing.delete(peer)
       const room = peer.room
-      if (!room) return
+      if (!room?.members.delete(peer)) return
+      peer.room = null
       ops?.disconnect(code)
       if (room.world.publicRealm) returns.release(peer.hash, code)
-      room.members.delete(peer)
       depart(room, peer.id, peer.hash)
       // A new connection or character using the same account receives a
       // complete welcome. Do not send it the last session's reward popups.
@@ -777,7 +775,7 @@ export function attachRooms(
       inbox.drain((decision) => {
         const result = moderate(realm, decision, checkpoint)
         if (!result) return false
-        const peer = [...realm.members].find((member) => member.id === result.target)
+        const peer = realm.members.get(result.target)
         if (peer && result.action === 'suspend') reject(peer.ws, 'Account suspended for a conduct violation.')
         if (peer && result.action === 'mute')
           notice(peer.ws, 'Chat muted for 24 hours for a conduct violation.')

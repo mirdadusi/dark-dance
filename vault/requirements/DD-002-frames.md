@@ -29,9 +29,13 @@ Scenario: A dense crowd keeps a stable shared view
   Then each candidate is scored once and both see the same twelve mages in order
 ```
 
-Above 64 players, keep up to twelve ordinary neighbours per square. Preserve the previous order at equal scores and finish the current ring of squares before choosing the twelve. Membership in the previous view cannot extend the range. Priority actors still appear separately for the relevant viewer.
+Above 64 players, keep up to twelve ordinary neighbours per square. Preserve the previous order at equal scores and finish the current ring of squares before choosing the twelve. Membership in the previous view cannot extend the range. Priority actors still appear separately for the relevant viewer in the [same space](DD-077-zones.md).
 
-Build each enemy’s public row only when a viewer needs it, at most once per broadcast. Preserve the simulation order, the 48-metre boundary in crowds and the existing exceptions for expedition rooms, Abyss floors, wardens and seal guards. Global hunt and raid counts must still include distant enemies. A viewer who regains sight of an enemy receives a complete public row even if another viewer kept seeing it. Never send private targeting or patrol information.
+Build each enemy’s public row only when a viewer needs it, at most once per broadcast. Preserve the simulation order, the 48-metre boundary outdoors in crowds and the exceptions for outdoor wardens and seal guards. Keep all enemies inside the current interior, including expedition rooms and Abyss floors. Global hunt and raid counts must still include distant enemies. A viewer who regains sight of an enemy receives a complete public row even if another viewer kept seeing it. Never send private targeting or patrol information.
+
+## Friends across doors
+
+When a friend enters another room or leaves the nearby selection, keep the online indicator while the server reports them connected. Show their location only from a visible actor. A disconnected friend appears offline. After congestion, refresh the roster once from current membership and discard missed social notices. The nearby tab counts the other mages listed there, excluding the viewer and blocked accounts. The realm population covers everyone connected.
 
 ## Decisions
 
@@ -42,6 +46,8 @@ Build each enemy’s public row only when a viewer needs it, at most once per br
 [Public scene](../../src/server/realm-stream.js) · [Local state reader](../../src/net/stream.js)
 
 ## Verification
+
+[Friend presence across a crypt door](../../tests/presence.test.js) · [Two-account browser check](../../tests/commons-browser.mjs)
 
 [Executable examples](../../tests/behaviour.test.js) · [Interest and privacy checks](../../tests/realm-stream.test.js)
 

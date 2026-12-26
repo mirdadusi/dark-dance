@@ -1,3 +1,6 @@
+import { gatewaySteps } from './gateway-steps.js'
+import { regionSteps } from './region-steps.js'
+import { zoneSteps } from './zone-steps.js'
 import { progressSteps } from './progress-steps.js'
 import { opsSteps } from './ops-steps.js'
 import { heroDetailSteps } from './hero-detail-steps.js'
@@ -56,6 +59,9 @@ function receive(peer, encode) {
 }
 
 const steps = {
+  ...gatewaySteps,
+  ...regionSteps,
+  ...zoneSteps,
   ...progressSteps,
   ...opsSteps,
   ...treeSteps,
