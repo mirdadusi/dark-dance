@@ -9,7 +9,9 @@ status: active
 
 [Guide](start.md) · [Drawing a frame](renderer.md) · [Characters](characters.md) · [Frame timing](frame-time.md) · [Network](network.md)
 
-Suppose a mage opens the mirror, tries on armor, walks into a crypt, loses the connection and returns. Which objects should survive? Use this guide to find their owners in 0.37.0. Start with the short journey below. When changing a resource, find its row in the ownership tables and follow the release path before adding a new allocation.
+Suppose a mage opens the mirror, tries on armor, walks into a crypt, loses the connection and returns. Which objects should survive? Use this guide to find their owners in 0.37.1. Start with the short journey below. When changing a resource, find its row in the ownership tables and follow the release path before adding a new allocation.
+
+The [bite transition](../design/ADR-002-rigs.md#cancelling-a-bite) keeps one pose per interrupted actor. Its four paw samples belong to the same rig. Replacing the rig drops those references. Snow and rain have a different lifetime. [One particle field](../design/moving-sky.md#the-northern-snow-line) follows the view through every outdoor crossing. Moving indoors hides it and sets the draw count to zero. Returning outdoors samples the new position and time without replaying missed weather.
 
 For destination hints follow the [focus arbitration and travel scheduler](../design/travel-preparation.md#focus-and-scroll). The focused location owns its preview even when scrolling brings a different button under a stationary cursor. While a worker prepares tiles, the same browser budget can advance the waterfall mesh.
 

@@ -41,6 +41,8 @@ Scenario: A preview expires before the shader is ready
 
 ## Verification
 
+The [entry probe](../../tests/travel-profile.mjs) records the browser click and final loading overlay transition separately from the outer test wait. See the [repeat procedure](../design/sustained-play.md#repeat-a-slow-entry).
+
 [Crossing steps](../../tests/crossing-steps.js) · [Preview checks](../../tests/travel-preparation.test.js) · [Release measurements](../evidence/travel-0343.md)
 
 [Steps](../../tests/words-steps.js) · [loading.test.js](../../tests/loading.test.js) · [frame-profile.mjs](../../tests/frame-profile.mjs) · [Measurements](../evidence/words.md)

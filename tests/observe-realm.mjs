@@ -32,6 +32,11 @@ function onPower() {
   return /AC Power/.test(execFileSync('/usr/bin/pmset', ['-g', 'batt'], { encoding: 'utf8', timeout: 5000 }).split('\n')[0])
 }
 
+export function resourceIssue(pluggedIn, freeMiB, reserve) {
+  if (!pluggedIn) return 'off-ac-power'
+  if (!Number.isFinite(freeMiB) || freeMiB < reserve) return 'disk-reserve'
+}
+
 async function run(sequence) {
   const target = { '--rehearsal': 120, '--through-two-hours': 7200, '--through-day': 86400 }[sequence]
   if (!Number.isInteger(target)) throw Error('Choose --rehearsal, --through-two-hours or --through-day')
@@ -40,8 +45,8 @@ async function run(sequence) {
   const directory = mkdtempSync(join(parent, 'observation-'))
   console.log(directory)
   const fingerprintAtStart = fingerprint()
-  const status = (state, seconds) => writeFileSync(join(directory, 'status.json'), JSON.stringify({
-    state, seconds, at: new Date().toISOString(), pid: process.pid, node: process.version, fingerprint: fingerprintAtStart,
+  const status = (state, seconds, reason) => writeFileSync(join(directory, 'status.json'), JSON.stringify({
+    state, seconds, reason, at: new Date().toISOString(), pid: process.pid, node: process.version, fingerprint: fingerprintAtStart,
   }) + '\n', { mode: 0o600 })
   let child, interrupted, reserve = 2144, current
   function cancel(reason) {
@@ -49,10 +54,11 @@ async function run(sequence) {
     child?.kill('SIGTERM')
   }
   for (const name of ['SIGINT', 'SIGTERM', 'SIGHUP']) process.once(name, cancel)
+  const resources = () => resourceIssue(onPower(), Math.min(freeSpace(directory), freeSpace(tmpdir())), reserve)
   function check() {
     if (interrupted) throw interrupted
-    if (!onPower()) throw Error('Local computer is off AC power')
-    if (Math.min(freeSpace(directory), freeSpace(tmpdir())) < reserve) throw Error('Disk reserve reached')
+    const issue = resources()
+    if (issue) throw Error(issue)
     if (fingerprint() !== fingerprintAtStart) throw Error('Source changed during observation')
   }
   try {
@@ -68,7 +74,8 @@ async function run(sequence) {
       const started = Date.now()
       const monitor = setInterval(() => {
         try {
-          if (!onPower() || Math.min(freeSpace(directory), freeSpace(tmpdir())) < reserve) cancel('Power or disk guard')
+          const issue = resources()
+          if (issue) return cancel(issue)
           const last = existsSync(watch) ? statSync(watch).mtimeMs : started
           if (Date.now() - last > (last === started ? 180000 : 30000)) cancel('Missing heartbeat')
         } catch { cancel('Could not monitor local resources') }
@@ -97,7 +104,8 @@ async function run(sequence) {
     }
     status('passed', target)
   } catch (error) {
-    status('failed', current)
+    const reason = ['off-ac-power', 'disk-reserve'].includes(error.message) ? error.message : undefined
+    status('failed', current, reason)
     throw error
   }
 }

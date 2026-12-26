@@ -25,7 +25,27 @@ On the initial map, 24 veterans and 98 elites have a camp slot or a patrol route
 
 These are formula values. The level 20 route only contains an archer and a knight. Old saves below the new minimum retain the fraction of health remaining, rounded to the nearest point. Cleared posts stay cleared. Saving and loading again leaves the new HP unchanged.
 
-Spell damage is unchanged. For example, the level 10 Cinderbrand opening of 810 leaves the wraith at 140 HP. One more Potency Arc Bolt deals up to 203, enough to finish the fight. Even stronger builds, successful combos or mages returning to earlier regions can defeat weaker targets in one cast. A second player's arrival never changes a monster's maximum HP. The existing cooperative damage calculation still applies.
+Spell damage is unchanged. For example, the level 10 Cinderbrand opening of 810 leaves the wraith at 140 HP. One more Potency Arc Bolt deals up to 203, enough to finish the fight. Even stronger builds, successful combos or mages returning to earlier regions can defeat weaker targets in one cast. A second player's arrival never changes a monster's maximum HP. The existing cooperative damage calculation still applies to camps and patrols.
+
+## Public caravan and gate defenses
+
+In the public Vale any number of mages can wait beside a gate. In 0.37.0 nineteen idle onlookers counted as nineteen extra fighters, cutting an 810 point opening to `round(810 / (1 + 19 × 0.52)) = 74`. A bystander beside the last caravan raider in the [reward example](../requirements/DD-012-ascent.md) received a kill, 1,484 XP, 81 gold, a starter weapon and a Passage scroll.
+
+Starting with 0.37.1, [damage](../../src/core/sim.js) records a living mage's first successful hit on any raider in this public attack, including a lethal opening. A missed bolt, a duel and a practice spell never qualify. The hit calculation still divides by `1 + 0.52 × max(0, N − 1)`. For these attacks N counts living defenders strictly within 19 metres of the target. An ally joining the fight starts counting on their first hit. The existing check visits the same roster once. It consumes no random numbers. The [attack identity](../../src/world/vigil.js) changes at each new day and between the road and the gate.
+
+On each raider's death the simulation takes one list of eligible defenders for [the kill and the group payment](quest-experience.md#defending-the-caravan-and-gates). Nearby companions in private games still share by proximity. Ordinary encounters, world hunts, clan wars, rift rules and expedition actions keep their own rules. A spectator can still be targeted. The change concerns scaling and rewards.
+
+### Matched fights on 26 December 2026
+
+The [complete defense test](../../tests/defense-credit.test.js) uses a saved level 10 mage with Cinderbrand, five honing ranks, five Spellcraft ranks, eight Arcana points, Ironbark and Ember Vein. Arc Bolt and Tempest use Potency. Place the mage three metres west of the first archer and the crowd one metre farther west. Keep every raider at full HP, remove other encounters, use loot seed 123 and run a simulation step every 50 ms. Hold the first available spell in order of Tempest, Fireball, Frost Nova and Arc Bolt. There is no healing input or dodging. Start at world seconds 172, 455 or 1,170 respectively.
+
+| Encounter | Alone, both revisions | Nineteen onlookers on [06d9572](https://github.com/mirdadusi/velthrain/commit/06d9572) | Nineteen onlookers on 0.37.1 | Final level, XP in bar, total gold on 0.37.1 |
+|---|---|---|---|---|
+| Caravan | Won in 0.05 s, 1 cast | Fell at 13.30 s, 3 of 4 kills | Won in 0.05 s, 1 cast | 10, 2,345 XP, 166 gold |
+| Rookhaven | Won in 3.75 s, 13 casts | Fell at 4.15 s, 0 of 6 kills | Won in 3.75 s, 13 casts | 11, 393 XP, 484 gold |
+| Alderwick | Won in 2.70 s, 10 casts | Fell at 3.65 s, 0 of 6 kills | Won in 2.70 s, 10 casts | 11, 14,600 XP, 569 gold |
+
+These are simulation seconds. Target choice, movement and the order in which mages join affect a real battle. The level 4 caravan remains easy for this overlevelled build. The [saved gear sweep](../../tests/defense-credit.test.js) separately holds the last archer at its spawn and compares 300 pairs of saves at levels 1–100 with starting gear, honed Cinderbrand and tempered Obsidian Regalia, or honed Dawnspike and tempered Sunward. Use one onlooker and repeat level 10 with 199. Cast Frost Nova, reduce the archer to one remaining HP if needed, then finish with Arc Bolt. Opening damage, resulting profiles, personal items and final seed matched across every pair. This exercise checks eligibility, progression and gear integrity. It cannot determine time to clear every encounter or server capacity.
 
 ## Groups, waves and bosses
 

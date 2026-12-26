@@ -1,6 +1,7 @@
 // ROUNDS=3 node tests/travel-profile.mjs redmi [path/to/reference/dist]
 // ROUNDS=3 node tests/travel-profile.mjs mac
 // MAP_HOLD_MS=350 ROUNDS=1 node tests/travel-profile.mjs mac
+// ENTRY_ONLY=1 node tests/travel-profile.mjs mac [path/to/reference/dist]
 // SOAK_SECONDS=1200 node tests/travel-profile.mjs redmi|switched|adaptive|mac [dist]
 // Keep one renderer and one synthetic mage across all stops. Only the site
 // and production packets travel over loopback. No saved world or account.
@@ -21,6 +22,11 @@ import { BUILDINGS } from '../src/world/houses.js'
 import { DUNGEONS, entrance, ROOMS, WAYPOINTS } from '../src/world/places.js'
 
 const device = process.argv[2] || 'mac'
+const entryOnly = process.env.ENTRY_ONLY === '1'
+if (entryOnly) {
+  for (const option of ['ROUNDS', 'MAP_HOLD_MS', 'SOAK_SECONDS'])
+    assert.equal(process.env[option], undefined, 'Unset ' + option + ' for an entry-only comparison')
+}
 const seconds = Number(process.env.SOAK_SECONDS ?? 0)
 if (process.env.SOAK_SECONDS !== undefined) {
   assert.ok(Number.isInteger(seconds) && seconds >= 10, 'Use at least 10 whole SOAK_SECONDS')
@@ -306,6 +312,23 @@ try {
   await page.fill('#pass', password)
   await page.fill('#passAgain', password)
   await page.check('#conduct')
+  // Selector waits can add a polling interval. Record the click and the
+  // last hidden transition in the page too. Initialization and arrival
+  // can each hide the overlay, so the first hide is insufficient.
+  await page.evaluate(() => {
+    const loading = document.querySelector('#loading')
+    document.addEventListener('click', () => performance.mark('profile-click'), { capture: true, once: true })
+    const observer = new MutationObserver(() => {
+      if (loading.hidden) performance.mark('profile-hidden')
+    })
+    observer.observe(loading, { attributes: true, attributeFilter: ['hidden'] })
+    window.measureArrival = () => {
+      observer.disconnect()
+      const start = performance.getEntriesByName('profile-click')[0]
+      const end = performance.getEntriesByName('profile-hidden').at(-1)
+      return Math.round((end?.startTime - start?.startTime) * 10) / 10
+    }
+  })
   const started = Date.now()
   const [socket] = await Promise.all([welcome(), page.click('#accountForm .primary')])
   await page.waitForSelector('.scenic #heroName:has-text("Rowan")')
@@ -315,18 +338,22 @@ try {
   const baseline = await page.evaluate(() => {
     const gl = document.querySelector('#realm').getContext('webgl2')
     const ext = gl.getExtension('WEBGL_debug_renderer_info')
-    return { ...window.travel.read(), gpu: ext && gl.getParameter(ext.UNMASKED_RENDERER_WEBGL),
+    const arrivalMs = window.measureArrival()
+    return { ...window.travel.read(), arrivalMs, gpu: ext && gl.getParameter(ext.UNMASKED_RENDERER_WEBGL),
       viewport: [innerWidth, innerHeight, devicePixelRatio],
       msaa: gl.getContextAttributes().antialias, bundle: document.querySelector('script[type=module]').src.split('/').pop() }
   })
   assert.equal(baseline.zone, 'Sanctuary')
+  assert.ok(baseline.arrivalMs > 0, 'Missing click or loading transition')
   assert.deepEqual(baseline.viewport, [width, height, deviceScaleFactor])
   assert.ok(baseline.links && baseline.liveBuffers, 'Missing WebGL instrumentation')
   if (device === 'mac' && quality === 2) assert.deepEqual(baseline.buffer, [2880, 1800])
   if (device === 'redmi' && quality === .75) assert.deepEqual(baseline.buffer, [822, 494])
   console.log(JSON.stringify({ device, width, height, deviceScaleFactor, quality, hold, browser: browser.version(), entryMs, ...baseline }))
   let last = baseline
-  if (seconds) {
+  if (entryOnly) {
+    assert.deepEqual(errors, [])
+  } else if (seconds) {
     await runSustained({ page, device, socket, room, mage, peer, seconds, baseline, errors,
       stops: stops.filter(([name]) => ['Rookhaven', 'Crypt', 'Veilfall', 'Sanctuary'].includes(name)) })
   } else for (let round = 1; round <= rounds; round++) {

@@ -48,3 +48,5 @@ Scenario: A Hadrun encounter interrupts background preparation
 [0.34.4 evidence](../evidence/combat-0344.md) · [Regression tests](../../tests/rig-construction.test.js)
 
 [Executable steps](../../tests/hero-detail-steps.js) · [Detail changes and material sharing](../../tests/actor-pressure.test.js) · [Camera clearance](../../tests/camera.test.js)
+
+The [first-encounter check](../../tests/rig-work-steps.js) runs with a [fresh module cache](../design/rig-construction.md#replaying-a-first-encounter) so earlier combat examples cannot turn it into a warm-load check.

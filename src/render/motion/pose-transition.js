@@ -5,17 +5,9 @@ const { smoothstep, clamp } = MathUtils
 // The simulation is authoritative. Interruptions change only the rig, never
 // the spell clock or position sent to the server. Keep one lazy snapshot
 // per interrupted actor. No tracks, poses or keyframes are copied at idle.
-export function poseTransition(b, mage, heavy, ghost) {
+export function poseBlend(b) {
   let snapshot
-  let duration = 0,
-    elapsed = 0,
-    down = 0,
-    fall = 0,
-    side = 0
-  let frozen = false,
-    dying = false,
-    lastSpell,
-    lastPower = 0
+  let duration = 0, elapsed = 0
   function begin(seconds) {
     snapshot ??= Object.values(b).map((joint) => ({
       joint,
@@ -29,6 +21,27 @@ export function poseTransition(b, mage, heavy, ghost) {
     elapsed = 0
     duration = seconds
   }
+  function finish(dt) {
+    if (elapsed >= duration) return
+    elapsed += dt
+    const weight = 1 - smoothstep(elapsed, 0, duration)
+    for (const { joint, rotation, position } of snapshot) {
+      joint.quaternion.slerp(rotation, weight)
+      joint.position.lerp(position, weight)
+    }
+  }
+  return { begin, finish }
+}
+
+export function poseTransition(b, mage, heavy, ghost) {
+  const { begin, finish: blend } = poseBlend(b)
+  let down = 0,
+    fall = 0,
+    side = 0
+  let frozen = false,
+    dying = false,
+    lastSpell,
+    lastPower = 0
   function advance(params, dt) {
     const { cast = 0, spell, dead = false, hitAngle = 0 } = params
     if (!dead && params.frozen) {
@@ -79,13 +92,7 @@ export function poseTransition(b, mage, heavy, ghost) {
         b['elbow' + s].rotation.x += 0.29 * fall
       }
     }
-    if (elapsed >= duration) return
-    elapsed += dt
-    const weight = 1 - smoothstep(elapsed, 0, duration)
-    for (const { joint, rotation, position } of snapshot) {
-      joint.quaternion.slerp(rotation, weight)
-      joint.position.lerp(position, weight)
-    }
+    blend(dt)
   }
   return { advance, finish }
 }

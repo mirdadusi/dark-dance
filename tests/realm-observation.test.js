@@ -6,7 +6,7 @@ import { tmpdir } from 'node:os'
 import { independentStage } from './survey-fixture.js'
 import { pulse } from './observation-steps.js'
 import { healthRollup, memoryTrend, siegeReport } from '../tools/realm-endurance.mjs'
-import { spareMiB } from './observe-realm.mjs'
+import { spareMiB, resourceIssue } from './observe-realm.mjs'
 import { checkPulse, createJournal, readObservation, requireDuration } from '../tools/realm-observation.mjs'
 
 test('day 120 is observed and a missing late siege fails the entire day', () => {
@@ -46,6 +46,14 @@ test('reserve accounts for projected growth and two independent world copies', (
   assert.equal(spareMiB(20 * mib, 2 * mib), 2048 + 240 + 28)
   assert.equal(spareMiB(100, 200), 2144)
   assert.throws(() => spareMiB(500, 0), /storage/)
+})
+
+test('power loss and disk pressure have distinct stop reasons including on a full battery', () => {
+  assert.equal(resourceIssue(false, 9033, 2144), 'off-ac-power')
+  assert.equal(resourceIssue(true, 2143, 2144), 'disk-reserve')
+  assert.equal(resourceIssue(true, 2240, 2241), 'disk-reserve')
+  assert.equal(resourceIssue(true, 2144, 2144), undefined)
+  assert.equal(resourceIssue(true, NaN, 2144), 'disk-reserve')
 })
 
 test('the final partial server sample stays in its own run, including ten milliseconds of drift', () => {

@@ -15,6 +15,8 @@ In **Vaultbench → Projects → Velthrain**, open [DD-025](../requirements/DD-0
 
 Imagine looking straight down at squared paper. One square spans one metre. Moving east increases X. Moving north decreases Z. In the 3D view, Y measures height above a common reference plane. A player's ground position only needs X and Z because the game can look up Y. This is a **height field**, a function assigning one floor height to each point.
 
+Try a short walk north at X = −59 from Z = −90 to −106. At world second 103 the first point gets rain, the last gets snow and the middle gets both. Move the character back to the middle. It looks the same even if you approached from the opposite direction. Read [how the renderer weights both fronts](../design/moving-sky.md#the-northern-snow-line) before adding another effect. Reading only the label makes the scene jump at the boundary.
+
 The world can have rooms on top of one another in the story. The simulation gives each room a separate horizontal range. Walking through a portal changes the player's world coordinates. That lets the floor of a dungeon and the road over it use the same height lookup without ambiguity.
 
 | Place | Origin X in metres | What to look for |

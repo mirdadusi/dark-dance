@@ -1,8 +1,16 @@
-# Velthrain · Stability and performance
+# Velthrain · Characters, combat and weather
 
 Velthrain is a dark fantasy action RPG for the browser, Android and iOS. Explore the Vale as a mage, learn one of six schools of magic and defend the cities when the blood moon rises. Play solo, invite a private party or meet other players in one persistent world.
 
 **[Play online](https://relax.inspaired.tech/velthrain/)** · [Download version 0.31.0](https://github.com/mirdadusi/velthrain/releases/tag/v0.31.0) · [Privacy policy](https://relax.inspaired.tech/velthrain/privacy.html) · [Controls](#controls) · [Hosting](#host-online) · [Licenses and credits](#licenses-and-credits)
+
+## Characters, combat and weather · 0.37.1 candidate
+
+Walk north from the Vale and watch the rain turn to sleet before the snow settles in. In Norrveil, the snow keeps falling as storms come and go in the lowlands. The blood moon still breaks through.
+
+Try casting while sidestepping, then freeze a charging Mirror Hound. Watch its paws meet the slope and the interrupted bite settle when the ice breaks. Inspect the same mage in the mirror under different lights to see the softer brow, shaded eyes and raised armor trim.
+
+During [public defenses](#world-hunts), hit a raider to earn a share of the fight. Spectators can watch without making the encounter harder. The [stage record](vault/evidence/polish-0371.md) covers the gameplay changes, visual comparisons and remaining device checks.
 
 ## Stability and performance · 0.37.0 candidate
 
@@ -609,6 +617,8 @@ The Warden appears at the Black Spire in the north. Move out of red circles befo
 At each level you can spend a point on Arcana for damage, Vitality for health, or Focus for mana and regeneration. Each path has eight ranks through level 25. An extra rank opens at every even level from 26 through 100, for a maximum of 46 per path. Allocations are permanent for that profile. The default solo name is Vael. Rename your solo mage in Settings.
 
 ## World Hunts
+
+In the public Ashen Vale, land a hit on any raider during the caravan ambush or city defense. From that hit onward, stay alive and within 25 metres of each defeated raider for kill credit and loot. Stay within 22 metres of the final raider for the completion bonus. You can share the win even if another mage lands the final blow. Each attack starts with a fresh list of defenders. Private parties still share rewards by proximity.
 
 Click the clock below the minimap or press **H**. Check each boss’s level and spawn time. The countdown gives minutes and seconds of play until the next appearance. The clock runs from dawn through daylight, dusk and night. A full day takes 12 minutes of simulation time. A new game starts at 06:45.
 

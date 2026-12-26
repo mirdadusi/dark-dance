@@ -1,4 +1,5 @@
 import { inspectionSteps } from './inspection-steps.js'
+import { strikeSteps } from './strike-steps.js'
 import { observationSteps } from './observation-steps.js'
 import { restoreSteps } from './restore-steps.js'
 import { contactSteps } from './contact-steps.js'
@@ -19,7 +20,7 @@ import { assetSteps } from './asset-steps.js'
 import { terrainSteps } from './terrain-steps.js'
 import { viewportSteps } from './viewport-steps.js'
 import { crowdSteps } from './crowd-steps.js'
-import { rigWorkSteps } from './rig-work-steps.js'
+import { rigWorkSteps, runColdRig } from './rig-work-steps.js'
 import { spellWorkSteps } from './spell-work-steps.js'
 import { crossingSteps } from './crossing-steps.js'
 import { frameSteps } from './frame-steps.js'
@@ -63,6 +64,7 @@ function receive(peer, encode) {
 }
 
 const steps = {
+  ...strikeSteps,
   ...inspectionSteps,
   ...observationSteps,
   ...restoreSteps,
@@ -266,6 +268,7 @@ for (const name of files) {
   if (selected) assert.ok(cases.length, name + ' has no executable scenario yet')
   for (const scenario of cases) {
     test(scenario.title, async (t) => {
+      if (Object.hasOwn(rigWorkSteps, scenario.steps[0])) return runColdRig(scenario.steps)
       const ctx = {}
       t.after(() => ctx.actor?.dispose())
       for (const key of scenario.steps) {

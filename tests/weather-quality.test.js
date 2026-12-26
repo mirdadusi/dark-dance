@@ -4,7 +4,7 @@ import * as T from 'three'
 import { weatherEffects, precipitation } from '../src/render/world/squall.js'
 import { atmosphere } from '../src/render/weather.js'
 import { panorama } from '../src/render/vista.js'
-import { climate } from '../src/world/climate.js'
+import { climate, weatherAmount } from '../src/world/climate.js'
 import { MIRETH } from '../src/expeditions/mireth/mireth-plan.js'
 import { INTERIORS } from '../src/world/places.js'
 
@@ -27,6 +27,35 @@ function viewport(t) {
     for (const name of ['innerHeight', 'devicePixelRatio', 'document', 'Path2D']) delete globalThis[name]
   })
 }
+
+test('one seeded field carries rain and snow through both roads without doubling the instance budget', t => {
+  viewport(t)
+  const scene = new T.Scene()
+  const paint = precipitation(scene)
+  const [field] = scene.children
+  const { drop } = field.geometry.attributes
+  const { snow, force, strength } = field.material.uniforms
+  for (const point of [{ x: -59, z: -98 }, { x: 6, z: -134 }, { x: 6, z: -98 }]) {
+    for (const [time, wet, capacity] of [[103, 'rain', 4000], [166, 'storm', 5200]]) {
+      const { x, z } = point
+      const air = climate({ time }, point)
+      assert.equal(weatherAmount(air, wet), .5)
+      assert.equal(weatherAmount(air, 'snow'), .5)
+      for (const weather of ['full', 'light', 'minimal', 'full']) {
+        const tier = weatherEffects({ weather })
+        paint(x, z, time, 0, air, 1, tier)
+        assert.equal(scene.children.length, 1)
+        assert.equal(field.geometry.attributes.drop, drop)
+        assert.equal(field.geometry.instanceCount, Math.floor(tier.density * (capacity + 4370) * .5))
+        assert.equal(field.visible, weather !== 'minimal')
+        if (!field.visible) continue
+        assert.ok(snow.value > .4 && snow.value < .6)
+        assert.equal(force.value, Number(wet === 'storm'))
+        assert.ok(strength.value > .9)
+      }
+    }
+  }
+})
 
 test('storm tiers resize one fixed drop field, including manual overrides and a return to Auto', (t) => {
   viewport(t)

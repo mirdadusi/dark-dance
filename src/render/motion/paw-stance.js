@@ -1,5 +1,5 @@
 import { setRelativeRotation } from './joint-rotation.js'
-import { MathUtils, Quaternion, Vector3 } from 'three'
+import { Euler, MathUtils, Quaternion, Vector3 } from 'three'
 
 const { clamp } = MathUtils
 const { PI, cos, sin, max, min, sqrt, abs } = Math
@@ -8,7 +8,7 @@ const tau = PI * 2
 // Solve in the mesh's local world, before applying the creature's
 // render scale or facing angle. Only the front pair inherits spine roll.
 // A fore elbow folds towards the tail, a hind hock towards the skull.
-export function pawStance(hips, spine, legs) {
+export function pawStance(hips, spine, legs, root, scale) {
   const shoulder = new Vector3()
   const frontFrame = new Quaternion()
   const axis = new Vector3(),
@@ -17,11 +17,21 @@ export function pawStance(hips, spine, legs) {
     shank = new Vector3(),
     rest = new Vector3()
   const first = new Quaternion(),
-    last = new Quaternion()
-  const states = legs.map((leg) => ({ ...leg, socket: new Vector3(), target: new Vector3(), pitch: 0 }))
-  return (stride, speed, pace, rate, pose, fall) => {
+    last = new Quaternion(),
+    desired = new Quaternion(),
+    angles = new Euler()
+  const states = legs.map((leg) => ({
+    ...leg, socket: new Vector3(), target: new Vector3(), pitch: 0, level: 0,
+    ground: null, x: 0, z: 0, height: 0,
+  }))
+  return (stride, speed, pace, rate, pose, fall, ground, dt) => {
+    const sn = ground ? sin(root.rotation.y) : 0
+    const cs = ground ? cos(root.rotation.y) : 1
+    const weight = 1 - Math.exp(-31 * dt)
     const support = 0.52 - 0.2 * speed
-    const span = clamp((pace * support) / max(rate, 0.01), 0, 0.87)
+    // At very low pace the cadence falls with speed. Keep shortening the
+    // step so the last paw settles instead of sliding after the stop.
+    const span = clamp((pace * support) / max(rate, 1), 0, 0.87)
     const step = pose.step * (1 - fall)
     shoulder.copy(spine.position).applyQuaternion(hips.quaternion)
     frontFrame.multiplyQuaternions(hips.quaternion, spine.quaternion)
@@ -43,6 +53,24 @@ export function pawStance(hips, spine, legs) {
       const rise = gait ** 1.25 * (0.29 + 0.049 * cos(PI * w)) * speed
       state.pitch = 0.71 * speed * gait * (1 - w) + active * 1.35
       target.set(side * (0.175 + 0.053 * plant), 0.109 + rise + active, k * 0.481 + reach + plant)
+      // Use the nearby height query in world coordinates before solving
+      // reach. Ease back to flat support when the camera moves away.
+      let level = 0
+      if (ground) {
+        const x = root.position.x + cs * target.x * scale.x + sn * target.z * scale.z
+        const z = root.position.z - sn * target.x * scale.x + cs * target.z * scale.z
+        // The terrain height function is static. A planted paw can
+        // reuse its exact sample while the animal breathes or recoils.
+        if (state.ground !== ground || x !== state.x || z !== state.z) {
+          state.ground = ground
+          state.x = x
+          state.z = z
+          state.height = ground(x, z)
+        }
+        level = clamp((max(-0.43, state.height) - root.position.y) / scale.y, -0.14, 0.14)
+      }
+      state.level += (level - state.level) * weight
+      target.y += state.level
       const dx = target.x - socket.x - hips.position.x
       const dz = target.z - socket.z - hips.position.z
       const extent = sqrt(max(0, (a + d - 0.001) ** 2 - dx * dx - dz * dz))
@@ -69,8 +97,8 @@ export function pawStance(hips, spine, legs) {
       last.setFromUnitVectors(rest.copy(foot.position).normalize(), shank.normalize())
       setRelativeRotation(upper, frame, first)
       setRelativeRotation(lower, first, last)
-      foot.rotation.set(pitch, side * 0.046, 0)
-      foot.quaternion.premultiply(last.invert())
+      desired.setFromEuler(angles.set(pitch, side * 0.046, 0))
+      setRelativeRotation(foot, last, desired)
       if (fall > 0.001) {
         upper.quaternion.slerp(first.identity(), fall)
         lower.quaternion.slerp(first, fall)

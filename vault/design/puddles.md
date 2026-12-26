@@ -57,3 +57,7 @@ This affects rendering only. The server still owns movement and water depth. Eir
 3. During rain, switch weather detail to Minimal. Rain ripples should subside while the reflected sky remains visible.
 
 Run `node --test --test-name-pattern=DD-072 tests/behaviour.test.js` to check the sampled water vertices. This test checks the geometry. To assess visual motion, hold the camera and lighting fixed and compare the same patch over several frames.
+
+## Sleet and standing water
+
+The [snow line](moving-sky.md#the-northern-snow-line) weights the liquid fraction before updating the water uniform. Ordinary rain supplies 0.86 and a thunderstorm supplies 1 at full intensity. At the middle of a rain-to-snow transition the liquid value is 0.43 and the snow value is 0.5. The Minimal setting still turns off decorative surface motion. Keep the [terrain update](../../src/render/realm.js) separate from the [current and pool masks](../../src/render/world/cascade.js). The weights never change water depth or navigable ground.

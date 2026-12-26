@@ -1,4 +1,5 @@
 import { instanceCover } from './tree-sightlines.js'
+import { weatherAmount } from '../../world/climate.js'
 import { contactFooting } from './contact.js'
 import { riftSites } from '../../expeditions/rifts/rift-sites.js'
 import { finishNow } from '../slices.js'
@@ -968,13 +969,9 @@ export function* wildsSteps(scene, camera, surfaceMap, settings) {
     for (const cover of blockers) cover(eye, focus.value, hunt.value)
   }
   function update(x, z, time, boss, air, groundY = height(x, z)) {
-    wind.gale.value = air
-      ? air.intensity * ({ storm: 1, rain: 0.45, snow: 0.33, blood: 0.34 }[air.kind] || 0)
-      : 0
-    wind.precip.value.set(
-      air?.kind === 'storm' || air?.kind === 'rain' ? air.intensity : 0,
-      air?.kind === 'snow' ? air.intensity : 0,
-    )
+    const storm = weatherAmount(air, 'storm'), rain = weatherAmount(air, 'rain'), snow = weatherAmount(air, 'snow')
+    wind.gale.value = storm + .45 * rain + .33 * snow + .34 * weatherAmount(air, 'blood')
+    wind.precip.value.set(storm + rain, snow)
     wind.value = time
     focus.value.set(x, groundY + 1.08, z)
     if (boss) {

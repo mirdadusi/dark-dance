@@ -25,7 +25,7 @@ import { setAttunement, weave } from './attunement.js'
 import { upgradeMap } from '../world/geography.js'
 import { frontierPosts, reaches } from '../world/frontier.js'
 import { bloodMoon } from '../world/climate.js'
-import { hiddenAt, vigil, finishVigil, cartNear, atTrove, troves } from '../world/vigil.js'
+import { hiddenAt, vigil, defenseRun, finishVigil, cartNear, atTrove, troves } from '../world/vigil.js'
 import { schooling, schoolStats, train, isRite, signatureTime } from './disciplines.js'
 import { signature, pulseRite } from './rites.js'
 import { CAVES, FALLS, caveAt } from '../world/caverns.js'
@@ -748,6 +748,7 @@ function spawnState(w, p) {
     rescue: 0,
     weaveUntil: 0,
     riftRun: 0,
+    vigilRun: 0,
     ...emptyRuns,
   }
 }
@@ -902,8 +903,9 @@ function awardLoot(w, p, e, events, unclaimed) {
   p.kills++
   questKill(p, e, events)
   storyKill(p, e, events)
-  const { gold, drops } = rollLoot(w, p, e, unclaimed)
-  p.gold = Math.min(1e9, p.gold + gold)
+  const { gold: rolled, drops } = rollLoot(w, p, e, unclaimed)
+  const gold = Math.min(1e9 - p.gold, rolled)
+  p.gold += gold
   events.push(event('gold', p, { value: gold }))
   gainXP(p, combatXP(p, e), events)
   if (e.kind === 'warden' && e.wing == null && e.dungeon != null) {
@@ -918,6 +920,11 @@ function awardLoot(w, p, e, events, unclaimed) {
 const sheltered = (w, p) =>
   w.publicRealm && p?.level === 1 && !p.kind && !p.kills && p.x * p.x + p.z * p.z <= 36
 const practiceSpell = (w, p) => sheltered(w, p) && !dueling(p)
+
+// One qualifying hit anywhere in this attack includes the defender in
+// subsequent kills. The damage, loot and completion radii stay distinct.
+const defending = (w, p, run) =>
+  run && p.vigilRun === run && alive(p) && !dueling(p) && !sheltered(w, p) && p.x * p.x + p.z * p.z > 9
 
 function defeat(w, e, events) {
   const players = mages(w)
@@ -942,7 +949,13 @@ function defeat(w, e, events) {
   if (expedition) return expedition.defeat(w, e, events, award, gainXP)
   if (e.vault != null) return vaultDefeat(w, e, events, award)
   if (e.abyss != null) return floorDefeat(w, e, events, award, grant, stats)
-  if (e.raid) finishVigil(w, e, events, gainXP, grant)
+  if (e.raid) {
+    const run = defenseRun(w, e.raid)
+    const defenders = w.publicRealm ? players.filter(p => defending(w, p, run)) : players
+    finishVigil(w, e, events, gainXP, grant, defenders)
+    for (const p of defenders) if (dist(p, e) <= 25) award(w, p, e, events)
+    return
+  }
   if (e.cave != null) {
     const i = e.cave
     const boss = e.kind === 'warden'
@@ -1047,12 +1060,15 @@ function damage(w, a, power, events, source) {
   if (a.kind) {
     a.aggro = true
     if (a.wards?.[1] === false) power *= 1.35
+    const run = a.raid && defenseRun(w, a.raid)
+    if (run && source && alive(source)) source.vigilRun = run
     // Scale scripted fights by living contributors. Spectators cannot inflate HP.
     let extra = -1
     for (const p of mages(w)) {
-      const active = expedition ? expedition.active(w, p)
-        : a.rift == null ? alive(p) && (p.x-a.x)**2 + (p.z-a.z)**2 < 361
-        : p.riftRun === source.riftRun && inRift(p, a.rift, w.rifts[a.rift])
+      let active
+      if (expedition) active = expedition.active(w, p)
+      else if (a.rift != null) active = p.riftRun === source.riftRun && inRift(p, a.rift, w.rifts[a.rift])
+      else active = (p.x - a.x) ** 2 + (p.z - a.z) ** 2 < 361 && (run ? defending(w, p, run) : alive(p))
       if (active) extra++
     }
     power /= 1 + 0.52 * Math.max(0, extra)
@@ -2095,6 +2111,7 @@ export function resumeHero(w, id, player) {
   )
     hero.echo = { remaining: q.remaining, timer: clamp(q.timer, 0, 1.3) }
   if (w.rifts.some((state) => state?.run && state.run === player.riftRun)) hero.riftRun = player.riftRun
+  if (player.id === id && player.vigilRun && player.vigilRun === defenseRun(w)) hero.vigilRun = player.vigilRun
   resumeExpeditions(w, hero, player)
   resumeSiege(w, hero, player)
   recoverArena(w, hero, player)

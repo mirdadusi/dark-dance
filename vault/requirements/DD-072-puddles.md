@@ -31,6 +31,8 @@ Scenario: Reach the wet edge of Veilfall
 
 ## Decisions
 
+At the [snow line](../design/moving-sky.md#the-northern-snow-line) only the remaining liquid fraction produces rings and wind ripples. Snow can brighten the ground. Keep standing water still on Minimal and leave the direction and speed of the river unchanged.
+
 [Use the shape of the river and the water depth to control waves](../design/puddles.md). Stream the same wet triangles at every terrain tier. A dry tile allocates no water mesh, and a tiny puddle keeps the original tile bounds for sorting with spells and other transparent surfaces.
 
 ## Implementation

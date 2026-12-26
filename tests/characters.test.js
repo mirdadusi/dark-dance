@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import { mkdtempSync, rmSync, readFileSync, writeFileSync } from 'node:fs'
 import { join as pathJoin } from 'node:path'
 import { tmpdir } from 'node:os'
-import { join, step } from '../src/core/sim.js'
+import { advanceTime, join, step } from '../src/core/sim.js'
 import { persistArena } from '../src/core/arena.js'
 import { deleteAccount } from '../src/server/account-deletion.js'
 import { reeds } from '../src/expeditions/selka/selka-plan.js'
@@ -99,6 +99,27 @@ test('legacy saves become slot zero without losing progression or drops. Every s
   assert.equal(choose(again, select(2)).id, id)
   assert.equal(again.world.players[id].name, 'Ember')
   assert.deepEqual(again.world.drops, [])
+})
+
+test('A defender’s credit follows the same character slot through a restart, never the shared account ID', t => {
+  const { read, choose, save } = fixture(t)
+  const room = read()
+  assert.equal(choose(room, select(0)).id, id)
+  const w = room.world
+  advanceTime(w, 172)
+  const e = w.enemies.find(enemy => enemy.raid)
+  Object.assign(w.players[id], { x: e.x - 3, z: e.z })
+  step(w, { [id]: { cast: 2 } })
+  const run = w.players[id].vigilRun
+  assert.ok(run)
+  depart(room, id, hash)
+  assert.equal(choose(room, { ...create('Flint'), vigilRun: run }).id, id)
+  assert.equal(room.world.players[id].vigilRun, 0)
+  depart(room, id, hash)
+  save(room)
+  const back = read()
+  assert.equal(choose(back, select(0)).id, id)
+  assert.equal(back.world.players[id].vigilRun, run)
 })
 
 test('failed saves, suspensions, invalid slots and locked siege rosters cannot publish a switch', (t) => {

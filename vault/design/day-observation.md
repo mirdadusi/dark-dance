@@ -60,6 +60,8 @@ The [journal](../../tools/realm-observation.mjs) opens a fresh private file excl
 
 ## Thresholds and failure behavior
 
+If the private status file reports `off-ac-power`, the Mac lost external power. Even a full battery triggers this guard. A `disk-reserve` reason means the journal or temporary volume could not meet the free space requirement. Earlier supervisors reported a combined error. Check the last heartbeat and local power history when reviewing those runs. Only allowlisted resource reasons go into the status file. Keep detailed errors in the private logs. A stage halted by either guard supplies partial evidence only.
+
 | Window | Evidence and rejection rule |
 |---|---|
 | Each update | Keep bounded histograms per receiver for the entire run, each travel phase and the current interval. Carry the last timestamp across a boundary so one long gap cannot become two short ones. Check the final silent tail. |

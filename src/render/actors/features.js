@@ -1,7 +1,7 @@
 import { finishNow } from '../slices.js'
 import { elvenFeatures } from './dark-elf.js'
 import { skinCoordinates } from './visages.js'
-import { skull, relief } from '../../core/mage-profile.js'
+import { skull, relief, pairedRadius } from '../../core/mage-profile.js'
 import { paintBrow, paintEyes } from './eyes.js'
 // Anatomy for close-up dialogue. All details are part of the one skinned
 // mesh, so an expression doesn't require a new set of materials or textures.
@@ -106,8 +106,10 @@ function cheeks({ jaw, age, brow, nose }, x, y) {
 function softTissue(p, x, y) {
   const shape = relief(p, x, y)
   if (y < 1.804 || y > 2.05) return shape
-  const r = abs(x)
-  const side = x < 0 ? -1 : 1
+  const depth = shape[0]
+  const r = p.playerFace ? pairedRadius(x) : abs(x)
+  // Ease the small left/right asymmetry through the centre of the brow.
+  const side = p.playerFace ? max(-1, min(1, x / 0.021)) : x < 0 ? -1 : 1
   const patch = (a, b, w, h) => bell((r - a) / w) * bell((y - b) / h)
   const offset = side * 0.00081
   // The medial tear trough falls towards the cheek. A narrower inner
@@ -157,7 +159,14 @@ function softTissue(p, x, y) {
     0.067 * groove -
     0.19 * notch -
     0.061 * pocket
-  for (let i = 0; i < 3; i++) shape[1][i] = 0.887 * shape[1][i] * transmission + 0.113 * 0.89
+  // Let the brow join the forehead gradually at the edge of the
+  // soft-tissue field. A hard cut leaves a transverse stripe under a rim light.
+  const blend = p.playerFace ? saturate((2.05 - y) / 0.021) : 1
+  if (blend < 1) shape[0] = depth + blend * (shape[0] - depth)
+  for (let i = 0; i < 3; i++) {
+    const tone = 0.887 * shape[1][i] * transmission + 0.113 * 0.89
+    shape[1][i] = blend === 1 ? tone : shape[1][i] + blend * (tone - shape[1][i])
+  }
   return shape
 }
 

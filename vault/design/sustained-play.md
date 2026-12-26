@@ -30,6 +30,12 @@ SOAK_SECONDS=1200 node tests/travel-profile.mjs mac
 
 A ten-second check covers the same four destinations with one cast per stop. Use 30-second multiples for paired comparisons. For a previous build, append its `dist` directory and run the same harness. Record build, renderer and run order. Fresh browser processes can share driver caches. Try the opposite order before attributing an improvement to code.
 
+## Repeat a slow entry
+
+Use `ENTRY_ONLY=1 node tests/travel-profile.mjs mac` to stop after the first stable Sanctuary sample. Pass the previous build's local `dist` directory as the last argument to repeat the same route there. Alternate the order, launch a new browser each time and avoid concurrent tests. Omit `SOAK_SECONDS`, `ROUNDS` and `MAP_HOLD_MS`. Entry-only runs cannot certify travel or sustained performance.
+
+The original `entryMs` runs from the Playwright click request through both selector waits. It includes browser automation and polling time. The page measures `arrivalMs` from the dispatched click to the last change that hides the loading overlay before the initial Sanctuary sample. Initialization and arrival can each hide the overlay. Taking only the first hide would miss the second stage. The observer disconnects after sampling. Neither metric measures the moment a physical panel displays a pixel. Keep unexplained outliers visible in the evidence.
+
 ## What runs
 
 The [sustained route](../../tests/sustained-profile.mjs) reuses the same WebGL context, six nearby companions and a single socket across Rookhaven, the Ashen Crypt, Veilfall and Sanctuary. Each 30-second circuit spends 7.5 seconds per destination. Forced changes of position exercise unexpected arrivals. Inside each destination, the simulation handles short scripted walking strides, collisions, enemies and projectiles. The fixture shields the group and refills the mage's mana to keep the route repeatable. Playwright taps or clicks Arc Bolt, Fireball and Frost Nova. The server processes commands at 20 simulation steps per second and sends one packed state for each pair of steps.

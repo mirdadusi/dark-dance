@@ -1,14 +1,18 @@
 import assert from 'node:assert/strict'
 import { milestones } from '../src/core/ascent.js'
 import { rifts } from '../src/expeditions/rifts/rifts.js'
-import { createWorld, join, step, saveWorld, loadWorld } from '../src/core/sim.js'
+import { createWorld, join, step, saveWorld, loadWorld, advanceTime } from '../src/core/sim.js'
 
-function patrol(c, kind, z) {
+function cinderbrand(c) {
   c.w = createWorld()
   c.p = join(c.w, 'me', 'Mara', {
     version: 2, level: 10, weapons: [5], talents: [8], mastery: [1, 1],
     forged: { weapon: [0, 0, 0, 0, 0, 5] }, training: [5], runes: [1, 0, 0, 0, 1],
   })
+}
+
+function patrol(c, kind, z) {
+  cinderbrand(c)
   Object.assign(c.p, { z: -5, safe: 0 })
   c.e = c.w.enemies.find((e) => e.patrol && e.kind === kind && e.level === 10)
   Object.assign(c.e, { x: 0, z, home: { x: 0, z }, patrol: { x: 0, z } })
@@ -16,6 +20,48 @@ function patrol(c, kind, z) {
 }
 
 export const fieldCombatSteps = {
+  'a saved Cinderbrand mage at the Rookhaven attack and nineteen onlookers'(c) {
+    cinderbrand(c)
+    c.w.publicRealm = true
+    advanceTime(c.w, 455)
+    c.w.enemies = c.w.enemies.filter(e => e.raid)
+    const first = c.w.enemies[0]
+    Object.assign(c.p, { x: first.x - 3, z: first.z })
+    c.w = loadWorld(saveWorld(c.w))
+    c.e = c.w.enemies[0]
+    for (let i = 0; i < 19; i++)
+      Object.assign(join(c.w, 'watch' + i, 'Anvil'), { x: c.e.x - 4, z: c.e.z })
+  },
+  'only the defender casts Potency Tempest on the first archer'(c) {
+    step(c.w, { me: { cast: 4, ax: c.e.x, az: c.e.z } })
+  },
+  'the archer takes the same 810 damage as it would with an empty street'({ e }) {
+    assert.equal(e.kind, 'archer')
+    assert.equal(e.maxHp - e.hp, 810)
+  },
+  'two mages and a bystander beside the last public caravan raider'(c) {
+    c.w = { ...createWorld(), publicRealm: true, lootSeed: 123 }
+    advanceTime(c.w, 172)
+    c.e = c.w.enemies.find(e => e.raid)
+    c.w.enemies = [c.e]
+    for (const id of ['one', 'two', 'watch'])
+      Object.assign(join(c.w, id, id, { level: 10 }), { x: c.e.x, z: c.e.z + 3 })
+  },
+  'one mage wounds the raider and the other finishes the fight'(c) {
+    step(c.w, { one: { cast: 2 } })
+    assert.ok(c.e.hp > 0 && c.e.hp < c.e.maxHp)
+    for (let i = 0; i < 100 && c.e.hp; i++) step(c.w, { two: { cast: 0, auto: true } }, 0.1)
+  },
+  'both defenders earn one kill and one rescue each and the bystander earns nothing'({ w }) {
+    assert.equal(w.vigil.outcome, 'won')
+    for (const id of ['one', 'two']) {
+      const p = w.players[id]
+      assert.deepEqual([p.kills, p.scrolls[1]], [1, 2])
+    }
+    const p = w.players.watch
+    assert.deepEqual([p.kills, p.xp, p.gold, p.scrolls[1]], [0, 0, 25, 1])
+    assert.ok(!w.drops.some(d => d.owner === p.id))
+  },
   'a level 10 mage with a honed Cinderbrand facing a level 10 patrol wraith'(c) {
     patrol(c, 'wraith', -11)
   },

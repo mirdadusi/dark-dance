@@ -22,11 +22,18 @@ function mageEye(g, side, p, distant, at) {
   const half = p.darkElf ? 0.0289 : 0.0278
   const irisRadius = p.darkElf ? 0.01247 : 0.01206
   const aperture = (high ? 0.02195 : 0.0209) + (p.darkElf ? 0.00072 : 0)
+  const lidHeight = p.playerFace ? 0.465 : 0.502
+  const tilt = p.darkElf ? 0.0058 : high ? 0.0032 : 0.0016
+  // Use one upper lid penumbra for both whites and irises. The darkest
+  // contact falls under the lash roots and recedes below the pupil.
+  const lidLight = (v) => {
+    const t = Math.min(1, max(0, (v - 0.32) / 0.76))
+    return 1 - 0.72 * t * t * (3 - 2 * t)
+  }
   const eye = (u, v) => {
     const dx = (2 * u - 1) * half
     const x = side * (axis + dx)
     const width = sin(u * PI)
-    const tilt = p.darkElf ? 0.0058 : high ? 0.0032 : 0.0016
     // A rounder lower lid falls gently below the inner corner and rises
     // to the lateral canthus. The upper arc peaks closer to the nose.
     const inner = bell((u - 0.109) / 0.092)
@@ -36,13 +43,14 @@ function mageEye(g, side, p, distant, at) {
     // joining two straight lines at a point. The overhanging outer
     // fold is a little heavier on the dwarf's broader brow.
     const upper =
-      0.502 * (1.113 - 0.226 * u - 0.451 * inner - (p.dwarf ? 0.181 : 0.085) * hood) * width ** 0.772
+      lidHeight * (1.113 - 0.226 * u - 0.451 * inner - (p.dwarf ? 0.181 : 0.085) * hood) * width ** 0.772
     const lower = 0.49 * (0.768 + 0.464 * u - 0.45 * inner) * width ** 0.689
     const y = line + aperture * (upper * v - lower * (1 - v))
     const z = max(dome(dx, y - center), at(x, y) + 0.00043)
     // The upper lid occludes skylight. Keep some warm light in the sclera
     // and tint the corner beside the tear duct separately.
-    const shade = (0.211 + 0.648 * width) * (1 - 0.655 * v ** 1.85) * (1 - 0.215 * hood)
+    const sky = p.playerFace ? (0.8 + 0.17 * width) * lidLight(v) : 1 - 0.655 * v ** 1.85
+    const shade = (0.211 + 0.648 * width) * sky * (1 - 0.215 * hood)
     const pink = 0.24 * bell((u - 0.055) / 0.218) + 0.119 * bell((u - 1) / 0.215)
     return [x, y, z, [shade * (1 + pink), shade * (1 - pink), shade * (1 - 0.51 * pink)]]
   }
@@ -72,22 +80,27 @@ function mageEye(g, side, p, distant, at) {
     const bands = 0.054 * sin(13 * a) + 0.027 * cos(9 * a + 3 * r)
     const glow = bell((r - 0.526 + bands) / 0.125)
     const streak = 0.115 * sin(19 * a + 0.43 * cos(3 * r)) + 0.09 * cos(11 * a - 2 * r) + 0.061 * sin(6 * a)
-    const mask = Math.min(1, max(0, (r - 0.46) * 17)) * (1 - 0.98 * r ** 7)
-    const shade =
-      (p.darkElf ? 0.374 : 0.592) *
-      (0.009 + mask * (0.515 + streak - 0.213 * cos(a))) *
-      (1 - 0.58 * max(0, cos(a)))
+    const edge = p.playerFace ? (r - 0.32) * 9 : (r - 0.46) * 17
+    const mask = Math.min(1, max(0, edge)) * (1 - 0.98 * r ** 7)
+    const v = 0.5 + (dy - tilt * side * dx / (2 * half)) / aperture
+    const shade = p.playerFace
+      ? (p.darkElf ? 0.433 : 0.73) * (0.009 + mask * (0.507 + streak - 0.098 * cos(a))) * lidLight(v)
+      : (p.darkElf ? 0.374 : 0.592) *
+        (0.009 + mask * (0.515 + streak - 0.213 * cos(a))) *
+        (1 - 0.58 * max(0, cos(a)))
+    // A steeper corneal dome brings the key reflection inside the
+    // visible lid opening while leaving the limbus below the rim.
+    const film = p.playerFace ? 0.00079 + 0.00243 * (1 - r * r) : 0.00115 + 0.00148 * (1 - r * r)
     return [
       side * (axis - 0.00029) + dx,
       center + dy,
-      dome(side * dx - 0.00029, dy) + 0.00115 + 0.00148 * (1 - r * r),
+      dome(side * dx - 0.00029, dy) + film,
       [shade * (1 + (p.darkElf ? 0.17 : 1.27) * glow), shade, shade * (1 - 0.62 * glow)],
     ]
   })
-  // Two small corneal reflections move with the pupils. The material also
-  // contributes a view-dependent highlight from the strongest world light.
-  // Stay below the 0.9 school dye threshold to keep reflected light neutral.
-  if (!distant) {
+  // Player eyes use the view-dependent cornea in surface-detail alone.
+  // Keep the original painted glints for the other portrait rigs.
+  if (!distant && !p.playerFace) {
     for (const [dx, dy, rad] of [
       [-0.0036, 0.003, 0.00169],
       [-0.0061, 0.0015, 0.00069],
@@ -133,6 +146,7 @@ function townEye(g, side, p) {
 export function paintEyes(g, s, p, skin, distant, at, profile) {
   const eye = p.mage ? mageEye(g, s, p, distant, at) : townEye(g, s, p)
   const lady = p.mage === 'woman'
+  const lashColor = p.playerFace ? [p.darkElf ? 0x383335 : 0x462e26, 0.03, -3] : soot
   g.bone = 'lids'
   for (const upper of [false, true]) {
     // Close the visible gap between the cornea and the lashes. The moist
@@ -182,12 +196,12 @@ export function paintEyes(g, s, p, skin, distant, at, profile) {
       return [x, yy, depth - creaseDepth * crease, tone, ['lids', 'head', v]]
     })
     g.cord(
-      upper ? soot : [p.darkElf ? 0x948080 : 0xc79181, 0.03, -5],
+      upper ? lashColor : [p.darkElf ? 0x948080 : 0xc79181, 0.03, -5],
       Array.from({ length: 18 }, (_, j) => {
         const [x, y, z] = eye(j / 17, Number(upper))
         const width = sin((PI * j) / 17)
         const thick = 0.00012 + (p.mage ? 0.0011 * (0.57 + (0.927 * j) / 17) : 0.00125) * width ** 0.71
-        const lash = p.mage ? (lady ? 1.2 : 0.95) : 0.73
+        const lash = (p.mage ? (lady ? 1.2 : 0.95) : 0.73) * (p.playerFace ? 0.78 : 1)
         return [x, y, z + (p.mage ? lidMargin(width) + 0.00009 : 0.0028), thick * (upper ? lash : 0.53)]
       }),
       0.0016,

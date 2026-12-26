@@ -16,7 +16,9 @@ export function* cuirass(g, tier, plate, trim) {
       const front = Math.max(0, cos(a))
       const hem = 0.058 * front ** 4 + 0.018 * front ** 26
       const center = Math.pow(front, 72)
-      const ridge = 0.006 * cos(16 * a) * front ** 2 * sin(v * PI) ** 2
+      // A compact ring samples one crest per flute. Keep the valleys
+      // shallow enough that the braid and rivet seats clear those chords.
+      const ridge = 0.0036 * cos(16 * a) * front ** 2 * sin(v * PI) ** 2
       const r = 0.009 * sin(PI * v) + 0.002 * center + ridge + offset
       const x = (0.232 + 0.018 * i + r) * sin(a)
       const y = 1.293 + 0.111 * i + 0.165 * v - hem
@@ -67,7 +69,7 @@ export function* cuirass(g, tier, plate, trim) {
               layer(
                 s * (a + 0.028 + 0.204 * u),
                 0.228 + 0.14 * u + dir * (0.72 * sweep * sin(u * tau) + 0.014 * (2 * v - 1)),
-                0.0039 + 0.0021 * dir * cos(u * PI),
+                0.0032 + 0.00155 * dir * cos(u * PI),
               ),
             )
           }

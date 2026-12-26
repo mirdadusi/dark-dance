@@ -61,11 +61,13 @@ function flyaways(g, p) {
   const long = p.mage === 'woman' || pale
   const color = pale ? 0xcbd1d7 : p.dwarf ? 0x9c5030 : long ? 0x783c28 : 0x50342a
   for (const s of [-1, 1]) {
-    for (let i = 0; i < 18; i++) {
+    for (let i = 0; i < 9; i++) {
       const phase = i * 4.192 + s * 0.49
       const curl = cos(phase)
       const reach = long ? 0.235 + 0.125 * sin(phase * 1.841) + 0.029 * s : 0.106 + 0.03 * curl
-      const width = 0.00015 + 0.000119 * cos(i * 27.42)
+      // At mirror distance most of the old loose strands were narrower
+      // than half a pixel. Bundle them into fewer tapering locks.
+      const width = 0.00057 + 0.000134 * cos(i * 27.42)
       const root = 0.108 + 0.016 * curl
       g.grid(strand(i % 3 ? color : p.hair), 1, 16, (u, v) => {
         const lift = sin(PI * v)
@@ -488,7 +490,7 @@ export function* stageMageHead(g, lady, close, elf = false, dwarf = false) {
     [1.834, 0.075, 0.078, 0, -0.005, 0.25],
     [1.95, 0.086, 0.076, 0, 0, 0.49],
   ])
-  const at = yield* stageSculpt(g, p, !close)
+  const at = yield* stageSculpt(g, { ...p, playerFace: true }, !close)
   yield
   if (close) {
     flyaways(g, p)

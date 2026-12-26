@@ -1,4 +1,5 @@
 import { destinationWork } from './travel-jobs.js'
+import { weatherAmount } from '../world/climate.js'
 import * as T from 'three'
 import { mergeGeometries, mergeVertices } from 'three/addons/utils/BufferGeometryUtils.js'
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js'
@@ -274,8 +275,8 @@ function* landscape(scene, sky, warm, settings, camera) {
   const falls = cataracts(scene, surface, glyph, halo, wind, age, warm, camera)
   function update(x, z, t, air, groundY) {
     weather.value.set(
-      air.kind === 'storm' ? air.intensity : air.kind === 'rain' ? 0.86 * air.intensity : 0,
-      air.kind === 'snow' ? air.intensity : 0,
+      weatherAmount(air, 'storm') + .86 * weatherAmount(air, 'rain'),
+      weatherAmount(air, 'snow'),
       weatherQuality(settings) === 'minimal' ? 0 : 1,
     )
     movePatch(x, z)

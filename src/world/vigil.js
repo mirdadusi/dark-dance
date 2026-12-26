@@ -107,8 +107,19 @@ export function vigil(w, spawn, events) {
     fieldHealth(e)
   }
 }
-export function finishVigil(w, e, events, gainXP, grant) {
-  if (!e.raid || !w.vigil || w.vigil.outcome !== 'active' || w.enemies.some((a) => a.raid && a.hp > 0)) return
+
+// Each day has one roadside ambush and one gate attack. Sign separates
+// the two without advancing the world's sequence for enemies and drops.
+export function defenseRun(w, raid = w.vigil?.type) {
+  const v = w.vigil
+  if (!w.publicRealm || v?.outcome !== 'active' || raid !== v.type || !Number.isSafeInteger(v.day) || v.day < 1)
+    return 0
+  return v.type === 'moon' ? -v.day : v.day
+}
+
+export function finishVigil(w, e, events, gainXP, grant, defenders) {
+  if (!e.raid || w.vigil?.type !== e.raid || w.vigil.outcome !== 'active') return
+  if (w.enemies.some((a) => a.raid && a.hp > 0)) return
   const moon = e.raid === 'moon'
   w.vigil.outcome = 'won'
   w.vigil.returnAt = solarHour(w)
@@ -120,11 +131,11 @@ export function finishVigil(w, e, events, gainXP, grant) {
     name,
     message: moon ? 'The gate holds until dawn.' : 'The wagon returns to Alderwick.',
   })
-  const gold = moon ? 145 : 65,
-    level = raidLevel(w, moon)
-  for (const p of Object.values(w.players)) {
+  const level = raidLevel(w, moon)
+  for (const p of defenders) {
     if (Math.hypot(e.x - p.x, e.z - p.z) > 22 || Math.hypot(p.x, p.z) <= 3 || p.hp <= 0) continue
-    p.gold = Math.min(1e9, p.gold + gold)
+    const gold = Math.min(1e9 - p.gold, moon ? 145 : 65)
+    p.gold += gold
     const earned = questXP(p, moon ? 215 : 90, level)
     if (earned) gainXP(p, earned, events)
     grant(p, 'scroll', moon ? 2 : 1, events)

@@ -32,6 +32,23 @@ export const skyNames = {
   snow: 'Snowfall',
 }
 export const bloodMoon = (w) => solarHour(w) >= 21
+
+// Labels choose one front. The landscape, precipitation and audio can
+// contain two at once. Keep ordinary samples and regional forecasts cheap.
+export function weatherAmount(air, kind) {
+  if (air?.mix) return air.mix[kind] ?? 0
+  return air?.kind === kind ? air.intensity ?? 0 : 0
+}
+
+// Walk either road into the snowy quadrant. A position-based fade gives
+// travellers, cameras and reconnects the same result without frame history.
+function snowLine(p) {
+  if (!p) return 0
+  if (northZone(p.x) === 0) return 1
+  const u = Math.min(1, Math.max(0, .5 + Math.min(6 - p.x, -98 - p.z) / 16))
+  return u * u * (3 - 2 * u)
+}
+
 export function climate(w, p) {
   const h = solarHour(w)
   const k = fronts.findLastIndex(([hour]) => h >= hour),
@@ -40,7 +57,6 @@ export function climate(w, p) {
   let kind = base
   if (h >= 7 && h < 19 && worldDay(w) % 2 === 0)
     kind = { clear: 'rain', storm: 'clear', rain: 'storm' }[kind] ?? kind
-  if (p && ((p.z < -98 && p.x < 6) || northZone(p.x) === 0) && kind !== 'blood') kind = 'snow'
   if (p && inOrsava(p.x) && kind !== 'blood') kind = 'clear'
   if (p && selkaZone(p.x) === 0 && kind !== 'blood') {
     if (kind === 'snow' || waterPhase(w.time) !== 'low') kind = 'rain'
@@ -79,16 +95,26 @@ export function climate(w, p) {
     if (kind === 'storm' || kind === 'snow') kind = 'fog'
   }
   const age = (h - from) * 30
-  const intensity = kind === 'clear' ? 0 : Math.min(1, age / 5, (until - h) * 6)
+  let intensity = kind === 'clear' ? 0 : Math.min(1, age / 5, (until - h) * 6)
+  const cold = kind === 'blood' ? 0 : snowLine(p)
+  let mix
+  if (cold > 0) {
+    // The local snowfall continues through lowland front changes. Only
+    // the blood moon displaces it, with a five-second fade at either end.
+    const snow = cold * Math.min(1, h * 6, (21 - h) * 6)
+    const lowland = intensity * (1 - cold)
+    intensity = lowland + snow
+    if (cold < 1 && kind !== 'snow') mix = { [kind]: lowland, snow }
+    if (cold > .5) kind = 'snow'
+  }
   const strike = (w.time + 3) % 13
+  const thunder = mix ? mix.storm ?? 0 : kind === 'storm' ? intensity : 0
   return {
     kind,
     intensity,
+    mix,
     until,
     strike,
-    flash:
-      kind === 'storm'
-        ? intensity * (Math.exp(-strike * 6) + 0.45 * Math.exp(-Math.abs(strike - 0.34) * 16))
-        : 0,
+    flash: thunder ? thunder * (Math.exp(-strike * 6) + 0.45 * Math.exp(-Math.abs(strike - 0.34) * 16)) : 0,
   }
 }

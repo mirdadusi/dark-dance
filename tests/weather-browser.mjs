@@ -3,7 +3,7 @@ import { CAVES } from '../src/world/caverns.js'
 // actual WebGL framebuffer at fixed points on the simulation clock.
 import assert from 'node:assert/strict'
 import { existsSync } from 'node:fs'
-import { chromium } from 'playwright'
+import { chromium, webkit } from 'playwright'
 import { createServer } from 'vite'
 
 const errors = []
@@ -11,7 +11,9 @@ const server = await createServer({
   server: { host: '127.0.0.1', port: 0, hmr: false, watch: null },
   logLevel: 'error',
 })
-const browser = await chromium.launch(existsSync(chromium.executablePath()) ? {} : { channel: 'chrome' })
+const browser = process.env.WEBKIT_BIN
+  ? await webkit.launch({ executablePath: process.env.WEBKIT_BIN })
+  : await chromium.launch(existsSync(chromium.executablePath()) ? {} : { channel: 'chrome' })
 async function check(touch) {
   const page = await browser.newPage({
     viewport: touch ? { width: 844, height: 390 } : { width: 1280, height: 800 },
@@ -38,9 +40,15 @@ async function check(touch) {
     const settings = { quality: 1.25 }
     const view = await createView(canvas, document.querySelector('#labels'), settings)
     const gl = canvas.getContext('webgl2')
+    const instances = []
+    const draw = gl.drawElementsInstanced
+    gl.drawElementsInstanced = function (mode, count, type, offset, total) {
+      if (count === 6 && total > 3000) instances.push(total)
+      return draw.apply(this, arguments)
+    }
     const w = createWorld()
     const p = join(w, 'me', 'Mara', { level: 13 })
-    window.paint = ([time, x = 0, z = 0, quality = 1.25, overhead = false]) => {
+    window.paint = ([time, x = 0, z = 0, quality = 1.25, overhead = false, dt = .03], settle = 0) => {
       if (settings.quality !== quality) {
         settings.quality = quality
         view.resize()
@@ -49,7 +57,9 @@ async function check(touch) {
       w.time = time
       Object.assign(p, { x, z })
       const air = climate(w, p)
-      view.render(w, 'me', 0.03, [], undefined)
+      for (let i = 0; i < settle; i++) view.render(w, 'me', .03, [], undefined)
+      instances.length = 0
+      view.render(w, 'me', dt, [], undefined)
       const [width, height] = [gl.drawingBufferWidth, gl.drawingBufferHeight]
       const pixels = new Uint8Array(width * height * 4)
       gl.readPixels(0, 0, width, height, gl.RGBA, gl.UNSIGNED_BYTE, pixels)
@@ -59,7 +69,7 @@ async function check(touch) {
         n++
         for (let j = 0; j < 3; j++) rgb[j] += pixels[i + j]
       }
-      return { rgb: rgb.map((k) => Math.round(k / n)), kind: air.kind, error: gl.getError() }
+      return { rgb: rgb.map((k) => k / n), kind: air.kind, error: gl.getError(), instances: [...instances] }
     }
     window.paint([0])
   })
@@ -81,6 +91,20 @@ async function check(touch) {
   assert.ok(blood[0] > blood[2] && blood[0] / blood[2] > rain[0] / rain[2])
   const snow = await paint([105, -59, -138], 'snow')
   assert.ok(snow[2] > snow[0])
+  // Hold time, view and the animation clock steady across a two-centimetre step.
+  const [south, north] = await page.evaluate(() => {
+    window.paint([103, -59, -98], 19)
+    return [-97.99, -98.01].map(z => window.paint([103, -59, z, 1.25, false, 0]))
+  })
+  const delta = Math.max(...south.rgb.map((v, i) => Math.abs(v - north.rgb[i])))
+  console.log('Snow line', { draws: south.instances.length, instances: south.instances, delta })
+  assert.equal(south.kind, 'rain')
+  assert.equal(north.kind, 'snow')
+  for (const frame of [south, north]) {
+    assert.equal(frame.error, 0)
+    assert.deepEqual(frame.instances, [4185])
+  }
+  assert.ok(delta < 2, 'The scenery jumped when the weather label changed')
   await paint([166, CAVES[0].cx, 17], 'storm')
   await paint([103, 0, 0, 1, true], 'rain')
   await paint([452, 0, 0, 0.75], 'blood')

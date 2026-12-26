@@ -26,12 +26,22 @@ const { abs, exp, min, max, sin } = Math
 const bell = (x) => exp(-x * x)
 const clamp = (x) => max(0, min(1, x))
 
+// Meet paired features across the bridge with a continuous tangent.
+// This cubic has zero slope at the midline, and rejoins abs(x) at 9 mm
+// with unit slope. Central forms still use the real distance to the axis.
+export function pairedRadius(x) {
+  const d = abs(x)
+  if (d >= 0.009) return d
+  const t = d / 0.009
+  return d * t * (2 - t)
+}
+
 // The same displacement field is evaluated at vertices and at the roots
 // of lashes, beard and lips. Use local coordinates for paired features.
-export function relief({ mage, jaw, brow, age, nose, darkElf }, x, y) {
-  const r = abs(x)
+export function relief({ mage, jaw, brow, age, nose, darkElf, playerFace }, x, y) {
+  const r = playerFace ? pairedRadius(x) : abs(x)
   const woman = mage === 'woman'
-  const patch = (a, b, w, h) => bell((r - a) / w) * bell((y - b) / h)
+  const patch = (a, b, w, h) => bell((a === 0 ? x : r - a) / w) * bell((y - b) / h)
   const temple = patch(0.114, 2.008, 0.026, 0.043)
   const arc = patch(0.049, 2.011 + 0.089 * r, 0.047, 0.018)
   const socket = patch(0.051, 1.987, 0.046, 0.026)
@@ -58,10 +68,12 @@ export function relief({ mage, jaw, brow, age, nose, darkElf }, x, y) {
   const arch = patch(0, 1.899, 0.046, 0.027)
   // Taper the bridge into the nasal root. The alar lobules flank a
   // projecting tip and columella. A soft plane links the nose to the lip.
-  const bridge = patch(0, 1.968, 0.0146 * nose + 0.0026, 0.048)
+  const rootBlend = playerFace ? clamp((y - 1.95) / 0.064) : 0
+  const spread = rootBlend * rootBlend * (3 - 2 * rootBlend)
+  const bridge = patch(0, 1.968, 0.0146 * nose + 0.0026 + 0.005 * spread, 0.048) * (1 - 0.27 * spread)
   // A rounded dome flattens at the two tip cartilages. A broad Gaussian
   // would also push the wings forward and lengthen the profile.
-  const tip = exp(-((r / 0.0164) ** 2.45 + (abs(y - 1.938) / 0.017) ** 2.45))
+  const tip = exp(-((abs(x) / 0.0164) ** 2.45 + (abs(y - 1.938) / 0.017) ** 2.45))
   const septum = patch(0, 1.924, 0.0086, 0.007)
   const wings = patch(0.021, 1.93, 0.0105, 0.0115)
   const nares = patch(0.015, 1.924 + 0.19 * (r - 0.015), 0.007, 0.0048)

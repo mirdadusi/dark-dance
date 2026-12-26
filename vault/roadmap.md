@@ -82,7 +82,9 @@ The [first stage](evidence/stability-0370.md) covers [server and client architec
 
 ### 0.37.1 · Existing content and gameplay
 
-Refine existing character faces, armor, creature motion, combat, environmental transitions and the balance of encounters, progression, equipment and cooperative rewards. Compare the same camera routes, graphics settings, animation beats and saved builds. Preserve high detail and the device budgets established in the first stage.
+The [candidate](evidence/polish-0371.md) refines the existing six mage appearances, armor, ground contact, interrupted attacks and the northern weather transition. Public caravan and gate rewards follow participation. Compare the same routes, graphics settings, animation beats and saved builds across all 100 levels. The [architecture map](guide/stability.md#follow-the-0371-changes) explains the owners of the changes.
+
+The [0.37.0 two-hour check](evidence/stability-0370.md#two-hour-result-and-interrupted-day) passed. The day run stopped on battery power. Repeat the full sequence with the chosen release revision on external power. Keep the 200-player limit, device checks and deployment decision separate.
 
 ### 0.37.2 · Release checks
 

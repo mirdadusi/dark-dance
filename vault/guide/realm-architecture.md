@@ -109,6 +109,12 @@ sequenceDiagram
 
 [The store](../../src/server/party-store.js) captures active heroes separately from the world and encodes dormant entries in the roster. A gameplay write uses private temporary files, flushes and closes the file, checks ownership and publishes by rename. If a public file is slow with multiple players, one additional copy of the same captured bytes may start after 75 ms. Only one can publish. This costs storage and cannot fix a saturated volume. [Save ordering](../design/progress-commit.md) explains why synchronous transactions invalidate cached offline entries.
 
+For [public defenses](../design/field-combat.md#public-caravan-and-gate-defenses), the server keeps one number on the active character. `vigilRun` starts at zero. A successful hit records the world day for a road ambush and its negative for a gate attack. The marker travels through the existing private hero update and checkpoint. A hit alone uses the normal save cadence. An earned reward uses the progress commit. A crash before a routine checkpoint can lose an uncommitted hit.
+
+[Resuming a hero](../../src/core/sim.js) accepts the marker only on the same saved hero ID during that exact active event. The account can use one ID for several slots. [Slot selection](../../src/server/characters.js) takes the selected character's own record. A fresh join ignores an imported marker. Older saves start without credit and a new hit establishes it. A stale marker is harmless because the current event must match. A restart after victory cannot issue the bonus again. Public neighbors see the shared outcome with no participation field or personal receipt. The host must protect its private files. A manually rewritten server checkpoint is outside the client trust boundary.
+
+Rolling back to 0.37.0 restores proximity sharing and discards this optional field when the hero next joins. Keep the current committed balances and world outcome. Check [character switching](../../tests/characters.test.js), [defender privacy](../../tests/defense-credit.test.js) and [socket recovery](../../tests/defense-network.test.js) in a disposable world.
+
 In the potion example, an unprocessed command spends nothing. A committed use survives even if its confirmation was missed. After a process interruption the last successful file determines what can be recovered. Check the restored count before trying again. Never infer a second action from a missing animation.
 
 ## Trace the potion in a disposable world

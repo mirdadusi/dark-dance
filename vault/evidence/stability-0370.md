@@ -64,3 +64,20 @@ After the map fix, all 1,299 repository tests passed with no skips. The separate
 [Candidate b03192f](https://github.com/mirdadusi/velthrain/commit/b03192f47ae21cafe45026a4b9739a9db729b845) began measured play at 10:26:37 UTC on 26 December. The 120-second rehearsal passed. All 200 sockets stayed connected, seat 201 was refused, the group encountered the Alderwick siege and the final save restored all 200 heroes and progress records. The monitor recorded 24 samples, 239,200 deliveries, 197 successful saves, zero critical alerts and no registration retries. Clock speed was 99.7%. The worst receiver p95 was 106.1 ms, p99 was 112.7 ms and the longest gap was **433.7 ms**.
 
 Two samples near the first minute carried warnings for clock speed, late ticks and event loop delay. The slowest measured server update took 126.8 ms, of which 123.6 ms was broadcast. The slowest progress save spent 366.9 ms flushing in the writer. These are separate observations. The trace cannot attribute the full delivery gap to either operation. Check both again in longer runs. The supervisor advanced to the two-hour stage at 10:28:37 UTC. Only a separate verified report for each duration can qualify the longer stages.
+
+## Two-hour result and interrupted day
+
+The local two-hour run of [b03192f](https://github.com/mirdadusi/velthrain/commit/b03192f47ae21cafe45026a4b9739a9db729b845) passed on 26 December 2026. A second invocation of the [independent report reader](../../tools/day-report.mjs) checked the original measurement and restart against the journal. Both the synthetic clients and disposable server ran on the M2 Pro over direct loopback WebSockets.
+
+| Check | Observed |
+|---|---|
+| Measured interval | 10:29:08 through 12:29:08 UTC, 12 complete ten-minute intervals, 1,440 pulses |
+| Simulation | 100% speed, ten scheduled sieges, 200 mages, no registration retries |
+| Network | 14,396,200 deliveries, worst individual p95 105.5 ms, p99 110.5 ms, maximum gap 323.2 ms |
+| Storage | 3,796 saves, no save failures, final save 10.9 ms, all 200 heroes and progress records matched |
+| Timing | Six samples reported warnings across clock, tick budget and loop delay. No critical alerts or lost connections |
+| Memory | Server resident peak 295 MiB. Hourly resident minima were 138.2 and 137.0 MiB. Heap minima were 23.5 and 24.7 MiB. Ten-minute lower heap estimates ranged from 28.6 to 32.9 MiB. This duration cannot establish long-term memory stability. |
+
+The separate 24-hour attempt stopped at **15:21:24 UTC**. The Mac power log showed battery power at 15:21:17. The last pulse recorded 9,033 MiB free, 200 connected clients and 10,302 seconds of play. Seventeen complete intervals were available with a maximum gap of 530.4 ms. There was no final measurement or restore row. The [supervisor](../../tests/observe-realm.mjs) rejected this run. These intervals cannot count toward a later attempt.
+
+On the next revision the supervisor records power and disk interruptions separately. The [full procedure](../design/day-observation.md) requires a fresh run on external power with the exact code under consideration. Keep the public cap at 200. No result here establishes performance on a remote encrypted connection.

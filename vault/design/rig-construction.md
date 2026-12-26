@@ -50,3 +50,7 @@ The replay alternates the order of the two checkouts over five rounds, starting 
 | Miren | 2.12 ms | 2.04 ms |
 
 All digests matched. The route median was 291.48 ms before and 281.44 ms after. A separate five-round comparison gave 318.15 ms and 322.26 ms, respectively. Total construction time varied with host activity. The consistent gain was shorter pauses inside individual calls. Hadrun still took 16.35 ms of total work in the tabulated run, spread over 75 calls. No fixed frame-time guarantee follows from these measurements. Browser shader compilation, GPU uploads, physical Redmi Pad SE frame pacing and sustained MacBook performance require separate checks.
+
+## Replaying a first encounter
+
+The [cold Hadrun example](../requirements/DD-071-hero-detail.md) needs a fresh model cache. Testing [paw contact](ADR-002-rigs.md#supporting-the-body) earlier in the suite can build the same creature. The [BDD runner](../../tests/behaviour.test.js) now executes the [cold rig steps](../../tests/rig-work-steps.js) in a dedicated Node worker with its own module graph. Only step names cross the boundary. All assertions about the pause, shared finished geometry and separate skeletons still run together. An assertion in the worker fails the parent test. Production never clears a live character cache for this check.

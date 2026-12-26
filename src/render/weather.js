@@ -8,6 +8,7 @@ import { northZone } from '../expeditions/norrveil/norrveil-plan.js'
 import { orsavaZone } from '../expeditions/orsava/orsava-plan.js'
 import { onEirn } from '../expeditions/eirn/eirn-plan.js'
 import { biome } from '../world/frontier.js'
+import { weatherAmount } from '../world/climate.js'
 import { caveAt } from '../world/caverns.js'
 import { arenaZone } from '../world/arena.js'
 import * as T from 'three'
@@ -126,7 +127,11 @@ export function atmosphere(scene, key, sky, dust, settings = {}) {
     beams(x, z, t, room, quality)
     // The spore fall forecasts Mireth's fog hazards even on Minimal.
     const motes = grove === 0 && (air.warning || air.spores > 0) ? 480 : effects.motes
-    dust.visible = motes > 0 && (room >= 0 || !['rain', 'storm', 'snow', 'blood'].includes(air.kind))
+    const wet = weatherAmount(air, 'rain') + weatherAmount(air, 'storm')
+    const icefall = weatherAmount(air, 'snow')
+    const dusk = weatherAmount(air, 'blood')
+    const dustWeight = 1 - Math.min(1, wet + icefall + dusk)
+    dust.visible = motes > 0 && (room >= 0 || dustWeight > .01)
     dust.geometry.setDrawRange(0, motes)
     for (let i = effects.wisps; i < layers.length; i++) layers[i].visible = false
     if (room >= 0) {
@@ -236,8 +241,6 @@ export function atmosphere(scene, key, sky, dust, settings = {}) {
       .lerp(lowSun, zone.warmth * 0.45)
       .lerp(fire, zone.rust * 0.44)
       .lerp(blue, zone.ice * 0.22)
-    const dusk = air.kind === 'blood' ? air.intensity : 0
-    const icefall = air.kind === 'snow' ? air.intensity : 0
     sky.color.lerp(bloodHaze, dusk * 0.63).lerp(cloudLight, 0.31 * cloud)
     // Direct light diffuses through overcast. Let the underside of armour
     // pick up warm soil, cool snow, or the olive of the fen as the hero moves.
@@ -324,7 +327,7 @@ export function atmosphere(scene, key, sky, dust, settings = {}) {
     dust.material.color.copy(frost).lerp(lowSun, twilight).lerp(sparks, cinder)
     // Tiny airborne flecks must not resemble a second luminous disc near
     // the eye. Extinguish the foreground glints altogether at totality.
-    dust.material.opacity = (0.18 + cinder * 0.21) * (1 - eclipse)
+    dust.material.opacity = (0.18 + cinder * 0.21) * (1 - eclipse) * dustWeight
     dust.material.size = 0.063 + pass * 0.019 + cinder * 0.035
     if (grove === 0) {
       dust.material.color.copy(jade).lerp(spore,air.spores)
@@ -341,8 +344,9 @@ export function atmosphere(scene, key, sky, dust, settings = {}) {
       .lerp(bloodHaze, dusk * 0.83)
       .lerp(cloudLight, 0.36 * cloud)
     if (grove === 0) mistColour.lerp(jade, 0.6)
+    const fog = weatherAmount(air, 'fog')
     const opacity =
-      (0.083 + pass * 0.14 + shore * 0.13 + (air.kind === 'fog' ? 0.33 * air.intensity : 0.05 * cloud)) *
+      (0.083 + pass * 0.14 + shore * 0.13 + .33 * fog + .05 * Math.max(0, cloud - .34 * fog)) *
       (1.13 - day * 0.32 + twilight * 0.43)
     for (let i = 0; i < effects.wisps; i++) {
       const o = layers[i]

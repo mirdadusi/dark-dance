@@ -20,7 +20,7 @@ import { cartNear, threatened, roadTarget } from './world/vigil.js'
 import './client/grimoire.css'
 import { academy, schoolChanged, schoolLink, studyContent, ultimateButton } from './client/grimoire.js'
 import { riteOf, rites, trainingAction } from './core/disciplines.js'
-import { climate, skyNames } from './world/climate.js'
+import { climate, skyNames, weatherAmount } from './world/climate.js'
 import { controlChannel } from './net/control-channel.js'
 import { decodeEffects } from './net/packed.js'
 import { readState } from './net/stream.js'
@@ -2222,10 +2222,7 @@ function hud() {
       lastStroke = w.time
       audio.event({ type: 'thunder' })
     }
-    const rain =
-      room < 0 && ['rain', 'storm'].includes(air.kind)
-        ? air.intensity * (air.kind === 'storm' ? 0.5 : 0.31)
-        : 0
+    const rain = room < 0 ? .5 * weatherAmount(air, 'storm') + .31 * weatherAmount(air, 'rain') : 0
     audio.rifts(w, p, state.view.yaw)
     riftHud(w, p, state.riftGoal, actions, state.view.yaw)
     audio.water(Math.max(rain, f ? Math.max(wash, 1 - Math.hypot(p.x - f.x + 6, p.z - f.z + 13) / 23) : wash))

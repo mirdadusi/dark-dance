@@ -45,6 +45,8 @@ Run [the encounter sweep](../../tests/monster-coverage.test.js) after changing d
 
 ## Why kills give different rewards
 
+Before checking a drop rate, check who qualified for a roll. The [public caravan and gate rules](../design/field-combat.md#public-caravan-and-gate-defenses) use an attack marker on each character. Trace the hit in `damage`, then the recipient list in `defeat` and the [completion bonus](../design/quest-experience.md#defending-the-caravan-and-gates). In a two-player test, make one mage wait until the second enemy. That mage can earn the second kill and the shared victory while the first kill stays with the original defender.
+
 [Rewards](../../src/core/rewards.js) stores probabilities by enemy rank. Read `rollLoot` together with its caller. The rank lookup selects one row. The generator advances a world-owned seed so saving immediately before a roll preserves the sequence on reload. Consuming an extra roll for a cosmetic variation would change future loot.
 
 | Rank index | Gear roll | Potion roll | Scroll roll |

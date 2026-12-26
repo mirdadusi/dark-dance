@@ -1,5 +1,6 @@
 import * as T from 'three'
 import { stream } from '../../world/grove.js'
+import { weatherAmount } from '../../world/climate.js'
 import { weatherQuality } from '../frame-budget.js'
 
 // Draw a stable prefix of the same world-space seeds when the tier changes.
@@ -50,9 +51,13 @@ export function precipitation(scene) {
       varying vec2 uvDrop;
       varying vec4 colour;
       void main(){
-        float dust=snow+ash;
+        // A stable ordering trades rain for flakes in one instanced draw.
+        // Fade at the handoff so no visible drop jumps to a new trajectory.
+        float edge=snow*1.08-.04-fract(float(gl_InstanceID)*.61803399);
+        float flake=step(0.,edge);
+        float dust=flake+ash;
         float phase=clock*(1.1 + drop.z*.41)+drop.w*325.;
-        vec2 drift=vec2(1.63,.69)+vec2(2.6,.6)*force;
+        vec2 drift=vec2(1.63,.69)+vec2(2.6,.6)*force*(1.-flake);
         float speed=mix(13.7+5.6*drop.w,1.14+drop.w*1.1,dust);
         vec3 motion=vec3(drift.x, mix(-speed,.39+drop.w,ash), drift.y);
         vec3 size=vec3(34.,17.,34.);
@@ -67,16 +72,16 @@ export function precipitation(scene) {
         vec2 slope=(mat3(viewMatrix)*motion).xy;
         vec2 along=mix(normalize(slope+vec2(.0001)),vec2(0.,1.),dust);
         vec2 across=vec2(along.y,-along.x);
-        float radius=mix(.005,.016+.031*drop.w,snow);
+        float radius=mix(.005,.016+.031*drop.w,flake);
         float width=max(z*pixelWidth,radius);
         float lengthwise=mix(.12+.14*drop.z,width,dust);
         v.xy+=position.x*width*across+position.y*lengthwise*along;
         gl_Position=projectionMatrix*v;
         uvDrop=position.xy;
         float opacity = mix(.36,.86,dust) * (.49+.51*drop.x);
-        vec3 shade=mix(vec3(.54,.72,.92), vec3(.79,.88,1.),snow);
+        vec3 shade=mix(vec3(.54,.72,.92), vec3(.79,.88,1.),flake);
         shade=mix(shade, vec3(1.,.115,.025)*(1.+sin(phase)),ash);
-        colour=vec4(shade,opacity*fade*strength);
+        colour=vec4(shade,opacity*fade*strength*smoothstep(0.,.04,abs(edge)));
       }`,
       fragmentShader: `
       varying vec2 uvDrop;
@@ -93,21 +98,22 @@ export function precipitation(scene) {
   flakes.visible = false
   scene.add(flakes)
   return (x, z, t, ground, air, quality, effects) => {
-    const { kind, intensity, flash } = air
-    const rain = kind === 'rain' || kind === 'storm'
-    flakes.visible = effects.density > 0 && (rain || kind === 'snow' || kind === 'blood') && intensity > 0.004
+    const rain = weatherAmount(air, 'rain'), storm = weatherAmount(air, 'storm')
+    const snow = weatherAmount(air, 'snow'), blood = weatherAmount(air, 'blood')
+    const intensity = rain + storm + snow + blood
+    flakes.visible = effects.density > 0 && intensity > .004
     if (!flakes.visible) {
       geometry.instanceCount = 0
       return
     }
-    const count = kind === 'blood' ? 670 : kind === 'snow' ? 4370 : kind === 'storm' ? capacity : 4000
-    geometry.instanceCount = Math.floor(count * effects.density)
+    const mass = 4000 * rain + capacity * storm + 4370 * snow + 670 * blood
+    geometry.instanceCount = Math.floor(Math.round(mass / intensity) * effects.density)
     uniforms.eye.value.set(x, ground + 5, z)
     uniforms.clock.value = t
-    uniforms.strength.value = intensity * (kind === 'rain' ? 0.83 : 1) + flash * effects.flash * 0.21
-    uniforms.snow.value = Number(kind === 'snow')
-    uniforms.ash.value = Number(kind === 'blood')
-    uniforms.force.value = Number(kind === 'storm')
+    uniforms.strength.value = intensity - rain * .17 + (air.flash ?? 0) * effects.flash * .21
+    uniforms.snow.value = 4370 * snow / mass
+    uniforms.ash.value = Number(blood > 0)
+    uniforms.force.value = Number(storm > 0)
     uniforms.pixelWidth.value = 1.09 / (innerHeight * Math.min(devicePixelRatio, quality))
   }
 }

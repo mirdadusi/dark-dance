@@ -1,4 +1,5 @@
 import * as T from 'three'
+import { weatherAmount } from '../world/climate.js'
 import { forkedLightning, weatherEffects } from './world/squall.js'
 import { patina } from './patina.js'
 import { escarpment } from './world/escarpment.js'
@@ -64,14 +65,13 @@ export function panorama(scene, key, settings = {}) {
     if (sky.visible && !ranges) ranges = escarpment(scene, key)
     if (!sky.visible) ranges?.(false)
     if (room >= 0) return
-    const { kind, intensity } = air
     const effects = weatherEffects(settings)
     const flash = air.flash * effects.flash
-    const blood = kind === 'blood' ? intensity : 0
-    const storm = kind === 'storm' ? intensity : 0
-    const snow = kind === 'snow' ? intensity : 0
-    const rain = kind === 'rain' ? intensity : 0
-    const fog = kind === 'fog' ? intensity : 0
+    const blood = weatherAmount(air, 'blood')
+    const storm = weatherAmount(air, 'storm')
+    const snow = weatherAmount(air, 'snow')
+    const rain = weatherAmount(air, 'rain')
+    const fog = weatherAmount(air, 'fog')
     const state = air.sky ?? skyCycle(world, air)
     const { cover, twilight } = state
     u.front.value.set(cover, storm, blood, 0.75 * fog + 0.57 * snow)

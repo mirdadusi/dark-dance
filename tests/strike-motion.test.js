@@ -169,3 +169,111 @@ test('the impact rim preserves gear detail without altering another fighter’s 
   a.dispose()
   b.dispose()
 })
+
+function beast(variant) {
+  return createActor(variant === 'hound' ? 'wraith' : 'warden', null, null, null, null, null, null, null, 0, variant)
+}
+
+test('the same trot leads with the same paws at 15 through 120 Hz and settles without a late slide', (t) => {
+  t.mock.method(Math, 'random', () => 0.38)
+  const paws = ['forePaw-1', 'forePaw1', 'hindPaw-1', 'hindPaw1']
+  for (const variant of ['hound', 'hadrun']) {
+    let reference
+    for (const hz of [15, 30, 60, 120]) {
+      const a = beast(variant)
+      const rest = paws.map(name => point(a, name))
+      for (let frame = 1; frame <= hz; frame++) {
+        a.animate(frame / hz, 1 / hz, { moving: true, velocity: 3.5 })
+      }
+      reference ??= paws.map(name => point(a, name))
+      for (const [i, name] of paws.entries()) {
+        const drift = point(a, name).distanceTo(reference[i])
+        assert.ok(drift < 0.005, variant + ' ' + hz + ' Hz gait difference ' + drift)
+      }
+      for (let frame = 1; frame <= hz * 0.4; frame++) a.animate(1 + frame / hz, 1 / hz)
+      for (const [i, name] of paws.entries()) {
+        const drift = point(a, name).distanceTo(rest[i])
+        assert.ok(drift < 0.008, variant + ' ' + hz + ' Hz stop difference ' + drift)
+      }
+      a.dispose()
+    }
+  }
+})
+
+test('nearby paws reuse stationary terrain and skip distant, frozen, diving and fallen samples', () => {
+  const a = beast('hadrun')
+  let samples = 0
+  const ground = () => { samples++; return 0.03 }
+  for (let i = 0; i < 10; i++) a.animate(i / 30, 1 / 30, { ground })
+  assert.equal(samples, 4)
+  a.root.position.z += 0.3
+  a.animate(0.4, 1 / 30, { ground })
+  assert.equal(samples, 8)
+  a.root.position.z += 0.3
+  a.animate(0.5, 1 / 30)
+  a.animate(0.6, 1 / 30, { ground, frozen: true })
+  a.animate(0.7, 1 / 30, { ground, north: { meridian: { phase: 'dive', remaining: 0.24 } } })
+  a.animate(0.8, 1 / 30, { ground, dead: true })
+  assert.equal(samples, 8)
+  a.dispose()
+})
+
+test('an interrupted bite carries into a fall and another strike can still land after thaw', () => {
+  for (const variant of ['hound', 'hadrun']) {
+    const a = beast(variant)
+    const rest = point(a, 'hips')
+    const dt = 1 / 60
+    let time = 0
+    const draw = params => a.animate(time += dt, dt, params)
+    for (let cycle = 0; cycle < 2; cycle++) {
+      for (let i = 0; i < 24; i++) draw({ cast: 1 - i / 48 })
+      const before = tip(a)
+      draw({ frozen: true })
+      const dead = cycle === 1
+      draw({ dead })
+      assert.ok(tip(a).distanceTo(before) < 0.05)
+      for (let i = 0; i < 60; i++) draw({ dead })
+      if (dead) assert.ok(point(a, 'hips').y < rest.y - 0.5)
+      else {
+        for (let i = 0; i <= 48; i++) draw({ cast: 1 - i / 48 })
+        assert.ok(point(a, 'hips').z > rest.z + 0.25)
+        for (let i = 0; i < 30; i++) draw({})
+      }
+    }
+    a.dispose()
+  }
+})
+
+test('both boots hold their support points when retreating diagonally or strafing left', (t) => {
+  const a = createActor('mage')
+  t.after(() => a.dispose())
+  const { skeleton, scale } = a.root.children[0]
+  const bones = Object.fromEntries(skeleton.bones.map(b => [b.name, b]))
+  for (const bearing of [-Math.PI / 2, Math.PI * 0.75]) {
+    for (const hz of [30, 60, 120]) {
+      const dt = 1 / hz
+      const gait = locomotion(0, scale.y, false)
+      const solve = footfall(bones, a.root, scale)
+      const first = [], measured = [0, 0]
+      for (let frame = 0; frame < hz * 4; frame++) {
+        const { stride, distance, speed, across, ahead } = gait(true, 5.8, dt, bearing)
+        a.root.position.x += 5.8 * dt * Math.sin(bearing)
+        a.root.position.z += 5.8 * dt * Math.cos(bearing)
+        bones.hips.position.set(0, 0.965, 0)
+        solve(stride, speed, 0, distance, 0, across, ahead, 0, null, dt)
+        if (frame < hz) continue
+        for (const [j, side] of [-1, 1].entries()) {
+          const foot = point(a, 'foot' + side)
+          assert.ok((foot.x - a.root.position.x) * side > 0.05)
+          if (Math.abs(foot.y / scale.y - 0.134) > 0.003) first[j] = null
+          else if (!first[j]) first[j] = foot
+          else {
+            measured[j]++
+            assert.ok(foot.distanceTo(first[j]) < 0.035)
+          }
+        }
+      }
+      assert.ok(measured.every(n => n >= 4))
+    }
+  }
+})

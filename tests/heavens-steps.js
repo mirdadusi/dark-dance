@@ -6,11 +6,41 @@ import { skyCycle } from '../src/render/sky-cycle.js'
 import { createActor } from '../src/render/actors/actors.js'
 import { floors } from '../src/expeditions/abyss/abyss-plan.js'
 import { climate } from '../src/world/climate.js'
+import { NORTH } from '../src/expeditions/norrveil/norrveil-plan.js'
 import { dials } from '../src/expeditions/lethra/lethra-plan.js'
 import { createWorld, join, saveWorld } from '../src/core/sim.js'
 
 const bosses = horizons.flatMap((l) => l.stops.filter((s) => s.boss))
 export const heavensSteps = {
+  'a rain front approaching the northern snow line'(c) {
+    c.world = Object.freeze({ time: 103 })
+  },
+  'two travellers cross the same boundary in opposite directions'(c) {
+    const at = z => skyCycle(c.world, climate(c.world, { x: -59, z })).cover
+    c.road = Array.from({ length: 81 }, (_, i) => -88 - i / 4)
+    c.out = c.road.map(at)
+    c.back = [...c.road].reverse().map(at).reverse()
+  },
+  'cloud cover changes gradually with position and both see the same sleet'({ out, back }) {
+    assert.deepEqual(out, back)
+    assert.equal(out[0], .72)
+    assert.equal(out.at(-1), .65)
+    assert.ok(Math.abs(out[40] - .685) < 1e-8)
+    for (let i = 1; i < out.length; i++)
+      assert.ok(out[i - 1] >= out[i] && out[i - 1] - out[i] < .002)
+  },
+  'a mage in Norrveil at the turn of a lowland storm'(c) {
+    c.hero = { x: NORTH, z: 0 }
+  },
+  'the lowland rain gives way to thunder'(c) {
+    c.snow = [122.5, 127.5, 132.5, 420, 425, 427.5, 452].map(time => climate({ time }, c.hero))
+  },
+  'the snow stays at full strength until the blood moon approaches'({ snow }) {
+    assert.deepEqual(snow.slice(0, 4).map(s => s.intensity), [1, 1, 1, 1])
+    assert.ok(Math.abs(snow[4].intensity - .5) < 1e-6)
+    assert.equal(snow[5].kind, 'blood')
+    assert.equal(snow[6].intensity, 1)
+  },
   'a traveller opening the new horizon charts'(c) {
     c.lands = horizons
   },

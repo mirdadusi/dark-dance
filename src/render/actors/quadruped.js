@@ -2,10 +2,12 @@
 // two-link legs. A hind hock bends towards the head, a fore elbow away.
 import { Bone, Group, MathUtils, Object3D, Skeleton, SkinnedMesh, Sphere, Vector3 } from 'three'
 import { pawStance } from '../motion/paw-stance.js'
-import { attackTrack, reaction } from '../motion/motion.js'
+import { attackTrack, reaction, strideClock } from '../motion/motion.js'
+import { poseBlend } from '../motion/pose-transition.js'
 const { PI, sin, cos, min } = Math
 const { damp, clamp } = MathUtils
 const tau = PI * 2
+const trot = pace => (1 + pace * 0.24) * min(1, pace)
 
 const sides = [-1, 1]
 const skins = new WeakMap()
@@ -97,17 +99,28 @@ export function* quadruped(Suit, surface, build, { scale, motion } = {}) {
   tip.position.set(0, 0.026, 0.574)
   const strike = attackTrack('wraith', true)
   const recoil = reaction()
-  const paws = pawStance(hips, spine, legs)
-  let pace = 0,
-    tuck = 0
+  const paws = pawStance(hips, spine, legs, root, mesh.scale)
+  const transition = poseBlend(b)
+  let frozen = false, dying = false
   const phase = Math.random() * tau
-  let stride = phase,
-    fall = 0
+  const advance = strideClock(phase, trot, 13)
+  let tuck = 0, fall = 0
   function animate(t, dt, p = {}) {
     const { cast = 0, dead = false, hit = 0, moving = false, velocity = 3.5 } = p
     mesh.material = surface(hit, false, p.fade)
-    if ((p.frozen && !dead) || (dead && fall > 0.999)) return
-    pace = damp(pace, moving && !dead ? clamp(velocity / mesh.scale.z, 0, 6) : 0, 13, dt)
+    // Cancel the attack clock even while every visible joint is held.
+    // Otherwise the first clear snapshot releases the interrupted bite.
+    if (p.frozen && !dead) {
+      if (!frozen) strike(0, 0, true)
+      frozen = true
+      return
+    }
+    if (dead && fall > 0.999) return
+    if (dead !== dying) transition.begin(dead ? 0.23 : 0.21)
+    else if (frozen) transition.begin(0.165)
+    frozen = false
+    dying = dead
+    const { stride, pace } = advance(moving && !dead ? clamp(velocity / mesh.scale.z, 0, 6) : 0, dt)
     fall = damp(fall, Number(dead), 8, dt)
     const pose = strike(cast, dt, dead)
     const { wind, swing, coil, drive } = pose
@@ -115,8 +128,6 @@ export function* quadruped(Suit, surface, build, { scale, motion } = {}) {
     const check = tuck - drive
     const { stagger, flinch, lateral } = recoil(hit, dt, p.hitAngle)
     const speed = min(1, pace / 3.6)
-    const rate = (1 + pace * 0.24) * min(1, pace)
-    stride += dt * tau * rate
     const heave = 0.045 * speed * sin(2 * stride)
     const breath = 0.012 * sin(3.21 * t + phase)
     const lunge = 0.28 * swing - 0.14 * wind
@@ -146,7 +157,9 @@ export function* quadruped(Suit, surface, build, { scale, motion } = {}) {
       0,
     )
     if (phaseMotion) phaseMotion(t, dt, p, fall)
-    paws(stride, speed, pace, rate, pose, fall)
+    const grounded = p.north?.meridian?.phase !== 'dive' && Math.abs(mesh.position.y) < 0.001
+    paws(stride, speed, pace, trot(pace), pose, fall, grounded && !dead ? p.ground : null, dt)
+    transition.finish(dt)
   }
   animate(0, 0)
   return { root, tip, animate, dispose: () => bones.dispose() }

@@ -103,7 +103,14 @@ export function footfall(b, root, scale) {
   })
   const hips = b.hips
   return (stride, speed, fall, distance, crouch, across, ahead, lunge, ground, dt, stance, depth) => {
-    const support = lerp(0.485, 0.285, speed)
+    // A sidestep needs room on each side of the pelvis. Clamping a
+    // moving ankle at the centreline drags its boot over the ground.
+    // Shorten distance and support time together to keep foot velocity
+    // equal and opposite to travel even on a diagonal.
+    const lateral = abs(0.79 * distance * speed * across * scale.y / scale.x)
+    const fraction = lateral > 0.46 ? 0.46 / lateral : 1
+    const support = lerp(0.485, 0.285, speed) * fraction
+    const span = Math.max(0.224 - 0.058 * speed, 0.104 + 0.5 * lateral * fraction)
     const facing = root.rotation.y
     const cs = cos(facing),
       sn = sin(facing)
@@ -118,10 +125,9 @@ export function footfall(b, root, scale) {
       const forward =
         phase < support ? (0.5 - phase / support) * 0.79 : -0.395 * cos(PI * lift) - 0.107 * sin(tau * lift)
       const rise = swing ** 1.3 * (0.29 + 0.131 * cos(PI * lift)) + bootClearance(depth,lift)
-      const strafe = (forward * distance * speed * across * scale.y) / scale.x
-      const span = 0.224 + 0.047 * Math.abs(across) - 0.058 * speed
+      const travel = forward * distance * speed * fraction * scale.y
       const spread = side < 0 ? (stance?.spread ?? 0) : 0
-      const x = side * Math.max(0.11, span + spread + side * strafe * 0.79)
+      const x = side * (span + spread) + travel * across / scale.x
       // Let the forward foot step into the lunge and keep the rear heel
       // under the body. A braced foot stays still under an incoming hit.
       const step = stance ? (side < 0 ? stance.advance : 0) : (side < 0 ? 1.59 : -0.22) * lunge
@@ -129,7 +135,7 @@ export function footfall(b, root, scale) {
       // along the same arc as its pitch keeps the toe on the terrain.
       const heel = side > 0 ? (stance?.heel ?? 0) : 0
       const roll = heel ? 0.19 * (1 - cos(heel)) : 0
-      const z = lerp(side * -0.084, (forward * distance * ahead * scale.y) / scale.z, speed) + step + roll
+      const z = side * -0.084 * (1 - speed) + travel * ahead / scale.z + step + roll
       let level = 0
       if (ground && upright > 0.9) {
         const y = ground(
@@ -255,30 +261,41 @@ export function attackTrack(kind, chopping) {
 
 const cadence = (speed) => clamp(0.72 + speed * 0.24, 0.65, 2.2) * clamp(speed / 0.85, 0, 1)
 
-export function locomotion(phase, scale, boss) {
-  let stride = phase,
-    pace = 0,
-    across = 0,
-    ahead = 1
-  return (moving, velocity, dt, bearing = 0, height = scale) => {
-    across = damp(across, moving ? sin(bearing) : 0, 17, dt)
-    ahead = damp(ahead, moving ? cos(bearing) : 1, 17, dt)
-    const target = moving ? clamp(velocity ?? 5.8, 0, 6.6) : 0
+// One reusable clock per rig. Each gait supplies cycles per second for
+// body-relative speed and a response rate in inverse seconds.
+export function strideClock(phase, cycles, response) {
+  const state = { stride: phase, pace: 0 }
+  return (target, dt, height = 1) => {
+    let { stride, pace } = state
     // Integrate the cadence halfway through each small interval. Using
     // end-of-frame speed for the full step makes a slow display skip
     // ahead on acceleration and lag behind on braking.
     if (Math.abs(pace - target) < 0.0001) {
       pace = target
-      stride += dt * tau * cadence(pace / height)
+      stride += dt * tau * cycles(pace / height)
     } else {
       const n = clamp(Math.ceil(dt * 120), 1, 12)
-      const h = dt / n, decay = Math.exp(-7 * h)
+      const h = dt / n, decay = Math.exp(-0.5 * response * h)
       for (let i = 0; i < n; i++) {
         const mid = target + (pace - target) * decay
-        stride += h * tau * cadence(mid / height)
+        stride += h * tau * cycles(mid / height)
         pace = target + (mid - target) * decay
       }
     }
+    state.pace = pace
+    state.stride = stride
+    return state
+  }
+}
+
+export function locomotion(phase, scale, boss) {
+  const advance = strideClock(phase, cadence, 14)
+  let across = 0, ahead = 1
+  return (moving, velocity, dt, bearing = 0, height = scale) => {
+    across = damp(across, moving ? sin(bearing) : 0, 17, dt)
+    ahead = damp(ahead, moving ? cos(bearing) : 1, 17, dt)
+    const target = moving ? clamp(velocity ?? 5.8, 0, 6.6) : 0
+    const { stride, pace } = advance(target, dt, height)
     // A remote mage can change lineage between snapshots. Reuse the
     // phase, but shorten the support interval for their new leg length.
     const relative = pace / height

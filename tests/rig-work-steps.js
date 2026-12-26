@@ -1,4 +1,6 @@
 import assert from 'node:assert/strict'
+import { once } from 'node:events'
+import { Worker, workerData } from 'node:worker_threads'
 import { fadedActorSample, prepareActor } from '../src/render/actors/actors.js'
 import { finishNow } from '../src/render/slices.js'
 
@@ -35,4 +37,20 @@ export const rigWorkSteps = {
       c.paused.return()
     }
   },
+}
+
+// Other scenarios can legitimately render Hadrun first. This case needs a
+// fresh module cache without evicting geometry still owned by another test.
+export async function runColdRig(keys) {
+  const worker = new Worker(new URL(import.meta.url), { workerData: { coldRig: keys } })
+  const [code] = await once(worker, 'exit')
+  assert.equal(code, 0)
+}
+
+if (workerData?.coldRig) {
+  const ctx = {}
+  for (const key of workerData.coldRig) {
+    assert.ok(Object.hasOwn(rigWorkSteps, key), 'Undefined cold rig step: ' + key)
+    await rigWorkSteps[key](ctx)
+  }
 }

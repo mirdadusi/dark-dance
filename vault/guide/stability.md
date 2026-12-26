@@ -5,9 +5,9 @@ area: Engineering
 status: active
 ---
 
-# Architecture and stability · 0.37.0
+# Architecture and stability · 0.37.1
 
-Start here to follow a failure through the whole game. For a first programming exercise use [one action](architecture.md). For exact imports and callers use the [generated map](source-map.md). The [release record](../evidence/stability-0370.md) separates reproducible measurements from outstanding checks.
+Start here to follow a failure through the whole game. For a first programming exercise use [one action](architecture.md). For exact imports and callers use the [generated map](source-map.md). See the [0.37.1 comparisons](../evidence/polish-0371.md) and [0.37.0 endurance record](../evidence/stability-0370.md) for measurements and outstanding checks.
 
 ## System context
 
@@ -86,7 +86,18 @@ The diagram shows dependencies. Delivery and a new sign-in can finish in either 
 
 The [operator dashboard](../design/realm-ops.md) measures server behavior in five-second windows. The [continuous recorder](../design/day-observation.md) additionally measures each client's arrivals and compares client time with the world clock. A short render frame cannot establish server health. Similarly, a steady server clock can coexist with a client spending too long compiling shaders. Use [frame timing](frame-time.md) to isolate the slow path. Keep synchronized write timings separate from background write duration and actual simulation cost.
 
-## Walk through the four fixes
+## Follow the 0.37.1 changes
+
+| What the player sees | Owner and lifetime | How to check it |
+|---|---|---|
+| Softer faces and trim that sits on the plate | The [mage profile](../../src/core/mage-profile.js) supplies the shape. The renderer builds and shades it when creating a rig. Mirror views reuse that geometry until eviction. | Follow [the rig design](../design/ADR-002-rigs.md) and [mirror ownership](client-lifetime.md). Inspect both detail tiers and the same pose under different lights. |
+| An interrupted attack settles on thaw | The host owns the attack and its cancellation. The client keeps a short pose history on that actor and queries nearby ground for stance. These transforms cannot move the collider. | [Replay the strike](../design/ADR-002-rigs.md#replaying-the-change) at several frame rates. Check a fresh attack after a freeze. |
+| Rain blends into snow | Realm time and position determine both weights. The browser reuses one [precipitation field](../../src/render/world/squall.js). Each frame uses those weights to light the sky, wet the ground and set the sound level. | Walk both roads through the [snow line](../design/moving-sky.md#the-northern-snow-line). Reverse course and repeat on Minimal. |
+| Defense rewards follow participation | [Damage and defeat](../../src/core/sim.js) run in the authoritative world. A successful hit marks the hero for the current attack. Restart loads the mark from that hero's checkpoint. The next attack uses a different mark. | Follow [the public realm](realm-architecture.md) and [three sockets across restarts](../../tests/defense-network.test.js). Check that a spectator sees the win and gets no private reward. |
+
+These changes leave wire formats, profile imports and native launchers intact. Older characters can start defending on their next hit. Reverting the participation rule changes who receives future awards. Preserve balances and item ownership from the latest committed world. Never replay a completed attack to repair an animation.
+
+## Walk through the four fixes in 0.37.0
 
 1. **Inspection.** A face crop shares a robe's vertex data with a different draw range. A weak reference lets JavaScript reclaim a key. The graphics driver still needs an explicit release signal. The cropped geometry follows the original garment's disposal. Closing the mirror while another mage wears the garment must leave that mage rendered. Watch active buffer and vertex array counts after the second full outfit circuit.
 2. **Approaching a wall.** Walking uses the physical radius. A camera segment from the mage to the eye starts with zero extra width and grows toward the lens. Test a wall on both sides of the mage. A wall behind the camera path must leave the preferred distance alone. A wall between eye and target can shorten the camera and show a low textured edge. Static footprint cells restrict candidate searches. A moving or newly spawned structure would need the index updated or a separate dynamic check.

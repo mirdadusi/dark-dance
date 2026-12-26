@@ -27,6 +27,16 @@ Scenario: Darken the plateau
   Given the same light over Stillglass at totality
   When the lunar disc covers the source
   Then the direct beam vanishes without changing realm time
+
+Scenario: Walk through sleet on the northern road
+  Given a rain front approaching the northern snow line
+  When two travellers cross the same boundary in opposite directions
+  Then cloud cover changes gradually with position and both see the same sleet
+
+Scenario: Keep snow through a distant front change
+  Given a mage in Norrveil at the turn of a lowland storm
+  When the lowland rain gives way to thunder
+  Then the snow stays at full strength until the blood moon approaches
 ```
 
 ## Decisions
@@ -37,11 +47,15 @@ Preserve the seeded 256 × 256 cloud and surface map byte for byte while prepari
 
 ## Implementation
 
+[Snow line and regional fronts](../../src/world/climate.js) · [Particle field](../../src/render/world/squall.js) · [Rain on the ground](../../src/render/realm.js) · [Foliage](../../src/render/world/wilds.js) · [Ambient sound](../../src/main.js)
+
 [Shared noise map](../../src/render/patina.js) · [Mist and light](../../src/render/weather.js)
 
 [sky-cycle.js](../../src/render/sky-cycle.js) · [sky-clouds.js](../../src/render/sky-clouds.js) · [vista.js](../../src/render/vista.js) · [weather.js](../../src/render/weather.js) · [heavens-light.test.js](../../tests/heavens-light.test.js)
 
 ## Verification
+
+[Snow line and particle budget](../../tests/weather-quality.test.js) · [Rendered weather](../../tests/weather-browser.mjs)
 
 [Map digest](../../tests/lighting-work.test.js) · [Mist and settings](../../tests/weather-quality.test.js) · [Two-version replay](../../tests/lighting-profile.mjs)
 

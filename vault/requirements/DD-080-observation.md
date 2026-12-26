@@ -26,6 +26,8 @@ Scenario: Keep the two-hour and day results distinct
 
 ## Decisions
 
+Starting with 0.37.1 the local supervisor records separate reasons for loss of external power on macOS and insufficient disk space. Keep the same thresholds and start again from the beginning after either interruption.
+
 [Continuous observation](../design/day-observation.md) · [Component boundaries](../guide/stability.md)
 
 ## Implementation

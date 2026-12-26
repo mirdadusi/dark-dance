@@ -80,7 +80,8 @@ test('one caravan rescue awards each participant according to their own remainin
     Object.assign(p, { x: 40, z: 24 })
   }
   const events = []
-  finishVigil(w, { raid: 'road', x: 40, z: 24 }, events, (p, amount) => gains.push([p.level, amount]), () => {})
+  finishVigil(w, { raid: 'road', x: 40, z: 24 }, events,
+    (p, amount) => gains.push([p.level, amount]), () => {}, Object.values(w.players))
   assert.deepEqual(gains, [[1, xpFor(1)], [4, questXP(w.players[4], 90, 4)], [99, 3]])
   assert.doesNotMatch(events.find((e) => e.id === '100').message, /XP/)
   assert.equal(w.players[100].gold, 25 + 65)

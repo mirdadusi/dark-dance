@@ -12,9 +12,16 @@ Veteran camps, elite patrols, garrisons, dungeon packs, expedition sentries and 
 
 The opening level 1 and 2 encounters may still end in one hit. Keep the three entry rifts playable with starting equipment. Beyond the first journey's Lantern Scar, a living contributor still in the ring recovers health and mana between waves. Spectators receive no refill.
 
+In the public Vale a caravan or gate defender joins the fight by landing a hit on any current raider. Only living defenders nearby affect its difficulty and share subsequent kills. The final group payment follows [the progression rules](DD-012-ascent.md). Preserve nearby sharing in private parties and in ordinary encounters.
+
 ## Acceptance criteria
 
 ```gherkin
+Scenario: A crowd watching the east gate
+  Given a saved Cinderbrand mage at the Rookhaven attack and nineteen onlookers
+  When only the defender casts Potency Tempest on the first archer
+  Then the archer takes the same 810 damage as it would with an empty street
+
 Scenario: A powerful opening spell
   Given a level 10 mage with a honed Cinderbrand facing a level 10 patrol wraith
   When the mage opens with Potency Tempest
@@ -52,3 +59,5 @@ Scenario: A later journey keeps the first rift meaningful
 ## Verification
 
 [Executable steps](../../tests/field-combat-steps.js) · [Builds, encounters and saves](../../tests/elite-combat.test.js) · [Campaign](../../tests/sim.test.js) · [Level sweep](../../tests/monster-coverage.test.js) · [Measurements and limitations](../evidence/monster-coverage.md)
+
+[Defender eligibility and saved builds](../../tests/defense-credit.test.js) · [Three sockets across a restart](../../tests/defense-network.test.js) · [Character slots](../../tests/characters.test.js)
