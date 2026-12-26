@@ -41,3 +41,17 @@ The [population procedure](../design/realm-ladder.md) used a fresh disposable wo
 * The first 1,000-client setup stopped after 500 admissions had been reported. A registration received the explicit `saving` refusal while a gameplay write was outstanding. No measured interval started. The runner now logs and bounds [pre-play retries](../design/realm-ladder.md#save-contention-before-the-timer) on that refusal only. The fresh repeat used **zero retries**. This leaves an intermittent admission risk. The server still refuses unsafe writes. No admission error was discarded from measured play.
 
 The [recovery rehearsal](recovery-0360.md) covers an interrupted 0.35.0 upgrade, restoration from committed files, a simulated storage failure and reconciliation. The local results cannot establish public bandwidth, encrypted performance, host-loss recovery or [continuous day-long behavior](../design/day-observation.md). There was no load on the public service. The [public capacity rule](../requirements/DD-006-capacity.md) still requires a separate generator and representative encrypted path.
+
+## Verification
+
+The local test suite passed all 1,276 tests, including 218 behavior examples. The source guide covered 838 entries. Vaultbench checks and all local links in the changed documents passed. The release build checked 186 asset paths and digests, seven shipped packages, 43 tool packages and 23 texture maps.
+
+All 14 selected browser suites passed. They covered obstacle contact, forest and wall transitions, viewport recovery, maximum detail, controls, landscape cameras, mobile safety, tablet menus, mobile startup, languages, reconnect, public play, responsiveness and cache updates. At 1920 × 1080 the [maximum detail test](../../tests/ultra-clarity-browser.mjs) retained 64,016 mage triangles, 2,048-pixel shadows, environment lighting and multisampling on both desktop and simulated touch. Neither view had a pinhole in the sample. In the [responsiveness check](../../tests/responsiveness-browser.mjs) all 30 casts showed their first pose before confirmation with 0, 80 and 150 ms of added round-trip delay.
+
+## Live rollout
+
+[Source revision 3556fa3](https://github.com/mirdadusi/velthrain/commit/3556fa3b551cc6cd8804a43cfb675142574a86e4) went live on [inspaired.tech](https://relax.inspaired.tech/velthrain/) at 09:50 UTC on 26 December 2026. A first deployment stopped before switching while an open connection remained. It closed naturally. The repeat passed both idle checks, 1,276 game tests and 31 hosting checks. The old release captured a private checkpoint after shutdown and the new one verified it. Independent readback matched the roster, market and progress identifier after restart.
+
+All 100 public build files matched the tested build by SHA-256. The Relax menu linked to the game. A Czech touch browser opened 0.35.0 before the switch, closed the tab and reopened 0.36.0 with the same browser cache and an active service worker. A fresh profile also reached sign-in and reloaded without HTTP or page errors. The service worker cached the 397,502-byte ground texture. Both public texture resolutions matched the tested bytes.
+
+Three successive dashboard samples were ready with 200 seats, zero save failures, no warnings or critical alerts and no automatic restarts. These were idle checks. The rollout used existing included resources. No public load, paid service, new runner or native store submission was needed.
